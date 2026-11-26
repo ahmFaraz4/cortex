@@ -5,7 +5,7 @@ const {JSDOM} = require('jsdom');
 const APP = require('path').resolve(__dirname, '..').replace(/\\/g, '/');
 const fs = require('fs'), fsp = require('fs/promises'), path = require('path'), cp = require('child_process');
 const HOME = require('path').join(require('os').tmpdir(), 'cortex-fakehome').replace(/\\/g, '/');
-fs.rmSync(HOME, {recursive:true, force:true}); fs.mkdirSync(HOME + '/Uni/Modul-Dosimetrie', {recursive:true});
+fs.rmSync(HOME, {recursive:true, force:true}); fs.mkdirSync(HOME + '/Uni/Modul-Dosimetrie', {recursive:true}); fs.cpSync(APP + '/../Vorlagen', HOME + '/Cortex/Vorlagen', {recursive:true, filter:s => !/_entwurf|original/.test(s)});
 const ex = p => p.startsWith('~') ? HOME + p.slice(1) : p;
 const desktop = {
   install:{state:async () => 'installed'},
@@ -13,20 +13,20 @@ const desktop = {
   window:{setOptions:async () => ({}), print:async () => true},
   Menu:{setApplicationMenu:async () => {}, popup:async (t) => { global.lastMenu = t; }},
   app:{dock:{setIcon:async () => ({written:true})}},
-  os:{platform:async () => 'linux', homedir:async () => HOME},
+  os:{platform:async () => process.platform, homedir:async () => HOME},
   shell:{showItemInFolder:async () => {}, openPath:async () => {}, trashItem:async p => fsp.rm(ex(p), {recursive:true, force:true})},
   fs:{
     readFile:async (p, enc) => enc ? fsp.readFile(ex(p), enc === 'base64' ? 'base64' : 'utf8') : new Uint8Array(await fsp.readFile(ex(p))),
     writeFile:async (p, d, enc) => fsp.writeFile(ex(p), d, enc === 'base64' ? 'base64' : undefined),
     readdir:async p => (await fsp.readdir(ex(p), {withFileTypes:true})).map(e => ({name:e.name, isFile:e.isFile(), isDirectory:e.isDirectory(), isSymbolicLink:e.isSymbolicLink()})),
     stat:async p => { const s = await fsp.stat(ex(p)); return {size:s.size, mtimeMs:s.mtimeMs, isFile:s.isFile(), isDirectory:s.isDirectory()}; },
-    exists:async p => fs.existsSync(ex(p)), mkdir:async (p, o) => fsp.mkdir(ex(p), o), rm:async (p, o) => fsp.rm(ex(p), o), rename:async (a, b) => fsp.rename(ex(a), ex(b)),
+    exists:async p => fs.existsSync(ex(p)), copyFile:async (a, b) => fsp.copyFile(ex(a), ex(b)), mkdir:async (p, o) => fsp.mkdir(ex(p), o), rm:async (p, o) => fsp.rm(ex(p), o), rename:async (a, b) => fsp.rename(ex(a), ex(b)),
   },
   childProcess:{spawn:(cmd, args, o) => {
     const p = cp.spawn(cmd, args, {cwd:o.cwd && ex(o.cwd), shell:true});
     const w = {stdout:{on:(e, f) => p.stdout.on('data', d => f(d.toString()))}, stderr:{on:(e, f) => p.stderr.on('data', d => f(d.toString()))},
       on:(e, f) => p.on(e, f), kill:async () => p.kill()};
-    global.cmds.push(cmd.replace(/^PATH=.*?export PATH; /, '')); return w;
+    global.cmds.push(cmd.replace(/^PATH=.*?export PATH; /, '').replace(/^set "CORTEXDIRS=.*?& (?=pdflatex)/, '[fast] ').replace(/^CORTEXDIRS=.*?' (?=pdflatex)/, '[fast] ')); return w;
   }},
 };
 global.cmds = [];
@@ -44,49 +44,59 @@ const dom = new JSDOM(html, {runScripts:'dangerously', pretendToBeVisual:true, u
   w.onerror = (m) => console.log('PAGE ERROR', m);
 }});
 const w = dom.window, $ = s => w.document.querySelector(s);
+const pdfText = f => cp.execSync(`pdftotext -enc UTF-8 "${f}" -`).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > t) throw new Error('timeout'); await sleep(50); } };
 (async () => {
   await until(() => $('#ov').classList.contains('open'));
   console.log('1. Projects dialog open on first start:', !!$('#pN'));
-  $('#pN').click(); await sleep(50);
-  console.log('2. Template options:', [...w.document.querySelectorAll('input[name=tp]')].map(r => r.value + (r.disabled ? '(disabled)' : '')).join(', '));
+  $('#pN').click(); await until(() => !!$('#nO'));
+  console.log('2. Template options:', [...w.document.querySelectorAll('input[name=tp]')].map(r => r.value + (r.checked ? '*' : '')).join(', '));
+  w.document.querySelector('input[name=tp][value=Faraz]').checked = true; w.document.querySelector('input[name=tp][value=Faraz]').dispatchEvent(new w.Event('change'));
+  console.log('   prefilled:', ['HEADER_LARGE', 'AUTHOR', 'SUPERVISOR_LABEL', 'DATE_LABEL', 'PLACE'].map(k => k + '=' + $('#v_' + k).value).join(' | '));
   $('#nN').value = 'Versuch 3'; $('#nLoc').value = '~/Uni/Modul-Dosimetrie'; $('#nLoc').dispatchEvent(new w.Event('input'));
   console.log('   path preview:', $('#nPath').textContent);
-  $('#nT').value = 'Dosimetrie mit Ionisationskammern'; $('#nA').value = 'Faraz Ahmad';
-  w.document.querySelector('input[name=ty][value=report]').checked = true;
+  $('#v_TITLE').value = 'Dosimetrie mit Ionisationskammern & Co'; $('#v_SUPERVISOR').value = 'Prof. Dr. X'; $('#v_AUTHOR_NOTE').value = '';
   $('#nO').click();
-  await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent), 60000);
-  console.log('3. Created at:', fs.existsSync(HOME + '/Uni/Modul-Dosimetrie/Versuch-3/main.tex'), '| status:', $('#stxt').textContent);
-  console.log('   commands:\n    ' + cmds.join('\n    '));
+  await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent), 120000);
   const P = HOME + '/Uni/Modul-Dosimetrie/Versuch-3';
-  const txt = cp.execSync(`pdftotext ${P}/build/main.pdf - | grep -v '^\\s*$' | head -30`).toString();
-  console.log('   PDF has title/cite/toc:', /Dosimetrie mit Ionisationskammern/.test(txt), /\[1\]/.test(txt), /Einleitung/.test(txt));
+  console.log('3. Created:', fs.existsSync(P + '/main.tex'), '| files:', fs.readdirSync(P).join(' '), '| status:', $('#stxt').textContent);
+  console.log('   commands:\n    ' + cmds.join('\n    '));
+  const txt = pdfText(P + '/build/main.pdf');
+  console.log('   PDF has title/header/supervisor/declaration:', /Ionisationskammern & Co/.test(txt), /Technische Hochschule Mittelhessen/.test(txt), /Prof\. Dr\. X/.test(txt), /Eigenständigkeitserklärung/.test(txt), '| empty AUTHOR_NOTE line removed:', !/AUTHOR_NOTE/.test(fs.readFileSync(P + '/titlepage.tex', 'utf8')));
+  console.log('   remembered:', JSON.stringify(w.__ev('S.tplValues.Faraz')).slice(0, 120), '| title remembered:', 'TITLE' in w.__ev('S.tplValues.Faraz'));
+  // same values through the Python reference renderer → identical files?
+  const ref = HOME + '/ref';
+  fs.writeFileSync(HOME + '/vals.json', JSON.stringify({...w.__ev('S.tplValues.Faraz'), TITLE:'Dosimetrie mit Ionisationskammern & Co', SUBTITLE:'', DATE:''}));
+  cp.execSync(`python "${APP}/../Vorlagen/render_template.py" Faraz "${ref}" "${HOME}/vals.json"`);
+  const diffs = ['main.tex', 'preamble.tex', 'titlepage.tex', 'declaration.tex', 'appendix.tex', 'chapters/01_einleitung.tex'].filter(f => fs.readFileSync(P + '/' + f, 'utf8').replace(/\r/g, '') !== fs.readFileSync(ref + '/' + f, 'utf8').replace(/\r/g, ''));
+  console.log('   JS = Python renderer:', diffs.length ? 'DIFFERENT: ' + diffs.join(', ') : 'identical');
+  fs.appendFileSync(P + '/references.bib', '\n@book{knuth1984, author={Knuth, Donald E.}, title={The {\\TeX}book}, publisher={Addison-Wesley}, year={1984}}\n');
   // edit a chapter file through the app & recompile
   cmds = []; global.cmds = cmds;
   const ta = $('#ta');
-  // open chapter
-  const row = [...w.document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === 'chapters/introduction.tex'); row.click(); await sleep(300);
-  ta.value = ta.value.replace('Write here.', 'Neuer Absatz mit Verweis auf Gleichung~\\eqref{eq:dose} und \\cite{knuth1984}.'); ta.setSelectionRange(5, 5);
+  await w.__ev('refreshTree()'); w.__ev('st.exp.add("chapters"); renderTree()');
+  const row = [...w.document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === 'chapters/01_einleitung.tex'); row.click(); await sleep(300);
+  ta.value = ta.value + '\nNeuer Absatz mit Verweis auf Kapitel~\\ref{sec:einleitung} und \\cite{knuth1984}.\n'; ta.setSelectionRange(5, 5);
   ta.dispatchEvent(new w.Event('input'));
   await sleep(1500);
-  await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent), 60000);
-  const t2 = cp.execSync(`pdftotext ${P}/build/main.pdf - | grep -i "Neuer Absatz"`).toString().trim();
+  await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  const t2 = (pdfText(P + '/build/main.pdf').match(/Neuer Absatz.*/) || ['(missing)'])[0];
   console.log('4. After edit:', $('#stxt').textContent, '|', t2);
   console.log('   passes:', cmds.map(c => c.split(' ')[0]).join(' → '));
-  // edit preamble (title) -> fmt rebuild
+  // edit preamble -> fmt rebuild
   cmds.length = 0;
   w.document.querySelector('[data-rel="preamble.tex"]').click(); await sleep(300);
-  ta.value = ta.value.replace('Dosimetrie mit Ionisationskammern', 'Neuer Titel XY'); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent), 60000);
-  console.log('5. After preamble edit:', $('#stxt').textContent, '| title in PDF:', /Neuer Titel XY/.test(cp.execSync(`pdftotext ${P}/build/main.pdf -`).toString()), '| fmt rebuilt:', cmds.some(c => /-ini/.test(c)));
+  ta.value = ta.value.replace('{Listingverzeichnis}', '{Neuer Titel XY}'); ta.dispatchEvent(new w.Event('input'));
+  await sleep(1500); await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  console.log('5. After preamble edit:', $('#stxt').textContent, '| new heading in PDF:', /Neuer Titel XY/.test(pdfText(P + '/build/main.pdf')), '| fmt rebuilt:', cmds.some(c => /-ini/.test(c)));
   // break preamble -> fmt error must not be used
   cmds.length = 0;
-  ta.value = ta.value.replace('\\usepackage{siunitx}', '\\usepackage{siunitx}\n\\undefinedmacroxyz'); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 60000);
-  console.log('6. Broken preamble:', $('#stxt').textContent, '| fallback plain pass:', cmds.some(c => /^pdflatex  -inter/.test(c) || (/^pdflatex /.test(c) && !/-fmt/.test(c) && !/-ini/.test(c))), '| issues:', w.__ev('st.issues.filter(i=>i.type==="error").map(i=>i.msg+" @"+i.file+":"+i.line).join("; ")'));
+  ta.value = ta.value.replace('\\usepackage{listings}', '\\usepackage{listings}\n\\undefinedmacroxyz'); ta.dispatchEvent(new w.Event('input'));
+  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  console.log('6. Broken preamble:', $('#stxt').textContent, '| fallback plain pass:', cmds.some(c => /^(\[fast\] )?pdflatex /.test(c) && !/-fmt/.test(c) && !/-ini/.test(c)), '| issues:', w.__ev('st.issues.filter(i=>i.type==="error").map(i=>i.msg+" @"+i.file+":"+i.line).join("; ")'));
   ta.value = ta.value.replace('\n\\undefinedmacroxyz', ''); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 60000);
+  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
   console.log('   fixed again:', $('#stxt').textContent);
   // dictionary & autocorrect
   await until(() => w.__ev('DICT.ready'), 20000);
@@ -96,7 +106,8 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   console.log('   known(Bestrahlungsplanungssystem):', w.__ev('known("Bestrahlungsplanungssystem")'), '| known(Qwertzuiop):', w.__ev('known("Qwertzuiop")'));
   console.log('   word suggestions "Strah":', w.__ev('wordItems("Strah").map(x=>x.label).join(", ")'));
   console.log('   word suggestions "gemes":', w.__ev('wordItems("gemes").map(x=>x.label).join(", ")'));
-  // autocomplete contexts
+  await w.__ev(`(async()=>{ await D.fs.writeFile(join(st.dir,'scratch.tex'),'','utf8'); await refreshTree(); await openFile('scratch.tex'); })()`); await sleep(200);
+  // autocomplete contexts (in a scratch file that is not part of the document)
   const ctxTest = (text) => { ta.value = text; ta.setSelectionRange(text.length, text.length); return w.__ev('(()=>{const c=acContext(); return c? c.kind+":"+c.p+" → "+acItems(c).slice(0,5).map(i=>i.label).join(", ") : "none"})()'); };
   console.log('8. \\fr      :', ctxTest('\\fr'));
   console.log('   \\begin{fi:', ctxTest('\\begin{fi'));
@@ -120,5 +131,31 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   console.log('10. Old project:', w.__ev('st.main'), '|', $('#stxt').textContent, '| pdf:', fs.existsSync(HOME + '/Uni/Alt/Bericht/build/bericht.pdf'), '| no .galley.json written:', !fs.existsSync(HOME + '/Uni/Alt/Bericht/.galley.json'));
   console.log('    recent:', w.__ev('S.recent.map(r=>r.path.replace(HOME,"~")).join(" | ")'));
   console.log('    settings file:', fs.existsSync(HOME + '/Cortex/settings.json'), '| Galley folder:', fs.readdirSync(HOME + '/Cortex').join(', '));
+
+  // 11. Regression 6.1: a half-typed "\section" at the end of a file poisons build/main.toc
+  const V = HOME + '/Uni/Modul-Dosimetrie/Versuch-3';
+  await w.__ev(`openProject(${JSON.stringify(V)})`); await sleep(300);
+  await until(() => !w.__ev('st.compiling') && !/…/.test($('#stxt').textContent), 90000);
+  const intro = V + '/chapters/01_einleitung.tex', good = fs.readFileSync(intro, 'utf8');
+  fs.writeFileSync(intro, String.raw`\chapter{Einleitung}` + '\n' + String.raw`Text \section`);
+  cmds.length = 0; await w.__ev('compile()'); await until(() => !w.__ev('st.compiling'), 90000);
+  const toc = fs.existsSync(V + '/build/main.toc') ? fs.readFileSync(V + '/build/main.toc', 'utf8') : '';
+  console.log('11. Poisoned toc written:', /filehook/.test(toc), '| status:', $('#stxt').textContent);
+  fs.writeFileSync(intro, good); w.__ev('st.bufs["chapters/01_einleitung.tex"] && (st.bufs["chapters/01_einleitung.tex"].text = st.bufs["chapters/01_einleitung.tex"].saved = ' + JSON.stringify(good) + ')');
+  cmds.length = 0; await w.__ev('compile()'); await until(() => !w.__ev('st.compiling'), 90000);
+  console.log('    after fix:', $('#stxt').textContent, '| pdf:', fs.existsSync(V + '/build/main.pdf'), '| healed:', /removing the intermediate/.test(w.__ev('st.lastLog')), '| biber after fatal:', /biber/.test(cmds.join('|')) ? 'only after heal' : 'no');
+  console.log('    passes:', cmds.map(c => c.split(' ')[0] + (/-recorder/.test(c) ? '(db)' : '')).join(' → '));
+  console.log('    cortex notes:', (w.__ev('st.lastLog').match(/\[cortex\][^\n]*/g) || []).join(' / '), '| issues:', w.__ev('st.issues.filter(i=>i.type==="error").slice(0,3).map(i=>i.msg+" @"+i.file+":"+i.line).join("; ")'));
+  // 12. fast file lookup used on a plain recompile
+  cmds.length = 0; await w.__ev('compile()'); await until(() => !w.__ev('st.compiling'), 90000);
+  console.log('12. Plain recompile:', $('#stxt').textContent, '|', cmds.join(' || ').slice(0, 160));
+  // 13. unfinished line detection
+  const ul = t => { ta.value = t; ta.focus(); ta.setSelectionRange(t.length, t.length); return w.__ev('lineUnfinished()'); };
+  await w.__ev('openFile("chapters/01_einleitung.tex")'); await sleep(200);
+  console.log('13. unfinished:', [String.raw`Text \section`, String.raw`Text \textbf{abc`, 'Text $x+', 'Fertiger Satz.', String.raw`\item`, String.raw`a \\`].map(t => JSON.stringify(t) + '=' + ul(t)).join(' '));
+  ta.value = good; ta.dispatchEvent(new w.Event('input')); await sleep(400);
+  // 14. close project
+  await w.__ev('closeProject()'); await sleep(100);
+  console.log('14. Close project:', $('#projName').textContent, '| last:', JSON.stringify(w.__ev('S.last')), '| dialog:', !!$('#pN'), '| tabs:', w.__ev('st.open.length'));
   process.exit(0);
 })().catch(e => { console.log('TEST FAIL', e); process.exit(1); });

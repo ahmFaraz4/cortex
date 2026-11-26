@@ -199,3 +199,27 @@ Die installierte App lädt die live Version des Artifacts, nicht diese lokale Da
 - Hast du Artifact-Tools (`claude-artifacts` MCP: `get_artifact`, `publish_files`): `get_artifact` für die aktuelle Version, dann `publish_files` mit `slug=71a04770-5f9d-4cd4-9f8a-61c4db96c86b`, `mode="patch"`, `base_version=<live>`, Dateien `index.html` und, falls geändert, `dict/*.txt`. Bei einem Konflikt erst die live Version lesen und die Änderungen einarbeiten.
 - Sonst: Faraz bittet Claude im Chat, `C:\Users\frazi\Cortex\app\index.html` (+ `dict/`) zu veröffentlichen.
 - Änderungen sammeln und **einmal** veröffentlichen (jede Version löst eine neue Berechtigungsabfrage aus).
+
+---
+
+## Entscheidungen über Nacht (Claude Code, 25./26.11.2026)
+
+Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden und hier notieren.
+
+**Schritt 1 – Fehler & Tempo**
+- **Ursache für langsames Kompilieren auf Windows gefunden:** Jeder Start von pdflatex liest die TeX-Live-Dateiliste `texmf-dist/ls-R` (5,7 MB, ~293.000 Zeilen) ein, das kostet **~0,65 s pro Lauf**, egal wie klein das Dokument ist. Lösung „schnelle Dateisuche“: Nach einem normalen Lauf mit `-recorder` merkt sich Cortex alle TeX-Verzeichnisse, die das Dokument braucht (`build/.cortex-kpse.json`). Folgeläufe setzen `TEXMFDBS={}` und `TEXINPUTS` usw. auf genau diese Verzeichnisse (`$CORTEXDIRS`). Fehlt eine Datei (neues Paket), läuft automatisch einmal ein normaler Lauf und die Liste wird ergänzt. Abschaltbar über `S.fastFiles = false` (noch ohne UI).
+- **hyperref, xurl, cleveref vorkompiliert:** Entgegen der Annahme in Abschnitt 7 funktioniert das mit TeX Live 2026. Getestet: identisches PDF (gleiche Bytegröße, 9 Links, 9 Lesezeichen, Titel, PageMode). Spart ~0,3 s pro Lauf. In `Vorlagen/_basis/main.tex` stehen die drei `\usepackage` jetzt **vor** `\csname endofdump\endcsname`. `\hypersetup` und `\crefname` bleiben danach.
+- Ergebnis Testprojekt „My template“ (9 Seiten): **ein Durchlauf 2,2 s → 1,0 s** (gemessen auf deinem Rechner). In der App dauert ein Neu-Kompilieren nach einer Textänderung ca. 1,2–1,3 s inklusive Anzeige.
+- Auto-Compile-Verzögerung: Standard 600 → **400 ms**. Wer noch den alten Standardwert 600 hatte, wird einmalig auf 400 umgestellt (`S.cfgVer = 2`).
+- Selbstheilung (6.1): Die Hilfsdateien werden mit `fs.rm` gelöscht, **nicht** in den Papierkorb, weil das bei jedem Fehler den Papierkorb füllen würde. Es sind nur von LaTeX erzeugte Dateien in `build/`. `.bbl` bleibt erhalten, außer der Fehler steckt in der `.bbl`. So muss Biber danach nicht neu laufen.
+- Selbstheilung greift, wenn der Fehler in einer `build/`-Datei liegt **oder** der vorige Lauf noch nicht fatal war. Ist das Dokument wirklich kaputt (zwei fatale Läufe hintereinander), wird nicht jedes Mal doppelt kompiliert.
+- 6.3: Kontextmenü-Eintrag „Recompile from scratch“ heißt jetzt „Clean build (recompile from scratch)“, passend zum neuen Knopf.
+- Editor: Beim Tippen wird nur noch die geänderte Zeile neu gezeichnet statt der ganzen Datei. Zeilennummern kommen aus CSS-Zählern. PDF-Ansicht: Nur Seiten in Sichtnähe werden gerendert. Die Gliederung wird verzögert (300 ms) aktualisiert.
+- Testprojekt `Projects\Testing\build` in den **Papierkorb** verschoben (der vergiftete Ordner aus 6.1).
+- `settings.json → recent` enthielt `Testing` und `testing` (unter Windows derselbe Ordner). Die Liste vergleicht unter Windows jetzt ohne Groß-/Kleinschreibung.
+
+**Schritt 2 – Vorlagen**
+- Kopiert werden `_basis/` und von der Vorlage **nur die Dateien in `overrides`**. `render_template.py` kopiert dagegen den ganzen Vorlagenordner, also auch `Faraz/original/` ins Projekt. Ordner `original/` und `.svg` werden immer übersprungen.
+- `.cortex.json → lang` speichert `de`/`en` (das braucht die Rechtschreibprüfung der App), nicht `ngerman`.
+- Bei „No template“ wird bei Deutsch zusätzlich `\usepackage[ngerman]{babel}` eingefügt.
+- Hinweis: Die Vorlage erzeugt bei jedem Lauf 2 harmlose Warnungen (`gensymb: Not defining \perthousand / \micro`). Nicht geändert, weil es Faraz' Präambel ist.

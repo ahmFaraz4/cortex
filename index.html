@@ -56,7 +56,8 @@ body.mac #top{padding-left:84px}
 .split{display:inline-flex}.split .btn:first-child{border-radius:7px 0 0 7px}.split .btn:last-child{border-radius:0 7px 7px 0;border-left:1px solid rgba(255,255,255,.25)}
 .tog{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;cursor:pointer}
 .tog input{accent-color:var(--acc)}
-#status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;min-width:150px;justify-content:flex-end;white-space:nowrap}
+#status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;min-width:150px;max-width:420px;justify-content:flex-end;white-space:nowrap}
+#stxt{overflow:hidden;text-overflow:ellipsis}
 #status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
 #status.run .dot{background:var(--acc);animation:pulse 1s infinite}
 #status.ok .dot{background:var(--ok)}#status.err .dot{background:var(--err)}#status.warn .dot{background:var(--warn)}
@@ -107,9 +108,9 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
 #edscroll{flex:1;overflow:auto;position:relative}
 .code{position:relative;min-height:100%;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;font-variant-ligatures:none}
 #hl,#ta{margin:0;padding:10px 18px 40vh 58px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
-#hl{position:relative;pointer-events:none;user-select:none}
+#hl{position:relative;pointer-events:none;user-select:none;counter-reset:ln}
 #hl .ln{position:relative;min-height:1.6em}
-#hl .ln::before{content:attr(data-n);position:absolute;left:-58px;width:42px;text-align:right;color:var(--mut);opacity:.55;font-size:12px}
+#hl .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:-58px;width:42px;text-align:right;color:var(--mut);opacity:.55;font-size:12px}
 #hl .ln.cur{background:var(--cur);margin-left:-58px;padding-left:58px;margin-right:-18px;padding-right:18px}
 #hl .ln.cur::before{left:0;opacity:1}
 #hl .ln.err::before{color:var(--err);opacity:1;font-weight:700}
@@ -149,6 +150,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
 #logtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);align-items:center}
 #logtabs button.on{background:var(--sel)}
 #issues,#raw{flex:1;overflow:auto}
+#issues{user-select:text}
 #raw{margin:0;padding:10px 12px;font:11.5px/1.45 "JetBrains Mono",monospace;white-space:pre-wrap;color:var(--mut);display:none;user-select:text}
 .iss{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
 .iss:hover{background:var(--hov)}
@@ -169,6 +171,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
 .dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line);background:var(--side)}
 .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
 .fld label{font-size:12px;font-weight:600;color:var(--mut)}
+.fld textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font:14px/1.45 Inter,system-ui,sans-serif;resize:vertical;color:inherit}
 .fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font-size:15px;min-height:38px}
 .fld .hint{font-size:11.5px;color:var(--mut)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
@@ -247,7 +250,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
   <label class="tog no-drag" title="Compile automatically while typing"><input type="checkbox" id="autoT"> Auto-compile</label>
   <div class="split">
     <button class="btn pri" id="compileBtn" title="Recompile (⌘↵ / ⌘S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Recompile</button>
-    <button class="btn pri" id="cleanBtn" title="Clean build folder and compile from scratch">⟲</button>
+    <button class="btn pri" id="cleanBtn" title="Remove the build files and compile from scratch">Clean build</button>
   </div>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
   <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -322,7 +325,7 @@ let toastT;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
 
 let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
-const S = Object.assign({root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:600, texbin:'', showBuild:false, last:'', sw:250, pw:46, ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto'}, loadLS());
+const S = Object.assign({root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', sw:250, pw:46, ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto'}, loadLS());
 function loadLS(){ try { return JSON.parse(localStorage.getItem('cortex') || localStorage.getItem('galley') || '{}'); } catch(e) { return {}; } }
 async function saveS(){
   try { localStorage.setItem('cortex', JSON.stringify(S)); } catch(e) {}
@@ -351,11 +354,30 @@ function sh(cmd, cwd, onData, timeout = 180000){
     p.on('close', code => fin(code));
   });
 }
+// Native menus: on Windows Menu.popup can throw EBUSY right after the window got focus — retry once.
+function popupMenu(items){
+  if (!D?.Menu || !items?.length) return;
+  D.Menu.popup(items).catch(e => { if (/EBUSY|busy/i.test(e?.message || '')) setTimeout(() => D.Menu.popup(items).catch(() => {}), 300); });
+}
+// Fast kpathsea: TeX Live reads its 5–6 MB file database (ls-R) on every start (~0.65 s on Windows).
+// After a normal run with -recorder we know every TeX directory the document needs; later runs
+// search only those (TEXMFDBS={}), and fall back to a normal run if a new file is needed.
+const KPSEVARS = ['TEXFORMATS', 'TEXINPUTS', 'TFMFONTS', 'T1FONTS', 'AFMFONTS', 'ENCFONTS', 'TEXFONTMAPS', 'VFFONTS', 'TTFONTS', 'OPENTYPEFONTS', 'TEXPSHEADERS'];
+function kpsePrefix(dirs){
+  if (!dirs?.length) return '';
+  if (isWin()) {
+    const list = dirs.join(';');
+    if (list.length > 5000) return '';
+    return `set "CORTEXDIRS=${list}" & set "TEXMFDBS={}" & ` + KPSEVARS.map(v => `set "${v}=.;$CORTEXDIRS"`).join(' & ') + ' & ';
+  }
+  const list = q(dirs.join(':'));
+  return `CORTEXDIRS=${list} TEXMFDBS='{}' ` + KPSEVARS.map(v => `${v}='.:$CORTEXDIRS'`).join(' ') + ' ';
+}
 
 /* ============ state ============ */
 const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs:{}, exp:new Set(), sel:'',
   compiling:false, pending:false, proc:null, pdf:null, pdfM:0, scale:'fit', curScale:1, issues:[], lastLog:'',
-  fmtFail:false, renderTok:0, lineErr:{}};
+  fmtFail:false, renderTok:0, lineErr:{}, epoch:0};
 
 /* ============ editor ============ */
 const ta = $('#ta'), hl = $('#hl'), eds = $('#edscroll');
@@ -392,19 +414,39 @@ function hiLine(l, m, cc = -1){
   flush();
   return {h:o, m};
 }
+// Incremental painting: every line gets a key (text + math state + caret column + error mark + dictionary
+// version). Only the block of lines between the unchanged start and the unchanged end is rebuilt, so typing
+// in a long chapter touches one line instead of re-rendering the whole file. Line numbers are CSS counters.
+let PV = 0, hlKeys = [];
+const HLC = new Map();   // key -> {h, m}
 function paint(){
   paintQ = false;
   const lines = ta.value.split('\n');
   const errs = st.lineErr[st.cur] || {};
-  let m = false, html = '';
   const cs = ta.selectionStart, cLn = lineOf(cs) - 1, cCol = cs - lineStart(cs);
+  if (HLC.size > 30000) HLC.clear();
+  let m = false; const keys = new Array(lines.length), cls = new Array(lines.length), htm = new Array(lines.length);
   for (let i = 0; i < lines.length; i++) {
-    const r = hiLine(lines[i], m, i === cLn ? cCol : -1); m = r.m;
-    const e = errs[i+1];
-    html += `<div class="ln${e === 'error' ? ' err' : e ? ' wrn' : ''}" data-n="${i+1}">${r.h || '&#8203;'}</div>`;
+    const cc = i === cLn ? cCol : -1, e = errs[i+1];
+    const k = (m ? '1' : '0') + (e === 'error' ? 'E' : e ? 'W' : '-') + PV + ':' + cc + ':' + lines[i];
+    let r = HLC.get(k); if (!r) { r = hiLine(lines[i], m, cc); HLC.set(k, r); }
+    keys[i] = k; cls[i] = 'ln' + (e === 'error' ? ' err' : e ? ' wrn' : ''); htm[i] = r.h || '&#8203;'; m = r.m;
   }
-  hl.innerHTML = html;
+  const old = hlKeys, kids = hl.children;
+  if (kids.length !== old.length) { hl.innerHTML = ''; old.length = 0; }
+  let p = 0; const nOld = old.length, nNew = keys.length;
+  while (p < nOld && p < nNew && old[p] === keys[p]) p++;
+  let s = 0; while (s < nOld - p && s < nNew - p && old[nOld - 1 - s] === keys[nNew - 1 - s]) s++;
+  const ref = kids[nOld - s] || null;
+  for (let i = nOld - s - 1; i >= p; i--) kids[i].remove();
+  if (nNew - s > p) {
+    const frag = document.createDocumentFragment();
+    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; frag.appendChild(d); }
+    hl.insertBefore(frag, ref);
+  }
+  hlKeys = keys;
   ta.style.height = hl.offsetHeight + 'px';
+  hl.querySelector('.ln.cur')?.classList.remove('cur');
   curLine = -1; markCur();
   if (acPend) { acPend = false; acUpdate(); }
 }
@@ -439,8 +481,9 @@ function selectRange(a, b){
 }
 function onInput(){
   const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
-  b.text = ta.value; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); outline(); scheduleScan();
+  b.text = ta.value; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
 }
+let outlineT; const scheduleOutline = () => { clearTimeout(outlineT); outlineT = setTimeout(outline, 300); };
 ta.addEventListener('input', onInput);
 ['keyup','click','select'].forEach(e => ta.addEventListener(e, markCur));
 document.addEventListener('selectionchange', () => { if (document.activeElement === ta) markCur(); });
@@ -574,7 +617,7 @@ ta.addEventListener('contextmenu', e => {
     {label:'Show this line in the PDF', click:forwardSearch},
     {label:'Find & replace…', click:findOpen},
     {label:'Recompile', click:() => compile()});
-  D.Menu.popup(items).catch(() => {});
+  popupMenu(items);
 });
 let hintW = null;
 function spellHint(){
@@ -621,6 +664,7 @@ $('#fclose').onclick = findClose;
 const DICT = {lang:null, ready:false, words:[], rank:new Map(), stems:new Set(), parts:new Set(), stemSorted:[], cased:new Map(), nouns:new Set(), loading:null};
 const NOUNSUF = /(ung|ungen|heit|heiten|keit|keiten|schaft|schaften|tion|tionen|ität|itäten|ismus|nis|nisse|tum|ling|linge)$/;
 const KC = new Map();            // known-word cache
+{ const clr = KC.clear.bind(KC); KC.clear = () => { PV++; clr(); }; }   // dictionary changed → repaint all lines
 const PW = new Map();            // project words: lower -> {w, n}
 const UD = new Set();            // user dictionary (lowercase)
 let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [];
@@ -963,7 +1007,27 @@ eds.addEventListener('scroll', () => { if (AC) acRender(); }, {passive:true});
 let saveT, compT;
 function setDirty(){ const b = st.bufs[st.cur]; if (b) { b.dirty = b.text !== b.saved; } renderTabs(); $('#saved').textContent = b?.dirty ? 'Unsaved…' : 'Saved'; }
 function scheduleSave(){ clearTimeout(saveT); saveT = setTimeout(async () => { await flushSave(); if (S.auto) scheduleCompile(); }, 250); }
-function scheduleCompile(){ clearTimeout(compT); compT = setTimeout(() => compile(), Math.max(0, S.delay - 250)); }
+function scheduleCompile(){
+  clearTimeout(compT);
+  // Auto-compile waits while the caret line is obviously unfinished (e.g. "\section" without argument,
+  // unbalanced braces) — compiling half-typed commands only produces errors. After 5 s idle it compiles anyway.
+  const wait = lineUnfinished() ? 5000 : Math.max(0, S.delay - 250);
+  compT = setTimeout(() => compile(), wait);
+}
+let ARGCMD = null;
+function lineUnfinished(){
+  const b = st.bufs[st.cur]; if (!b || b.kind !== 'text' || document.activeElement !== ta) return false;
+  if (!ARGCMD) { ARGCMD = new Set(CMDS.filter(c => /^[\[{]/.test(c.s)).map(c => c.n.replace(/\*$/, ''))); ['begin', 'end', 'input', 'include', 'caption', 'label', 'ref', 'cite', 'usepackage'].forEach(x => ARGCMD.add(x)); NEWCMDS.forEach(c => c.n && ARGCMD.add(c.name)); }
+  const v = ta.value, s = ta.selectionStart, ls = lineStart(s); let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  const line = v.slice(ls, le).replace(/(^|[^\\])%.*$/, '$1');
+  if (/(^|[^\\])\\$/.test(line.trimEnd())) return true;                                   // lone backslash
+  const m = /\\([A-Za-z]+)\*?\s*$/.exec(line); if (m && ARGCMD.has(m[1])) return true;         // \section⎵ at line end
+  const t = line.replace(/\\[\\{}$%]/g, '');
+  let d = 0; for (const c of t) { if (c === '{') d++; else if (c === '}') d--; }
+  if (d > 0) return true;                                                                  // open brace
+  if (((t.replace(/\$\$/g, '').match(/\$/g) || []).length) % 2) return true;               // open inline math
+  return false;
+}
 async function flushSave(){
   clearTimeout(saveT);
   for (const [rel, b] of Object.entries(st.bufs)) {
@@ -1143,6 +1207,9 @@ const pdfPath = () => join(buildDir(), jobOf() + '.pdf');
 const bpath = ext => join(buildDir(), jobOf() + ext);
 const engFlags = '-interaction=nonstopmode -file-line-error -synctex=1 -output-directory=build';
 async function ensureBuildDirs(){
+  const sig = buildDir() + '|' + JSON.stringify(st.tree.map(function f(n){ return n.dir ? [n.rel, n.kids.map(f)] : 0; }));
+  if (st.buildDirs === sig && await D.fs.exists(buildDir())) return;
+  st.buildDirs = sig;
   await D.fs.mkdir(buildDir(), {recursive:true}).catch(() => {});
   const md = mainDir();
   const walk = async list => { for (const n of list) if (n.dir) {
@@ -1193,19 +1260,57 @@ async function readLog(){ try { return await D.fs.readFile(logPath(), 'utf8'); }
 async function readTxt(p){ try { return await D.fs.readFile(p, 'utf8'); } catch(e) { return ''; } }
 async function auxHash(){ let s = ''; for (const e of ['.aux', '.toc', '.lof', '.lot', '.out', '.nav', '.snm', '.bbl']) s += e + (await readTxt(bpath(e))); return hash(s); }
 
+async function cleanAux(withBbl){
+  // remove LaTeX's intermediate files (a broken .toc/.aux from a half-typed command poisons every later run)
+  const exts = /\.(aux|toc|lof|lot|lol|out|nav|snm|bcf|run\.xml|fls)$/i, bbl = /\.bbl$/i;
+  const walk = async dir => {
+    for (const e of await D.fs.readdir(dir).catch(() => [])) {
+      const p = join(dir, e.name);
+      if (e.isDirectory) await walk(p);
+      else if (exts.test(e.name) || (withBbl && bbl.test(e.name))) await D.fs.rm(p, {force:true}).catch(() => {});
+    }
+  };
+  await walk(buildDir());
+  if (withBbl) { st.bcfDone = ''; st.bibtexDone = ''; }
+}
+async function loadKpse(){
+  if (st.kpse !== undefined) return;
+  st.kpse = null;
+  try { const k = JSON.parse(await readTxt(join(buildDir(), '.cortex-kpse.json')) || 'null'); if (k?.dirs?.length && k.v === 1) st.kpse = k; } catch(e) {}
+}
+async function learnKpse(){
+  // read the -recorder file list and remember every TeX directory outside the project
+  const fls = await readTxt(bpath('.fls')); if (!fls) return;
+  const d = st.dir.toLowerCase(), dirs = new Set(st.kpse?.dirs || []);   // union: -fmt and plain runs need different dirs
+  for (const l of fls.split(/\r?\n/)) {
+    if (!l.startsWith('INPUT ')) continue;
+    const f = l.slice(6).replace(/\\/g, '/');
+    if (!/^([A-Za-z]:)?\//.test(f) || f.toLowerCase().startsWith(d + '/')) continue;
+    const i = f.lastIndexOf('/'); if (i > 0) dirs.add(f.slice(0, i));
+  }
+  if (!dirs.size || dirs.size > 400) return;
+  st.kpse = {v:1, dirs:[...dirs].sort()};
+  await D.fs.writeFile(join(buildDir(), '.cortex-kpse.json'), JSON.stringify(st.kpse), 'utf8').catch(() => {});
+}
+const MISSING = /! LaTeX Error: File `([^']+)' not found|! I can't find file `([^']+)'|Metric \(TFM\) file[^\n]*?([\w-]+)[^\n]*not found|cannot open (?:Type 1 font|encoding) file[^\n]*?([\w.-]+)|font map file ([\w.-]+) not found|kpathsea: Running (mktex\w+)/;
+const lastBang = log => { const m = [...log.matchAll(/^(?:! |[^\n]+?:\d+: )(.+)$/gm)].filter(x => !/^==> Fatal error|^Emergency stop/.test(x[1].trim())); return m.length ? m[0][1].trim() : ''; };
+const isFatal = log => /Fatal error occurred|no output PDF file produced|\(job aborted|Emergency stop/.test(log);
+
 async function compile(clean = false){
   if (!st.proj || !D) return;
   await flushSave();
   if (st.compiling) { st.pending = true; return; }
   st.compiling = true; st.pending = false;
+  const ep = st.epoch, alive = () => ep === st.epoch;
   const t0 = performance.now();
   let raw = '';
-  const onData = c => { raw += c; if ($('#log').classList.contains('open') && $('#raw').style.display === 'block') $('#raw').textContent = raw.slice(-200000); };
+  const onData = c => { if (!alive()) return; raw += c; if ($('#log').classList.contains('open') && $('#raw').style.display === 'block') $('#raw').textContent = raw.slice(-200000); };
   setStatus('run', 'Compiling…');
+  let fatal = false, pdfOk = false;
   try {
     if (clean) {
       try { await D.shell.trashItem(buildDir()); } catch(e) { try { for (const e2 of await D.fs.readdir(buildDir())) if (!e2.isDirectory) await D.fs.rm(join(buildDir(), e2.name), {force:true}); } catch(e3) {} }
-      st.fmtFail = false; st.fmtBad = ''; st.bcfDone = '';
+      st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = ''; st.kpse = undefined; st.buildDirs = ''; st.kpseMiss = new Set(); st.lastFatal = false;
     }
     await ensureBuildDirs();
     const cwd = cwdDir();
@@ -1226,19 +1331,53 @@ async function compile(clean = false){
         if (ok) fmtArg = isWin() ? '-fmt=build/cortex-fmt' : '-fmt=./build/cortex-fmt';
         setStatus('run', 'Compiling…');
       }
-      const pass = async () => { const cmd = `${S.engine} ${fmtArg} ${engFlags} ${q(mainBase())}`; onData('$ ' + cmd + '\n'); return sh(cmd, cwd, onData); };
+      if (!alive()) return;
+      await loadKpse();
+      if (!st.kpseMiss) st.kpseMiss = new Set();
+      const useKpse = S.engine === 'pdflatex' && S.fastFiles !== false;
+      const pass = async (forceDb) => {
+        const fast = useKpse && !forceDb && !!st.kpse;
+        const cmd = `${S.engine} ${fmtArg} ${fast ? '' : '-recorder '}${engFlags} ${q(mainBase())}`;
+        onData('$ ' + cmd + (fast ? '   [fast file lookup]' : '') + '\n');
+        const r = await sh((fast ? kpsePrefix(st.kpse.dirs) : '') + cmd, cwd, onData);
+        const log = await readLog();
+        const mm = MISSING.exec(log + '\n' + r.out);
+        const name = mm ? (mm.slice(1).find(Boolean) || '?') : '';
+        if (fast) {
+          if (mm && !st.kpseMiss.has(name)) {
+            onData(`\n[cortex] “${name}” is not in the fast file list — running once with the full TeX database.\n`);
+            return pass(true);
+          }
+        } else if (useKpse) {
+          await learnKpse();
+          if (mm) st.kpseMiss.add(name);   // missing even with the full database → a real error, no more retries
+        }
+        return log;
+      };
       let h0 = await auxHash();
-      await pass();
-      let log = await readLog();
+      let log = await pass();
       if (fmtArg && /can't find the format file|Fatal format file error|I can't find the format|format file.*(made by different|wrong)/i.test(log + raw)) {
-        st.fmtFail = true; fmtArg = ''; onData('\n[cortex] Format file not usable — falling back.\n'); h0 = await auxHash(); await pass(); log = await readLog();
+        st.fmtFail = true; fmtArg = ''; onData('\n[cortex] Format file not usable — falling back.\n'); h0 = await auxHash(); log = await pass();
       }
+      pdfOk = await D.fs.exists(pdfPath()); fatal = isFatal(log);
+      // Self-healing: a poisoned .toc/.aux (written while a command was half-typed) breaks every later run.
+      if ((fatal || !pdfOk) && alive()) {
+        const auxErr = /^(?:\.[\\/])?build[\\/][^:\n]+\.(toc|aux|lof|lot|lol|out|nav|snm|bbl):\d+:/m.exec(log);
+        if (auxErr || !st.lastFatal) {
+          onData(`\n[cortex] No PDF — removing the intermediate files${auxErr ? ' (the error is inside ' + auxErr[0].replace(/:\d+:$/, '') + ')' : ''} and trying once more.\n`);
+          await cleanAux(!!auxErr && auxErr[1] === 'bbl');
+          h0 = await auxHash(); log = await pass();
+          pdfOk = await D.fs.exists(pdfPath()); fatal = isFatal(log);
+        }
+      }
+      if (!alive()) return;
       await showPdf(); // first proof is visible right away
-      for (let extra = 0; extra < 4 && !st.pending; extra++) {
+      for (let extra = 0; extra < 4 && !st.pending && !fatal && pdfOk; extra++) {
         const bcf = await readTxt(bpath('.bcf'));
         const bcfH = bcf ? hash(bcf) : '';
         const bbl = await D.fs.exists(bpath('.bbl'));
-        const needBiber = !!bcf && (bcfH !== st.bcfDone || !bbl || /Please \(re\)run Biber/.test(log));
+        const bcfComplete = /<\/bcf:controlfile>\s*$/.test(bcf);
+        const needBiber = !!bcf && bcfComplete && (bcfH !== st.bcfDone || !bbl || /Please \(re\)run Biber/.test(log));
         const aux = await readTxt(bpath('.aux'));
         const bibdata = !bcf && /\\bibdata\{/.test(aux);
         const bibH = bibdata ? hash((aux.match(/\\(citation|bibdata|bibstyle)\{[^}]*\}/g) || []).join()) : '';
@@ -1247,30 +1386,39 @@ async function compile(clean = false){
         if (!needBiber && !needBibtex && h1 === h0) break;
         if (needBiber) { setStatus('run', 'Bibliography (biber)…'); const c = `biber --output-directory=build ${q(jobOf())}`; onData('\n$ ' + c + '\n'); await sh(c, cwd, onData); st.bcfDone = bcfH; }
         if (needBibtex) { setStatus('run', 'Bibliography (bibtex)…'); const c = isWin() ? `set "BIBINPUTS=..;%BIBINPUTS%" & bibtex ${q(jobOf())}` : `BIBINPUTS=..: bibtex ${q(jobOf())}`; onData('\n$ ' + c + '\n'); await sh(c, buildDir(), onData); st.bibtexDone = bibH; }
-        if (st.pending) break;
+        if (st.pending || !alive()) break;
         setStatus('run', 'Updating references…');
         h0 = await auxHash();
-        await pass(); log = await readLog();
+        log = await pass();
+        pdfOk = await D.fs.exists(pdfPath()); fatal = isFatal(log);
         await showPdf();
       }
     }
+    if (!alive()) return;
     const log = await readLog();
     st.lastLog = raw + '\n\n===== ' + jobOf() + '.log =====\n' + log;
     parseLog(log, raw);
     await showPdf();
     const sec = ((performance.now() - t0) / 1000).toFixed(1);
     const ne = st.issues.filter(i => i.type === 'error').length, nw = st.issues.filter(i => i.type === 'warning').length;
-    const pdfOk = await D.fs.exists(pdfPath());
-    if (!pdfOk) setStatus('err', 'No PDF produced');
+    pdfOk = await D.fs.exists(pdfPath());
+    st.lastFatal = !pdfOk || isFatal(log);
+    $('#status').title = '';
+    if (!pdfOk) {
+      const why = lastBang(log) || (raw.match(/^!.*$/m) || [''])[0].replace(/^! /, '');
+      setStatus('err', 'No PDF' + (why ? ' — ' + why : ' produced'));
+      $('#status').title = why;
+      toggleLog(true); showLogTab('issues');
+    }
     else if (ne) setStatus('err', `${ne} error${ne > 1 ? 's' : ''} · ${sec} s`);
     else if (nw) setStatus('warn', `Compiled · ${sec} s · ${nw} warning${nw > 1 ? 's' : ''}`);
     else setStatus('ok', `Compiled in ${sec} s`);
     if (!pdfOk && !st.toolsOk) checkTools(true);
   } catch(e) {
-    setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message);
+    if (alive()) { setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message); }
   } finally {
     st.compiling = false;
-    renderIssues();
+    if (alive()) renderIssues();
     if (st.pending) { st.pending = false; setTimeout(() => compile(), 30); }
   }
 }
@@ -1327,7 +1475,8 @@ $('#issues').addEventListener('click', async e => {
 });
 function toggleLog(force){ const l = $('#log'); const o = force ?? !l.classList.contains('open'); l.classList.toggle('open', o); if (o) renderIssues(); }
 $('#logBtn').onclick = () => toggleLog(); $('#logX').onclick = () => toggleLog(false);
-document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x === b)); const raw = b.dataset.lt === 'raw'; $('#raw').style.display = raw ? 'block' : 'none'; $('#issues').style.display = raw ? 'none' : 'block'; if (raw) $('#raw').scrollTop = 1e9; });
+function showLogTab(t){ document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x.dataset.lt === t)); const raw = t === 'raw'; $('#raw').style.display = raw ? 'block' : 'none'; $('#issues').style.display = raw ? 'none' : 'block'; if (raw) { $('#raw').textContent = (st.lastLog || '').slice(-300000); $('#raw').scrollTop = 1e9; } }
+document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => showLogTab(b.dataset.lt));
 
 /* ============ PDF ============ */
 const pages = $('#pages');
@@ -1337,46 +1486,54 @@ async function showPdf(force = false){
   try { stt = await D.fs.stat(p); } catch(e) { return; }
   if (!force && stt.mtimeMs === st.pdfM && st.pdf) return;
   st.pdfM = stt.mtimeMs;
-  let u8;
-  try { const b64 = await D.fs.readFile(p, 'base64'); const bin = atob(b64); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); }
-  catch(e) { return; }
+  let u8 = null;
+  try { const r = await D.fs.readFile(p); if (r instanceof Uint8Array) u8 = r; else if (r instanceof ArrayBuffer) u8 = new Uint8Array(r); else if (r?.buffer instanceof ArrayBuffer) u8 = new Uint8Array(r.buffer, r.byteOffset || 0, r.byteLength); } catch(e) {}
+  if (!u8) { try { const b64 = await D.fs.readFile(p, 'base64'); const bin = atob(b64); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); } catch(e) { return; } }
   try {
     const doc = await pdfjsLib.getDocument({data:u8, isEvalSupported:false}).promise;
     const old = st.pdf; st.pdf = doc; await renderPdf(); old?.destroy?.();
   } catch(e) { /* partially written pdf; next compile will retry */ }
 }
+// Pages near the view are drawn first and swapped in together (no flicker); all others are drawn only
+// when they scroll near the view — a 100-page thesis costs about as much as a 5-page report.
+let pdfIO = null;
 async function renderPdf(){
   const doc = st.pdf; if (!doc) return;
   const tok = ++st.renderTok;
   $('#pempty')?.remove();
-  const p1 = await doc.getPage(1); const vp1 = p1.getViewport({scale:1});
+  const pgs = await Promise.all(Array.from({length:doc.numPages}, (_, i) => doc.getPage(i + 1)));
+  if (tok !== st.renderTok) return;
+  const vp1 = pgs[0].getViewport({scale:1});
   const avail = Math.max(200, pages.clientWidth - 36);
   const scale = st.scale === 'fit' ? avail / vp1.width : st.scale;
   $('#zl').textContent = Math.round(scale * 100) + '%';
   const sameScale = Math.abs(scale - st.curScale) < 1e-6;
   const oldTop = pages.scrollTop, oldH = pages.scrollHeight || 1;
   const wrap = document.createElement('div'); wrap.className = 'pages';
-  const dims = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const pg = i === 1 ? p1 : await doc.getPage(i); if (tok !== st.renderTok) return;
+  const dims = pgs.map((pg, i) => {
     const vp = pg.getViewport({scale});
-    const d = document.createElement('div'); d.className = 'page'; d.dataset.p = i; d.style.width = vp.width + 'px'; d.style.height = vp.height + 'px';
-    wrap.appendChild(d); dims.push({pg, vp, d});
-  }
+    const d = document.createElement('div'); d.className = 'page'; d.dataset.p = i + 1; d.style.width = vp.width + 'px'; d.style.height = vp.height + 'px';
+    wrap.appendChild(d); return {pg, vp, d, done:false};
+  });
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const draw = async ({pg, vp, d}) => {
-    const c = document.createElement('canvas'); c.width = Math.floor(vp.width * dpr); c.height = Math.floor(vp.height * dpr);
-    await pg.render({canvasContext:c.getContext('2d'), viewport:vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise;
-    d.appendChild(c);
+  const draw = async x => {
+    if (x.done) return; x.done = true;
+    const c = document.createElement('canvas'); c.width = Math.floor(x.vp.width * dpr); c.height = Math.floor(x.vp.height * dpr);
+    const ctx = c.getContext('2d'); if (!ctx) return;
+    await x.pg.render({canvasContext:ctx, viewport:x.vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise.catch(() => {});
+    if (tok === st.renderTok || x.d.isConnected) x.d.appendChild(c);
   };
-  // render the pages around the current view first, then swap in (no flicker), then the rest
   const curP = Math.max(1, +(document.elementFromPoint(pages.getBoundingClientRect().left + pages.clientWidth / 2, pages.getBoundingClientRect().top + 60)?.closest('.page')?.dataset.p || 1));
   const first = dims.slice(Math.max(0, curP - 2), curP + 2);
-  for (const x of first) { await draw(x); if (tok !== st.renderTok) return; }
+  await Promise.all(first.map(draw)); if (tok !== st.renderTok) return;
   pages.replaceChildren(wrap);
   pages.scrollTop = sameScale ? oldTop : oldTop / oldH * pages.scrollHeight;
   st.curScale = scale; updatePg();
-  for (const x of dims) { if (first.includes(x)) continue; await draw(x); if (tok !== st.renderTok) return; }
+  pdfIO?.disconnect();
+  if (window.IntersectionObserver) {
+    pdfIO = new IntersectionObserver(ents => { for (const en of ents) if (en.isIntersecting) { pdfIO.unobserve(en.target); draw(dims[+en.target.dataset.p - 1]); } }, {root:pages, rootMargin:'1500px 0px'});
+    dims.forEach(x => { if (!x.done) pdfIO.observe(x.d); });
+  } else for (const x of dims) { await draw(x); if (tok !== st.renderTok) return; }
 }
 function updatePg(){
   if (!st.pdf) return; const top = pages.scrollTop + pages.clientHeight / 3; let n = 1;
@@ -1422,174 +1579,74 @@ async function forwardSearch(){
 $('#fwdBtn').onclick = forwardSearch;
 
 /* ============ projects ============ */
-const LANG = {
-  en:{babel:'english', by:'Submitted by', sup:'Supervisor', intro:'Introduction', meth:'Methods', res:'Results', concl:'Conclusion', date:'\\today'},
-  de:{babel:'ngerman', by:'vorgelegt von', sup:'Betreuer', intro:'Einleitung', meth:'Methoden', res:'Ergebnisse', concl:'Fazit', date:'\\today'}
-};
-const texEsc = s => String(s || '').replace(/\\/g, '\\textbackslash{}').replace(/([&%$#_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}');
-function templates(o){
-  const L = LANG[o.lang]; const T = texEsc;
-  const beamer = o.type === 'beamer';
-  const cls = {article:'article', report:'report', thesis:'report', beamer:'beamer'}[o.type];
-  const secCmd = o.type === 'article' ? 'section' : 'chapter';
-  const folder = o.type === 'article' ? 'sections' : 'chapters';
-  const preamble = String.raw`% =====================================================================
-%  preamble.tex — packages & settings
-%  Everything in this file is PRECOMPILED by Cortex's fast mode.
-%  Edit freely: the precompiled preamble is rebuilt automatically.
-% =====================================================================
-\usepackage{iftex}
-\ifPDFTeX
-  \usepackage[utf8]{inputenc}
-  \usepackage[T1]{fontenc}
-  \usepackage{lmodern}
-\else
-  \usepackage{fontspec}
-\fi
-\usepackage[${L.babel}]{babel}
-\usepackage{csquotes}
-\usepackage{microtype}
-` + (beamer ? String.raw`\usetheme{default}
-\usecolortheme{default}
-\setbeamertemplate{navigation symbols}{}
-` : String.raw`\usepackage[a4paper,margin=2.5cm]{geometry}
-\usepackage{setspace}
-\onehalfspacing
-`) + String.raw`\usepackage{graphicx}
-\graphicspath{{figures/}}
-\usepackage{amsmath,amssymb}
-\usepackage{siunitx}
-\usepackage{booktabs}
-\usepackage{xcolor}
-\usepackage[backend=biber,style=${o.bibstyle}]{biblatex}
-\addbibresource{references.bib}
-
-% ---- Document metadata (used by titlepage.tex) ----
-\newcommand{\DocTitle}{${T(o.title) || 'Title'}}
-\newcommand{\DocSubtitle}{${T(o.subtitle)}}
-\newcommand{\DocAuthor}{${T(o.author) || 'Author'}}
-\newcommand{\DocInstitution}{${T(o.inst)}}
-\newcommand{\DocSupervisor}{${T(o.sup)}}
-\newcommand{\DocDate}{${o.date ? T(o.date) : L.date}}
-\title{\DocTitle}
-\subtitle{\DocSubtitle}
-\author{\DocAuthor}
-\date{\DocDate}
-`.replace(beamer ? /^$/ : /\\subtitle\{\\DocSubtitle\}\n/, beamer ? '' : '');
-  const titlepage = beamer ? String.raw`% titlepage.tex — title slide
-\institute{\DocInstitution}
-\begin{frame}[plain]
-  \titlepage
-\end{frame}
-` : String.raw`% titlepage.tex — cover page
-\begin{titlepage}
-  \centering
-  {\large\scshape \DocInstitution\par}
-  \vspace{3.5cm}
-  \rule{\linewidth}{0.6pt}\par\vspace{0.7cm}
-  {\Huge\bfseries \DocTitle\par}
-  \vspace{0.5cm}
-  {\Large \DocSubtitle\par}
-  \vspace{0.5cm}
-  \rule{\linewidth}{0.6pt}\par
-  \vfill
-  {\large ${L.by}\par}
-  \vspace{0.2cm}
-  {\Large \DocAuthor\par}
-  \vspace{1.2cm}
-` + (o.sup ? String.raw`  {${L.sup}: \DocSupervisor\par}
-  \vspace{0.6cm}
-` : '') + String.raw`  {\DocDate\par}
-\end{titlepage}
-`;
-  const head = String.raw`% =====================================================================
-%  main.tex — ${T(o.title) || o.name}
-%  Compiled by Cortex. Everything above the endofdump line is precompiled.
-% =====================================================================
-\documentclass[11pt${beamer ? ',aspectratio=169' : ',a4paper'}]{${cls}}
-\input{preamble}
-\csname endofdump\endcsname
-% ---- packages that must NOT be precompiled go below this line ----
-` + (beamer ? '' : String.raw`\usepackage[hidelinks]{hyperref}
-`) + String.raw`\hypersetup{pdftitle={\DocTitle},pdfauthor={\DocAuthor}}
-
-\begin{document}
-`;
-  let main, files = {};
-  if (beamer) {
-    main = head + String.raw`
-\input{titlepage}
-
-\begin{frame}{${L.intro}}
-  \begin{itemize}
-    \item First point
-    \item Second point with a citation \cite{einstein1905}
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{${L.meth}}
-  \begin{equation}
-    E = mc^2
-  \end{equation}
-\end{frame}
-
-\begin{frame}[allowframebreaks]{References}
-  \printbibliography[heading=none]
-\end{frame}
-
-\end{document}
-`;
-  } else {
-    const parts = o.type === 'article' ? [['introduction', L.intro]] : [['introduction', L.intro], ['methods', L.meth], ['results', L.res], ['conclusion', L.concl]];
-    main = head + String.raw`
-\input{titlepage}
-
-\tableofcontents
-\clearpage
-
-` + parts.map(p => `\\input{${folder}/${p[0]}}`).join('\n') + String.raw`
-
-\printbibliography[heading=bibintoc]
-
-\end{document}
-`;
-    parts.forEach(([f, t], i) => {
-      files[`${folder}/${f}.tex`] = `\\${secCmd}{${t}}\n\\label{${secCmd === 'chapter' ? 'chap' : 'sec'}:${f}}\n\n` + (i === 0 ? String.raw`Write here. Cite like this \cite{einstein1905} or \cite{knuth1984}.
-
-Inline math $a^2 + b^2 = c^2$ and a numbered equation:
-\begin{equation}
-  D = \frac{E}{m} \quad \text{in } \si{\gray}
-  \label{eq:dose}
-\end{equation}
-` : '% ...\n');
-    });
+/* ---- project templates: ~/Cortex/Vorlagen/<name>/template.json (+ the shared base folder, usually _basis) ----
+   Rules (same as Vorlagen/render_template.py):
+   1. project = files of the base folder, then the template's own files (overrides) on top
+   2. values = template settings + initialValues + what the user typed (in this order)
+   3. <<KEY|default>> → value, or the default text when empty
+   4. <<KEY>> → value; a line whose placeholders without default (except *_LABEL) are ALL empty is removed
+   5. INFO is multi-line, lines are joined with \\
+   6. values without a backslash are made LaTeX-safe; values with a backslash are inserted as written
+   7. placeholders are replaced only in .tex/.bib, everything else is copied byte for byte */
+const TPL_DIR = () => HOME + '/Cortex/Vorlagen';
+const PH = /<<([A-Z_]+)(?:\|([^>]*))?>>/g;
+const texSafe = v => v.includes('\\') ? v : v.replace(/[&%$#_{}~^]/g, c => ({'&':'\\&', '%':'\\%', '$':'\\$', '#':'\\#', '_':'\\_', '{':'\\{', '}':'\\}', '~':'\\textasciitilde{}', '^':'\\textasciicircum{}'}[c]));
+function tplValue(key, v){
+  v = String(v ?? '').trim();
+  if (key === 'INFO') return v.split('\n').map(x => x.trim()).filter(Boolean).map(texSafe).join(' \\\\ ');
+  if (key === 'LANG' || key === 'CITESTYLE' || key === 'FONTSIZE') return v;
+  return texSafe(v);
+}
+function renderTpl(text, values){
+  const out = [];
+  for (const line of text.split('\n')) {
+    const hits = [...line.matchAll(PH)];
+    if (hits.length) {
+      const needed = hits.filter(m => m[2] === undefined && !m[1].endsWith('_LABEL'));
+      if (needed.length && needed.every(m => !String(values[m[1]] ?? '').trim())) continue;
+      out.push(line.replace(PH, (_, k, d) => tplValue(k, values[k]) || (d ?? '')));
+    } else out.push(line);
   }
-  files['main.tex'] = main;
-  files['preamble.tex'] = preamble;
-  files['titlepage.tex'] = titlepage;
-  files['references.bib'] = String.raw`% references.bib — bibliography database (biblatex + biber)
-@article{einstein1905,
-  author  = {Einstein, Albert},
-  title   = {Zur Elektrodynamik bewegter K{\"o}rper},
-  journal = {Annalen der Physik},
-  volume  = {322},
-  number  = {10},
-  pages   = {891--921},
-  year    = {1905},
-  doi     = {10.1002/andp.19053221004}
+  return out.join('\n');
 }
-
-@book{knuth1984,
-  author    = {Knuth, Donald E.},
-  title     = {The {\TeX}book},
-  publisher = {Addison-Wesley},
-  year      = {1984}
+async function loadTemplates(){
+  const list = [];
+  for (const e of await D.fs.readdir(TPL_DIR()).catch(() => [])) {
+    if (!e.isDirectory || e.name.startsWith('_') || e.name.startsWith('.')) continue;
+    try {
+      const cfg = JSON.parse(await D.fs.readFile(join(TPL_DIR(), e.name, 'template.json'), 'utf8'));
+      list.push({...cfg, dir:e.name, name:cfg.name || e.name, label:cfg.label || cfg.name || e.name});
+    } catch(x) {}
+  }
+  // "Cortex template" first, then "My template", then the rest alphabetically
+  const rank = t => t.dir === 'Cortex' ? 0 : t.dir === 'Faraz' ? 1 : 2;
+  return list.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
 }
-`;
-  files['.gitignore'] = 'build/\n';
-  files['.cortex.json'] = JSON.stringify({main:'main.tex', created:new Date().toISOString(), type:o.type, lang:o.lang}, null, 2);
-  files['figures/.keep'] = '';
-  return files;
+async function listFiles(dir, rel = ''){
+  const out = [];
+  for (const e of await D.fs.readdir(join(dir, rel)).catch(() => [])) {
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory) out.push(...await listFiles(dir, r)); else out.push(r);
+  }
+  return out;
+}
+async function createFromTemplate(t, target, userValues){
+  const values = {...(t.settings || {}), ...(t.initialValues || {}), ...userValues};
+  const srcs = [[join(TPL_DIR(), t.base || '_basis'), null], [join(TPL_DIR(), t.dir), t.overrides || null]];
+  const written = new Set();
+  for (const [src, only] of srcs) {
+    let files = await listFiles(src);
+    files = only ? files.filter(f => only.includes(f)) : files.filter(f => f !== 'template.json' && !f.startsWith('original/') && !/\.svg$/i.test(f));
+    for (const f of files) {
+      const to = join(target, f);
+      await D.fs.mkdir(to.slice(0, to.lastIndexOf('/')), {recursive:true});
+      if (/\.(tex|bib)$/i.test(f)) await D.fs.writeFile(to, renderTpl(await D.fs.readFile(join(src, f), 'utf8'), values), 'utf8');
+      else await D.fs.copyFile(join(src, f), to);
+      written.add(f);
+    }
+  }
+  if (!written.has('.gitignore')) await D.fs.writeFile(join(target, '.gitignore'), 'build/\n', 'utf8');
+  await D.fs.writeFile(join(target, '.cortex.json'), JSON.stringify({main:'main.tex', template:t.dir, lang:/^(english|british|american|UKenglish|USenglish)$/.test(values.LANG || '') ? 'en' : 'de', created:new Date().toISOString()}, null, 2), 'utf8');
 }
 async function saveProjCfg(){
   st.cfg = Object.assign({}, st.cfg || {}, {main:st.main});
@@ -1599,7 +1656,8 @@ const baseName = p => p.replace(/\/+$/, '').split('/').pop();
 const parentOf = p => { const t = p.replace(/\/+$/, ''); const i = t.lastIndexOf('/'); if (i <= 0) return '/'; const r = t.slice(0, i); return /^[A-Za-z]:$/.test(r) ? r + '/' : r; };
 const tilde = p => HOME && p.startsWith(HOME) ? '~' + p.slice(HOME.length) : p;
 function addRecent(path){
-  S.recent = [{path, name:baseName(path), t:Date.now()}, ...(S.recent || []).filter(r => r.path !== path)].slice(0, 30);
+  const same = (a, b) => isWin() ? a.toLowerCase() === b.toLowerCase() : a === b;
+  S.recent = [{path, name:baseName(path), t:Date.now()}, ...(S.recent || []).filter(r => !same(r.path, path))].slice(0, 30);
   S.last = path; saveS();
 }
 async function findMain(dir){
@@ -1617,14 +1675,34 @@ async function findMain(dir){
   for (const e of await D.fs.readdir(dir).catch(() => [])) if (e.isDirectory && !e.name.startsWith('.') && e.name !== 'build') { m = await scan(e.name); if (m) return {main:m, cfg:{}}; }
   return null;
 }
+function resetProjectState(){
+  st.epoch++; clearTimeout(compT); clearTimeout(saveT);
+  if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
+  st.pending = false;
+  st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = ''; st.tree = [];
+  st.issues = []; st.lineErr = {}; st.pdf?.destroy?.(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = ''; st.scale = 'fit';
+  st.kpse = undefined; st.kpseMiss = new Set(); st.buildDirs = ''; st.lastFatal = false; st.lastLog = ''; st.fmtKey = '';
+}
+async function closeProject(){
+  if (!st.proj) return;
+  await flushSave();
+  resetProjectState();
+  st.proj = null; st.dir = ''; st.main = 'main.tex'; st.cfg = null;
+  pages.innerHTML = '<div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>No project open.</div></div>';
+  $('#pgl').textContent = ''; $('#zl').textContent = 'Fit';
+  $('#projName').textContent = 'No project'; $('#projBtn').title = 'Projects (⌘O)';
+  S.last = ''; saveS();
+  renderTree(); renderTabs(); showBuf(); renderIssues(); toggleLog(false); setStatus('', 'Idle'); $('#status').title = '';
+  projectsDlg();
+}
 async function openProject(path){
   path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
   if (!(await D.fs.exists(path))) { toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
   const fm = await findMain(path);
   if (!fm) { toast('No LaTeX document (\\documentclass) found in that folder'); return; }
   await flushSave();
-  st.proj = baseName(path); st.dir = path; st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = '';
-  st.issues = []; st.lineErr = {}; st.pdf?.destroy?.(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = ''; st.scale = 'fit';
+  resetProjectState();
+  st.proj = baseName(path); st.dir = path;
   st.main = fm.main; st.cfg = fm.cfg;
   pages.innerHTML = '<div class="empty" id="pempty"><div>Compiling…</div></div>';
   $('#projName').textContent = st.proj; $('#projBtn').title = tilde(path) + '  (⌘O)';
@@ -1724,7 +1802,7 @@ async function projectsDlg(){
   const fmt = t => t ? new Date(t).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}) : '';
   const d = modal(`<h2>Projects</h2><div class="sub">Projects live wherever you put them — e.g. in your module folders. Recently opened projects are listed here.</div>
   <div class="bd"><input class="search" id="pq" placeholder="Search projects" spellcheck="false"><div class="plist" id="pl"></div></div>
-  <div class="ft">${st.proj ? '<button class="btn" id="pC" style="margin-right:auto">Close</button>' : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
+  <div class="ft">${st.proj ? `<button class="btn" id="pX" style="margin-right:auto" title="Close ${esc(st.proj)}">Close project</button><button class="btn" id="pC">Cancel</button>` : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
   const draw = () => {
     const qq = d.querySelector('#pq').value.toLowerCase(); const f = rec.filter(p => (p.name + p.path).toLowerCase().includes(qq));
     d.querySelector('#pl').innerHTML = f.length ? f.map(p => `<div class="prow${p.ok ? '' : ' gone'}" data-p="${esc(p.path)}"><svg class="ic" viewBox="0 0 24 24">${ICON.dir}</svg><span class="pn">${esc(p.name)}<small>${esc(tilde(parentOf(p.path)))}</small></span><span class="pd">${p.ok ? esc(fmt(p.t)) : 'folder missing'}</span><span class="acts">${p.ok ? `<button class="ib" data-pa="rv" title="Show in folder"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : ''}<button class="ib" data-pa="rm" title="Remove from this list (files stay)">✕</button></span></div>`).join('')
@@ -1739,86 +1817,96 @@ async function projectsDlg(){
     closeModal(); openProject(p);
   };
   d.querySelector('#pC')?.addEventListener('click', closeModal);
+  d.querySelector('#pX')?.addEventListener('click', () => { closeModal(); closeProject(); });
   d.querySelector('#pO').onclick = async () => { const p = await folderPicker({title:'Open existing project', start:st.dir ? parentOf(st.dir) : (S.lastLoc || HOME), mode:'open'}); if (p) { closeModal(); openProject(p); } };
   d.querySelector('#pN').onclick = newProjectDlg;
 }
-function newProjectDlg(){
+const TPL_FIELDS = [
+  ['Cover page — top', [['HEADER_LARGE', 'Header (large)'], ['HEADER_SMALL', 'Header (small)'], ['INFO', 'Info block — one line per row', 'area']]],
+  ['Title', [['DOCTYPE', 'Type of document', '', 'e.g. Lab report, Thesis, Seminar paper'], ['TITLE', 'Title'], ['SUBTITLE', 'Subtitle']]],
+  ['Author & supervision', [['AUTHOR', 'Author'], ['AUTHOR_NOTE', 'Line under the author', '', 'e.g. student ID — optional'], ['SUPERVISOR_LABEL', 'Supervisor — label', 'half'], ['SUPERVISOR', 'Supervisor — name', 'half'], ['DATE_LABEL', 'Date — label', 'half'], ['DATE', 'Date', 'half', 'e.g. 15. März 2027']]],
+  ['Other', [['PLACE', 'Place (for the declaration of authorship)']]]
+];
+const NO_MEMORY = new Set(['TITLE', 'SUBTITLE', 'DATE']);   // remembered per template: everything except these
+async function newProjectDlg(){
   let loc = abs(S.lastLoc || S.root);
-  const d = modal(`<h2>New project</h2><div class="sub">Creates a project folder at the location you choose.</div><div class="bd">
+  const tpls = await loadTemplates();
+  const fieldHtml = TPL_FIELDS.map(([h, fs]) => `<h3>${esc(h)}</h3><div class="grid2">` + fs.map(([k, label, kind, ph]) =>
+    kind === 'area' ? `<div class="fld" style="grid-column:1/-1"><label for="v_${k}">${esc(label)}</label><textarea id="v_${k}" data-k="${k}" rows="4" spellcheck="false" placeholder="${esc(ph || '')}"></textarea></div>`
+    : `<div class="fld"${kind === 'half' ? '' : ' style="grid-column:1/-1"'}><label for="v_${k}">${esc(label)}</label><input id="v_${k}" data-k="${k}" spellcheck="false" placeholder="${esc(ph || '')}"></div>`).join('') + '</div>').join('');
+  const lastTpl = S.lastTpl && (S.lastTpl === 'none' || tpls.some(t => t.dir === S.lastTpl)) ? S.lastTpl : (tpls[0]?.dir || 'none');
+  const d = modal(`<h2>New project</h2><div class="sub">Creates a project folder at the location you choose. Every field is optional — an empty field simply disappears from the cover page.</div><div class="bd">
   <div class="fld"><label>Template</label><div class="seg" id="tpl">
-    <label><input type="radio" name="tp" value="none"><span>No template</span></label>
-    <label><input type="radio" name="tp" value="cortex" checked><span>Cortex template</span></label>
-    <label class="dis" title="Coming soon — we'll set this up together later"><input type="radio" name="tp" value="mine" disabled><span>My template <em>TODO</em></span></label>
+    <label><input type="radio" name="tp" value="none"${lastTpl === 'none' ? ' checked' : ''}><span>No template</span></label>
+    ${tpls.map(t => `<label title="${esc(t.description || '')}"><input type="radio" name="tp" value="${esc(t.dir)}"${lastTpl === t.dir ? ' checked' : ''}><span>${esc(t.label)}</span></label>`).join('')}
   </div><span class="hint" id="tplHint"></span></div>
   <div class="grid2">
-    <div class="fld"><label>Project name (folder)</label><input id="nN" placeholder="e.g. Versuch-3-Dosimetrie" spellcheck="false"></div>
-    <div class="fld"><label>Location</label><div class="locrow"><input id="nLoc" value="${esc(tilde(loc))}" spellcheck="false"><button class="btn" id="nBr">Browse…</button></div></div>
+    <div class="fld"><label for="nN">Project name (folder)</label><input id="nN" placeholder="e.g. Versuch-3-Dosimetrie" spellcheck="false"></div>
+    <div class="fld"><label for="nLoc">Location</label><div class="locrow"><input id="nLoc" value="${esc(tilde(loc))}" spellcheck="false"><button class="btn" id="nBr">Browse…</button></div></div>
   </div>
-  <div class="hint" id="nPath" style="margin:-6px 0 12px"></div>
-  <div id="gOnly">
-  <div class="types">
-    <label><input type="radio" name="ty" value="article" checked><b>Article</b>Sections, short reports</label>
-    <label><input type="radio" name="ty" value="report"><b>Report</b>Chapters, lab reports</label>
-    <label><input type="radio" name="ty" value="thesis"><b>Thesis</b>Chapters, two-sided</label>
-    <label><input type="radio" name="ty" value="beamer"><b>Slides</b>Beamer, 16:9</label>
+  <div class="hint" id="nPath" style="margin:-6px 0 4px"></div>
+  <div id="tplFields">${fieldHtml}</div>
+  <div class="grid2" style="margin-top:4px">
+    <div class="fld"><label for="nL">Document language</label><select id="nL"><option value="ngerman">Deutsch</option><option value="english">English</option></select></div>
+    <div class="fld" id="citeF"><label for="nB">Citation style</label><select id="nB"><option value="ieee">IEEE [1]</option><option value="numeric-comp">Numeric [1–3]</option><option value="authoryear">Author–year</option><option value="alphabetic">Alphabetic [Knu84]</option></select></div>
   </div>
-  <div class="grid2">
-    <div class="fld"><label>Title</label><input id="nT"></div>
-    <div class="fld"><label>Subtitle</label><input id="nS"></div>
-    <div class="fld"><label>Author</label><input id="nA"></div>
-    <div class="fld"><label>Institution</label><input id="nI"></div>
-    <div class="fld"><label>Supervisor</label><input id="nU" placeholder="optional"></div>
-    <div class="fld"><label>Date</label><input id="nD" placeholder="empty = today"></div>
-    <div class="fld"><label>Document language</label><select id="nL"><option value="de">Deutsch</option><option value="en">English</option></select></div>
-    <div class="fld"><label>Citation style</label><select id="nB"><option value="numeric-comp">Numeric [1–3]</option><option value="ieee">IEEE</option><option value="authoryear">Author–year</option><option value="alphabetic">Alphabetic</option></select></div>
-  </div></div>
-  <div class="grid2" id="nOnly" style="display:none"><div class="fld"><label>Document language</label><select id="nL2"><option value="de">Deutsch</option><option value="en">English</option></select></div></div>
   </div>
   <div class="ft"><button class="btn" id="nC">Back</button><button class="btn pri" id="nO">Create project</button></div>`, true);
-  try { const last = JSON.parse(localStorage.getItem('cortex-np') || localStorage.getItem('galley-np') || '{}'); if (last.author) d.querySelector('#nA').value = last.author; if (last.inst) d.querySelector('#nI').value = last.inst; if (last.lang) { d.querySelector('#nL').value = last.lang; d.querySelector('#nL2').value = last.lang; } } catch(e) {}
-  const tplSel = () => d.querySelector('input[name=tp]:checked').value;
+  const sel = () => d.querySelector('input[name=tp]:checked')?.value || 'none';
+  const tplOf = v => tpls.find(t => t.dir === v);
+  const inputs = [...d.querySelectorAll('[data-k]')];
+  const fill = () => {
+    const t = tplOf(sel()); if (!t) return;
+    const mem = (S.tplValues || {})[t.dir] || {};
+    const vals = {...(t.initialValues || {}), ...mem};
+    for (const i of inputs) if (!NO_MEMORY.has(i.dataset.k)) i.value = vals[i.dataset.k] ?? '';
+    const st0 = {...(t.settings || {}), ...mem};
+    if (st0.LANG) d.querySelector('#nL').value = /english/.test(st0.LANG) ? 'english' : 'ngerman';
+    if (st0.CITESTYLE && [...d.querySelector('#nB').options].some(o => o.value === st0.CITESTYLE)) d.querySelector('#nB').value = st0.CITESTYLE;
+  };
   const upd = () => {
-    const t = tplSel();
-    d.querySelector('#gOnly').style.display = t === 'cortex' ? '' : 'none';
-    d.querySelector('#nOnly').style.display = t === 'none' ? '' : 'none';
-    d.querySelector('#tplHint').textContent = t === 'cortex' ? 'main.tex, preamble.tex, titlepage.tex (cover page), references.bib, chapter files and a figures folder.' : 'Just an empty main.tex with \\documentclass — you write everything yourself.';
+    const v = sel(), t = tplOf(v);
+    d.querySelector('#tplFields').style.display = t ? '' : 'none';
+    d.querySelector('#citeF').style.display = t ? '' : 'none';
+    d.querySelector('#tplHint').textContent = t ? (t.description || '') + ' Files: main.tex, preamble.tex, titlepage.tex, references.bib, declaration.tex, appendix.tex, chapters/, figures/, code/.' : 'Just an empty main.tex with \\documentclass — you write everything yourself.';
     const nm = (d.querySelector('#nN').value.trim() || '…').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-');
     d.querySelector('#nPath').textContent = 'Will be created at: ' + tilde(join(abs(d.querySelector('#nLoc').value.trim() || loc), nm));
   };
-  d.querySelectorAll('input[name=tp]').forEach(r => r.onchange = upd);
-  d.querySelector('#nN').oninput = upd; d.querySelector('#nLoc').oninput = upd; upd();
+  d.querySelectorAll('input[name=tp]').forEach(r => r.onchange = () => { fill(); upd(); });
+  d.querySelector('#nN').oninput = upd; d.querySelector('#nLoc').oninput = upd;
+  fill(); upd();
+  if (!tpls.length) d.querySelector('#tplHint').textContent = `No templates found in ${tilde(TPL_DIR())}. Each folder there with a template.json appears here.`;
   d.querySelector('#nN').focus();
   d.querySelector('#nBr').onclick = async () => { const p = await folderPicker({title:'Choose location', start:abs(d.querySelector('#nLoc').value.trim() || loc), mode:'pick'}); if (p) { d.querySelector('#nLoc').value = tilde(p); upd(); } };
   d.querySelector('#nC').onclick = projectsDlg;
   d.querySelector('#nO').onclick = async () => {
-    const t = tplSel();
-    const raw = d.querySelector('#nN').value.trim() || d.querySelector('#nT').value.trim();
-    const name = raw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-').replace(/^\.+/, '');
+    const v = sel(), t = tplOf(v);
+    const title = d.querySelector('#v_TITLE').value.trim();
+    const raw = d.querySelector('#nN').value.trim() || title;
+    const name = raw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-').replace(/^\.+/, '').replace(/[.\s]+$/, '');
     if (!name) { d.querySelector('#nN').focus(); return toast('Give the project a name'); }
     const parent = abs(d.querySelector('#nLoc').value.trim() || loc).replace(/\\/g, '/').replace(/\/+$/, '');
     if (!(await D.fs.exists(parent))) { const mk = await confirmDlg('Create location?', `The folder ${tilde(parent)} doesn't exist yet. Create it?`, 'Create'); if (!mk) return; await D.fs.mkdir(parent, {recursive:true}).catch(e => toast(e.message)); }
     const dir = join(parent, name);
     if (await D.fs.exists(dir)) return toast('A folder with that name already exists there');
-    const lang = t === 'none' ? d.querySelector('#nL2').value : d.querySelector('#nL').value;
-    let files;
-    if (t === 'none') {
-      files = {'main.tex': String.raw`\documentclass[11pt,a4paper]{article}
-
-\begin{document}
-
-\end{document}
-`, '.cortex.json': JSON.stringify({main:'main.tex', created:new Date().toISOString(), template:'none', lang}, null, 2)};
-    } else {
-      const o = {name, type:d.querySelector('input[name=ty]:checked').value, title:d.querySelector('#nT').value.trim() || raw, subtitle:d.querySelector('#nS').value.trim(), author:d.querySelector('#nA').value.trim(), inst:d.querySelector('#nI').value.trim(), sup:d.querySelector('#nU').value.trim(), date:d.querySelector('#nD').value.trim(), lang, bibstyle:d.querySelector('#nB').value};
-      files = templates(o);
-      if (o.type === 'thesis') files['main.tex'] = files['main.tex'].replace('[11pt,a4paper]', '[11pt,a4paper,twoside,openright]');
-    }
-    try { localStorage.setItem('cortex-np', JSON.stringify({author:d.querySelector('#nA').value.trim(), inst:d.querySelector('#nI').value.trim(), lang})); } catch(e) {}
+    const LANGV = d.querySelector('#nL').value;
+    const btn = d.querySelector('#nO'); btn.disabled = true; btn.textContent = 'Creating…';
     try {
-      for (const [rel, txt] of Object.entries(files)) { const p = join(dir, rel); await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive:true}); await D.fs.writeFile(p, txt, 'utf8'); }
-      S.lastLoc = parent; saveS();
+      if (!t) {
+        await D.fs.mkdir(dir, {recursive:true});
+        await D.fs.writeFile(join(dir, 'main.tex'), '\\documentclass[11pt,a4paper]{article}\n' + (LANGV === 'ngerman' ? '\\usepackage[ngerman]{babel}\n' : '') + '\n\\begin{document}\n\n\\end{document}\n', 'utf8');
+        await D.fs.writeFile(join(dir, '.gitignore'), 'build/\n', 'utf8');
+        await D.fs.writeFile(join(dir, '.cortex.json'), JSON.stringify({main:'main.tex', created:new Date().toISOString(), template:'none', lang:LANGV === 'english' ? 'en' : 'de'}, null, 2), 'utf8');
+      } else {
+        const values = {LANG:LANGV, CITESTYLE:d.querySelector('#nB').value};
+        for (const i of inputs) values[i.dataset.k] = i.value;
+        await createFromTemplate(t, dir, values);
+        const mem = {}; for (const [k, val] of Object.entries(values)) if (!NO_MEMORY.has(k)) mem[k] = val;
+        S.tplValues = {...(S.tplValues || {}), [t.dir]:mem};
+      }
+      S.lastTpl = v; S.lastLoc = parent; await saveS();
       closeModal(); await openProject(dir);
-    } catch(e) { toast('Could not create project: ' + e.message); }
+    } catch(e) { btn.disabled = false; btn.textContent = 'Create project'; toast('Could not create project: ' + e.message); }
   };
 }
 async function settingsDlg(){
@@ -1913,6 +2001,19 @@ document.addEventListener('keydown', e => {
   else if (k === 'b') { e.preventDefault(); toggleSide(); }
 });
 
+/* Ctrl+A selects only inside the area you are working in (editor, input, log), never the whole window */
+let activeArea = null;
+document.addEventListener('pointerdown', e => { activeArea = e.target.closest('#raw, #issues, #ta, input, textarea, .dlg') || null; }, true);
+function selectIn(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
+  const a = document.activeElement;
+  if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(a.type)))) return;   // native: select the field
+  e.preventDefault();
+  const zone = activeArea?.closest?.('#raw, #issues');
+  if (zone && $('#log').classList.contains('open')) selectIn(zone);
+}, true);
+
 /* resizable panes */
 const wrapEl = $('#wrap');
 const applyCols = () => { wrapEl.style.setProperty('--sw', S.sw + 'px'); wrapEl.style.setProperty('--pw', S.pw + '%'); wrapEl.classList.toggle('noside', !!S.sideHidden); $('#sideBtn')?.classList.toggle('on', !S.sideHidden); };
@@ -1954,10 +2055,11 @@ function closeTabs(keep){
 function generalMenu(){
   return [
     {label:'Recompile', click:() => compile()},
-    {label:'Recompile from scratch', click:() => compile(true)},
+    {label:'Clean build (recompile from scratch)', click:() => compile(true)},
     sep,
     {label:'Projects…', click:() => projectsDlg()},
     {label:'New project…', click:() => newProjectDlg()},
+    ...(st.proj ? [{label:'Close project', click:() => closeProject()}] : []),
     sep,
     {label:S.sideHidden ? 'Show file sidebar' : 'Hide file sidebar', click:() => toggleSide()},
     {label:$('#log').classList.contains('open') ? 'Hide logs' : 'Show logs', click:() => toggleLog()},
@@ -2004,7 +2106,9 @@ function menuFor(t, e){
       {label:revealLabel() + ' (project)', click:() => D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})},
       {label:S.showBuild ? 'Hide build folder' : 'Show build folder', click:() => { S.showBuild = !S.showBuild; saveS(); refreshTree(); }},
       sep,
-      {label:'Hide file sidebar', click:() => toggleSide(true)}
+      {label:'Hide file sidebar', click:() => toggleSide(true)},
+      sep,
+      {label:'Close project', click:() => closeProject()}
     ];
   }
   const tab = t.closest('#tabs .tab');
@@ -2017,7 +2121,12 @@ function menuFor(t, e){
     {label:'Copy path', click:() => copyText(rel)},
     {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
   ]; }
-  if (t.closest('#raw')) return [{role:'copy'}, {role:'selectAll'}, sep, {label:'Copy whole log', click:() => copyText(st.lastLog || '')}];
+  if (t.closest('#projBtn')) return [
+    {label:'Projects…', click:() => projectsDlg()},
+    {label:'New project…', click:() => newProjectDlg()},
+    ...(st.proj ? [sep, {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})}, {label:'Close project', click:() => closeProject()}] : [])
+  ];
+  if (t.closest('#raw')) return [{role:'copy'}, {label:'Select all', click:() => selectIn($('#raw'))}, sep, {label:'Copy whole log', click:() => copyText(st.lastLog || '')}];
   const iss = t.closest('#issues [data-i]');
   if (iss) { const it = st.issues[+iss.dataset.i]; return [
     {label:'Go to line', click:() => iss.click()},
@@ -2034,7 +2143,7 @@ function menuFor(t, e){
       {label:'Show PDF in folder', enabled:!!st.pdf, click:() => D.shell.showItemInFolder(pdfPath()).catch(() => {})},
       sep,
       {label:'Recompile', click:() => compile()},
-      {label:'Recompile from scratch', click:() => compile(true)},
+      {label:'Clean build (recompile from scratch)', click:() => compile(true)},
       {label:$('#log').classList.contains('open') ? 'Hide logs' : 'Show logs', click:() => toggleLog()}
     ];
   }
@@ -2050,7 +2159,7 @@ document.addEventListener('contextmenu', e => {
   e.preventDefault();
   if (t.closest('#ov, #ov2, #ac')) return;                          // no menu over dialogs
   const items = menuFor(t, e);
-  if (items && items.length) D.Menu.popup(items).catch(() => {});
+  if (items && items.length) popupMenu(items);
 });
 
 /* ============ boot ============ */
@@ -2102,6 +2211,7 @@ async function start(){
     if (!(await D.fs.exists(HOME + '/Cortex')) && (await D.fs.exists(HOME + '/Galley'))) { await D.fs.rename(HOME + '/Galley', HOME + '/Cortex'); toast('Moved ~/Galley to ~/Cortex'); }
   } catch(e) {}
   try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); applyCols(); $('#autoT').checked = S.auto; } catch(e) {}
+  if (!S.cfgVer) { if (S.delay === 600) S.delay = 400; S.cfgVer = 2; saveS(); }   // old default 600 ms → 400 ms
   try { if (S.root.startsWith('~/Galley') && (await D.fs.exists(HOME + '/Cortex/Projects'))) { S.root = '~/Cortex' + S.root.slice(8); saveS(); } } catch(e) {}
   const fixP = p => typeof p === 'string' ? p.replace(new RegExp('^(' + HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|~)/Galley(?=/|$)'), '$1/Cortex') : p;
   S.last = fixP(S.last); S.lastLoc = fixP(S.lastLoc); S.recent = (S.recent || []).map(r => ({...r, path:fixP(r.path)}));
@@ -2117,7 +2227,8 @@ async function start(){
         {label:'Recompile', accelerator:'CmdOrCtrl+Enter', click:() => compile()},
         {label:'Recompile from Scratch', click:() => compile(true)},
         {type:'separator'},
-        {label:'Show Project in Finder', click:() => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})}
+        {label:'Show Project in Finder', click:() => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})},
+        {label:'Close Project', accelerator:'CmdOrCtrl+Shift+W', click:() => closeProject()}
       ]},
       {role:'editMenu'},
       {label:'View', submenu:[
