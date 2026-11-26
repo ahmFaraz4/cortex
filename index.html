@@ -873,7 +873,7 @@ const KC = new Map();            // known-word cache
 { const clr = KC.clear.bind(KC); KC.clear = () => { PV++; clr(); }; }   // dictionary changed → repaint all lines
 const PW = new Map();            // project words: lower -> {w, n}
 const UD = new Set();            // user dictionary (lowercase)
-let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [];
+let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [], ACROS = [];
 const WCH = 'A-Za-zÄÖÜäöüß';
 const ALPHA = {de:'abcdefghijklmnopqrstuvwxyzäöüß', en:'abcdefghijklmnopqrstuvwxyz'};
 async function loadDict(lang){
@@ -1021,11 +1021,11 @@ const scheduleScan = () => { clearTimeout(scanT); scanT = setTimeout(scanProject
 async function scanProject(){
   if (!st.proj) return;
   const files = [], imgs = [];
-  const walk = l => { for (const n of l) { if (n.dir) { if (n.rel !== 'build') walk(n.kids); } else if (/\.(tex|bib)$/i.test(n.name)) files.push(n.rel); else if (/\.(png|jpe?g|pdf|eps|svg)$/i.test(n.name)) imgs.push(n.rel); } };
+  const walk = l => { for (const n of l) { if (n.dir) { if (n.rel !== 'build') walk(n.kids); } else if (/\.(tex|bib|sty|cls)$/i.test(n.name)) files.push(n.rel); else if (/\.(png|jpe?g|pdf|eps|svg)$/i.test(n.name)) imgs.push(n.rel); } };
   walk(st.tree);
   const texts = {};
   for (const f of files) { const b = st.bufs[f]; if (b?.kind === 'text') texts[f] = b.text; else { try { texts[f] = await D.fs.readFile(join(st.dir, f), 'utf8'); } catch(e) {} } }
-  PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map();
+  PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map(); ACROS = [];
   TEXFILES = files.filter(f => /\.tex$/i.test(f)).map(f => f.replace(/\.tex$/i, ''));
   IMGFILES = imgs.map(f => f.startsWith('figures/') ? f.slice(8) : f);
   for (const [f, t] of Object.entries(texts)) {
@@ -1039,7 +1039,19 @@ async function scanProject(){
       continue;
     }
     for (const m of t.matchAll(/\\label\{([^}]+)\}/g)) LABELS.push({key:m[1], d:f});
-    for (const m of t.matchAll(/\\(?:re)?newcommand\*?\{?\\([A-Za-z@]+)\}?(?:\[(\d)\])?/g)) NEWCMDS.push({name:m[1], n:+(m[2] || 0)});
+    // your own commands — every common way to define one, in .tex, .sty and .cls files
+    const code = t.replace(/(^|[^\\])%.*$/gm, '$1'), addCmd = (name, n, body, math) => { if (!NEWCMDS.some(c => c.name === name)) NEWCMDS.push({name, n, math:math || /\\math|\\frac|\\operatorname|[_^]|\\left|\\ensuremath/.test(body || ''), d:(b => { b = b.trim(); while (b.endsWith('}') && (b.match(/}/g) || []).length > (b.match(/{/g) || []).length) b = b.slice(0, -1); return b.slice(0, 40); })(body || ''), file:f}); };
+    for (const m of code.matchAll(/\\(?:re|provide)?newcommand\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*(?:\[(\d)\])?(?:\[[^\]]*\])?\s*\{([^\n]*)/g)) addCmd(m[1], +(m[2] || 0), m[3]);
+    for (const m of code.matchAll(/\\(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*\{([^}]*)\}\s*\{([^\n]*)/g)) addCmd(m[1], (m[2].match(/[mrRvbBO]\b|m/g) || []).length, m[3]);
+    for (const m of code.matchAll(/\\DeclareRobustCommand\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*(?:\[(\d)\])?\s*\{([^\n]*)/g)) addCmd(m[1], +(m[2] || 0), m[3]);
+    for (const m of code.matchAll(/\\(?:g|e|x)?def\s*\\([A-Za-z@]+)((?:#\d)*)\s*\{([^\n]*)/g)) addCmd(m[1], (m[2].match(/#/g) || []).length, m[3]);
+    for (const m of code.matchAll(/\\DeclareMathOperator\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*\{([^}]*)\}/g)) addCmd(m[1], 0, m[2], true);
+    for (const m of code.matchAll(/\\DeclarePairedDelimiter\s*\{?\s*\\([A-Za-z@]+)\s*\}?/g)) addCmd(m[1], 1, '', true);
+    // abbreviations / glossary: acronym, glossaries, acro packages
+    for (const m of code.matchAll(/\\newacronym(?:\[[^\]]*\])?\{([^}]+)\}\{([^}]*)\}\{([^}]*)\}/g)) ACROS.push({key:m[1], d:m[2] + ' – ' + m[3]});
+    for (const m of code.matchAll(/\\acro\{([^}]+)\}(?:\[([^\]]*)\])?\{([^}]*)\}/g)) ACROS.push({key:m[1], d:(m[2] || m[1]) + ' – ' + m[3]});
+    for (const m of code.matchAll(/\\DeclareAcronym\{([^}]+)\}\{([^]*?)\n?\s*\}/g)) { const g = k => (new RegExp(k + '\\s*=\\s*\\{?([^,}]*)').exec(m[2]) || [])[1] || ''; ACROS.push({key:m[1], d:g('short') + ' – ' + g('long')}); }
+    for (const m of code.matchAll(/\\newglossaryentry\{([^}]+)\}\{([^]*?)\n?\s*\}/g)) { const g = k => (new RegExp(k + '\\s*=\\s*\\{?([^,}]*)').exec(m[2]) || [])[1] || ''; ACROS.push({key:m[1], d:g('name') + (g('description') ? ' – ' + g('description') : '')}); }
     for (const m of t.matchAll(/\\([A-Za-z]+)/g)) USEDCMDS.set(m[1], (USEDCMDS.get(m[1]) || 0) + 1);
     const prose = t.replace(/(^|[^\\])%.*$/gm, '$1').replace(/\\[A-Za-z@]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, m => /^\\(label|ref|eqref|cite|input|include|includegraphics|usepackage|documentclass|begin|end|url|href)/.test(m) ? ' ' : ' ' + m.replace(/^\\[A-Za-z@]+\*?(\[[^\]]*\])?\{?/, '').replace(/\}$/, '') + ' ');
     for (const m of prose.matchAll(new RegExp(`[${WCH}]{4,}`, 'g'))) { const w = m[0], lw = w.toLowerCase(); const o = PW.get(lw); if (o) o.n++; else PW.set(lw, {w, n:1}); }
@@ -1092,7 +1104,8 @@ function acContext(){
   const s = ta.selectionStart; if (s !== ta.selectionEnd) return null;
   const v = ta.value, ls = lineStart(s), pre = v.slice(ls, s); let m;
   if ((m = /\\[A-Za-z]*cite[A-Za-z]*\*?(?:\[[^\]]*\])*\{(?:[^}]*,)?\s*([^},\s]*)$/.exec(pre))) return {kind:'cite', p:m[1]};
-  if ((m = /\\(?:ref|eqref|autoref|cref|Cref|pageref|nameref|vref)\{([^}]*)$/.exec(pre))) return {kind:'ref', p:m[1]};
+  if ((m = /\\(ref|eqref|autoref|cref|Cref|pageref|nameref|vref|Vref|labelcref|namecref|subref)\*?\{(?:[^}]*,)?\s*([^},\s]*)$/.exec(pre))) return {kind:'ref', p:m[2], cmd:m[1], before:pre.slice(0, m.index)};
+  if ((m = /\\(ac|acs|acl|acf|acp|acsp|aclp|acfp|Ac|Acs|Acl|Acf|Acp|acsu|aclu|iac|gls|Gls|GLS|glspl|Glspl|glsentryshort|glsentrylong|acrshort|acrlong|acrfull|acrshortpl|acrlongpl|acrfullpl|glsxtrshort|glsxtrlong|glsxtrfull)\*?(?:\[[^\]]*\])?\{([^}]*)$/.exec(pre))) return {kind:'acro', p:m[2]};
   if ((m = /\\begin\{([A-Za-z*]*)$/.exec(pre))) return {kind:'env', p:m[1]};
   if ((m = /\\end\{([A-Za-z*]*)$/.exec(pre))) return {kind:'end', p:m[1]};
   if ((m = /\\(?:input|include|subfile)\{([^}]*)$/.exec(pre))) return {kind:'tex', p:m[1]};
@@ -1105,6 +1118,24 @@ function acContext(){
   if ((m = new RegExp(`(^|[^\\\\${WCH}])([${WCH}]{${acForce ? 1 : 2},})$`).exec(pre))) return {kind:'word', p:m[2]};
   return null;
 }
+// is the caret inside math?  ($…$, \(…\), \[…\], $$…$$ in the current paragraph, or an open math environment)
+const MATHENVS = /^(equation|align|gather|multline|flalign|alignat|eqnarray|math|displaymath|dmath|subequations)\*?$/;
+function inMath(pos = ta.selectionStart){
+  const v = ta.value;
+  if (openEnvs().some(e => MATHENVS.test(e))) return true;
+  let a = v.lastIndexOf('\n\n', pos - 1); a = a < 0 ? 0 : a + 2;
+  const seg = v.slice(a, pos).replace(/(^|[^\\])%[^\n]*/g, '$1').replace(/\\\\/g, '  ').replace(/\\\$/g, '  ');
+  let m = false; const re = /\$\$|\$|\\\(|\\\)|\\\[|\\\]/g; let x;
+  while ((x = re.exec(seg))) { const t = x[0]; if (t === '$' || t === '$$') m = !m; else if (t === '\\(' || t === '\\[') m = true; else m = false; }
+  return m;
+}
+// math-only commands (shown first inside formulas; outside a formula picking one wraps it in $…$)
+const MATHONLY = new Set(('frac dfrac tfrac sqrt sum prod int iint iiint oint lim limsup liminf partial nabla infty cdot times div approx neq ne leq le geq ge pm mp propto sim simeq equiv rightarrow Rightarrow leftarrow Leftarrow leftrightarrow Leftrightarrow to mapsto in notin ni subset subseteq supset cup cap setminus forall exists nexists emptyset varnothing ldots cdots vdots ddots '
+  + 'alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta vartheta Theta iota kappa lambda Lambda mu nu xi Xi pi Pi varpi rho varrho sigma Sigma tau upsilon phi varphi Phi chi psi Psi omega Omega '
+  + 'mathrm mathbf mathit mathcal mathbb mathfrak mathsf mathtt boldsymbol bm vec hat widehat bar overline underline tilde widetilde dot ddot left right big Big bigg Bigg middle langle rangle lvert rvert lVert rVert lfloor rfloor lceil rceil '
+  + 'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln lg exp max min sup inf arg det dim ker deg gcd Pr hbar ell Re Im wp aleph quad qquad binom tbinom dbinom operatorname displaystyle textstyle underbrace overbrace overset underset stackrel xrightarrow xleftarrow ll gg circ bullet star ast dagger oplus otimes perp parallel angle degree prime').split(' '));
+const MATHX = 'sin||sin;cos||cos;tan||tan;arcsin||arcsin;arccos||arccos;arctan||arctan;sinh||sinh;cosh||cosh;tanh||tanh;log||log;ln||ln;exp||exp;max||max;min||min;sup||sup;inf||inf;det||det;arg||arg;hbar||ℏ;ell||ℓ;Re||ℜ;Im||ℑ;langle||⟨;rangle||⟩;quad||space;qquad||wide space;binom|{#}{}|Binomial;operatorname|{#}|Operator name;boldsymbol|{#}|Bold symbol;displaystyle||Display style;underbrace|{#}_{}|Underbrace;overbrace|{#}^{}|Overbrace;overset|{#}{}|Over-set;ll||≪;gg||≫;leftarrow||←;Leftrightarrow||⇔;circ||∘;emptyset||∅;notin||∉;subseteq||⊆;setminus||∖;vartheta||ϑ;iota||ι;upsilon||υ;Xi||Ξ;widehat|{#}|Wide hat;ddot|{#}|Double dot;mathfrak|{#}|Fraktur;mathsf|{#}|Sans-serif math;tfrac|{#}{}|Small fraction;iiint||Triple integral;limsup|_{#}|lim sup;liminf|_{#}|lim inf;vdots||⋮;ddots||⋱;perp||⊥;parallel||∥;otimes||⊗;oplus||⊕;simeq||≃;nexists||∄;xrightarrow|{#}|Arrow with text;lvert||left |;rvert||right |'.split(';').map(x => { const [n, s, d] = x.split('|'); return {n, s, d}; });
+const TEXTONLY = /^(part|chapter|section|subsection|subsubsection|paragraph|subparagraph|item|caption|includegraphics|footnote|usepackage|documentclass|newcommand|renewcommand|title|author|date|maketitle|tableofcontents|listoffigures|listoftables|newpage|clearpage|cite|parencite|textcite|autocite|footcite|input|include|centering|url|href|textbf|textit|emph|underline|textsc|enquote|bibliography|printbibliography|addbibresource|appendix)\*?$/;
 function openEnvs(){
   const before = ta.value.slice(0, ta.selectionStart); const stack = [];
   for (const m of before.matchAll(/\\(begin|end)\{([^}]+)\}/g)) { if (m[1] === 'begin') stack.push(m[2]); else { const i = stack.lastIndexOf(m[2]); if (i >= 0) stack.splice(i, 1); } }
@@ -1127,19 +1158,33 @@ function acItems(ctx){
   const p = ctx.p, lp = p.toLowerCase(); const pref = arr => arr.filter(x => x.key.toLowerCase().includes(lp)).sort((a, b) => (b.key.toLowerCase().startsWith(lp)) - (a.key.toLowerCase().startsWith(lp)));
   switch (ctx.kind) {
     case 'cmd': {
-      const seen = new Set(); const out = [];
-      // prefix matches first, then commands that contain the typed letters (\page → \newpage, \clearpage)
-      const add = (n, s, d) => { const ln = n.toLowerCase(); if (seen.has(n) || n === p || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return; seen.add(n); out.push({label:'\\' + n, ins:n + s, d, u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp)}); };
-      NEWCMDS.forEach(c => add(c.name, '{#}' + '{}'.repeat(Math.max(0, c.n - 1)).slice(0, c.n ? undefined : 0).replace(/^/, c.n ? '' : '').slice(c.n ? 0 : 3), 'your command'));
-      CMDS.forEach(c => add(c.n, c.s, c.d));
+      // smart: inside a formula math commands come first and text structure is hidden; your own commands are always on top
+      const math = inMath(ctx.at), seen = new Set(), out = [];
+      const add = (n, s, d, own) => {
+        const ln = n.toLowerCase(); if (seen.has(n) || n === p || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return;
+        const isMath = own ? own.math : MATHONLY.has(n);
+        if (math && !own && TEXTONLY.test(n)) return;
+        seen.add(n); out.push({label:'\\' + n, ins:n + s, d:own ? (d ? 'yours: ' + d : 'your command') : (!math && isMath ? (d ? d + '  → $…$' : '→ $…$') : d), u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp), own:!!own, fit:math ? (isMath ? 1 : 0) : (isMath ? 0 : 1), wrap:!math && isMath && !own});
+      };
+      NEWCMDS.forEach(c => add(c.name, c.n ? '{#}' + '{}'.repeat(c.n - 1) : '', c.d, c));
+      CMDS.forEach(c => add(c.n, c.s, c.d)); MATHX.forEach(c => add(c.n, c.s, c.d));
       [...USEDCMDS.entries()].sort((a, b) => b[1] - a[1]).forEach(([n]) => add(n, '', 'in project'));
-      if (!p) return out.sort((a, b) => b.u - a.u).slice(0, 10);   // just "\": what you use most, then the common commands
-      return out.sort((a, b) => b.pre - a.pre || (b.u > 2) - (a.u > 2) || (b.label.slice(1).startsWith(p)) - (a.label.slice(1).startsWith(p)) || a.label.length - b.label.length).slice(0, 10);
+      if (!p) return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.u - a.u).slice(0, 12);
+      return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
     }
-    case 'env': return ENVS.filter(e => e.startsWith(lp) && e !== lp).slice(0, 10).map(e => ({label:e, ins:e, d:'environment'}));
+    case 'acro': return pref(ACROS).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'env': { const math = inMath(ctx.at), ME = /^(aligned|gathered|cases|dcases|pmatrix|bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|split|subarray)\*?$/;
+      return ENVS.filter(e => e.startsWith(lp) && e !== lp).sort((a, b) => math ? ME.test(b) - ME.test(a) : 0).slice(0, 10).map(e => ({label:e, ins:e, d:ME.test(e) ? 'math environment' : 'environment'})); }
     case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
     case 'cite': return pref(CITES).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
-    case 'ref': return pref(LABELS).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'ref': {
+      // labels that fit: \eqref → eq:, “Abbildung/Figure \ref” → fig:, “Tabelle” → tab:, “Kapitel/Abschnitt” → sec:/chap:
+      const w = (ctx.before || '').slice(-40).toLowerCase();
+      let want = ctx.cmd === 'eqref' ? /^(eq|eqn|equation|gl)[:.-]/ : /(abb|abbildung|bild|figure|fig)\.?\s*~?$/.test(w) ? /^(fig|abb)[:.-]/ : /(tab|tabelle|table)\.?\s*~?$/.test(w) ? /^(tab|tbl)[:.-]/ : /(gl|gleichung|eq|equation|formel)\.?\s*~?$/.test(w) ? /^(eq|eqn|gl)[:.-]/ : /(kap|kapitel|abschnitt|section|chapter|sec)\.?\s*~?$/.test(w) ? /^(sec|chap|ch|kap)[:.-]/ : /(listing|code)\s*~?$/.test(w) ? /^(lst|code)[:.-]/ : null;
+      const kind = k => (/^([a-z]+)[:.-]/i.exec(k) || [])[1] || '';
+      const names = {fig:'figure', abb:'figure', tab:'table', eq:'equation', sec:'section', chap:'chapter', lst:'listing', app:'appendix'};
+      return pref(LABELS).sort((a, b) => want ? want.test(b.key) - want.test(a.key) : 0).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:(names[kind(c.key)] || kind(c.key) || 'label') + ' · ' + c.d}));
+    }
     case 'tex': return TEXFILES.filter(f => f.toLowerCase().includes(lp) && f !== st.main.replace(/\.tex$/, '')).slice(0, 10).map(f => ({label:f, ins:f, d:'file'}));
     case 'img': return IMGFILES.filter(f => f.toLowerCase().includes(lp)).slice(0, 10).map(f => ({label:f, ins:f, d:'figure'}));
     case 'pkg': return PKGS.filter(x => x.startsWith(lp) && x !== lp).slice(0, 10).map(x => ({label:x, ins:x, d:'package'}));
@@ -1195,6 +1240,7 @@ function acAccept(i){
     insert(clean); const cp = base + (hp >= 0 ? hp : 0); ta.setSelectionRange(cp, cp);
   } else {
     let ins = it.ins; const caret = ins.indexOf('#'); ins = ins.replace('#', '');
+    if (it.wrap && ctx.kind === 'cmd') { ta.setSelectionRange(a - 1, s); ins = '$\\' + ins + '$'; insert(ins); const p2 = a + (caret >= 0 ? caret + 1 : ins.length - 2); ta.setSelectionRange(p2, p2); acSuppress = false; markCur(); return; }   // math command outside a formula → $\alpha$
     const braced = ['cite', 'ref', 'tex', 'img', 'end', 'pkg'].includes(ctx.kind);
     if (braced && ta.value[s] !== '}' && ta.value[s] !== ',') ins += '}';
     insert(ins);
@@ -1204,7 +1250,8 @@ function acAccept(i){
   }
   acSuppress = false;
   markCur();
-  if (ctx.kind === 'cmd' && /^begin\{/.test(it.ins)) { acPend = true; schedulePaint(); }
+  // after \ref{ \cite{ \begin{ \input{ \ac{ … the matching list opens right away
+  if (ctx.kind === 'cmd' && /\{$/.test(ta.value.slice(0, ta.selectionStart))) { acPend = true; schedulePaint(); }
 }
 acEl.addEventListener('mousedown', e => { e.preventDefault(); const d = e.target.closest('[data-i]'); if (d) acAccept(+d.dataset.i); });
 ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) acClose(); }, 120));
