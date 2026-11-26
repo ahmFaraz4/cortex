@@ -57,10 +57,15 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
-      "icon": "build/icon.ico",
-      "artifactName": "Cortex-Setup-${version}.${ext}"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -70,9 +75,13 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Cortex",
       "uninstallDisplayName": "Cortex",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Cortex-Setup-${version}.${ext}"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "portable": {
+      "artifactName": "Cortex-${version}-portable.${ext}"
+    }
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",

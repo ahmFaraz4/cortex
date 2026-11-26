@@ -16,6 +16,8 @@ Ein LaTeX-Editor wie Overleaf, der komplett auf deinem Rechner läuft: Projekte 
 2. Die Datei starten. Windows zeigt **„Der Computer wurde durch Windows geschützt / Unbekannter Herausgeber“**, weil die App nicht mit einem gekauften Zertifikat signiert ist. Auf **„Weitere Informationen“ → „Trotzdem ausführen“** klicken. Das ist bei selbst gebauten Apps normal.
 3. Cortex steht danach im Startmenü und auf dem Desktop.
 
+**Ohne Installation:** `Cortex-x.y.z-portable.exe` ist eine einzelne Programmdatei. Speichern, wo du willst, z. B. auf dem Desktop, und doppelklicken. Der Start dauert ein paar Sekunden länger, weil sich die App dabei jedes Mal kurz entpackt.
+
 Voraussetzung: TeX Live (oder MiKTeX) mit `pdflatex`, `biber` und `mylatexformat`.
 Alle Daten bleiben in `C:\Users\<du>\Cortex` (Einstellungen, eigenes Wörterbuch, Vorlagen, Projekte). Beim Deinstallieren wird davon nichts gelöscht.
 
