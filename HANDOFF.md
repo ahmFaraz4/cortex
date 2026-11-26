@@ -243,3 +243,11 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - „Fix with Claude“: im Issues-Reiter bei jedem Fehler, oben im Log und im Panel. Schickt Fehlermeldung, Datei, Zeile, ±3 Zeilen Quelltext und einen Log-Auszug als **einen** Einfügevorgang (bracketed paste) und drückt Enter. Ohne installiertes Claude Code wird nichts gesendet (sonst würde cmd.exe den Text ausführen).
 - Offline: Beim Öffnen wird `api.anthropic.com` per DNS geprüft. Ohne Netz erscheint der Hinweis im Panel, der Rest der App ist davon unabhängig.
 - Kein eigenes Chat-Panel über das Agent SDK (laut Abschnitt 10 „später optional“).
+
+**Artifact**
+- **Nicht veröffentlicht.** Das Artifact-Werkzeug verlangt, dass die live Version (1968 Zeilen) vor dem Überschreiben vollständig gelesen wird. Das passte am Ende der Nacht nicht mehr in die Sitzung. Die fertige Datei liegt in `app/dist-artifact/index.html` (`npm run artifact`). Veröffentlichen in einer neuen Sitzung: „Lies die live Version von https://claude.ai/artifact/F2oQ7KWvFqDrheT18AWqKY und veröffentliche dann `app/dist-artifact/index.html` (dict/ bleibt unverändert)“. Empfehlung: lieber gleich die Windows-App nutzen, dann ist das nicht mehr nötig.
+
+**Offen / nicht getestet**
+- 6.4 (Startmenü-Name „Galley LaTeX“ der Artifact-App) lässt sich von hier nicht prüfen. Im Startmenü steht noch „Galley LaTeX“. Die Windows-App heißt „Cortex“. Die alte Artifact-App kann deinstalliert werden, sobald die Windows-App passt (Daten in `~/Cortex` bleiben).
+- Den Installer selbst habe ich nicht ausgeführt (er schreibt außerhalb von `~/Cortex`). Getestet ist die gepackte App aus `dist/win-unpacked`: Sie startet, hat `settings.json` übernommen und `Projects\Testing` fehlerfrei kompiliert.
+- Claude im Panel ist ungetestet, weil Claude Code nicht installiert ist. Getestet sind Terminal, Bilder und das Senden.
