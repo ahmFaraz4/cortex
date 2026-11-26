@@ -1296,7 +1296,9 @@ function showBuf(){
   }
   outline();
 }
+let tabsLater = false;
 function renderTabs(){
+  if (typeof dragPane !== 'undefined' && dragPane) { tabsLater = true; return; }   // never remove the element being dragged
   const t = $('#tabs');
   const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
   t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
@@ -2393,7 +2395,7 @@ function setDock(on){ LAY().dock = on; if (on) st.pdfTab = true; layout(true); s
 
 /* drag panes by their header: drop on another pane's left/right half to move it there,
    the PDF onto the middle of the editor to make it a tab, or outside the window to open it in its own window */
-let dragPane = null;
+var dragPane = null;
 document.addEventListener('dragstart', e => {
   const h = e.target.closest?.('[data-pane-drag]'); if (!h) return;
   dragPane = h.dataset.paneDrag;
@@ -2406,9 +2408,17 @@ document.addEventListener('dragover', e => {
   document.querySelectorAll('.dropov .on').forEach(x => x !== z && x.classList.remove('on'));
   if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; z.classList.add('on'); }
 });
+// the drag source can vanish mid-drag (the tab strip is redrawn), then the browser never sends "dragend":
+// clean up on drop, on the next mouse move without a pressed button, on Esc and when the window loses focus
+function endPaneDrag(){ dragPane = null; document.body.classList.remove('panedrag'); document.querySelectorAll('.dropov .on').forEach(x => x.classList.remove('on')); if (tabsLater) { tabsLater = false; renderTabs(); } }
+document.addEventListener('pointermove', e => { if (!e.buttons && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
+document.addEventListener('mousemove', e => { if (!e.buttons && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
+window.addEventListener('blur', () => setTimeout(() => { if (!dragPane) endPaneDrag(); }, 50));
 document.addEventListener('drop', e => {
-  if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]'); if (!z) return;
+  if (!dragPane) { endPaneDrag(); return; } const z = e.target.closest?.('.dropov [data-z]'); if (!z) { endPaneDrag(); return; }
   e.preventDefault(); const target = z.closest('.dropov').dataset.for, where = z.dataset.z, p = dragPane;
+  endPaneDrag();
   const L = LAY();
   if (where === 'tab') { setDock(true); return; }
   if (p === 'pv' && dockOn()) L.dock = false;
@@ -2417,8 +2427,7 @@ document.addEventListener('drop', e => {
   layout(true); saveLay();
 });
 document.addEventListener('dragend', e => {
-  const p = dragPane; dragPane = null; document.body.classList.remove('panedrag');
-  document.querySelectorAll('.dropov .on').forEach(x => x.classList.remove('on'));
+  const p = dragPane; endPaneDrag();
   if (!p || e.dataTransfer.dropEffect !== 'none') return;
   const out = e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight
     || (EMBED && (e.screenX < screenX || e.screenY < screenY || e.screenX > screenX + outerWidth || e.screenY > screenY + outerHeight));
