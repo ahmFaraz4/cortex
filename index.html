@@ -534,6 +534,7 @@ function kpsePrefix(dirs){
 }
 
 /* ============ state ============ */
+const ENG = () => st.cfg?.engine || S.engine;   // compiler: per project (.cortex.json), else the default from Settings
 const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs:{}, exp:new Set(), sel:'',
   compiling:false, pending:false, proc:null, pdf:null, pdfM:0, issues:[], lastLog:'', pdfWin:false, pdfTab:false, split:false,
   fmtFail:false, renderTok:0, lineErr:{}, epoch:0};
@@ -1530,7 +1531,7 @@ async function ensureBuildDirs(){
 }
 async function fmtState(){
   // Precompiled preamble (mylatexformat) — pdflatex only; rebuilt whenever the preamble changes.
-  if (S.engine !== 'pdflatex' || st.fmtFail) return null;
+  if (ENG() !== 'pdflatex' || st.fmtFail) return null;
   let mainTxt = '';
   try { mainTxt = await D.fs.readFile(join(st.dir, st.main), 'utf8'); } catch(e) { return null; }
   mainTxt = mainTxt.replace(/(^|[^\\])%.*$/gm, '$1');
@@ -1541,7 +1542,7 @@ async function fmtState(){
   const ins = [...pre.matchAll(/\\(?:input|include)\{([^}]+)\}/g)].map(m => m[1].endsWith('.tex') ? m[1] : m[1] + '.tex');
   for (const f of ins) { try { extra += await D.fs.readFile(join(cwdDir(), f), 'utf8'); } catch(e) {} }
   for (const n of st.tree) if (!n.dir && /\.(sty|cls)$/.test(n.name)) { try { extra += (await D.fs.stat(join(st.dir, n.rel))).mtimeMs; } catch(e) {} }
-  const key = hash(pre + '\u0000' + extra + S.engine + st.main);
+  const key = hash(pre + '\u0000' + extra + ENG() + st.main);
   return key === st.fmtBad ? null : key;
 }
 async function buildFmt(key, onData){
@@ -1549,7 +1550,7 @@ async function buildFmt(key, onData){
   setStatus('run', 'Precompiling preamble…');
   const fmt = join(buildDir(), 'cortex-fmt.fmt');
   await D.fs.rm(fmt, {force:true}).catch(() => {});
-  const cmd = `${S.engine} -ini -interaction=nonstopmode -output-directory=build -jobname=cortex-fmt "&${S.engine}" mylatexformat.ltx ${q(mainBase())}`;
+  const cmd = `${ENG()} -ini -interaction=nonstopmode -output-directory=build -jobname=cortex-fmt "&${ENG()}" mylatexformat.ltx ${q(mainBase())}`;
   onData('$ ' + cmd + '\n');
   const r = await sh(cmd, cwdDir(), onData, 240000);
   let flog = ''; try { flog = await D.fs.readFile(join(buildDir(), 'cortex-fmt.log'), 'utf8'); } catch(e) {}
@@ -1624,7 +1625,7 @@ async function compile(clean = false){
     await ensureBuildDirs();
     const cwd = cwdDir();
     if (S.mode === 'latexmk') {
-      const fl = {pdflatex:'-pdf', xelatex:'-xelatex', lualatex:'-lualatex'}[S.engine];
+      const fl = {pdflatex:'-pdf', xelatex:'-xelatex', lualatex:'-lualatex'}[ENG()];
       const cmd = `latexmk ${fl} -f -interaction=nonstopmode -file-line-error -synctex=1 -outdir=build ${q(mainBase())}`;
       onData('$ ' + cmd + '\n');
       await sh(cmd, cwd, onData);
@@ -1643,10 +1644,10 @@ async function compile(clean = false){
       if (!alive()) return;
       await loadKpse();
       if (!st.kpseMiss) st.kpseMiss = new Set();
-      const useKpse = S.engine === 'pdflatex' && S.fastFiles !== false;
+      const useKpse = ENG() === 'pdflatex' && S.fastFiles !== false;
       const pass = async (forceDb) => {
         const fast = useKpse && !forceDb && !!st.kpse;
-        const cmd = `${S.engine} ${fmtArg} ${fast ? '' : '-recorder '}${engFlags} ${q(mainBase())}`;
+        const cmd = `${ENG()} ${fmtArg} ${fast ? '' : '-recorder '}${engFlags} ${q(mainBase())}`;
         onData('$ ' + cmd + (fast ? '   [fast file lookup]' : '') + '\n');
         const r = await sh((fast ? kpsePrefix(st.kpse.dirs) : '') + cmd, cwd, onData);
         const log = await readLog();
@@ -1953,20 +1954,119 @@ function addRecent(path){
   S.recent = [{path, name:baseName(path), t:Date.now()}, ...(S.recent || []).filter(r => !same(r.path, path))].slice(0, 30);
   S.last = path; saveS();
 }
+// Which .tex is the main document, which engine does the project need? Understands projects from VS Code
+// (LaTeX Workshop), Overleaf, TeXstudio/TeXmaker: magic comments, .vscode/settings.json, .latexmkrc, packages.
+async function texCandidates(dir){
+  const out = [];
+  const scan = async (rel, depth) => {
+    for (const e of await D.fs.readdir(join(dir, rel)).catch(() => [])) {
+      if (e.name.startsWith('.') || /^(build|out|output|node_modules|_minted.*|auxil|aux)$/i.test(e.name)) continue;
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory) { if (depth < 2) await scan(r, depth + 1); continue; }
+      if (!/\.tex$/i.test(e.name)) continue;
+      const t = await D.fs.readFile(join(dir, r), 'utf8').catch(() => '');
+      const code = t.replace(/(^|[^\\])%.*$/gm, '$1');
+      const root = /^\s*%\s*!\s*TEX\s+root\s*=\s*(.+?)\s*$/im.exec(t);
+      out.push({rel:r, text:t, doc:/\\documentclass/.test(code), body:/\\begin\{document\}/.test(code),
+        standalone:/\\documentclass(\[[^\]]*\])?\{standalone\}/.test(code), root:root ? root[1] : null,
+        incl:(code.match(/\\(input|include|subfile|addbibresource|bibliography)\{/g) || []).length});
+    }
+  };
+  await scan('', 0);
+  return out;
+}
+function rankMain(c){
+  const name = c.rel.split('/').pop().toLowerCase();
+  return (c.doc && c.body ? 100 : 0) + (c.standalone ? -60 : 0) + c.incl * 3 + (/^(main|thesis|bericht|report|paper|arbeit|masterarbeit|bachelorarbeit|dokument|document)\.tex$/.test(name) ? 25 : 0) - c.rel.split('/').length * 4;
+}
 async function findMain(dir){
   for (const cf of ['.cortex.json', '.galley.json']) { try { const c = JSON.parse(await D.fs.readFile(join(dir, cf), 'utf8')); if (c.main && await D.fs.exists(join(dir, c.main))) return {main:c.main, cfg:c}; } catch(e) {} }
-  if (await D.fs.exists(join(dir, 'main.tex'))) return {main:'main.tex', cfg:{}};
-  const scan = async (rel) => {
-    const ents = await D.fs.readdir(join(dir, rel)).catch(() => []);
-    for (const e of ents) if (!e.isDirectory && /\.tex$/i.test(e.name)) {
-      const t = await D.fs.readFile(join(dir, rel, e.name), 'utf8').catch(() => '');
-      if (/^[^%\n]*\\documentclass/m.test(t)) return join(rel, e.name);
-    }
-    return null;
+  const a = await analyzeProject(dir);
+  return a.main ? {main:a.main, cfg:{engine:a.engine !== 'pdflatex' ? a.engine : undefined, imported:a.source || undefined}} : null;
+}
+async function analyzeProject(dir){
+  const cands = await texCandidates(dir);
+  // a "% !TEX root = ../main.tex" in any file points straight at the main document
+  let main = null;
+  for (const c of cands) if (c.root) { const target = join(c.rel.includes('/') ? c.rel.slice(0, c.rel.lastIndexOf('/')) : '', c.root).replace(/(^|\/)\.\//g, '$1');
+    const norm = []; for (const p of target.split('/')) { if (p === '..') norm.pop(); else if (p && p !== '.') norm.push(p); } const t = norm.join('/'); if (cands.some(x => x.rel === t)) { main = t; break; } }
+  const mains = cands.filter(c => c.doc).sort((x, y) => rankMain(y) - rankMain(x));
+  if (!main) main = mains[0]?.rel || null;
+  const mc = cands.find(c => c.rel === main);
+  // engine: magic comment > VS Code recipe > .latexmkrc > packages that need XeLaTeX/LuaLaTeX
+  let engine = 'pdflatex', why = 'default', source = '';
+  const magic = mc && /^\s*%\s*!\s*TEX\s+(?:TS-)?program\s*=\s*(\w+)/im.exec(mc.text);
+  const vs = await D.fs.readFile(join(dir, '.vscode', 'settings.json'), 'utf8').catch(() => '');
+  const mk = await D.fs.readFile(join(dir, '.latexmkrc'), 'utf8').catch(() => '') || await D.fs.readFile(join(dir, 'latexmkrc'), 'utf8').catch(() => '');
+  if (vs) source = 'VS Code';
+  else if (await D.fs.exists(join(dir, '.texpadtmp')).catch(() => false)) source = 'Texpad';
+  else if (cands.some(c => /\.(tex)$/.test(c.rel)) && await D.fs.exists(join(dir, 'latexmkrc')).catch(() => false)) source = 'Overleaf';
+  if (magic && /^(xelatex|lualatex|pdflatex)$/i.test(magic[1])) { engine = magic[1].toLowerCase(); why = '% !TEX program'; }
+  else if (/"latex-workshop\.latex\.recipe\.default"\s*:\s*"[^"]*xelatex/i.test(vs) || /latex-workshop[\s\S]*"name"\s*:\s*"[^"]*xelatex/i.test(vs) && !/pdflatex/i.test(vs)) { engine = 'xelatex'; why = 'VS Code recipe'; }
+  else if (/"latex-workshop\.latex\.recipe\.default"\s*:\s*"[^"]*lualatex/i.test(vs)) { engine = 'lualatex'; why = 'VS Code recipe'; }
+  else if (/\$pdf_mode\s*=\s*5|xelatex/i.test(mk)) { engine = 'xelatex'; why = '.latexmkrc'; }
+  else if (/\$pdf_mode\s*=\s*4|lualatex/i.test(mk)) { engine = 'lualatex'; why = '.latexmkrc'; }
+  else if (mc) {
+    const all = cands.map(c => c.text).join('\n').replace(/(^|[^\\])%.*$/gm, '$1');
+    if (/\\usepackage(\[[^\]]*\])?\{[^}]*\b(luacode|luatextra|lua-ul)\b/.test(all) || /\\directlua/.test(all)) { engine = 'lualatex'; why = 'uses Lua packages'; }
+    else if (/\\usepackage(\[[^\]]*\])?\{[^}]*\b(fontspec|unicode-math|polyglossia|xeCJK|xltxtra)\b/.test(all)) { engine = 'xelatex'; why = 'uses fontspec / unicode-math'; }
+  }
+  const rootJunk = (await D.fs.readdir(dir).catch(() => [])).filter(e => !e.isDirectory && /\.(aux|log|out|toc|lof|lot|fls|fdb_latexmk|synctex\.gz|bbl|blg|bcf|run\.xml|nav|snm|xdv)$/i.test(e.name)).map(e => e.name);
+  const outDir = (/"latex-workshop\.latex\.outDir"\s*:\s*"([^"]+)"/.exec(vs) || [])[1] || '';
+  return {main, mains:mains.map(c => c.rel), engine, why, source, rootJunk, outDir};
+}
+/* Import an existing project (VS Code, Overleaf .zip, TeXstudio, any folder with LaTeX) */
+async function importDlg(){
+  const d = modal(`<h2>Import project</h2><div class="sub">Bring in a LaTeX project from VS Code, Overleaf, TeXstudio or any folder. Cortex finds the main document and the right compiler; your files stay as they are.</div>
+  <div class="bd"><div class="grid2" style="gap:12px">
+    <button class="stc" id="imFolder" style="text-align:left"><b>📁 Project folder</b><small>e.g. a VS Code / TeXstudio project. Opened where it is — VS Code keeps working with it.</small></button>
+    <button class="stc" id="imZip" style="text-align:left"><b>🗜 Overleaf .zip</b><small>Overleaf → Menu → Download → Source. Unpacked into a new folder you choose.</small></button>
+  </div><input type="file" id="imZipIn" accept=".zip" hidden></div>
+  <div class="ft"><button class="btn" id="imC">Back</button></div>`, true);
+  d.querySelector('#imC').onclick = projectsDlg;
+  d.querySelector('#imFolder').onclick = async () => { const p = await folderPicker({title:'Choose the project folder', start:S.lastLoc || HOME, mode:'open'}); if (p) importReview(p.replace(/\\/g, '/'), false); };
+  d.querySelector('#imZip').onclick = () => d.querySelector('#imZipIn').click();
+  d.querySelector('#imZipIn').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const parent = await folderPicker({title:'Where should the project folder be created?', start:abs(S.lastLoc || S.root), mode:'pick'}); if (!parent) return;
+    const name = f.name.replace(/\.zip$/i, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'Overleaf-Projekt';
+    let dir = join(parent.replace(/\\/g, '/'), name), n = 2; while (await D.fs.exists(dir)) dir = join(parent.replace(/\\/g, '/'), name + '-' + n++);
+    await D.fs.mkdir(dir, {recursive:true});
+    const zipPath = join(dir, '.cortex-import.zip');
+    await D.fs.writeFile(zipPath, new Uint8Array(await f.arrayBuffer()));
+    toast('Unpacking…');
+    const r = await sh(`${isWin() ? '"%SystemRoot%\\System32\\tar.exe"' : 'tar'} -xf ${q(zipPath)}`, dir, null, 120000);   // Windows 10+ tar unpacks .zip
+    await D.fs.rm(zipPath, {force:true}).catch(() => {});
+    // Overleaf zips sometimes contain one top-level folder — use it directly
+    const ents = (await D.fs.readdir(dir).catch(() => [])).filter(x => !x.name.startsWith('.'));
+    if (r.code !== 0 && !ents.length) return toast('Could not unpack the .zip: ' + r.out.slice(0, 120));
+    const root = ents.length === 1 && ents[0].isDirectory ? join(dir, ents[0].name) : dir;
+    S.lastLoc = parent; saveS();
+    importReview(root, true, 'Overleaf');
   };
-  let m = await scan(''); if (m) return {main:m, cfg:{}};
-  for (const e of await D.fs.readdir(dir).catch(() => [])) if (e.isDirectory && !e.name.startsWith('.') && e.name !== 'build') { m = await scan(e.name); if (m) return {main:m, cfg:{}}; }
-  return null;
+}
+async function importReview(dir, fresh, sourceHint){
+  const a = await analyzeProject(dir);
+  if (!a.main) { toast('No LaTeX document (\\documentclass … \\begin{document}) found in ' + tilde(dir)); return importDlg(); }
+  const src = sourceHint || a.source;
+  const d = modal(`<h2>Import “${esc(baseName(dir))}”</h2><div class="sub">${src ? esc(src) + ' project · ' : ''}${esc(tilde(dir))}</div><div class="bd">
+    <div class="fld"><label for="irM">Main document</label><select id="irM">${a.mains.map(m => `<option${m === a.main ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>${a.mains.length > 1 ? '<span class="hint">Several files have \\documentclass — the one with \\begin{document} and the most \\input is suggested.</span>' : ''}</div>
+    <div class="fld"><label for="irE">Compiler</label><select id="irE"><option value="pdflatex">pdfLaTeX (fastest)</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select><span class="hint">Detected: ${esc(a.engine)} (${esc(a.why)}). Saved for this project only.</span></div>
+    ${a.rootJunk.length ? `<label class="tog" style="margin:4px 0 10px;color:var(--ink)"><input type="checkbox" id="irJ"> Move ${a.rootJunk.length} old build file${a.rootJunk.length > 1 ? 's' : ''} (${esc(a.rootJunk.slice(0, 3).join(', '))}${a.rootJunk.length > 3 ? ' …' : ''}) to the Recycle Bin</label><div class="hint" style="margin:-6px 0 10px">Cortex builds into its own <b>build/</b> folder, so these are no longer needed.</div>` : ''}
+    <div class="hint">Nothing else is changed: Cortex only adds a small <b>.cortex.json</b>${fresh ? '' : ' and a <b>build/</b> folder (VS Code keeps working as before)'}.${a.outDir ? ` VS Code builds into <b>${esc(a.outDir)}</b>; that stays untouched.` : ''}</div>
+  </div><div class="ft"><button class="btn" id="irB">Back</button><button class="btn pri" id="irO">Import & open</button></div>`, true);
+  d.querySelector('#irE').value = a.engine;
+  d.querySelector('#irB').onclick = importDlg;
+  d.querySelector('#irO').onclick = async () => {
+    const main = d.querySelector('#irM').value, engine = d.querySelector('#irE').value;
+    let cfg = {}; try { cfg = JSON.parse(await D.fs.readFile(join(dir, '.cortex.json'), 'utf8')); } catch(e) {}
+    Object.assign(cfg, {main, engine, imported:src || 'folder', created:cfg.created || new Date().toISOString()});
+    await D.fs.writeFile(join(dir, '.cortex.json'), JSON.stringify(cfg, null, 2), 'utf8');
+    try { const gi = join(dir, '.gitignore'); if (await D.fs.exists(gi)) { const t = await D.fs.readFile(gi, 'utf8'); if (!/^\/?build\/?$/m.test(t)) await D.fs.writeFile(gi, t.replace(/\n?$/, '\n') + 'build/\n', 'utf8'); } } catch(e) {}
+    if (d.querySelector('#irJ')?.checked) for (const f of a.rootJunk) await D.shell.trashItem(join(dir, f)).catch(() => {});
+    closeModal(); await openProject(dir);
+    toast(`Imported — compiling with ${engine}`);
+  };
 }
 function resetProjectState(){
   st.epoch++; clearTimeout(compT); clearTimeout(saveT);
@@ -2108,7 +2208,7 @@ async function projectsDlg(){
   const fmt = t => t ? new Date(t).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}) : '';
   const d = modal(`<h2>Projects</h2><div class="sub">Projects live wherever you put them — e.g. in your module folders. Recently opened projects are listed here.</div>
   <div class="bd"><input class="search" id="pq" placeholder="Search projects" spellcheck="false"><div class="plist" id="pl"></div></div>
-  <div class="ft">${!st.proj && EMBED && SHELL.tabCount() > 1 ? '<button class="btn" id="pCt" style="margin-right:auto">Cancel</button>' : ''}${st.proj ? `<button class="btn" id="pX" style="margin-right:auto" title="Close ${esc(st.proj)}">Close project</button><button class="btn" id="pC">Cancel</button>` : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
+  <div class="ft">${!st.proj && EMBED && SHELL.tabCount() > 1 ? '<button class="btn" id="pCt" style="margin-right:auto">Cancel</button>' : ''}${st.proj ? `<button class="btn" id="pX" style="margin-right:auto" title="Close ${esc(st.proj)}">Close project</button><button class="btn" id="pC">Cancel</button>` : ''}<button class="btn" id="pI" title="VS Code, Overleaf (.zip), TeXstudio …">Import…</button><button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
   const draw = () => {
     const qq = d.querySelector('#pq').value.toLowerCase(); const f = rec.filter(p => (p.name + p.path).toLowerCase().includes(qq));
     d.querySelector('#pl').innerHTML = f.length ? f.map(p => `<div class="prow${p.ok ? '' : ' gone'}" data-p="${esc(p.path)}"><svg class="ic" viewBox="0 0 24 24">${ICON.dir}</svg><span class="pn">${esc(p.name)}<small>${esc(tilde(parentOf(p.path)))}</small></span><span class="pd">${p.ok ? esc(fmt(p.t)) : 'folder missing'}</span><span class="acts">${p.ok ? `<button class="ib" data-pa="rv" title="Show in folder"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : ''}<button class="ib" data-pa="rm" title="Remove from this list (files stay)">✕</button></span></div>`).join('')
@@ -2127,6 +2227,7 @@ async function projectsDlg(){
   d.querySelector('#pX')?.addEventListener('click', () => { closeModal(); closeProject(); });
   d.querySelector('#pO').onclick = async () => { const p = await folderPicker({title:'Open existing project', start:st.dir ? parentOf(st.dir) : (S.lastLoc || HOME), mode:'open'}); if (p) { closeModal(); openProject(p); } };
   d.querySelector('#pN').onclick = newProjectDlg;
+  d.querySelector('#pI').onclick = importDlg;
 }
 const TPL_FIELDS = [
   ['Cover page — top', [['HEADER_LARGE', 'Header (large)'], ['HEADER_SMALL', 'Header (small)'], ['INFO', 'Info block — one line per row', 'area']]],
@@ -2255,7 +2356,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   <h3>Compiling</h3>
   <div class="grid2">
     <div class="fld"><label>Compile mode</label><select id="sM"><option value="fast">Fast — precompiled preamble, smart passes</option><option value="latexmk">latexmk — full, classic</option></select></div>
-    <div class="fld"><label>Engine</label><select id="sE"><option value="pdflatex">pdfLaTeX (fastest)</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></div>
+    <div class="fld"><label>Default compiler</label><select id="sE"><option value="pdflatex">pdfLaTeX (fastest)</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></div>
+    ${st.proj ? `<div class="fld"><label>Compiler for “${esc(st.proj)}”</label><select id="sPE"><option value="">Same as default</option><option value="pdflatex">pdfLaTeX</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></div>` : ''}
     <div class="fld"><label>Auto-compile delay: <span id="sDv">${S.delay}</span> ms</label><input type="range" id="sD" min="200" max="3000" step="100" value="${S.delay}"></div>
     <div class="fld"><label>TeX bin folder (optional)</label><input id="sB" value="${esc(S.texbin)}" placeholder="${isWin() ? 'C:\\texlive\\2026\\bin\\windows' : '/Library/TeX/texbin'}" spellcheck="false"></div>
   </div>
@@ -2265,6 +2367,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   <div class="fld"><label>TeX installation</label><div><button class="btn" id="sT">Check installation</button></div><div class="tools" id="sTo">Fast mode needs pdflatex + the mylatexformat package (part of TeX Live / MacTeX; MiKTeX installs it on demand). Bibliographies need biber; SyncTeX needs synctex.</div></div>
   </div><div class="ft"><button class="btn" id="sC">Cancel</button><button class="btn pri" id="sO">Save</button></div>`, true);
   d.querySelector('#sM').value = S.mode; d.querySelector('#sE').value = S.engine; d.querySelector('#sDl').value = S.dictLang;
+  if (d.querySelector('#sPE')) d.querySelector('#sPE').value = st.cfg?.engine || '';
   // appearance changes apply live (all open project tabs); Cancel puts them back
   const applyAll = () => SHELL ? SHELL.applyTheme() : applyTheme();
   d.querySelector(`input[name=th][value="${S.theme || 'dark'}"]`).checked = true;
@@ -2284,6 +2387,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
       ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value});
+    const pe = d.querySelector('#sPE'); if (pe && st.proj && (st.cfg?.engine || '') !== pe.value) { st.cfg = Object.assign({}, st.cfg || {}); if (pe.value) st.cfg.engine = pe.value; else delete st.cfg.engine; await saveProjCfg(); st.fmtKey = ''; }
     st.fmtFail = false; st.fmtBad = ''; await saveS(); closeModal();
     updateLangChip(); KC.clear(); schedulePaint();
     if (st.proj) { await refreshTree(); scanProject(); compile(); }
@@ -2972,7 +3076,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
