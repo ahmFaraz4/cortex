@@ -873,7 +873,7 @@ const KC = new Map();            // known-word cache
 { const clr = KC.clear.bind(KC); KC.clear = () => { PV++; clr(); }; }   // dictionary changed → repaint all lines
 const PW = new Map();            // project words: lower -> {w, n}
 const UD = new Set();            // user dictionary (lowercase)
-let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [], ACROS = [];
+let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [], ACROS = [], BIBFILES = [], USERCOLORS = [], USERCOUNTERS = [];
 const WCH = 'A-Za-zÄÖÜäöüß';
 const ALPHA = {de:'abcdefghijklmnopqrstuvwxyzäöüß', en:'abcdefghijklmnopqrstuvwxyz'};
 async function loadDict(lang){
@@ -1025,7 +1025,8 @@ async function scanProject(){
   walk(st.tree);
   const texts = {};
   for (const f of files) { const b = st.bufs[f]; if (b?.kind === 'text') texts[f] = b.text; else { try { texts[f] = await D.fs.readFile(join(st.dir, f), 'utf8'); } catch(e) {} } }
-  PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map(); ACROS = [];
+  PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map(); ACROS = []; USERCOLORS = []; USERCOUNTERS = [];
+  BIBFILES = files.filter(f => /\.bib$/i.test(f));
   TEXFILES = files.filter(f => /\.tex$/i.test(f)).map(f => f.replace(/\.tex$/i, ''));
   IMGFILES = imgs.map(f => f.startsWith('figures/') ? f.slice(8) : f);
   for (const [f, t] of Object.entries(texts)) {
@@ -1047,6 +1048,8 @@ async function scanProject(){
     for (const m of code.matchAll(/\\(?:g|e|x)?def\s*\\([A-Za-z@]+)((?:#\d)*)\s*\{([^\n]*)/g)) addCmd(m[1], (m[2].match(/#/g) || []).length, m[3]);
     for (const m of code.matchAll(/\\DeclareMathOperator\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*\{([^}]*)\}/g)) addCmd(m[1], 0, m[2], true);
     for (const m of code.matchAll(/\\DeclarePairedDelimiter\s*\{?\s*\\([A-Za-z@]+)\s*\}?/g)) addCmd(m[1], 1, '', true);
+    for (const m of code.matchAll(/\\(?:definecolor|colorlet)\{([^}]+)\}/g)) if (!USERCOLORS.includes(m[1])) USERCOLORS.push(m[1]);
+    for (const m of code.matchAll(/\\newcounter\{([^}]+)\}/g)) if (!USERCOUNTERS.includes(m[1])) USERCOUNTERS.push(m[1]);
     // abbreviations / glossary: acronym, glossaries, acro packages
     for (const m of code.matchAll(/\\newacronym(?:\[[^\]]*\])?\{([^}]+)\}\{([^}]*)\}\{([^}]*)\}/g)) ACROS.push({key:m[1], d:m[2] + ' – ' + m[3]});
     for (const m of code.matchAll(/\\acro\{([^}]+)\}(?:\[([^\]]*)\])?\{([^}]*)\}/g)) ACROS.push({key:m[1], d:(m[2] || m[1]) + ' – ' + m[3]});
@@ -1111,6 +1114,7 @@ function acContext(){
   if ((m = /\\(?:input|include|subfile)\{([^}]*)$/.exec(pre))) return {kind:'tex', p:m[1]};
   if ((m = /\\includegraphics(?:\[[^\]]*\])?\{([^}]*)$/.exec(pre))) return {kind:'img', p:m[1]};
   if ((m = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{(?:[^}]*,)?([^},]*)$/.exec(pre))) return {kind:'pkg', p:m[1]};
+  { const g = argContext(pre); if (g) return g; }   // any other command: what belongs into this [option] / {argument}
   if ((m = /\\([A-Za-z@]*\*?)$/.exec(pre))) { const before = pre.slice(0, pre.length - m[0].length); return /(^|[^\\])(\\\\)*$/.test(before) ? {kind:'cmd', p:m[1]} : null; }   // right after "\" already; not after "\\"
   if (!S.words) return null;
   if (new RegExp(`[${WCH}]`).test(v[s] || '')) return null;
@@ -1136,6 +1140,116 @@ const MATHONLY = new Set(('frac dfrac tfrac sqrt sum prod int iint iiint oint li
   + 'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln lg exp max min sup inf arg det dim ker deg gcd Pr hbar ell Re Im wp aleph quad qquad binom tbinom dbinom operatorname displaystyle textstyle underbrace overbrace overset underset stackrel xrightarrow xleftarrow ll gg circ bullet star ast dagger oplus otimes perp parallel angle degree prime').split(' '));
 const MATHX = 'sin||sin;cos||cos;tan||tan;arcsin||arcsin;arccos||arccos;arctan||arctan;sinh||sinh;cosh||cosh;tanh||tanh;log||log;ln||ln;exp||exp;max||max;min||min;sup||sup;inf||inf;det||det;arg||arg;hbar||ℏ;ell||ℓ;Re||ℜ;Im||ℑ;langle||⟨;rangle||⟩;quad||space;qquad||wide space;binom|{#}{}|Binomial;operatorname|{#}|Operator name;boldsymbol|{#}|Bold symbol;displaystyle||Display style;underbrace|{#}_{}|Underbrace;overbrace|{#}^{}|Overbrace;overset|{#}{}|Over-set;ll||≪;gg||≫;leftarrow||←;Leftrightarrow||⇔;circ||∘;emptyset||∅;notin||∉;subseteq||⊆;setminus||∖;vartheta||ϑ;iota||ι;upsilon||υ;Xi||Ξ;widehat|{#}|Wide hat;ddot|{#}|Double dot;mathfrak|{#}|Fraktur;mathsf|{#}|Sans-serif math;tfrac|{#}{}|Small fraction;iiint||Triple integral;limsup|_{#}|lim sup;liminf|_{#}|lim inf;vdots||⋮;ddots||⋱;perp||⊥;parallel||∥;otimes||⊗;oplus||⊕;simeq||≃;nexists||∄;xrightarrow|{#}|Arrow with text;lvert||left |;rvert||right |'.split(';').map(x => { const [n, s, d] = x.split('|'); return {n, s, d}; });
 const TEXTONLY = /^(part|chapter|section|subsection|subsubsection|paragraph|subparagraph|item|caption|includegraphics|footnote|usepackage|documentclass|newcommand|renewcommand|title|author|date|maketitle|tableofcontents|listoffigures|listoftables|newpage|clearpage|cite|parencite|textcite|autocite|footcite|input|include|centering|url|href|textbf|textit|emph|underline|textsc|enquote|bibliography|printbibliography|addbibresource|appendix)\*?$/;
+/* ---- argument-aware suggestions: for EVERY known command Cortex knows what belongs into each [option] and {argument} ---- */
+const L_ = s => s.split(' ');
+const ARGV = {
+  color:L_('black white red green blue cyan magenta yellow gray darkgray lightgray brown lime olive orange pink purple teal violet BlueViolet RoyalBlue NavyBlue MidnightBlue Cerulean ForestGreen OliveGreen SeaGreen Maroon BrickRed Bittersweet Goldenrod Plum Mulberry Gray'),
+  cls:L_('article report book scrartcl scrreprt scrbook memoir beamer letter standalone'),
+  classopt:L_('10pt 11pt 12pt a4paper a5paper letterpaper oneside twoside onecolumn twocolumn titlepage notitlepage openany openright landscape draft final fleqn leqno'),
+  pagestyle:L_('plain empty headings myheadings fancy scrheadings'),
+  bibstyle:L_('plain unsrt alpha abbrv ieeetr IEEEtran apalike acm siam'),
+  lang:L_('ngerman german english british american french spanish italian dutch'),
+  lstlang:L_('Python Matlab Octave C C++ Java R bash TeX HTML XML SQL Fortran'),
+  tikzlib:L_('arrows.meta calc positioning shapes.geometric shapes.misc decorations.pathmorphing decorations.markings patterns backgrounds fit matrix intersections angles quotes 3d'),
+  counter:L_('page part chapter section subsection subsubsection paragraph figure table equation footnote enumi enumii'),
+  length:['\\textwidth', '\\linewidth', '\\columnwidth', '\\textheight', '\\paperwidth', '\\baselineskip', '\\parindent', '\\parskip', '1cm', '0.5cm', '2mm', '1em', '1ex', '10pt'],
+  space:['1cm', '0.5cm', '2mm', '1em', '\\baselineskip', '\\fill', '\\stretch{1}', '\\parskip', '-0.5cm'],
+  lengthname:['\\parindent', '\\parskip', '\\baselineskip', '\\textwidth', '\\textheight', '\\tabcolsep', '\\arraycolsep', '\\fboxsep', '\\columnsep', '\\headheight', '\\footskip', '\\abovecaptionskip', '\\belowcaptionskip'],
+  unit:['\\meter', '\\second', '\\kilogram', '\\gram', '\\kelvin', '\\degreeCelsius', '\\ampere', '\\mole', '\\hertz', '\\newton', '\\pascal', '\\joule', '\\watt', '\\volt', '\\ohm', '\\coulomb', '\\tesla', '\\becquerel', '\\gray', '\\sievert', '\\electronvolt', '\\liter', '\\minute', '\\hour', '\\degree', '\\radian', '\\percent',
+        '\\kilo', '\\mega', '\\giga', '\\milli', '\\micro', '\\nano', '\\centi', '\\per', '\\squared', '\\cubed'],
+  placement:[['H', 'exactly here (float)'], ['htbp', 'best position'], ['h', 'here if possible'], ['t', 'top of page'], ['b', 'bottom of page'], ['p', 'own page'], ['!htbp', 'try harder']],
+  colspec:[['l', 'left'], ['c', 'centred'], ['r', 'right'], ['p{3cm}', 'paragraph column'], ['X', 'stretch (tabularx)'], ['S', 'numbers aligned (siunitx)'], ['|', 'vertical line'], ['@{}', 'no padding']],
+  pos:[['t', 'top'], ['c', 'centre'], ['b', 'bottom']],
+  bool:['true', 'false']
+};
+// key=value options: key → value list (or null = flag without value)
+const KEYS = {
+  graphics:{width:'length', height:'length', scale:null, angle:null, keepaspectratio:'', trim:null, clip:'', page:null},
+  geometry:{margin:'length', left:'length', right:'length', top:'length', bottom:'length', a4paper:'', landscape:'', includeheadfoot:'', bindingoffset:'length'},
+  hyper:{colorlinks:'bool', linkcolor:'color', citecolor:'color', urlcolor:'color', filecolor:'color', hidelinks:'', pdftitle:null, pdfauthor:null, pdfsubject:null, bookmarks:'bool', pdfpagemode:null},
+  lst:{language:'lstlang', caption:null, label:null, basicstyle:null, numbers:['left', 'right', 'none'], frame:['single', 'lines', 'none', 'shadowbox'], breaklines:'bool', firstline:null, lastline:null, showstringspaces:'bool', tabsize:null},
+  caption:{font:['small', 'footnotesize', 'it', 'bf', 'sf'], labelfont:['bf', 'it', 'sf'], justification:['centering', 'raggedright', 'justified'], skip:'length', format:['plain', 'hang']},
+  classopt:Object.fromEntries(ARGV.classopt.map(x => [x, '']))
+};
+// what belongs where: o = [optional], a = {mandatory} by position; 'keys:<set>' = key=value list
+const ARGS = {
+  textcolor:{a:['color']}, color:{a:['color']}, colorbox:{a:['color']}, fcolorbox:{a:['color', 'color']}, pagecolor:{a:['color']}, rowcolor:{a:['color']}, cellcolor:{a:['color']},
+  si:{a:['unit']}, unit:{a:['unit']}, SI:{a:[null, 'unit']}, qty:{a:[null, 'unit']}, SIrange:{a:[null, null, 'unit']},
+  hspace:{a:['space']}, vspace:{a:['space']}, 'hspace*':{a:['space']}, 'vspace*':{a:['space']}, addvspace:{a:['space']}, setlength:{a:['lengthname', 'length']}, addtolength:{a:['lengthname', 'length']}, rule:{a:['length', 'length']}, makebox:{o:'length'}, parbox:{a:['length']},
+  documentclass:{o:'keys:classopt', a:['cls']}, pagestyle:{a:['pagestyle']}, thispagestyle:{a:['pagestyle']},
+  bibliographystyle:{a:['bibstyle']}, bibliography:{a:['file:bib']}, addbibresource:{a:['file:bibx']},
+  selectlanguage:{a:['lang']}, foreignlanguage:{a:['lang']},
+  lstinputlisting:{o:'keys:lst', a:['file:any']}, lstset:{a:['keys:lst']}, usetikzlibrary:{a:['tikzlib']},
+  includegraphics:{o:'keys:graphics'}, geometry:{a:['keys:geometry']}, newgeometry:{a:['keys:geometry']}, hypersetup:{a:['keys:hyper']}, captionsetup:{a:['keys:caption']},
+  setcounter:{a:['counter']}, addtocounter:{a:['counter']}, stepcounter:{a:['counter']}, refstepcounter:{a:['counter']}, value:{a:['counter']}, arabic:{a:['counter']}, roman:{a:['counter']}, Roman:{a:['counter']}, alph:{a:['counter']}, Alph:{a:['counter']}, thecounter:{a:['counter']},
+  label:{a:['labelgen']}
+};
+// environments with arguments: \begin{figure}[…] \begin{tabular}{…} …
+const ENVARGS = {figure:{o:'placement'}, 'figure*':{o:'placement'}, table:{o:'placement'}, 'table*':{o:'placement'}, wrapfigure:{a:['pos']},
+  tabular:{o:'pos', a:['colspec']}, 'tabular*':{a:['length', 'colspec']}, tabularx:{a:['length', 'colspec']}, longtable:{a:['colspec']}, array:{a:['colspec']},
+  minipage:{o:'pos', a:['length']}, lstlisting:{o:'keys:lst'}, subfigure:{o:'pos', a:['length']}, multicols:{a:[null]}};
+// find the argument the caret is in: \cmd[...]{...}{<here>
+function argContext(pre){
+  const m = /\\([A-Za-z@]+)\*?((?:\s*(?:\[[^\[\]]*\]|\{(?:[^{}]|\{[^{}]*\})*\}))*)\s*([\[{])((?:[^\[\]{}]|\{[^{}]*\})*)$/.exec(pre);
+  if (!m) return null;
+  let cmd = m[1], groups = [...m[2].matchAll(/\[[^\[\]]*\]|\{(?:[^{}]|\{[^{}]*\})*\}/g)].map(g => g[0]), br = m[3], cur = m[4];
+  let spec = ARGS[cmd];
+  if (cmd === 'begin' && groups.length && groups[0][0] === '{') { spec = ENVARGS[groups[0].slice(1, -1)]; groups = groups.slice(1); cmd = groups.length ? cmd : cmd; }
+  if (!spec) return null;
+  let prov;
+  if (br === '[') prov = spec.o;
+  else { const n = groups.filter(g => g[0] === '{').length; prov = (spec.a || [])[n]; }
+  if (!prov) return null;
+  // key=value lists: only the current item counts
+  const seg = cur.split(',').pop().replace(/^\s+/, '');
+  if (prov.startsWith('keys:')) {
+    const set = KEYS[prov.slice(5)] || {}, eq = seg.indexOf('=');
+    if (eq >= 0) { const key = seg.slice(0, eq).trim(), vt = set[key]; if (!vt) return null; return {kind:'arg', prov:Array.isArray(vt) ? vt : vt, p:seg.slice(eq + 1).trim(), cmd}; }
+    return {kind:'arg', prov:'keyset', set, p:seg, cmd, used:cur};
+  }
+  return {kind:'arg', prov, p:prov === 'labelgen' ? cur : (prov === 'unit' ? (cur.match(/\\?[A-Za-z]*$/) || [''])[0] : seg), cmd};
+}
+function argItems(ctx){
+  const lp = ctx.p.replace(/^\\/, '').toLowerCase(), pv = ctx.prov;
+  const fit = arr => arr.filter(x => { const k = (Array.isArray(x) ? x[0] : x).replace(/^\\/, '').toLowerCase(); return k.startsWith(lp) || lp.length >= 2 && k.includes(lp); }).filter(x => (Array.isArray(x) ? x[0] : x) !== ctx.p);
+  const mk = (x, d) => Array.isArray(x) ? {label:x[0], ins:x[0], d:x[1]} : {label:x, ins:x, d};
+  if (Array.isArray(pv)) return fit(pv).map(x => mk(x, 'value'));
+  if (pv === 'keyset') {
+    const have = new Set((ctx.used || '').split(',').map(s => s.split('=')[0].trim()));
+    return Object.entries(ctx.set).filter(([k]) => !have.has(k) || k === ctx.p).filter(([k]) => k.toLowerCase().startsWith(lp) || lp.length >= 2 && k.toLowerCase().includes(lp)).slice(0, 12)
+      .map(([k, v]) => ({label:k + (v === '' ? '' : '='), ins:k + (v === '' ? '' : '='), d:v === '' ? 'option' : 'option = …', more:v !== ''}));
+  }
+  if (pv === 'labelgen') return labelSuggestions(ctx.p);
+  if (pv.startsWith('file:')) {
+    const t = pv.slice(5), all = [...TEXFILES.map(f => f + '.tex'), ...IMGFILES, ...(BIBFILES || [])];
+    const list = t === 'bib' ? (BIBFILES || []).map(f => f.replace(/\.bib$/, '')) : t === 'bibx' ? (BIBFILES || []) : all;
+    return list.filter(f => f.toLowerCase().includes(lp)).slice(0, 12).map(f => ({label:f, ins:f, d:'file'}));
+  }
+  const extra = pv === 'color' ? USERCOLORS : pv === 'counter' ? USERCOUNTERS : [];
+  const base = ARGV[pv] || [];
+  const desc = {color:'colour', cls:'document class', pagestyle:'page style', bibstyle:'bibliography style', lang:'language', lstlang:'language', tikzlib:'TikZ library', counter:'counter', length:'length', lengthname:'length', unit:'unit'}[pv] || '';
+  return fit([...extra, ...base]).slice(0, 12).map(x => mk(x, extra.includes(x) ? 'yours' : desc));
+}
+// \label{ → a ready label that fits the place: fig:/tab:/eq:/sec: + words from the caption or heading
+function labelSuggestions(cur){
+  const v = ta.value, s = ta.selectionStart, envs = openEnvs();
+  const env = envs.find(e => /^(figure|table|equation|align|gather|multline|lstlisting|subfigure|wrapfigure)\*?$/.test(e)) || '';
+  const pfx = /figure/.test(env) ? 'fig' : /table/.test(env) ? 'tab' : /^(equation|align|gather|multline)/.test(env) ? 'eq' : /lstlisting/.test(env) ? 'lst' : '';
+  const slug = t => t.toLowerCase().replace(/\\[a-z]+\*?/g, ' ').replace(/[äöüß]/g, c => ({ä:'ae', ö:'oe', ü:'ue', ß:'ss'}[c])).replace(/[^a-z0-9]+/g, '-').split('-').filter(w => w.length > 2 && !/^(der|die|das|den|dem|des|und|oder|von|vom|mit|fuer|bei|zur|zum|ein|eine|einer|the|and|for|with|from|aus|auf|nach)$/.test(w)).slice(0, 3).join('-');
+  const out = [];
+  if (pfx) {
+    const start = v.lastIndexOf('\\begin{' + env + '}', s), endE = v.indexOf('\\end{' + env + '}', s), body = v.slice(Math.max(0, start), endE < 0 ? s + 400 : endE);
+    const cap = (/\\caption(?:\[[^\]]*\])?\{([^}]*)\}/.exec(body) || [])[1], img = (/\\includegraphics(?:\[[^\]]*\])?\{([^}]*)\}/.exec(body) || [])[1];
+    const words = slug(cap || '') || slug((img || '').split('/').pop().replace(/\.[^.]+$/, '')) || '';
+    out.push(pfx + ':' + (words || ''));
+  } else {
+    const before = v.slice(Math.max(0, s - 600), s), hm = [...before.matchAll(/\\(part|chapter|section|subsection|subsubsection)\*?(?:\[[^\]]*\])?\{([^}]*)\}/g)].pop();
+    if (hm) out.push((hm[1] === 'chapter' ? 'chap' : 'sec') + ':' + slug(hm[2]));
+  }
+  const taken = new Set(LABELS.map(l => l.key));
+  return out.filter(Boolean).map(l => { let k = l, n = 2; while (taken.has(k)) k = l + '-' + n++; return k; })
+    .filter(k => k.startsWith(cur) && k !== cur).map(k => ({label:k, ins:k, d:'suggested label'}));
+}
 function openEnvs(){
   const before = ta.value.slice(0, ta.selectionStart); const stack = [];
   for (const m of before.matchAll(/\\(begin|end)\{([^}]+)\}/g)) { if (m[1] === 'begin') stack.push(m[2]); else { const i = stack.lastIndexOf(m[2]); if (i >= 0) stack.splice(i, 1); } }
@@ -1173,6 +1287,7 @@ function acItems(ctx){
       return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
     }
     case 'acro': return pref(ACROS).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'arg': return argItems(ctx);
     case 'env': { const math = inMath(ctx.at), ME = /^(aligned|gathered|cases|dcases|pmatrix|bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|split|subarray)\*?$/;
       return ENVS.filter(e => e.startsWith(lp) && e !== lp).sort((a, b) => math ? ME.test(b) - ME.test(a) : 0).slice(0, 10).map(e => ({label:e, ins:e, d:ME.test(e) ? 'math environment' : 'environment'})); }
     case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
@@ -1251,7 +1366,7 @@ function acAccept(i){
   acSuppress = false;
   markCur();
   // after \ref{ \cite{ \begin{ \input{ \ac{ … the matching list opens right away
-  if (ctx.kind === 'cmd' && /\{$/.test(ta.value.slice(0, ta.selectionStart))) { acPend = true; schedulePaint(); }
+  if ((ctx.kind === 'cmd' && /[\[{]$/.test(ta.value.slice(0, ta.selectionStart))) || it.more) { acPend = true; schedulePaint(); }
 }
 acEl.addEventListener('mousedown', e => { e.preventDefault(); const d = e.target.closest('[data-i]'); if (d) acAccept(+d.dataset.i); });
 ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) acClose(); }, 120));
@@ -2546,14 +2661,19 @@ function layout(anim){
   vis.forEach((p, i) => {
     if (i) { const g = document.createElement('div'); g.className = 'gut'; g.dataset.l = vis[i - 1]; g.dataset.r = p; g.style.gridColumn = cols.length + 1; wrapEl.appendChild(g); cols.push('9px'); }
     PANE[p].style.gridColumn = cols.length + 1;
-    cols.push(p === 'side' ? L.sw + 'px' : p === 'pv' ? `minmax(260px,${L.pw}%)` : p === 'cl' ? L.cw + 'px' : 'minmax(280px,1fr)');
+    cols.push(colOf(p, L));
   });
+  curVis = vis;
   wrapEl.style.gridTemplateColumns = cols.join(' ');
   $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
   $('#claudeBtn')?.classList.toggle('on', CP.open);
   renderTabs();
   setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; if (AC) acRender(); cpFit(); }, 60);
 }
+// column widths only — used while a divider is dragged (rebuilding the dividers would drop the one being held)
+let curVis = [];
+const colOf = (p, L) => p === 'side' ? L.sw + 'px' : p === 'pv' ? `minmax(260px,${L.pw}%)` : p === 'cl' ? L.cw + 'px' : 'minmax(280px,1fr)';
+function layoutCols(){ const L = LAY(); wrapEl.style.gridTemplateColumns = curVis.map((p, i) => (i ? '9px ' : '') + colOf(p, L)).join(' '); }
 function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; layout(true); saveLay(); }
 function resetLayout(){
   S.layouts = S.layouts || {}; delete S.layouts[st.dir || '_'];
@@ -2571,9 +2691,10 @@ wrapEl.addEventListener('pointerdown', e => {
     if (target === 'side') L.sw = Math.round(Math.max(170, Math.min(520, w)));
     else if (target === 'cl') L.cw = Math.round(Math.max(300, Math.min(W * .6, w)));
     else L.pw = +Math.max(18, Math.min(75, w / W * 100)).toFixed(1);
-    layout();
+    layoutCols();
   };
-  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveLay(); };
+  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('lostpointercapture', up); saveLay(); ta.style.height = hl.offsetHeight + 'px'; cpFit(); };
+  g.addEventListener('lostpointercapture', up);
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
 new ResizeObserver(() => { ta.style.height = hl.offsetHeight + 'px'; }).observe(hl);
