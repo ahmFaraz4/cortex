@@ -23,7 +23,7 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 - **Bereiche verschiebbar:** an der Überschrift ziehen (Dateien, PDF, Claude); PDF auf den Editor = Tab, aus dem Fenster gezogen = eigenes Fenster (zweiter Bildschirm). Größen gelten pro Projekt, Symbol neben den Einstellungen setzt zurück
 - **PDF-Viewer** mit markierbarem Text, Suche (Strg+F im PDF) und klickbaren Verweisen
 - **Bilder** aus der Dateiliste in den Editor ziehen → Figure-Dialog (Größe, Label, Caption)
-- **Import** (Projekte → Import…): Ordner aus VS Code / TeXstudio (bleiben dort, VS Code funktioniert weiter) oder Overleaf-.zip. Hauptdatei (`% !TEX root`, `documentclass`+`egin{document}`) und Compiler (`% !TEX program`, VS-Code-Rezept, `.latexmkrc`, fontspec → XeLaTeX) werden erkannt und pro Projekt gespeichert
+- **Import** (Projekte → Import…): Ordner aus VS Code / TeXstudio (bleiben dort, VS Code funktioniert weiter) oder Overleaf-.zip. Hauptdatei (`% !TEX root`, `\documentclass` + `\begin{document}`) und Compiler (`% !TEX program`, VS-Code-Rezept, `.latexmkrc`, fontspec → XeLaTeX) werden erkannt und pro Projekt gespeichert
 - **Aussehen:** Einstellungen → Appearance: Dunkel/Hell/Windows, mehrere UI-Stile, Farbschema und Schriftgröße des Editors
 
 ## Installieren
