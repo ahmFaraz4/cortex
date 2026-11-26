@@ -177,8 +177,10 @@ h('pty:spawn', (e, o = {}) => {
 });
 h('pty:write', (e, id, d) => terms.get(id)?.write(d));
 h('pty:resize', (e, id, c, r) => { try { terms.get(id)?.resize(Math.max(2, c), Math.max(2, r)); } catch(x) {} });
-h('pty:kill', (e, id) => { try { terms.get(id)?.kill(); } catch(x) {} terms.delete(id); });
-app.on('before-quit', () => { for (const t of terms.values()) { try { t.kill(); } catch(e) {} } for (const p of procs.values()) { try { p.kill(); } catch(e) {} } });
+// on Windows, node-pty's own kill() starts a helper that can crash when the console is already gone → taskkill the tree
+const killTerm = t => { try { if (process.platform === 'win32') cp.exec(`taskkill /pid ${t.pid} /T /F`, {windowsHide:true}, () => {}); else t.kill(); } catch(x) {} };
+h('pty:kill', (e, id) => { const t = terms.get(id); if (t) killTerm(t); terms.delete(id); });
+app.on('before-quit', () => { for (const t of terms.values()) killTerm(t); for (const p of procs.values()) { try { p.kill(); } catch(e) {} } });
 
 // where is the Claude Code CLI? (PATH, npm global, native installer)
 h('claude:find', async () => {

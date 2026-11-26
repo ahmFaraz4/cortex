@@ -213,7 +213,7 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - Auto-Compile-Verzögerung: Standard 600 → **400 ms**. Wer noch den alten Standardwert 600 hatte, wird einmalig auf 400 umgestellt (`S.cfgVer = 2`).
 - Selbstheilung (6.1): Die Hilfsdateien werden mit `fs.rm` gelöscht, **nicht** in den Papierkorb, weil das bei jedem Fehler den Papierkorb füllen würde. Es sind nur von LaTeX erzeugte Dateien in `build/`. `.bbl` bleibt erhalten, außer der Fehler steckt in der `.bbl`. So muss Biber danach nicht neu laufen.
 - Selbstheilung greift, wenn der Fehler in einer `build/`-Datei liegt **oder** der vorige Lauf noch nicht fatal war. Ist das Dokument wirklich kaputt (zwei fatale Läufe hintereinander), wird nicht jedes Mal doppelt kompiliert.
-- 6.3: Kontextmenü-Eintrag „Recompile from scratch“ heißt jetzt „Clean build (recompile from scratch)“, passend zum neuen Knopf.
+- 6.5: Kontextmenü-Eintrag „Recompile from scratch“ heißt jetzt „Clean build (recompile from scratch)“, passend zum neuen Knopf.
 - Editor: Beim Tippen wird nur noch die geänderte Zeile neu gezeichnet statt der ganzen Datei. Zeilennummern kommen aus CSS-Zählern. PDF-Ansicht: Nur Seiten in Sichtnähe werden gerendert. Die Gliederung wird verzögert (300 ms) aktualisiert.
 - Testprojekt `Projects\Testing\build` in den **Papierkorb** verschoben (der vergiftete Ordner aus 6.1).
 - `settings.json → recent` enthielt `Testing` und `testing` (unter Windows derselbe Ordner). Die Liste vergleicht unter Windows jetzt ohne Groß-/Kleinschreibung.
@@ -223,3 +223,23 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - `.cortex.json → lang` speichert `de`/`en` (das braucht die Rechtschreibprüfung der App), nicht `ngerman`.
 - Bei „No template“ wird bei Deutsch zusätzlich `\usepackage[ngerman]{babel}` eingefügt.
 - Hinweis: Die Vorlage erzeugt bei jedem Lauf 2 harmlose Warnungen (`gensymb: Not defining \perthousand / \micro`). Nicht geändert, weil es Faraz' Präambel ist.
+
+**Schritt 3 – Windows-App (Electron)**
+- Repository = `C:\Users\frazi\Cortex\app`, privat auf GitHub: `ahmFaraz4/cortex`. Commits laufen unter der anonymen GitHub-Adresse (`…@users.noreply.github.com`), nicht unter der privaten E-Mail.
+- `index.html` lädt jetzt `vendor/` (pdf.js, Schriften) lokal. Für das Claude-Artifact baut `npm run artifact` eine Variante mit den CDN-Links (`dist-artifact/index.html`). Es bleibt also **eine** Quelldatei für beide Versionen.
+- `vendor/` wird nicht committet, `npm install` + `npm run vendor` (läuft auch automatisch vor `npm start`/`npm run dist`) erzeugt es.
+- Vorlagen: Quelle bleibt `C:\Users\frazi\Cortex\Vorlagen`. `npm run vorlagen` kopiert sie nach `app/vorlagen` (ohne `Faraz/original` und `_entwurf-logo`), der Installer liefert sie mit. Beim Start kopiert die App jeden Vorlagenordner nach `~/Cortex/Vorlagen`, **aber nur, wenn er dort noch fehlt**. Eigene Änderungen werden nie überschrieben.
+- Electron-Profil (Cache usw.) liegt in `~/Cortex/.electron` statt in `%APPDATA%`, damit alle App-Daten in `~/Cortex` bleiben. Fenstergröße und -position werden in `~/Cortex/.electron/window.json` gemerkt.
+- **Keine automatischen Updates:** electron-updater bräuchte bei einem privaten Repository ein GitHub-Token in der App, das wäre ein Sicherheitsrisiko. Updates also manuell: neuen Installer aus den Releases über die alte Version installieren (README erklärt das).
+- Ohne Code-Signing-Zertifikat zeigt Windows beim Installieren „Unbekannter Herausgeber“ → „Weitere Informationen“ → „Trotzdem ausführen“.
+- Menüleiste ausgeblendet, alle Kürzel laufen über die Seite. F12 öffnet die Entwicklerwerkzeuge.
+- Entwickler-Testhaken (`CORTEX_HOME`, `CORTEX_TEST`, `CORTEX_SHOT`, `window.__cortex`) sind nur aktiv, wenn die App aus dem Quellcode läuft (`npm start`), **nie** in der installierten Version.
+- `npmRebuild: false`, weil node-pty fertige Binärdateien mitbringt. Ein Neubau bräuchte Visual Studio, das auf dem Rechner nicht installiert ist.
+
+**Schritt 4 – Claude-Panel**
+- Unten im Editor-Bereich, Knopf „Claude“ oben rechts oder **Strg+J** (wie das Panel in VS Code). Höhe per Ziehen am oberen Rand verstellbar, wird gemerkt. Offen/zu wird ebenfalls gemerkt.
+- Startet `cmd.exe /k claude` im Projektordner. Nach dem Beenden von Claude bleibt die Konsole offen. Ist Claude Code nicht installiert (Stand heute Nacht: **nicht installiert**), zeigt das Panel die Installationsbefehle, und das Terminal läuft trotzdem im Projektordner.
+- Bilder: Drag & Drop, Strg+V mit einem Bild in der Zwischenablage oder „Image…“ → gespeichert in `<Projekt>/.cortex/attachments/<Zeit>-name.png`. Der Pfad wird in die Eingabezeile von Claude geschrieben, Claude öffnet das Bild dann selbst. `.cortex/` ist ein versteckter Ordner und taucht im Dateibaum nicht auf.
+- „Fix with Claude“: im Issues-Reiter bei jedem Fehler, oben im Log und im Panel. Schickt Fehlermeldung, Datei, Zeile, ±3 Zeilen Quelltext und einen Log-Auszug als **einen** Einfügevorgang (bracketed paste) und drückt Enter. Ohne installiertes Claude Code wird nichts gesendet (sonst würde cmd.exe den Text ausführen).
+- Offline: Beim Öffnen wird `api.anthropic.com` per DNS geprüft. Ohne Netz erscheint der Hinweis im Panel, der Rest der App ist davon unabhängig.
+- Kein eigenes Chat-Panel über das Agent SDK (laut Abschnitt 10 „später optional“).

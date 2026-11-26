@@ -128,6 +128,19 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
 #find .cnt{color:var(--mut);font-size:12px;min-width:56px}
 #edfoot{display:flex;gap:14px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);background:var(--side);white-space:nowrap}
 #edfoot .sp{flex:1}
+#claude{display:none;flex-direction:column;height:var(--ch,280px);border-top:1px solid var(--line);background:var(--side);position:relative;flex:none}
+#claude.open{display:flex}
+#claude.drop{outline:2px dashed var(--acc);outline-offset:-4px}
+#claude .gutv{position:absolute;left:0;right:0;top:-3px;height:6px;cursor:row-resize;z-index:2}
+#claude .gutv:hover{background:var(--acc);opacity:.6}
+.cphead{display:flex;align-items:center;gap:4px;padding:3px 6px 3px 12px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
+.cphead>*{flex:none}.cphead b{display:flex;align-items:center;gap:6px}.cphead .cphint{color:var(--mut);margin-left:8px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}.cphead .sp{flex:1 1 0}
+.cphead .btn{min-height:24px;padding:1px 8px;font-size:12px}
+#cpMsg{padding:8px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-bottom:1px solid var(--line);user-select:text;line-height:1.6}
+#cpMsg code{font:12px "JetBrains Mono",monospace;background:var(--bg);padding:1px 5px;border-radius:4px}
+#cpTerm{flex:1;min-height:0;padding:4px 0 0 8px}
+#claudeBtn.on{color:var(--acc);background:var(--sel)}
+.iss .fixc{margin-top:4px;padding:2px 0}
 #edfoot>*{flex:none}#edfoot #fpath{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:40px}#edfoot .sp{flex:1 1 0}
 
 /* pdf */
@@ -253,6 +266,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
     <button class="btn pri" id="cleanBtn" title="Remove the build files and compile from scratch">Clean build</button>
   </div>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
+  <button class="btn ghost" id="claudeBtn" title="Claude panel (Ctrl+J)" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Claude</button>
   <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
@@ -284,6 +298,16 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
     </div>
     <div id="edscroll"><div class="code"><div id="hl"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft"></textarea></div></div>
     <div id="viewer"></div>
+    <div id="claude"><div class="gutv" title="Drag to resize"></div>
+      <div class="cphead"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg> Claude</b><span class="cphint">Claude Code in this project · drop or paste images here</span><span class="sp"></span>
+        <button class="btn ghost" id="cpFix" title="Send the current compile error to Claude">Fix with Claude</button>
+        <button class="btn ghost" id="cpImg" title="Attach an image">Image…</button>
+        <button class="btn ghost" id="cpRestart" title="Restart Claude Code">Restart</button>
+        <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
+      <div id="cpMsg" style="display:none"></div>
+      <div id="cpTerm"></div>
+      <input type="file" id="cpImgIn" accept="image/*,.pdf" multiple hidden>
+    </div>
     <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="btn ghost" id="fwdBtn" title="Jump to this line in the PDF (⌘⇧J)" style="min-height:22px;padding:1px 8px">Show in PDF →</button></div>
   </section>
   <div class="gut" data-g="p"></div>
@@ -299,7 +323,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
     <div id="banner"></div>
     <div id="pages"><div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>The PDF proof appears here after the first compile.</div><div style="font-size:12px">Double-click the PDF to jump to the source line.</div></div></div>
     <div id="log">
-      <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp" style="flex:1"></span><button class="btn ghost" id="logX">✕</button></div>
+      <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp" style="flex:1"></span><button class="btn ghost" id="logFix" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Fix with Claude</button><button class="btn ghost" id="logX">✕</button></div>
       <div id="issues"></div><pre id="raw"></pre>
     </div>
   </section>
@@ -1464,11 +1488,14 @@ function renderIssues(){
   $('#lb').innerHTML = ne ? `<span class="badge">${ne}</span>` : nw ? `<span class="badge w">${nw}</span>` : '';
   const order = {error:0, warning:1, box:2};
   const list = [...st.issues].sort((a, b) => order[a.type] - order[b.type]);
-  $('#issues').innerHTML = list.length ? list.map(it => `<div class="iss ${it.type}" data-i="${st.issues.indexOf(it)}"><span class="tg">${it.type === 'box' ? 'Box' : it.type}</span><div><div class="t">${esc(it.msg)}</div><div class="loc">${esc(it.file || st.main)}${it.line ? ' · line ' + it.line : ''}</div>${it.ctx ? `<pre>${esc(it.ctx)}</pre>` : ''}</div></div>`).join('') : '<div class="iss"><div class="t" style="color:var(--mut)">No errors or warnings. Clean build.</div></div>';
+  $('#issues').innerHTML = list.length ? list.map(it => `<div class="iss ${it.type}" data-i="${st.issues.indexOf(it)}"><span class="tg">${it.type === 'box' ? 'Box' : it.type}</span><div><div class="t">${esc(it.msg)}</div><div class="loc">${esc(it.file || st.main)}${it.line ? ' · line ' + it.line : ''}</div>${it.ctx ? `<pre>${esc(it.ctx)}</pre>` : ''}${it.type === 'error' && D?.pty ? '<button class="lnk fixc" data-fix="1">Fix with Claude →</button>' : ''}</div></div>`).join('') : '<div class="iss"><div class="t" style="color:var(--mut)">No errors or warnings. Clean build.</div></div>';
   $('#raw').textContent = (st.lastLog || '').slice(-300000);
+  $('#logFix').style.display = D?.pty && (ne || /^!/m.test(st.lastLog || '')) ? '' : 'none';
 }
+$('#logFix').onclick = () => fixWithClaude();
 $('#issues').addEventListener('click', async e => {
   const d = e.target.closest('[data-i]'); if (!d) return; const it = st.issues[+d.dataset.i];
+  if (e.target.closest('[data-fix]')) return fixWithClaude(it);
   const f = it.file && (await D.fs.exists(join(st.dir, it.file))) ? it.file : st.main;
   if (st.cur !== f) await openFile(f);
   if (it.line) gotoLine(it.line);
@@ -1688,6 +1715,7 @@ async function closeProject(){
   await flushSave();
   resetProjectState();
   st.proj = null; st.dir = ''; st.main = 'main.tex'; st.cfg = null;
+  cpStop(); CP.proj = null; if (CP.open) cpNote('Open a project first — Claude Code then starts in its folder.');
   pages.innerHTML = '<div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>No project open.</div></div>';
   $('#pgl').textContent = ''; $('#zl').textContent = 'Fit';
   $('#projName').textContent = 'No project'; $('#projBtn').title = 'Projects (⌘O)';
@@ -1716,6 +1744,7 @@ async function openProject(path){
   await openFile(st.main);
   scanProject();
   compile();
+  if (CP.open) cpStart();
 }
 
 /* ============ dialogs ============ */
@@ -2003,6 +2032,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'n' && e.shiftKey) { e.preventDefault(); newProjectDlg(); }
   else if (k === 'j' && e.shiftKey) { e.preventDefault(); forwardSearch(); }
   else if (k === 'b') { e.preventDefault(); toggleSide(); }
+  else if (k === 'j' && !e.shiftKey && D?.pty) { e.preventDefault(); toggleClaude(); }
 });
 
 /* Ctrl+A selects only inside the area you are working in (editor, input, log), never the whole window */
@@ -2125,6 +2155,15 @@ function menuFor(t, e){
     {label:'Copy path', click:() => copyText(rel)},
     {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
   ]; }
+  if (t.closest('#claude')) return [
+    {label:'Copy', enabled:!!CP.term?.hasSelection(), click:() => D.clipboard.writeText(CP.term.getSelection())},
+    {label:'Paste (text or image)', click:() => cpPaste()},
+    sep,
+    {label:'Attach image…', click:() => $('#cpImgIn').click()},
+    {label:'Fix compile error with Claude', click:() => fixWithClaude()},
+    {label:'Restart Claude Code', click:() => cpStart(true)},
+    {label:'Hide panel', click:() => toggleClaude(false)}
+  ];
   if (t.closest('#projBtn')) return [
     {label:'Projects…', click:() => projectsDlg()},
     {label:'New project…', click:() => newProjectDlg()},
@@ -2165,6 +2204,133 @@ document.addEventListener('contextmenu', e => {
   const items = menuFor(t, e);
   if (items && items.length) popupMenu(items);
 });
+
+/* ============ Claude panel (Windows app only): Claude Code in a real terminal, in the project folder ============ */
+const CP = {open:false, id:null, term:null, fit:null, loaded:false, proj:null, claudePath:undefined};
+const cpEl = $('#claude'), cpBody = $('#cpTerm'), cpMsg = $('#cpMsg');
+function loadXterm(){
+  if (CP.loaded) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/xterm/xterm.css'; document.head.appendChild(css);
+    const a = document.createElement('script'); a.src = 'vendor/xterm/xterm.js';
+    a.onload = () => { const b = document.createElement('script'); b.src = 'vendor/xterm/addon-fit.js'; b.onload = () => { CP.loaded = true; res(); }; b.onerror = rej; document.head.appendChild(b); };
+    a.onerror = rej; document.head.appendChild(a);
+  });
+}
+function cpNote(html){ cpMsg.innerHTML = html; cpMsg.style.display = html ? '' : 'none'; }
+function cpTheme(){
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  return dark ? {background:'#14171a', foreground:'#e6e4df', cursor:'#7aa2ff', selectionBackground:'#203052'} : {background:'#fbfaf7', foreground:'#1b1d1f', cursor:'#2b59c3', selectionBackground:'#dbe4fb'};
+}
+async function toggleClaude(force){
+  if (!D?.pty) return toast('The Claude panel is available in the Cortex Windows app.');
+  CP.open = force ?? !CP.open;
+  cpEl.classList.toggle('open', CP.open); $('#claudeBtn').classList.toggle('on', CP.open);
+  S.claudeOpen = CP.open; saveS();
+  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; cpFit(); }, 50);
+  if (CP.open) { await cpStart(); CP.term?.focus(); }
+}
+function cpFit(){ if (!CP.term || !CP.open) return; try { CP.fit.fit(); if (CP.id) D.pty.resize(CP.id, CP.term.cols, CP.term.rows); } catch(e) {} }
+async function cpStart(restart){
+  if (!st.proj) { cpNote('Open a project first — Claude Code then starts in its folder.'); return; }
+  if (CP.id && CP.proj === st.dir && !restart) return;
+  cpStop();
+  try { await loadXterm(); } catch(e) { cpNote('The terminal component could not be loaded.'); return; }
+  if (!(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return; }
+  if (CP.claudePath === undefined || restart) CP.claudePath = await D.claude.find().catch(() => null);
+  const online = await D.claude.online().catch(() => false);
+  if (!CP.claudePath) {
+    cpNote(`<b>Claude Code is not installed.</b> Install it once, then click <b>Restart</b>:<br>
+      <code>irm https://claude.ai/install.ps1 | iex</code> &nbsp;(PowerShell) &nbsp;or&nbsp; <code>npm install -g @anthropic-ai/claude-code</code><br>
+      The terminal below already runs in your project folder — you can paste the command there.`);
+  } else cpNote(online ? '' : '<b>No internet connection.</b> Claude needs the internet — everything else in Cortex keeps working offline.');
+  if (!CP.term) {
+    CP.term = new Terminal({fontFamily:'"JetBrains Mono", Consolas, monospace', fontSize:13, lineHeight:1.15, cursorBlink:true, allowProposedApi:true, theme:cpTheme(), scrollback:5000});
+    CP.fit = new FitAddon.FitAddon(); CP.term.loadAddon(CP.fit);
+    CP.term.open(cpBody);
+    CP.term.onData(d => CP.id && D.pty.write(CP.id, d));
+    CP.term.attachCustomKeyEventHandler(e => {
+      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && CP.term.hasSelection()) { D.clipboard.writeText(CP.term.getSelection()); return false; }   // Ctrl+C copies a selection
+      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { cpPaste(); return false; }
+      return true;
+    });
+    new ResizeObserver(() => cpFit()).observe(cpBody);
+  }
+  CP.term.clear(); CP.term.reset();
+  cpFit();
+  const win = isWin(), cmd = CP.claudePath ? (win ? `"${CP.claudePath.replace(/\//g, '\\')}"` : `'${CP.claudePath}'`) : '';
+  CP.proj = st.dir;
+  CP.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? ['/k', cmd] : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:CP.term.cols, rows:CP.term.rows},
+    d => CP.term?.write(d), () => { CP.id = null; CP.term?.write('\r\n\x1b[90m[session ended — click Restart]\x1b[0m\r\n'); });
+}
+function cpStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = null; } }
+// send text to Claude as one bracketed paste (multi-line safe), optionally submit it
+function cpSend(text, submit){
+  if (!CP.id) return false;
+  D.pty.write(CP.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : ''));
+  return true;
+}
+// images: save under <project>/.cortex/attachments and give Claude the path, so it really looks at the picture
+async function cpSaveImage(bytes, ext = 'png', name = ''){
+  if (!st.proj) return null;
+  const dir = join(st.dir, '.cortex', 'attachments'); await D.fs.mkdir(dir, {recursive:true});
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const file = join(dir, `${stamp}${name ? '-' + name.replace(/[^\w.-]+/g, '_').replace(/\.[^.]+$/, '') : ''}.${ext}`);
+  await D.fs.writeFile(file, bytes);
+  return file;
+}
+async function cpAttach(path){
+  if (!CP.open) await toggleClaude(true);
+  for (let i = 0; i < 30 && !CP.id; i++) await sleep(100);
+  const p = isWin() ? path.replace(/\//g, '\\') : path;
+  cpSend(`"${p}" `, false); CP.term?.focus(); toast('Image attached for Claude');
+}
+async function cpPaste(){
+  const img = await D.clipboard.readImage().catch(() => null);
+  if (img && img.length) { const f = await cpSaveImage(img, 'png', 'paste'); if (f) cpAttach(f); return; }
+  const t = await D.clipboard.readText().catch(() => ''); if (t) cpSend(t, false);
+}
+cpEl.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); cpEl.classList.add('drop'); } });
+cpEl.addEventListener('dragleave', e => { if (!cpEl.contains(e.relatedTarget)) cpEl.classList.remove('drop'); });
+cpEl.addEventListener('drop', async e => {
+  e.preventDefault(); cpEl.classList.remove('drop');
+  for (const f of e.dataTransfer.files) {
+    const ext = (extOf(f.name) || 'png'); const bytes = new Uint8Array(await f.arrayBuffer());
+    if (IMG[ext] || ext === 'pdf') { const p = await cpSaveImage(bytes, ext, f.name); if (p) await cpAttach(p); }
+    else toast('Only images (and PDFs) can be attached here');
+  }
+});
+// "Fix with Claude": error message, file, line, source context and log excerpt go to the panel
+async function fixWithClaude(it){
+  if (!D?.pty) return;
+  it = it || st.issues.find(i => i.type === 'error');
+  const firstLog = (st.lastLog.match(/^!.*$/m) || [''])[0];
+  if (!it && !firstLog) return toast('No compile error to fix');
+  const file = it?.file || st.main, line = it?.line;
+  let src = '';
+  if (line) { try { const t = (st.bufs[file]?.text ?? await D.fs.readFile(join(st.dir, file), 'utf8')).split('\n'); src = t.slice(Math.max(0, line - 4), line + 3).map((l, i) => `${Math.max(1, line - 3) + i}: ${l}`).join('\n'); } catch(e) {} }
+  const log = (st.lastLog || '').split('===== ' + jobOf() + '.log =====').pop().split(/\r?\n/);
+  let k = log.findIndex(l => /^(! |[^\s:]+\.\w+:\d+: )/.test(l)); if (k < 0) k = 0;
+  const excerpt = log.slice(k, k + 14).join('\n').slice(0, 2500);
+  const msg = `My LaTeX project does not compile. Please fix the error directly in the files.\n\nError: ${it ? it.msg : firstLog}\nFile: ${file}${line ? `, line ${line}` : ''}\n` + (src ? `\nSource around the line:\n${src}\n` : '') + (excerpt ? `\nLog excerpt:\n${excerpt}\n` : '') + `\nThe main document is ${st.main}; the build runs pdflatex with output in build/.`;
+  await toggleClaude(true);
+  for (let i = 0; i < 50 && !CP.id; i++) await sleep(100);
+  if (!CP.claudePath) return toast('Install Claude Code first (see the note in the Claude panel)');
+  await sleep(1200);   // give Claude Code a moment to show its prompt on a fresh start
+  cpSend(msg, true);
+}
+$('#claudeBtn').onclick = () => toggleClaude();
+$('#cpX').onclick = () => toggleClaude(false);
+$('#cpRestart').onclick = () => cpStart(true);
+$('#cpImg').onclick = () => $('#cpImgIn').click();
+$('#cpImgIn').onchange = async e => { for (const f of e.target.files) { const p = await cpSaveImage(new Uint8Array(await f.arrayBuffer()), extOf(f.name) || 'png', f.name); if (p) await cpAttach(p); } e.target.value = ''; };
+$('#cpFix').onclick = () => fixWithClaude();
+document.querySelectorAll('.gutv').forEach(g => g.addEventListener('pointerdown', e => {
+  e.preventDefault(); g.setPointerCapture(e.pointerId); const box = $('#edpane').getBoundingClientRect();
+  const mv = ev => { S.ch = Math.max(120, Math.min(box.height - 160, box.bottom - ev.clientY)); cpEl.style.height = S.ch + 'px'; };
+  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveS(); cpFit(); ta.style.height = hl.offsetHeight + 'px'; };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+}));
 
 /* ============ boot ============ */
 function drawIcon(){
@@ -2253,7 +2419,8 @@ async function start(){
   loadDict(S.dictLang === 'auto' ? 'de' : S.dictLang);
   // migrate: older versions stored only the folder name inside the default location
   if (S.last && !/^([A-Za-z]:)?\//.test(S.last) && !S.last.startsWith('~')) S.last = join(abs(S.root), S.last);
-  if (S.last && await D.fs.exists(abs(S.last)).catch(() => false)) openProject(S.last); else projectsDlg();
+  if (D.pty) { $('#claudeBtn').style.display = ''; if (S.ch) cpEl.style.height = S.ch + 'px'; }
+  if (S.last && await D.fs.exists(abs(S.last)).catch(() => false)) { await openProject(S.last); if (D.pty && S.claudeOpen) toggleClaude(true); } else projectsDlg();
 }
 renderTree(); renderTabs(); paint();
 boot();
