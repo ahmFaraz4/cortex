@@ -1,0 +1,63 @@
+% =====================================================================
+%  main.tex – <<TITLE>>
+%  Alles über der endofdump-Zeile wird von Cortex vorkompiliert.
+% =====================================================================
+\documentclass[<<FONTSIZE>>,a4paper]{report}
+\input{preamble}
+% ---- Links & Querverweise (werden mit vorkompiliert, spart ca. 0,3 s pro Lauf) ----
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{cleveref}
+\csname endofdump\endcsname
+% ---- ab hier nicht vorkompiliert: Einstellungen, die vom Dokument abhängen ----
+\hypersetup{
+  colorlinks=true,
+  linkcolor=BlueViolet,
+  citecolor=BlueViolet,
+  urlcolor=blue,
+  pdfpagemode=UseOutlines,
+  pdftitle={<<TITLE>>},
+  pdfauthor={<<AUTHOR>>}
+}
+\crefname{figure}{Abb.}{Abb.}
+\Crefname{figure}{Abbildung}{Abbildungen}
+
+\begin{document}
+
+% ---------------- Deckblatt ----------------
+\pagestyle{empty}
+\input{titlepage}
+
+% ---------------- Verzeichnisse ----------------
+\pagestyle{plain}
+{\let\clearpage\relax\let\cleardoublepage\relax\hspace{-0.5cm}\tableofcontents}
+\listoffigures
+\listoftables
+\lstlistoflistings
+
+% ---------------- Inhalt ----------------
+\newpage
+\begin{spacing}{1.2}
+  \input{chapters/01_einleitung}
+  \input{chapters/02_theorie}
+  \input{chapters/03_methodik}
+  \input{chapters/04_ergebnisse}
+  \input{chapters/05_diskussion}
+  \input{chapters/06_fazit}
+\end{spacing}
+
+\printbibliography[heading=bibintoc]
+
+% ---------------- Anhang ----------------
+\appendix
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{A\arabic{table}}
+\input{appendix}
+
+% ---------------- Eigenständigkeitserklärung ----------------
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Eigenständigkeitserklärung}
+\input{declaration}
+
+\end{document}

@@ -1,0 +1,85 @@
+{
+  "name": "cortex",
+  "productName": "Cortex",
+  "version": "1.0.0",
+  "description": "Cortex – LaTeX-Editor mit Live-PDF, läuft lokal mit TeX Live",
+  "author": "Faraz Ahmad",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "vendor": "node scripts/vendor.js",
+    "icon": "electron scripts/make-icon.js",
+    "vorlagen": "node scripts/sync-vorlagen.js",
+    "check": "node scripts/check.js",
+    "test": "node tests/test.js",
+    "dist": "npm run vendor && electron-builder --win nsis --publish never",
+    "artifact": "node scripts/make-artifact.js",
+    "prestart": "node scripts/vendor.js"
+  },
+  "build": {
+    "appId": "de.faraz.cortex",
+    "productName": "Cortex",
+    "copyright": "Faraz Ahmad",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "dict/**",
+      "vendor/**",
+      "electron/**",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "vorlagen",
+        "to": "vorlagen",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/node-pty/**",
+      "**/node_modules/@lydell/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Cortex-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cortex",
+      "uninstallDisplayName": "Cortex",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "jsdom": "24.1.3",
+    "pdfjs-dist": "3.11.174"
+  }
+}

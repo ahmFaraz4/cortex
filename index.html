@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex LaTeX</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<!-- offline libraries (vendor/ is filled by `npm run vendor`; `npm run artifact` swaps these for the CDN versions) -->
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
+<script src="vendor/pdfjs/pdf.min.js"></script>
 <style>
 /*
 VOICE: a quiet, precise work tool — the typesetter's bench, nothing decorative.
@@ -129,6 +128,7 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
 #find .cnt{color:var(--mut);font-size:12px;min-width:56px}
 #edfoot{display:flex;gap:14px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);background:var(--side);white-space:nowrap}
 #edfoot .sp{flex:1}
+#edfoot>*{flex:none}#edfoot #fpath{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:40px}#edfoot .sp{flex:1 1 0}
 
 /* pdf */
 #pv{background:var(--proof)}
@@ -595,7 +595,7 @@ ta.addEventListener('contextmenu', e => {
     items.push({label:`Add “${w.w}” to dictionary`, click:() => { addUserWord(w.w); toast(`“${w.w}” added to your dictionary`); }}, {type:'separator'});
   }
   const pasteKey = PLAT === 'darwin' ? '⌘V' : 'Ctrl+V';
-  items.push({role:'cut'}, {role:'copy'}, {label:`Paste — press ${pasteKey}`, enabled:false}, {role:'selectAll'}, {type:'separator'});
+  items.push({role:'cut'}, {role:'copy'}, D.native ? {role:'paste'} : {label:`Paste — press ${pasteKey}`, enabled:false}, {role:'selectAll'}, {type:'separator'});
   items.push({label:'Format', submenu:[
     {label:'Bold  \\textbf', click:() => wrapSel('\\textbf{')}, {label:'Italic  \\textit', click:() => wrapSel('\\textit{')},
     {label:'Emphasis  \\emph', click:() => wrapSel('\\emph{')}, {label:'Monospace  \\texttt', click:() => wrapSel('\\texttt{')},
@@ -1691,6 +1691,7 @@ async function closeProject(){
   pages.innerHTML = '<div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>No project open.</div></div>';
   $('#pgl').textContent = ''; $('#zl').textContent = 'Fit';
   $('#projName').textContent = 'No project'; $('#projBtn').title = 'Projects (⌘O)';
+  D.window?.setTitle?.('Cortex')?.catch?.(() => {});
   S.last = ''; saveS();
   renderTree(); renderTabs(); showBuf(); renderIssues(); toggleLog(false); setStatus('', 'Idle'); $('#status').title = '';
   projectsDlg();
@@ -1706,6 +1707,7 @@ async function openProject(path){
   st.main = fm.main; st.cfg = fm.cfg;
   pages.innerHTML = '<div class="empty" id="pempty"><div>Compiling…</div></div>';
   $('#projName').textContent = st.proj; $('#projBtn').title = tilde(path) + '  (⌘O)';
+  D.window?.setTitle?.(st.proj + ' — Cortex')?.catch?.(() => {});
   addRecent(path);
   await refreshTree(); renderIssues(); setStatus('', 'Ready');
   if (st.main.includes('/')) st.exp.add(mainDir());
@@ -1743,6 +1745,7 @@ function confirmDlg(title, msg, okTxt){
 
 /* folder browser (no native dialog in the app runtime, so Cortex brings its own) */
 function folderPicker({title, start, mode}){
+  if (D?.dialog?.openDirectory) return D.dialog.openDirectory({title, defaultPath:abs(start || S.lastLoc || S.root || '~')}).catch(() => null);   // Windows app: native dialog
   return new Promise(async res => {
     let cur = abs(start || S.lastLoc || S.root || '~').replace(/\\/g, '/');
     if (!(await D.fs.exists(cur))) cur = HOME;
@@ -1987,6 +1990,7 @@ $('#cleanBtn').onclick = () => compile(true);
 $('#autoT').checked = S.auto;
 $('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) compile(); };
 document.addEventListener('keydown', e => {
+  if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
   const k = e.key.toLowerCase();
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
@@ -2035,7 +2039,7 @@ $('#hideSide').onclick = () => toggleSide(true);
 /* ============ context menus (replace the app window's default menu) ============ */
 const sep = {type:'separator'};
 const revealLabel = () => PLAT === 'win32' ? 'Show in Explorer' : PLAT === 'darwin' ? 'Show in Finder' : 'Show in file manager';
-const copyText = t => navigator.clipboard.writeText(t).then(() => toast('Copied')).catch(() => toast('Copy not allowed here — select the text and press Ctrl+C'));
+const copyText = t => (D?.clipboard ? D.clipboard.writeText(t) : navigator.clipboard.writeText(t)).then(() => toast('Copied')).catch(() => toast('Copy not allowed here — select the text and press Ctrl+C'));
 async function duplicatePath(rel){
   const m = /^(.*?)(\.[^./]+)?$/.exec(rel); let n = 1, to;
   do { to = `${m[1]}-copy${n > 1 ? n : ''}${m[2] || ''}`; n++; } while (await D.fs.exists(join(st.dir, to)));
@@ -2188,6 +2192,9 @@ async function boot(){
     return;
   }
   try { PLAT = await D.os.platform(); } catch(e) {}
+  if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
+  if (D.native) document.body.classList.add('native');
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

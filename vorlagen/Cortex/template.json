@@ -1,0 +1,9 @@
+{
+  "name": "Cortex",
+  "label": "Cortex template",
+  "description": "Schlichtes Deckblatt mit Linien, Schriftgröße 11 pt. Nutzt den gemeinsamen Grundbaustein (_basis).",
+  "base": "_basis",
+  "overrides": ["titlepage.tex"],
+  "settings": {"FONTSIZE": "11pt", "LANG": "ngerman", "CITESTYLE": "ieee"},
+  "initialValues": {"SUPERVISOR_LABEL": "Betreuer", "DATE_LABEL": "Datum"}
+}

@@ -4,3 +4,5 @@ out/
 .cache/
 *.log
 tests/package-lock.json
+vendor/
+dist-artifact/
