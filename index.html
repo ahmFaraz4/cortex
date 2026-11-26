@@ -381,7 +381,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 
 <div id="wrap">
   <aside id="side" class="pane" data-pane="side">
-    <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="side" title="Drag to move the file panel">Files</span></b>
+    <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="side" title="Drag to move the file panel">Files</span><span id="sideProj" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></b>
       <button class="ib" id="hideSide" title="Hide sidebar (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <button class="ib" id="nfBtn" title="New file"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
       <button class="ib" id="ndBtn" title="New folder"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg></button>
@@ -796,9 +796,11 @@ function outline(){
   if (!b || b.kind !== 'text') { o.innerHTML = ''; return; }
   const items = []; const re = /^\s*\\(part|chapter|section|subsection|subsubsection|frametitle|begin\{frame\}\{)\*?(?:\[[^\]]*\])?\{?([^}\n]*)/;
   b.text.split('\n').forEach((l, i) => { const m = re.exec(l); if (m && m[2].trim()) items.push({lvl:{part:0,chapter:0,section:1,subsection:2,subsubsection:3}[m[1]] ?? 1, t:m[2].trim(), ln:i+1}); });
+  if (treeOwner) return;
   o.innerHTML = items.length ? items.map(x => `<div class="o" data-ln="${x.ln}" style="padding-left:${8 + x.lvl * 12}px">${esc(x.t)}</div>`).join('') : '<div class="o" style="cursor:default">No sections in this file</div>';
+  if (st.split) SHELL?.treeChanged?.(TAB);
 }
-$('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) gotoLine(+d.dataset.ln); });
+$('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (!d) return; if (treeOwner) treeOwner.outlineClick(+d.dataset.ln); else gotoLine(+d.dataset.ln); });
 
 /* find */
 function findOpen(){ if (st.pdfTab) return pfindOpen(); $('#find').classList.add('open'); const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) $('#fq').value = sel; $('#fq').focus(); $('#fq').select(); fcount(); }
@@ -1250,11 +1252,21 @@ function renderTree(){
     const kind = e === 'tex' ? 'tex' : e === 'bib' ? 'bib' : IMG[e] ? 'img' : '';
     return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" draggable="true" title="${IMG[e] || e === 'pdf' ? 'Drag into the editor to insert it as a figure' : e === 'tex' ? 'Drag into the editor to insert \\input' : ''}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
   }).join('');
+  if (treeOwner) { $('#tree').innerHTML = treeOwner.treeHtml(); $('#outline').innerHTML = treeOwner.outlineHtml(); return; }
   $('#tree').innerHTML = st.proj ? rows(st.tree, 0) || '<div class="dz">Empty project</div>' : '<div class="dz">Open or create a project</div>';
+  if (st.split) SHELL?.treeChanged?.(TAB);
+}
+let treeOwner = null;
+function setTreeOwner(o){
+  treeOwner = o || null;
+  const lab = $('#sideProj'); if (lab) lab.textContent = treeOwner ? '· ' + (treeOwner.name() || '') : (st.split ? '· ' + (st.proj || '') : '');
+  if (!treeOwner) outline();
+  renderTree();
 }
 async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); }
 $('#tree').addEventListener('click', async e => {
   const row = e.target.closest('.row'); if (!row) return;
+  if (treeOwner) return treeOwner.treeClick(row.dataset.rel, e.target.closest('[data-a]')?.dataset.a);
   const rel = row.dataset.rel, a = e.target.closest('[data-a]')?.dataset.a;
   if (a === 'del') return delPath(rel, !!row.dataset.dir);
   if (a === 'ren') return renamePath(rel);
@@ -1318,26 +1330,29 @@ $('#tabs').addEventListener('click', async e => {
 
 /* drag a file from the tree into the editor: the browser drops a marker exactly where the caret shows it,
    images/PDFs then open the figure dialog, .tex files become \input{…}, other files their path */
-const FIGMARK = '\u2063\u2063cortex-figure\u2063\u2063';
-let dragFile = null;
+// the marker carries the file path, so it also works when the tree belongs to the other project in side-by-side view
+const FIGRE = /\u2063\u2063cortex-figure:([^\u2063]*)\u2063\u2063/;
+function dragTextFor(rel){
+  const x = extOf(rel), fromMain = relToMain(rel);
+  return IMG[x] || x === 'pdf' || x === 'eps' ? '\u2063\u2063cortex-figure:' + rel + '\u2063\u2063' : x === 'tex' ? `\\input{${fromMain.replace(/\.tex$/, '')}}` : fromMain;
+}
 $('#tree').addEventListener('dragstart', e => {
   const row = e.target.closest('.row[data-rel]'); if (!row || row.dataset.dir) return;
-  const rel = row.dataset.rel, x = extOf(rel); dragFile = rel;
+  const rel = row.dataset.rel;
   e.dataTransfer.setData('text/x-cortex-file', rel);
-  const fromMain = relToMain(rel);
-  e.dataTransfer.setData('text/plain', IMG[x] || x === 'pdf' || x === 'eps' ? FIGMARK : x === 'tex' ? `\\input{${fromMain.replace(/\.tex$/, '')}}` : fromMain);
+  e.dataTransfer.setData('text/plain', treeOwner ? treeOwner.dragText(rel) : dragTextFor(rel));
   e.dataTransfer.effectAllowed = 'copy';
 });
-$('#tree').addEventListener('dragend', () => { setTimeout(() => { dragFile = null; }, 0); });
 function relToMain(rel){
   const md0 = mainDir(); if (!md0) return rel;
   if (rel.startsWith(md0 + '/')) return rel.slice(md0.length + 1);
   return '../'.repeat(md0.split('/').length) + rel;
 }
 ta.addEventListener('input', e => {
-  if (e.inputType !== 'insertFromDrop' || !ta.value.includes(FIGMARK)) return;
-  const pos = ta.value.indexOf(FIGMARK), rel = dragFile;
-  ta.setSelectionRange(pos, pos + FIGMARK.length); acSuppress = true; insert(''); acSuppress = false;
+  if (e.inputType !== 'insertFromDrop') return;
+  const m = FIGRE.exec(ta.value); if (!m) return;
+  const pos = m.index, rel = m[1];
+  ta.setSelectionRange(pos, pos + m[0].length); acSuppress = true; insert(''); acSuppress = false;
   if (rel) figureDlg(rel, pos);
 });
 async function figureDlg(rel, pos){
@@ -1452,6 +1467,7 @@ async function importFiles(files, dirRel){
   if (base) st.exp.add(base);
   await refreshTree(); toast(files.length + ' file' + (files.length > 1 ? 's' : '') + ' added' + (base ? ' to ' + base : ''));
 }
+['nfBtn', 'ndBtn', 'upBtn', 'rvBtn', 'rfBtn'].forEach(id => $('#' + id).addEventListener('click', e => { if (treeOwner) { e.stopImmediatePropagation(); treeOwner.sideBtn(id); } }, true));
 $('#nfBtn').onclick = () => st.proj && newEntry(false);
 $('#ndBtn').onclick = () => st.proj && newEntry(true);
 $('#upBtn').onclick = () => st.proj && $('#upIn').click();
@@ -1461,7 +1477,7 @@ $('#rfBtn').onclick = refreshTree;
 const side = $('#side');
 side.addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); e.target.closest('.row[data-dir]')?.classList.add('drop'); });
 side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); });
-side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
+side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) (treeOwner || {importFiles}).importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
 
 /* ============ compile ============ */
 function setStatus(cls, txt){ const s = $('#status'); s.className = cls; $('#stxt').textContent = txt; tellShell(); }
@@ -2309,7 +2325,7 @@ document.addEventListener('keydown', e => {
 /* Ctrl+A selects only inside the area you are working in (editor, input, log), never the whole window */
 let activeArea = null, lastPane = 'ed';
 document.addEventListener('pointerdown', e => { const p = e.target.closest?.('.pane'); if (p) lastPane = p.dataset.pane; }, true);
-document.addEventListener('pointerdown', e => { activeArea = e.target.closest('#raw, #issues, #ta, input, textarea, .dlg') || null; }, true);
+document.addEventListener('pointerdown', e => { activeArea = e.target.closest?.('#raw, #issues, #ta, input, textarea, .dlg') || null; }, true);
 function selectIn(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
@@ -2327,7 +2343,7 @@ const LAYDEF = () => ({sw:240, pw:42, cw:360, sideHidden:false, order:['side', '
 // every project keeps its own layout (S.layouts[folder]); nothing carries over to other open projects
 function LAY(){
   S.layouts = S.layouts || {};
-  const k = st.dir || '_';
+  const k = (st.dir || '_') + (st.split ? '|split' : '');     // side-by-side view keeps its own sizes; the normal layout stays untouched
   if (!S.layouts[k]) S.layouts[k] = LAYDEF();
   const L = S.layouts[k];
   for (const [a, b] of Object.entries(LAYDEF())) if (L[a] === undefined) L[a] = b;
@@ -2342,7 +2358,7 @@ function layout(anim){
   if (dock) { if (pvEl.parentNode !== edpane) edpane.insertBefore(pvEl, $('#find')); pvEl.classList.add('docked'); }
   else { if (pvEl.parentNode !== wrapEl) wrapEl.appendChild(pvEl); pvEl.classList.remove('docked'); if (st.pdfTab) st.pdfTab = false; }
   edpane.classList.toggle('showpdf', dock && st.pdfTab);
-  const vis = L.order.filter(p => p === 'side' ? !L.sideHidden : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true);
+  const vis = L.order.filter(p => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true);
   wrapEl.querySelectorAll(':scope>.gut').forEach(g => g.remove());
   const cols = [];
   for (const p of ['side', 'ed', 'pv', 'cl']) {
@@ -2468,13 +2484,21 @@ function applyTheme(){
 /* ============ embedded in the Cortex shell (project tabs) ============ */
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
 window.__cortexEmbed = {
-  setSplit(on){ st.split = !!on; if (on) st.pdfTab = st.pdfTab || false; layout(true); },
+  setSplit(on, pos){ st.split = !!on; st.splitPos = on ? pos || 'left' : ''; st.pdfTab = false; if (!on) setTreeOwner(null); else if (pos === 'left') setTreeOwner(null); layout(true); if (!on) setTimeout(() => { if (st.pdf) PDFV?.fit(); }, 300); },
+  // side-by-side: the left project shows ONE file tree for whichever project is being edited
+  setTreeOwner:o => setTreeOwner(o), renderTree:() => renderTree(),
+  treeHtml:() => $('#tree').innerHTML, outlineHtml:() => $('#outline').innerHTML,
+  treeClick(rel, a){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel); if (!row) return; (a ? row.querySelector(`[data-a="${a}"]`) : row.querySelector('.nm'))?.click(); },
+  outlineClick:ln => gotoLine(ln), sideBtn:id => $('#' + id)?.click(),
+  sideMenu(rel, x, y){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel) || $('#tree'); row.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:x, clientY:y})); },
+  dragText:rel => dragTextFor(rel), importFiles:(files, dir) => importFiles(files, dir),
   applyTheme, flush:() => flushSave(), dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
   focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
   openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg()
 };
 if (EMBED) document.body.classList.add('embed');
+if (EMBED) { document.addEventListener('pointerdown', () => SHELL.focused?.(TAB), true); window.addEventListener('focus', () => SHELL.focused?.(TAB)); }
 
 /* ============ context menus (replace the app window's default menu) ============ */
 const sep = {type:'separator'};
@@ -2606,6 +2630,7 @@ function menuFor(t, e){
 document.addEventListener('contextmenu', e => {
   if (!D?.Menu) return;
   const t = e.target;
+  if (treeOwner && t.closest?.('#tree')) { e.preventDefault(); treeOwner.sideMenu(t.closest('.row')?.dataset.rel, e.clientX, e.clientY); return; }
   if (t === ta) return;                                              // editor has its own menu
   if (t.matches('input, select, textarea') ) return;               // text fields keep the system menu (it has Paste)
   if (t.closest('#gate')) return;

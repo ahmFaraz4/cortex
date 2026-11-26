@@ -262,3 +262,6 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - **Vorlage:** Betreuer- und Datumsfeld haben ein Häkchen; leer+angehakt → `\textcolor{red}{XXXXXXXXX}`.
 - **Artifact-Variante** wird nicht mehr gepflegt (die App besteht jetzt aus mehreren Dateien); `scripts/make-artifact.js` ist veraltet.
 - Testfenster (`CORTEX_TEST`) öffnen sich im Hintergrund (`showInactive`).
+
+- **Geteilte Ansicht (1.1.2):** nur der linke Frame zeigt einen Dateibaum; er gehört dem Projekt, in dessen Editor zuletzt geklickt wurde (`CortexShell.focused` → `setTreeOwner`). Klicks, Rechtsklick, Seitenleisten-Knöpfe, Hochladen und Bild-Ziehen werden an dieses Projekt weitergereicht. Die geteilte Ansicht hat eigene Layouts (`S.layouts[ordner|split]`), die normale Aufteilung bleibt unverändert.
+- Ablage-Felder beim Verschieben räumen sich jetzt auch ohne `dragend` auf (1.1.1).

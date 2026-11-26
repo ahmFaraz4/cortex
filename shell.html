@@ -17,6 +17,7 @@
 #sgut::before{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--line2)}
 #sgut:hover::before,#sgut.drag::before{background:var(--acc);width:3px;left:3px;border-radius:2px}
 #frames.dragging iframe{pointer-events:none}
+#frames.split iframe.focus{outline:2px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -61,7 +62,7 @@ function bindStrip(box){
     if (e.target.closest('[data-x]')) return closeTab(id);
     if (e.ctrlKey || e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); if (!sel.size) sel.add(active); render(); return; }
     if (e.shiftKey) { const a = tabs.findIndex(t => t.id === active), b = tabs.findIndex(t => t.id === id); sel = new Set(tabs.slice(Math.min(a, b), Math.max(a, b) + 1).map(t => t.id)); render(); return; }
-    if (split?.includes(id)) { active = id; sel = new Set([id]); render(); emb(byId(id))?.focus(); return; }
+    if (split?.includes(id)) { active = id; sel = new Set([id]); render(); treeOwner(); emb(byId(id))?.focus(); return; }
     activate(id);
   });
   box.addEventListener('auxclick', e => { const el = e.target.closest('.pt'); if (el && e.button === 1) closeTab(el.dataset.id); });
@@ -127,9 +128,9 @@ async function closeTab(id){
 }
 function setSplit(pair){
   const old = split; split = pair;
-  for (const t of tabs) { const on = !!pair?.includes(t.id); if (on || old?.includes(t.id)) emb(t)?.setSplit(on); }
+  for (const t of tabs) { const on = !!pair?.includes(t.id); if (on || old?.includes(t.id)) emb(t)?.setSplit(on, on ? (pair[0] === t.id ? 'left' : 'right') : ''); }
   if (pair) { active = pair[0]; sel = new Set(pair); }
-  render(); layoutFrames();
+  render(); layoutFrames(); treeOwner();
 }
 $('#sgut').addEventListener('pointerdown', e => {
   const g = e.currentTarget; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); $('#frames').classList.add('dragging');
@@ -137,6 +138,13 @@ $('#sgut').addEventListener('pointerdown', e => {
   const up = () => { g.classList.remove('drag'); $('#frames').classList.remove('dragging'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); save(); };
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
+// side-by-side: the one file tree (left) shows the project you are working in
+function treeOwner(){
+  for (const t of tabs) t.frame.classList.toggle('focus', !!split && t.id === active);
+  if (!split) return; const host = byId(split[0]);
+  emb(host)?.setTreeOwner(active === split[0] ? null : emb(byId(active)));
+}
+function focused(id){ if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
 function key(k){
   const i = tabs.findIndex(t => t.id === active);
   if (k.key === 'Tab') return activate(tabs[(i + (k.shift ? -1 : 1) + tabs.length) % tabs.length].id);
@@ -153,7 +161,8 @@ window.CortexShell = {
   tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
   closeTab, activate:id => activate(id),
   findTab:dir => tabs.find(t => sameDir(t.dir, dir))?.id || null,
-  newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu
+  newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
+  treeChanged(id){ if (split && id === active && id !== split[0]) emb(byId(split[0]))?.renderTree(); }
 };
 
 (async () => {
