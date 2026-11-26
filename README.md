@@ -7,7 +7,12 @@ Ein LaTeX-Editor wie Overleaf, der komplett auf deinem Rechner läuft: Projekte 
 - **Schnelles Kompilieren:** vorkompilierte Präambel, schnelle Dateisuche ohne TeX-Live-Datenbank und weitere Läufe nur bei Bedarf (Biber, Querverweise). Ein Lauf eines 10-seitigen Berichts dauert ca. 1 s.
 - Vorlagen mit Deckblatt-Feldern („My template“, „Cortex template“), anpassbar in `C:\Users\<du>\Cortex\Vorlagen`
 - **Offline:** Alles außer dem Claude-Panel läuft ohne Internet.
-- Claude-Panel: Claude Code im Projektordner, mit Bildern und „Fix with Claude“ bei Fehlern
+- **Claude-Chat:** grafisches Panel (Strg+J) mit Sprechblasen, Vorher/Nachher-Ansicht bei Änderungen, Bilder/Texte/Dateien per Strg+V oder Drag & Drop (ohne Zwischenspeichern), „Fix error“; Terminal-Modus per >_
+- **Mehrere Projekte** als Tabs in der Werkzeugleiste (+), Strg+Klick auf zwei Tabs → Rechtsklick → nebeneinander
+- **Bereiche verschiebbar:** an der Überschrift ziehen (Dateien, PDF, Claude); PDF auf den Editor = Tab, aus dem Fenster gezogen = eigenes Fenster (zweiter Bildschirm). Größen gelten pro Projekt, Symbol neben den Einstellungen setzt zurück
+- **PDF-Viewer** mit markierbarem Text, Suche (Strg+F im PDF) und klickbaren Verweisen
+- **Bilder** aus der Dateiliste in den Editor ziehen → Figure-Dialog (Größe, Label, Caption)
+- **Aussehen:** Einstellungen → Appearance: Dunkel/Hell/Windows, mehrere UI-Stile, Farbschema und Schriftgröße des Editors
 
 ## Installieren
 
@@ -40,7 +45,11 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 
 | Datei/Ordner | Inhalt |
 |---|---|
-| `index.html` | Die komplette Oberfläche (HTML + CSS + JS, ohne Build-Schritt) |
+| `shell.html` | Rahmenfenster: hält ein Projekt pro Tab (iframe), zeichnet die Tab-Leiste in die Werkzeugleiste |
+| `index.html` | Editor eines Projekts (HTML + CSS + JS, ohne Build-Schritt) |
+| `viewer.js` | PDF-Viewer (pdf.js PDFViewer, Text, Links, Suche, flackerfreies Neuladen) |
+| `pdfwin.html` | PDF im eigenen Fenster |
+| `theme.css`, `uitheme.js` | UI-Stile und Editor-Farbschemata |
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
 | `electron/preload.js` | Brücke: stellt `claude.use("desktop")` mit derselben API wie im Artifact bereit |
 | `dict/` | Wörterbücher für Rechtschreibung und Autovervollständigung |

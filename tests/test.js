@@ -30,7 +30,7 @@ const desktop = {
   }},
 };
 global.cmds = [];
-const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
+const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(APP + '/uitheme.js', 'utf8') + '</script>').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
 const dom = new JSDOM(html, {runScripts:'dangerously', pretendToBeVisual:true, url:'https://example.test/', beforeParse(w){
   w.claude = {use:async n => n === 'desktop' ? desktop : null};
   w.fetch = async u => { const f = '' + APP + '/' + u; return {ok:fs.existsSync(f), text:async () => fs.readFileSync(f, 'utf8')}; };
@@ -56,7 +56,7 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   console.log('   prefilled:', ['HEADER_LARGE', 'AUTHOR', 'SUPERVISOR_LABEL', 'DATE_LABEL', 'PLACE'].map(k => k + '=' + $('#v_' + k).value).join(' | '));
   $('#nN').value = 'Versuch 3'; $('#nLoc').value = '~/Uni/Modul-Dosimetrie'; $('#nLoc').dispatchEvent(new w.Event('input'));
   console.log('   path preview:', $('#nPath').textContent);
-  $('#v_TITLE').value = 'Dosimetrie mit Ionisationskammern & Co'; $('#v_SUPERVISOR').value = 'Prof. Dr. X'; $('#v_AUTHOR_NOTE').value = '';
+  $('#v_TITLE').value = 'Dosimetrie mit Ionisationskammern & Co'; $('#v_SUPERVISOR').value = 'Prof. Dr. X'; $('#v_SUPERVISOR').dispatchEvent(new w.Event('input')); $('#v_AUTHOR_NOTE').value = '';
   $('#nO').click();
   await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent), 120000);
   const P = HOME + '/Uni/Modul-Dosimetrie/Versuch-3';

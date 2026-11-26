@@ -32,6 +32,14 @@ async function installTemplates(){
 
 /* ---------------- window ---------------- */
 let win = null;
+// every project tab is an iframe of index.html inside shell.html; the preload runs in each frame
+const WEBPREFS = {preload:path.join(__dirname, 'preload.js'), contextIsolation:true, nodeIntegration:false, nodeIntegrationInSubFrames:true, sandbox:true, spellcheck:false};
+// replies go to the frame that asked (a project tab), not only to the top window
+const toFrame = e => { const f = e.senderFrame, wc = e.sender; return (...a) => { try { if (wc.isDestroyed()) return; if (f && !f.isDestroyed?.()) f.send(...a); else wc.send(...a); } catch(x) {} }; };
+const safeLinks = w => {
+  w.webContents.setWindowOpenHandler(({url}) => { if (/^https?:|^mailto:/.test(url)) shell.openExternal(url); return {action:'deny'}; });
+  w.webContents.on('will-frame-navigate', ev => { if (!ev.url.startsWith('app://')) { ev.preventDefault(); if (/^https?:|^mailto:/.test(ev.url)) shell.openExternal(ev.url); } });
+};
 const statePath = path.join(DATA, '.electron', 'window.json');
 function loadState(){ try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch(e) { return {width:1440, height:900}; } }
 function saveState(){ if (!win || win.isDestroyed()) return; try { const b = win.getNormalBounds(); fs.writeFileSync(statePath, JSON.stringify({...b, max:win.isMaximized()})); } catch(e) {} }
@@ -42,15 +50,17 @@ function createWindow(){
     x:s.x, y:s.y, width:s.width || 1440, height:s.height || 900, minWidth:960, minHeight:600,
     title:'Cortex', backgroundColor:'#111315', show:false, autoHideMenuBar:true,
     icon:path.join(APP_DIR, 'build', 'icon.png'),
-    webPreferences:{preload:path.join(__dirname, 'preload.js'), contextIsolation:true, nodeIntegration:false, sandbox:true, spellcheck:false}
+    webPreferences:WEBPREFS
   });
   if (s.max) win.maximize();
   win.setMenuBarVisibility(false);
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => (DEV && process.env.CORTEX_TEST) ? win.showInactive() : win.show());   // test runs open in the background
   win.on('close', saveState);
-  win.webContents.setWindowOpenHandler(({url}) => { if (/^https?:/.test(url)) shell.openExternal(url); return {action:'deny'}; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
-  win.loadURL('app://cortex/index.html');
+  safeLinks(win);
+  if (DEV) { win.webContents.on("render-process-gone", (e, d) => console.log("[gone]", JSON.stringify(d))); win.webContents.on("did-navigate", (e, u) => console.log("[nav]", u)); win.webContents.on("did-frame-navigate", (e, u, c, t, main) => console.log("[fnav]", main, u)); }
+  if (DEV) win.webContents.on("console-message", e => { if (e.level === "error" || e.level === "warning" || e.level === 2 || e.level === 3) console.log("[page]", e.message, (e.sourceId || "").split("/").pop() + ":" + e.lineNumber); });
+  win.on('closed', () => { for (const w of pdfWins.values()) if (!w.isDestroyed()) w.close(); });
+  win.loadURL('app://cortex/shell.html');
   // development only: CORTEX_TEST=<file.js> runs a script in the page, CORTEX_SHOT=<file.png> saves a screenshot
   if (DEV && process.env.CORTEX_TEST) win.webContents.once('did-finish-load', async () => {
     try {
@@ -118,15 +128,37 @@ h('shell:openExternal', (e, url) => /^https?:\/\//.test(url) ? shell.openExterna
 h('clipboard:writeText', (e, t) => clipboard.writeText(String(t)));
 h('clipboard:readText', () => clipboard.readText());
 h('clipboard:readImage', () => { const im = clipboard.readImage(); return im.isEmpty() ? null : im.toPNG(); });
+// files copied in Explorer / Finder (Ctrl+C on a file): their paths
+h('clipboard:readFiles', () => {
+  try {
+    if (process.platform === 'win32') { const b = clipboard.readBuffer('FileNameW'); if (b?.length) return b.toString('ucs2').split('\0').filter(Boolean); }
+    const u = clipboard.read('public.file-url') || clipboard.read('text/uri-list');
+    if (u) return u.split(/\r?\n/).filter(x => x.startsWith('file:')).map(x => require('url').fileURLToPath(x));
+  } catch(e) {}
+  return [];
+});
 
 h('dialog:openDirectory', async (e, o = {}) => {
   const r = await dialog.showOpenDialog(win, {title:o.title || 'Choose folder', defaultPath:o.defaultPath ? ex(o.defaultPath) : undefined, properties:['openDirectory', 'createDirectory']});
   return r.canceled ? null : r.filePaths[0].replace(/\\/g, '/');
 });
 
-h('window:setTitle', (e, t) => win?.setTitle(String(t)));
+h('window:setTitle', (e, t) => BrowserWindow.fromWebContents(e.sender)?.setTitle(String(t)));
 h('window:print', () => new Promise(r => win.webContents.print({}, ok => r(ok))));
-h('window:toggleDevTools', () => win?.webContents.toggleDevTools());
+h('window:toggleDevTools', e => BrowserWindow.fromWebContents(e.sender)?.webContents.toggleDevTools());
+h('window:focusMain', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
+// a panel (the PDF) in its own window, e.g. for a second screen
+const pdfWins = new Map();
+h('window:openPanel', (e, o = {}) => {
+  const key = String(o.key || 'pdf'); const old = pdfWins.get(key);
+  if (old && !old.isDestroyed()) { old.focus(); return true; }
+  const w = new BrowserWindow({width:o.width || 820, height:o.height || 1000, x:o.x, y:o.y, minWidth:360, minHeight:300, title:o.title || 'Cortex PDF', backgroundColor:'#1c1c1e', autoHideMenuBar:true, icon:path.join(APP_DIR, 'build', 'icon.png'), webPreferences:WEBPREFS});
+  w.setMenuBarVisibility(false); safeLinks(w);
+  pdfWins.set(key, w); w.on('closed', () => pdfWins.delete(key));
+  w.loadURL('app://cortex/' + (o.page || 'pdfwin.html') + '?' + new URLSearchParams(o.query || {}).toString());
+  return true;
+});
+h('window:closePanel', (e, key) => { const w = pdfWins.get(String(key)); if (w && !w.isDestroyed()) w.close(); });
 
 // native menus: the renderer sends a template where click handlers are replaced by numeric ids
 function buildMenu(tpl, sender){
@@ -137,22 +169,22 @@ function buildMenu(tpl, sender){
     return o;
   }));
 }
-h('menu:popup', (e, tpl) => { buildMenu(tpl, e.sender).popup({window:BrowserWindow.fromWebContents(e.sender)}); });
+h('menu:popup', (e, tpl) => { const send = toFrame(e); buildMenu(tpl, {send}).popup({window:BrowserWindow.fromWebContents(e.sender)}); });
 h('menu:setApplicationMenu', () => {});    // Windows: no menu bar (shortcuts are handled in the page)
 
 // child processes (TeX, synctex, biber …): spawn through the shell, stream output back to the renderer
 const procs = new Map(); let pid = 0;
 h('cp:spawn', (e, cmd, args, o = {}) => {
-  const id = ++pid, wc = e.sender;
+  const id = ++pid, send = toFrame(e);
   let p;
   try { p = cp.spawn(cmd, args || [], {cwd:o.cwd ? ex(o.cwd) : undefined, shell:o.shell !== false, windowsHide:true, env:{...process.env, ...(o.env || {})}}); }
-  catch(err) { setTimeout(() => { if (!wc.isDestroyed()) wc.send('cp:event', id, 'error', err.message); }, 0); return id; }
+  catch(err) { setTimeout(() => send('cp:event', id, 'error', err.message), 0); return id; }
   procs.set(id, p);
-  const send = (...a) => { if (!wc.isDestroyed()) wc.send('cp:event', id, ...a); };
-  p.stdout?.on('data', d => send('stdout', d.toString()));
-  p.stderr?.on('data', d => send('stderr', d.toString()));
-  p.on('error', err => send('error', err.message));
-  p.on('close', code => { procs.delete(id); send('close', code); });
+  p.stdout?.on('data', d => send('cp:event', id, 'stdout', d.toString()));
+  p.stderr?.on('data', d => send('cp:event', id, 'stderr', d.toString()));
+  p.stdin?.on('error', () => {});
+  p.on('error', err => send('cp:event', id, 'error', err.message));
+  p.on('close', code => { procs.delete(id); send('cp:event', id, 'close', code); });
   return id;
 });
 h('cp:kill', (e, id) => {
@@ -160,6 +192,7 @@ h('cp:kill', (e, id) => {
   if (process.platform === 'win32') cp.exec(`taskkill /pid ${p.pid} /T /F`, () => {}); else p.kill('SIGKILL');
 });
 h('cp:write', (e, id, data) => procs.get(id)?.stdin?.write(data));
+h('cp:end', (e, id) => procs.get(id)?.stdin?.end());
 
 /* ---------------- Claude panel: a real terminal (node-pty) running Claude Code ---------------- */
 let pty = null; try { pty = require('node-pty'); } catch(e) { try { pty = require('@lydell/node-pty'); } catch(e2) {} }
@@ -167,12 +200,12 @@ const terms = new Map(); let tid = 0;
 h('pty:available', () => !!pty);
 h('pty:spawn', (e, o = {}) => {
   if (!pty) throw new Error('Terminal support (node-pty) is not available in this build.');
-  const id = ++tid, wc = e.sender;
+  const id = ++tid, send = toFrame(e);
   const shellCmd = process.platform === 'win32' ? (process.env.COMSPEC || 'cmd.exe') : (process.env.SHELL || '/bin/bash');
   const t = pty.spawn(o.file || shellCmd, o.args || [], {name:'xterm-256color', cols:o.cols || 100, rows:o.rows || 30, cwd:o.cwd ? ex(o.cwd) : HOME, env:{...process.env, ...(o.env || {}), TERM:'xterm-256color', COLORTERM:'truecolor'}});
   terms.set(id, t);
-  t.onData(d => { if (!wc.isDestroyed()) wc.send('pty:data', id, d); });
-  t.onExit(({exitCode}) => { terms.delete(id); if (!wc.isDestroyed()) wc.send('pty:exit', id, exitCode); });
+  t.onData(d => send('pty:data', id, d));
+  t.onExit(({exitCode}) => { terms.delete(id); send('pty:exit', id, exitCode); });
   return id;
 });
 h('pty:write', (e, id, d) => terms.get(id)?.write(d));

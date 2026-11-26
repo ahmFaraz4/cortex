@@ -5,6 +5,9 @@ const R = path.join(__dirname, '..'), NM = path.join(R, 'node_modules'), V = pat
 const cp = (from, to) => { fs.mkdirSync(path.dirname(path.join(V, to)), {recursive:true}); fs.copyFileSync(path.join(NM, from), path.join(V, to)); };
 cp('pdfjs-dist/build/pdf.min.js', 'pdfjs/pdf.min.js');
 cp('pdfjs-dist/build/pdf.worker.min.js', 'pdfjs/pdf.worker.min.js');
+cp('pdfjs-dist/web/pdf_viewer.js', 'pdfjs/pdf_viewer.js');
+cp('pdfjs-dist/web/pdf_viewer.css', 'pdfjs/pdf_viewer.css');
+for (const f of fs.readdirSync(path.join(NM, 'pdfjs-dist/web/images'))) cp('pdfjs-dist/web/images/' + f, 'pdfjs/images/' + f);
 let css = '';
 for (const [pkg, fam, ws] of [['inter', 'Inter', [400, 500, 600, 700]], ['jetbrains-mono', 'JetBrains Mono', [400, 500, 700]]]) {
   for (const w of ws) {

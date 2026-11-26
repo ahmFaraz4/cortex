@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="slate" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Cortex PDF</title>
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
+<link href="vendor/pdfjs/pdf_viewer.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/pdfjs/pdf_viewer.js"></script>
+<script src="uitheme.js"></script>
+<script src="viewer.js"></script>
+<script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
+<style>
+/* the PDF of one project in its own window (e.g. on a second screen) */
+#bar{height:44px;display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--bar);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
+#bar b{font-size:12.5px;margin-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pg{font-size:12px;color:var(--mut);padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
+#find{display:none;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--side);animation:slideDown .22s}
+#find.open{display:flex}
+#find input{flex:1;max-width:280px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:4px 10px;font-size:14px;height:30px;outline:0}
+#cnt{font-size:12px;color:var(--mut);min-width:60px}
+#pages{position:absolute;top:44px;left:0;right:0;bottom:0;background:var(--proof)}
+body.f #pages{top:86px}
+.pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
+.pdfViewer{padding:14px 0 30px}
+.pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);overflow:hidden}
+.pdfViewer .textLayer{user-select:text;cursor:text}
+.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.45);border-radius:2px}
+.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.75)}
+.pdfViewer .annotationLayer .linkAnnotation>a:hover{background:rgba(10,132,255,.18);border-radius:2px}
+.synmark{position:absolute;left:0;right:0;height:26px;background:color-mix(in srgb,var(--acc) 22%,transparent);border-left:4px solid var(--acc);pointer-events:none;animation:fade 1.9s forwards;z-index:5}
+@keyframes fade{0%,60%{opacity:1}100%{opacity:0}}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);gap:10px;flex-direction:column}
+</style>
+</head>
+<body>
+<div id="bar"><b id="nm">PDF</b>
+  <button class="ib" id="zout" title="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span class="z" id="zl">—</span><button class="ib" id="zin" title="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="btn ghost" id="fitw" style="min-height:26px;padding:2px 9px">Fit width</button><button class="btn ghost" id="fitp" style="min-height:26px;padding:2px 9px">Whole page</button>
+  <span class="pg" id="pg"></span><span class="sp"></span>
+  <button class="ib" id="fb" title="Search (Ctrl+F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  <button class="btn ghost" id="back" title="Put the PDF back into the main window">Back to main window</button>
+</div>
+<div id="find"><input id="q" placeholder="Search in PDF" spellcheck="false"><span id="cnt"></span><button class="ib" id="pv" title="Previous"><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="ib" id="nx" title="Next"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span><button class="ib" id="fx">✕</button></div>
+<div id="pages"><div class="empty" id="empty"><div class="spinner"></div>Loading…</div></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const P = new URLSearchParams(location.search);
+const dir = P.get('dir'); let pdf = P.get('pdf');
+$('#nm').textContent = P.get('name') || 'PDF'; document.title = (P.get('name') || '') + ' — PDF';
+const ch = new BroadcastChannel('cortex-pdf:' + dir);
+let D = null, S = {};
+const V = new CortexPdf($('#pages'), {
+  onPage:(n, t) => { $('#pg').textContent = t ? `${n} / ${t}` : ''; },
+  onScale:s => { $('#zl').textContent = Math.round(s * 100) + '%'; },
+  onFind:(m, state) => { const q = $('#q').value; $('#cnt').textContent = !q ? '' : m?.total ? `${m.current} / ${m.total}` : (state === 1 ? 'No match' : '…'); },
+  onDblClick:(page, x, y) => ch.postMessage({type:'synctex', page, x, y})
+});
+async function load(){
+  if (!D || !pdf) return;
+  try { const u8 = await D.fs.readFile(pdf); await V.load(u8 instanceof Uint8Array ? u8 : new Uint8Array(u8)); $('#empty')?.remove(); } catch(e) {}
+}
+async function theme(){ try { S = JSON.parse(await D.fs.readFile((await D.os.homedir()).replace(/\\/g, '/') + '/Cortex/settings.json', 'utf8')); } catch(e) { try { S = JSON.parse(localStorage.getItem('cortex') || '{}'); } catch(x) {} } CortexTheme.apply(S); }
+ch.onmessage = ({data:m}) => {
+  if (m.type === 'reload') { if (m.path) pdf = m.path; load(); }
+  else if (m.type === 'show') { V.showPos(m.page, m.y); }
+  else if (m.type === 'theme') theme();
+};
+$('#zin').onclick = () => V.zoom(1.15); $('#zout').onclick = () => V.zoom(1 / 1.15); $('#fitw').onclick = () => V.fit(); $('#fitp').onclick = () => V.fitPage();
+const fopen = () => { document.body.classList.add('f'); $('#find').classList.add('open'); $('#q').focus(); $('#q').select(); };
+const fclose = () => { document.body.classList.remove('f'); $('#find').classList.remove('open'); V.closeFind(); $('#cnt').textContent = ''; };
+$('#fb').onclick = () => $('#find').classList.contains('open') ? fclose() : fopen(); $('#fx').onclick = fclose;
+let ft; $('#q').oninput = () => { clearTimeout(ft); ft = setTimeout(() => V.find($('#q').value, false, true), 120); };
+$('#q').onkeydown = e => { if (e.key === 'Enter') V.find($('#q').value, e.shiftKey); if (e.key === 'Escape') fclose(); };
+$('#nx').onclick = () => V.find($('#q').value, false); $('#pv').onclick = () => V.find($('#q').value, true);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); fopen(); } if (e.key === 'F12') D?.window?.toggleDevTools?.(); });
+$('#back').onclick = () => { ch.postMessage({type:'dock'}); docked = true; window.close(); };
+let docked = false;
+window.addEventListener('pagehide', () => { if (!docked) ch.postMessage({type:'closed'}); });
+(async () => {
+  for (let i = 0; i < 60 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 50));
+  D = await window.claude.use('desktop');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
+  await theme(); await load(); ch.postMessage({type:'ready'});
+})();
+}
+</script>
+</body>
+</html>

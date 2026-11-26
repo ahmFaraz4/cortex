@@ -1,0 +1,107 @@
+/* Cortex — shared look (shell, editor, PDF window). Apple-style: soft rounded cards, translucent bars,
+   system blue accent, gentle spring animations. Dark is the default; light via Settings → Appearance. */
+:root{color-scheme:dark;
+--bg:light-dark(#e9e9ee,#121214);--panel:light-dark(#ffffff,#1e1e21);--side:light-dark(#f5f5f7,#1a1a1d);--bar:light-dark(rgba(246,246,248,.82),rgba(30,30,33,.78));
+--raise:light-dark(#ffffff,#2a2a2e);--field:light-dark(#f2f2f5,#141416);
+--ink:light-dark(#1d1d1f,#f2f2f7);--mut:light-dark(#6e6e73,#98989f);--line:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.08));--line2:light-dark(rgba(0,0,0,.14),rgba(255,255,255,.14));
+--hov:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.07));--sel:light-dark(rgba(0,122,255,.13),rgba(10,132,255,.24));
+--acc:light-dark(#007aff,#0a84ff);--accink:#fff;--acc2:light-dark(#5e5ce6,#7d7aff);
+--err:light-dark(#ff3b30,#ff453a);--warn:light-dark(#ff9500,#ff9f0a);--ok:light-dark(#34c759,#30d158);
+--proof:light-dark(#dcdce1,#0e0e10);
+--sh1:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.06);--sh2:0 10px 30px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08);--sh3:0 24px 70px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.15);
+--r1:8px;--r2:12px;--r3:16px;
+--spring:cubic-bezier(.2,.9,.25,1.12);--ease:cubic-bezier(.25,.8,.25,1);
+--ui:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=light]{--sh2:0 10px 30px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);--sh3:0 24px 70px rgba(0,0,0,.18),0 6px 18px rgba(0,0,0,.08)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--ui);overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{flex:none}
+.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 35%,transparent);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+.sp{flex:1}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--raise);border-radius:var(--r1);padding:5px 12px;min-height:30px;white-space:nowrap;box-shadow:var(--sh1);transition:background .18s var(--ease),transform .12s var(--ease),box-shadow .18s,filter .18s,opacity .18s}
+.btn:hover{background:color-mix(in srgb,var(--raise) 88%,var(--ink))}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15),0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--hov)}
+.btn.danger{color:var(--err)}
+.ib{border:0;background:transparent;padding:6px;border-radius:var(--r1);display:inline-flex;align-items:center;justify-content:center;color:var(--mut);transition:background .15s,color .15s,transform .12s}
+.ib:hover{background:var(--hov);color:var(--ink)}
+.ib:active{transform:scale(.92)}
+.ib.on{color:var(--acc);background:var(--sel)}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:1px;border-radius:var(--r1)}
+/* iOS-style switch: <label class="switch"><input type="checkbox"><i></i> text</label> */
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--mut)}
+.switch input{display:none}
+.switch i{width:32px;height:19px;border-radius:12px;background:color-mix(in srgb,var(--mut) 38%,transparent);position:relative;transition:background .25s var(--ease);flex:none}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s var(--spring)}
+.switch input:checked+i{background:var(--ok)}
+.switch input:checked+i::after{transform:translateX(13px)}
+/* fields */
+.inp,.fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--field);border-radius:var(--r1);padding:7px 11px;font-size:14px;min-height:36px;transition:border-color .15s,box-shadow .2s;outline:0}
+.inp:focus,.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px}
+input[type=range]{accent-color:var(--acc)}
+/* animations */
+@keyframes popIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes paneIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.3}}
+.spinner{width:22px;height:22px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--mut) 30%,transparent);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ---- UI styles (Settings → Appearance). data-ui on <html>; each style brings its own colour scheme ---- */
+/* Slate (default dark): calm neutral grey, soft off-white text, muted blue-grey accent — easy on the eyes */
+:root[data-ui=slate]{color-scheme:dark;--bg:#161719;--panel:#1d1e21;--side:#1a1b1e;--bar:rgba(29,30,33,.86);--raise:#26282c;--field:#151618;
+--ink:#dcdddf;--mut:#8e9197;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--hov:rgba(255,255,255,.05);--sel:rgba(127,163,201,.16);
+--acc:#7fa3c9;--accink:#0f1a26;--acc2:#9a93c4;--err:#d9797a;--warn:#d2ad6c;--ok:#8fbf9a;--proof:#121315;
+--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.42);--sh3:0 30px 80px rgba(0,0,0,.55)}
+/* Stone (default light): soft grey-white instead of glaring white, same calm blue accent */
+:root[data-ui=stone]{color-scheme:light;--bg:#e4e5e7;--panel:#f6f6f5;--side:#efefee;--bar:rgba(242,242,241,.88);--raise:#fbfbfa;--field:#ebebea;
+--ink:#2a2c30;--mut:#6c6f75;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.14);--hov:rgba(0,0,0,.045);--sel:rgba(74,114,158,.13);
+--acc:#4a729e;--accink:#fff;--acc2:#6d64a8;--err:#c0504d;--warn:#b07d2a;--ok:#4c8a5c;--proof:#d9dadc;
+--sh1:0 1px 2px rgba(0,0,0,.06);--sh2:0 12px 30px rgba(0,0,0,.10);--sh3:0 26px 70px rgba(0,0,0,.16)}
+/* Jade: deep charcoal with a fresh jade-green accent */
+:root[data-ui=jade]{color-scheme:dark;--bg:#0f1312;--panel:#161b19;--side:#131816;--bar:rgba(22,27,25,.84);--raise:#1f2623;--field:#0f1311;
+--ink:#e8efec;--mut:#8b9993;--line:rgba(200,255,230,.075);--line2:rgba(200,255,230,.14);--hov:rgba(160,255,210,.06);--sel:rgba(62,207,142,.17);
+--acc:#3ecf8e;--accink:#06281a;--acc2:#2bb3c0;--err:#ff6b6b;--warn:#f5b84a;--ok:#3ecf8e;--proof:#0b0e0d;
+--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.45);--sh3:0 30px 80px rgba(0,0,0,.6)}
+/* Ember: warm espresso dark with a glowing amber-orange accent */
+:root[data-ui=ember]{color-scheme:dark;--bg:#14110e;--panel:#1b1714;--side:#181411;--bar:rgba(27,23,20,.85);--raise:#26201b;--field:#120f0c;
+--ink:#f4ece2;--mut:#a69887;--line:rgba(255,220,180,.075);--line2:rgba(255,220,180,.14);--hov:rgba(255,200,150,.06);--sel:rgba(255,138,76,.17);
+--acc:#ff8a4c;--accink:#2a1205;--acc2:#ffc04d;--err:#ff6262;--warn:#ffc04d;--ok:#7fd98b;--proof:#0e0c0a;
+--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.45);--sh3:0 30px 80px rgba(0,0,0,.6)}
+/* Rosé: dark plum with a soft rose accent */
+:root[data-ui=rose]{color-scheme:dark;--bg:#151014;--panel:#1d161b;--side:#191318;--bar:rgba(29,22,27,.85);--raise:#281e25;--field:#120d11;
+--ink:#f6eaf0;--mut:#ae98a6;--line:rgba(255,200,230,.075);--line2:rgba(255,200,230,.14);--hov:rgba(255,190,225,.06);--sel:rgba(244,114,182,.17);
+--acc:#f472b6;--accink:#2c0a1c;--acc2:#fb923c;--err:#ff6b6b;--warn:#fbbf24;--ok:#6ee7b7;--proof:#0f0b0e;
+--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.45);--sh3:0 30px 80px rgba(0,0,0,.6)}
+/* Graphite: neutral Apple-style dark with a crisp cyan accent */
+:root[data-ui=graphite]{color-scheme:dark;--acc:#5ac8f5;--accink:#03202c;--acc2:#a78bfa}
+/* Mist: cool, airy white with a jade accent */
+:root[data-ui=mist]{color-scheme:light;--bg:#e8ecea;--panel:#fbfcfb;--side:#f3f6f4;--bar:rgba(246,248,247,.86);--raise:#ffffff;--field:#eef2f0;
+--ink:#16201c;--mut:#63706a;--line:rgba(10,40,25,.09);--line2:rgba(10,40,25,.16);--hov:rgba(10,60,35,.05);--sel:rgba(16,163,110,.13);
+--acc:#10a36e;--accink:#fff;--acc2:#0e8f9e;--err:#e5484d;--warn:#d98a0b;--ok:#10a36e;--proof:#dde2df;
+--sh1:0 1px 2px rgba(10,40,25,.07);--sh2:0 12px 30px rgba(10,40,25,.11);--sh3:0 26px 70px rgba(10,40,25,.18)}
+/* Linen: warm paper with a terracotta accent */
+:root[data-ui=linen]{color-scheme:light;--bg:#ebe6dd;--panel:#fcfaf6;--side:#f5f1ea;--bar:rgba(248,245,239,.88);--raise:#ffffff;--field:#f2eee6;
+--ink:#2a2622;--mut:#7a7268;--line:rgba(60,40,15,.10);--line2:rgba(60,40,15,.17);--hov:rgba(60,40,15,.05);--sel:rgba(194,103,43,.14);
+--acc:#c2672b;--accink:#fff;--acc2:#9a5bd6;--err:#c93a32;--warn:#c27b12;--ok:#3f8f4f;--proof:#ddd7cc;
+--sh1:0 1px 2px rgba(60,40,15,.07);--sh2:0 12px 30px rgba(60,40,15,.11);--sh3:0 26px 70px rgba(60,40,15,.18)}
+/* Daylight: Apple-style light with a violet accent */
+:root[data-ui=daylight]{color-scheme:light;--acc:#8b5cf6;--accink:#fff;--acc2:#ec4899;--sel:rgba(139,92,246,.13);
+--sh2:0 10px 30px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);--sh3:0 24px 70px rgba(0,0,0,.18),0 6px 18px rgba(0,0,0,.08)}
+:root{--glow:0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 6px 22px color-mix(in srgb,var(--acc) 24%,transparent)}

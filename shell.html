@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="slate" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Cortex</title>
+<link href="theme.css" rel="stylesheet">
+<script src="uitheme.js"></script>
+<script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
+<style>
+/* Cortex shell: holds one editor (iframe) per open project. It has no bar of its own — the project tabs are
+   drawn into the toolbar of the visible project (in side-by-side view into the left one). */
+#frames{position:absolute;inset:0;background:var(--bg)}
+#frames iframe{position:absolute;top:0;bottom:0;border:0;width:100%;height:100%;background:var(--panel);visibility:hidden;opacity:0;transition:opacity .22s var(--ease)}
+#frames iframe.vis{visibility:visible;opacity:1}
+#sgut{position:absolute;top:0;bottom:0;width:9px;margin-left:-4.5px;cursor:col-resize;display:none;z-index:5}
+#frames.split #sgut{display:block}
+#sgut::before{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--line2)}
+#sgut:hover::before,#sgut.drag::before{background:var(--acc);width:3px;left:3px;border-radius:2px}
+#frames.dragging iframe{pointer-events:none}
+</style>
+</head>
+<body>
+<div id="frames"><div id="sgut"></div></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = null, HOME = '';
+const S = (() => { try { return JSON.parse(localStorage.getItem('cortex') || '{}'); } catch(e) { return {}; } })();
+const tabs = [];            // {id, frame, name, dir, status}
+let active = null, sel = new Set(), split = null, nid = 0, saveT = 0, dragId = null;
+const byId = id => tabs.find(t => t.id === id);
+const sameDir = (a, b) => !!a && !!b && a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\/g, '/').toLowerCase();
+function save(){
+  try { localStorage.setItem('cortex', JSON.stringify(S)); } catch(e) {}
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => { if (!D || !HOME) return; try { await D.fs.mkdir(HOME + '/Cortex', {recursive:true}); await D.fs.writeFile(HOME + '/Cortex/settings.json', JSON.stringify(S, null, 2), 'utf8'); } catch(e) {} }, 300);
+  return Promise.resolve();
+}
+function remember(){ S.tabs = tabs.filter(t => t.dir).map(t => t.dir); S.activeTab = Math.max(0, tabs.filter(t => t.dir).indexOf(byId(active))); save(); }
+const emb = t => { try { return t.frame.contentWindow.__cortexEmbed; } catch(e) { return null; } };
+const fdoc = t => { try { return t.frame.contentDocument; } catch(e) { return null; } };
+
+/* ---- the tab strip, drawn into the visible project's toolbar ---- */
+const stripHtml = () => tabs.map(t => `<div class="pt${t.id === active ? ' on' : ''}${sel.has(t.id) && sel.size > 1 ? ' sel' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.dir || 'New tab')}${tabs.length > 1 ? ' — Ctrl+click another tab, then right-click → Side by side' : ''}"><span class="dot ${esc(t.status || '')}"></span><span class="nm">${esc(t.name || 'New project')}</span><button class="x" data-x="1" title="Close (Ctrl+W)">✕</button></div>`).join('')
+  + '<button class="ib ptplus" data-plus="1" title="Open another project (Ctrl+T)"><svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></button>';
+function render(){
+  const host = split ? split[0] : active;
+  for (const t of tabs) {
+    const d = fdoc(t), box = d?.getElementById('ptabs'); if (!box) continue;
+    const show = t.id === host;
+    d.body.classList.toggle('strip', show);
+    if (show) { const h = stripHtml(); if (box._h !== h) { box.innerHTML = h; box._h = h; } bindStrip(box); } else if (box.childElementCount) { box.innerHTML = ''; box._h = ''; }
+  }
+}
+function bindStrip(box){
+  if (box.dataset.bound) return; box.dataset.bound = '1';
+  box.addEventListener('click', e => {
+    if (e.target.closest('[data-plus]')) return newTab(null);
+    const el = e.target.closest('.pt'); if (!el) return; const id = el.dataset.id;
+    if (e.target.closest('[data-x]')) return closeTab(id);
+    if (e.ctrlKey || e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); if (!sel.size) sel.add(active); render(); return; }
+    if (e.shiftKey) { const a = tabs.findIndex(t => t.id === active), b = tabs.findIndex(t => t.id === id); sel = new Set(tabs.slice(Math.min(a, b), Math.max(a, b) + 1).map(t => t.id)); render(); return; }
+    if (split?.includes(id)) { active = id; sel = new Set([id]); render(); emb(byId(id))?.focus(); return; }
+    activate(id);
+  });
+  box.addEventListener('auxclick', e => { const el = e.target.closest('.pt'); if (el && e.button === 1) closeTab(el.dataset.id); });
+  box.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); tabMenu(e.target.closest('.pt')?.dataset.id, e.ctrlKey); });
+  box.addEventListener('dragstart', e => { const el = e.target.closest('.pt'); if (!el) return; dragId = el.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-cortex-tab', dragId); });
+  box.addEventListener('dragover', e => { if (!dragId) return; const el = e.target.closest('.pt'); box.querySelectorAll('.pt.dragover').forEach(x => x !== el && x.classList.remove('dragover')); if (el) { e.preventDefault(); el.classList.add('dragover'); } });
+  box.addEventListener('drop', e => { const el = e.target.closest('.pt'); if (!dragId || !el) return; e.preventDefault(); const t = byId(dragId); tabs.splice(tabs.indexOf(t), 1); tabs.splice(tabs.indexOf(byId(el.dataset.id)), 0, t); dragId = null; render(); remember(); });
+  box.addEventListener('dragend', () => { dragId = null; box.querySelectorAll('.pt.dragover').forEach(x => x.classList.remove('dragover')); });
+}
+function tabMenu(id, ctrl){
+  if (!D?.Menu) return;
+  const items = [];
+  if (id) {
+    if (!sel.has(id)) { if (ctrl) sel.add(id); else sel = new Set([id]); render(); }
+    const picked = tabs.filter(t => sel.has(t.id));
+    if (picked.length >= 2) items.push({label:`Show side by side: ${picked.slice(0, 2).map(t => t.name || 'new').join('  |  ')}`, click:() => setSplit([picked[0].id, picked[1].id])});
+    if (split) items.push({label:'Back to single view', click:() => { const a = active; setSplit(null); activate(a); }});
+    if (picked.length < 2 && !split && tabs.length >= 2) items.push({label:'Side by side with…', submenu:tabs.filter(t => t.id !== id).map(t => ({label:t.name || 'New project', click:() => setSplit([id, t.id])}))});
+    if (items.length) items.push({type:'separator'});
+  }
+  items.push({label:'Open another project…', click:() => newTab(null)}, {label:'New project…', click:() => newTab(null, {create:true})});
+  if (id) { items.push({type:'separator'}, {label:'Close tab', click:() => closeTab(id)}); if (tabs.length > 1) items.push({label:'Close other tabs', click:() => tabs.filter(t => t.id !== id).forEach(t => closeTab(t.id))}); }
+  D.Menu.popup(items).catch(() => {});
+}
+function layoutFrames(){
+  const fr = $('#frames'); fr.classList.toggle('split', !!split);
+  const w = S.splitW || 50;
+  for (const t of tabs) {
+    const vis = split ? split.includes(t.id) : t.id === active;
+    t.frame.classList.toggle('vis', vis);
+    if (split && vis) { const left = split[0] === t.id; t.frame.style.left = left ? '0' : w + '%'; t.frame.style.width = (left ? w : 100 - w) + '%'; }
+    else { t.frame.style.left = '0'; t.frame.style.width = '100%'; }
+  }
+  $('#sgut').style.left = w + '%';
+}
+function newTab(proj, opts = {}){
+  const id = 't' + (++nid);
+  const frame = document.createElement('iframe');
+  const q = new URLSearchParams({tab:id}); if (proj) q.set('proj', proj); else q.set('new', opts.create ? '2' : '1');
+  frame.src = 'index.html?' + q.toString();
+  frame.addEventListener('load', () => render());
+  $('#frames').appendChild(frame);
+  const t = {id, frame, name:proj ? proj.replace(/\\/g, '/').split('/').filter(Boolean).pop() : '', dir:proj || '', status:''};
+  tabs.splice(opts.at ?? tabs.length, 0, t);
+  if (opts.activate !== false) activate(id); else { render(); layoutFrames(); }
+  return id;
+}
+function activate(id, keepSplit){
+  const t = byId(id); if (!t) return;
+  if (split && !split.includes(id) && !keepSplit) setSplit(null);
+  active = id; sel = new Set([id]);
+  render(); layoutFrames(); remember();
+  setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30);
+  document.title = (t.name ? t.name + ' — ' : '') + 'Cortex';
+}
+async function closeTab(id){
+  const t = byId(id); if (!t) return;
+  try { await emb(t)?.flush(); emb(t)?.closePanels(); } catch(e) {}
+  if (split?.includes(id)) setSplit(null);
+  const i = tabs.indexOf(t); tabs.splice(i, 1); t.frame.remove(); sel.delete(id);
+  if (!tabs.length) { newTab(null); return; }
+  if (active === id) activate(tabs[Math.min(i, tabs.length - 1)].id); else { render(); remember(); }
+}
+function setSplit(pair){
+  const old = split; split = pair;
+  for (const t of tabs) { const on = !!pair?.includes(t.id); if (on || old?.includes(t.id)) emb(t)?.setSplit(on); }
+  if (pair) { active = pair[0]; sel = new Set(pair); }
+  render(); layoutFrames();
+}
+$('#sgut').addEventListener('pointerdown', e => {
+  const g = e.currentTarget; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); $('#frames').classList.add('dragging');
+  const mv = ev => { S.splitW = Math.max(25, Math.min(75, ev.clientX / innerWidth * 100)); layoutFrames(); };
+  const up = () => { g.classList.remove('drag'); $('#frames').classList.remove('dragging'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); save(); };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+});
+function key(k){
+  const i = tabs.findIndex(t => t.id === active);
+  if (k.key === 'Tab') return activate(tabs[(i + (k.shift ? -1 : 1) + tabs.length) % tabs.length].id);
+  if (/^[1-9]$/.test(k.key)) { const t = tabs[k.key === '9' ? tabs.length - 1 : +k.key - 1]; if (t) activate(t.id); return; }
+  if (k.key.toLowerCase() === 't') return newTab(null);
+  if (k.key.toLowerCase() === 'w') return closeTab(active);
+}
+function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); }
+
+// API for the project tabs (index.html reaches it as parent.CortexShell)
+window.CortexShell = {
+  S, save, applyTheme, key,
+  tabCount:() => tabs.length,
+  tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
+  closeTab, activate:id => activate(id),
+  findTab:dir => tabs.find(t => sameDir(t.dir, dir))?.id || null,
+  newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu
+};
+
+(async () => {
+  for (let i = 0; i < 60 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 50));
+  try { D = await window.claude.use('desktop'); HOME = (await D.os.homedir()).replace(/\\/g, '/'); } catch(e) {}
+  try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); } catch(e) {}
+  CortexTheme.apply(S); CortexTheme.watch(S, applyTheme);
+  const list = (S.tabs && S.tabs.length ? S.tabs : S.last ? [S.last] : []);
+  const ok = []; for (const p of list) { const a = p.startsWith('~') ? HOME + p.slice(1) : p; if (!ok.some(x => sameDir(x, p)) && await D?.fs.exists(a).catch(() => false)) ok.push(p); }
+  if (!ok.length) newTab(null);
+  else { ok.forEach(p => newTab(p, {activate:false})); activate(tabs[Math.min(S.activeTab || 0, tabs.length - 1)].id); }
+})();
+}
+</script>
+</body>
+</html>

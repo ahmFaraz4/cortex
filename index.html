@@ -1,278 +1,387 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ui="slate" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex LaTeX</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<!-- offline libraries (vendor/ is filled by `npm run vendor`; `npm run artifact` swaps these for the CDN versions) -->
+<!-- offline libraries (vendor/ is filled by `npm run vendor`) -->
 <link href="vendor/fonts/fonts.css" rel="stylesheet">
+<link href="vendor/pdfjs/pdf_viewer.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
 <script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/pdfjs/pdf_viewer.js"></script>
+<script src="uitheme.js"></script>
+<script src="viewer.js"></script>
+<script>try { const s = JSON.parse(localStorage.getItem('cortex') || '{}'); CortexTheme.apply(s, document.documentElement, true); } catch(e) {}</script>
 <style>
-/*
-VOICE: a quiet, precise work tool — the typesetter's bench, nothing decorative.
-IDEA: a cortex: the tray where set type is proofed before printing — source on the left, proof on the right.
-PICTURE: the working app itself: file tree, editor, live PDF proof.
-COLOUR and TYPE: paper white + graphite, one blueprint-blue accent; Inter for UI, JetBrains Mono for source.
-LAYOUT: three resizable panes under a slim title bar; log drawer slides up inside the proof pane.
-*/
-:root{color-scheme:light dark;
---bg:light-dark(#f3f2ee,#111315);--panel:light-dark(#ffffff,#181b1e);--side:light-dark(#ebe9e3,#14171a);
---ink:light-dark(#1b1d1f,#e6e4df);--mut:light-dark(#6b6f73,#8d9296);--line:light-dark(#d9d6ce,#2a2e33);
---hov:light-dark(#e0ddd5,#22262a);--sel:light-dark(#dbe4fb,#203052);
---acc:light-dark(#2b59c3,#7aa2ff);--accink:light-dark(#fff,#0d1220);
---err:light-dark(#c62828,#ff6b6b);--warn:light-dark(#b26a00,#f0b45a);--ok:light-dark(#2e7d32,#7bd389);
---proof:light-dark(#d6d3cc,#0b0d0e);
---t-cmd:light-dark(#2b59c3,#7aa2ff);--t-env:light-dark(#a3367a,#e48ac0);--t-com:light-dark(#7c8579,#6e7a6c);
---t-math:light-dark(#a8540a,#e3a35a);--t-br:light-dark(#8a8e92,#7b8086);--t-sec:light-dark(#1b1d1f,#ffffff);
---cur:light-dark(#f4f6fb,#1d2126)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-svg{flex:none}
-.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-
-/* top bar */
-#top{height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);app-region:drag}
+/* Cortex editor window. Look and tokens: theme.css (UI styles), uitheme.js (editor colour schemes). */
+:root{--edbg:var(--panel);--edfs:13.5px;--cur:color-mix(in srgb,var(--acc) 7%,transparent)}
+/* toolbar */
+#top{height:46px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bar);backdrop-filter:blur(22px) saturate(1.5);position:relative;z-index:5;app-region:drag}
 body.mac #top{padding-left:84px}
-#top button,#top select,#top .no-drag{app-region:no-drag}
-.brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
-.brand i{width:18px;height:18px;border-radius:5px;background:var(--acc);display:inline-block;position:relative}
-.brand i::after{content:"";position:absolute;inset:4px 5px;border-top:2px solid var(--accink);border-bottom:2px solid var(--accink)}
-.projbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:7px;padding:5px 10px;max-width:280px}
-.projbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sp{flex:1}
-.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 10px;min-height:30px;white-space:nowrap}
-.btn:hover{background:var(--hov)}
-.btn.pri{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:600}
-.btn.pri:hover{filter:brightness(1.08)}
-.btn.ghost{border-color:transparent;background:transparent}
-.btn.ghost:hover{background:var(--hov)}
-.btn:focus-visible,.projbtn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.split{display:inline-flex}.split .btn:first-child{border-radius:7px 0 0 7px}.split .btn:last-child{border-radius:0 7px 7px 0;border-left:1px solid rgba(255,255,255,.25)}
-.tog{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;cursor:pointer}
-.tog input{accent-color:var(--acc)}
-#status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;min-width:150px;max-width:420px;justify-content:flex-end;white-space:nowrap}
+body.embed #top{app-region:no-drag}
+#top button,#top select,#top label,#top .no-drag{app-region:no-drag}
+.brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-right:4px}
+body.embed .brand{display:none}
+.projbtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--raise);border-radius:10px;padding:5px 12px;max-width:300px;box-shadow:var(--sh1);transition:background .18s,box-shadow .2s,transform .12s}
+.projbtn:hover{box-shadow:var(--glow)}
+.projbtn:active{transform:scale(.98)}
+.projbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+/* project tabs (filled by the shell when several projects can be open) */
+#ptabs{display:none;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;padding:3px 2px;min-width:0}
+#ptabs::-webkit-scrollbar{display:none}
+body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
+.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;animation:popIn .3s var(--spring);transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
+.pt:hover{background:var(--hov);color:var(--ink);transform:translateY(-1px)}
+.pt.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh1),0 0 0 1px var(--line2)}
+.pt.sel{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.pt .nm{overflow:hidden;text-overflow:ellipsis}
+.pt .dot{width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.6;flex:none;transition:background .3s}
+.pt .dot.run{background:var(--acc);opacity:1;animation:pulse 1s infinite}.pt .dot.ok{background:var(--ok);opacity:1}.pt .dot.err{background:var(--err);opacity:1}.pt .dot.warn{background:var(--warn);opacity:1}
+.pt .x{border:0;background:transparent;color:var(--mut);border-radius:7px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s,background .15s;padding:0}
+.pt:hover .x,.pt.on .x{opacity:1}
+.pt .x:hover{background:var(--hov);color:var(--ink)}
+.pt.dragover{box-shadow:inset 3px 0 0 var(--acc)}
+.ptplus{flex:none}
+.ptplus svg{transition:transform .35s var(--spring)}
+.ptplus:hover svg{transform:rotate(90deg)}
+.seg2{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:2px;gap:2px}
+.seg2 .btn{min-height:28px;border-radius:9px;box-shadow:none}
+.seg2 .btn.pri{box-shadow:0 2px 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+#status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px;min-width:130px;max-width:380px;justify-content:flex-end;white-space:nowrap;padding:4px 10px;border-radius:20px;transition:background .3s}
 #stxt{overflow:hidden;text-overflow:ellipsis}
-#status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
-#status.run .dot{background:var(--acc);animation:pulse 1s infinite}
-#status.ok .dot{background:var(--ok)}#status.err .dot{background:var(--err)}#status.warn .dot{background:var(--warn)}
-@keyframes pulse{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){#status.run .dot{animation:none}}
+#status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;transition:background .3s,box-shadow .3s}
+#status.run .dot{background:var(--acc);animation:pulse 1s infinite;box-shadow:0 0 10px var(--acc)}
+#status.ok .dot{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 70%,transparent)}#status.err .dot{background:var(--err);box-shadow:0 0 8px var(--err)}#status.warn .dot{background:var(--warn)}
+#status.err{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--ink)}
+.tbsep{width:1px;height:20px;background:var(--line2);margin:0 2px}
+/* narrow windows / side-by-side view: icons only */
+@media (max-width:1100px){#status{min-width:0;max-width:160px}#cleanBtn{padding:5px 9px}}
+@media (max-width:900px){#top .lbl{display:none}#top{gap:5px;padding:0 6px}#status{max-width:34px;padding:4px 8px}#status #stxt{display:none}#compileBtn{padding:5px 9px}.pt{max-width:140px}}
 
-/* layout */
-#wrap{position:absolute;top:44px;bottom:0;left:0;right:0;display:grid;grid-template-columns:var(--sw,250px) 5px minmax(0,1fr) 5px var(--pw,46%)}
-#wrap.noside{grid-template-columns:0 0 minmax(0,1fr) 5px var(--pw,46%)}
-#wrap.noside>aside#side,#wrap.noside>.gut[data-g=s]{visibility:hidden;border:0}
-#sideBtn.on{color:var(--acc)}
-.gut{cursor:col-resize;background:var(--line);opacity:.0;transition:opacity .15s}
-.gut:hover,.gut.drag{opacity:1;background:var(--acc)}
-#wrap>section,#wrap>aside{display:flex;flex-direction:column;overflow:hidden;position:relative}
-aside#side{background:var(--side);border-right:1px solid var(--line)}
-.ph{display:flex;align-items:center;gap:2px;padding:8px 8px 6px 12px;font-size:11.5px;font-weight:600;color:var(--mut)}
-.ph b{flex:1;font-weight:600}
-.ib{border:0;background:transparent;padding:5px;border-radius:6px;display:inline-flex;color:var(--mut)}
-.ib:hover{background:var(--hov);color:var(--ink)}
-#tree{flex:1;overflow:auto;padding:0 6px 10px}
-.row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;position:relative;min-height:26px}
-.row:hover{background:var(--hov)}
-.row.on{background:var(--sel)}
-.row.drop{outline:2px dashed var(--acc)}
+
+/* layout: panes on one seamless surface; columns are built by layout() */
+#wrap{position:absolute;top:46px;bottom:0;left:0;right:0;display:grid;grid-template-rows:minmax(0,1fr);background:var(--panel)}
+.pane{display:flex;flex-direction:column;overflow:hidden;position:relative;grid-row:1;background:var(--panel)}
+.pane.gone{display:none}
+.pane.enter{animation:paneIn .35s var(--spring)}
+.gut{position:relative;cursor:col-resize;grid-row:1;background:var(--panel);z-index:3}
+.gut::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line);transition:background .2s,width .2s,left .2s}
+.gut::after{content:"";position:absolute;top:50%;left:50%;width:4px;height:36px;margin:-18px 0 0 -2px;border-radius:3px;background:var(--acc);opacity:0;transition:opacity .2s,transform .3s var(--spring);transform:scaleY(.4)}
+.gut:hover::after,.gut.drag::after{opacity:.9;transform:none}
+.gut:hover::before,.gut.drag::before{background:color-mix(in srgb,var(--acc) 50%,transparent)}
+/* pane header (drag handle for moving panes) */
+.phd{display:flex;align-items:center;gap:2px;padding:9px 8px 6px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;min-height:38px}
+.phd b{flex:1;font-weight:700;display:flex;align-items:center;gap:7px}
+.grip{cursor:grab;display:inline-flex;align-items:center;gap:6px;padding:3px 7px 3px 3px;margin-left:-4px;border-radius:8px;transition:background .15s,color .15s}
+.grip:hover{background:var(--hov);color:var(--ink)}
+.grip:active{cursor:grabbing}
+.grip::before{content:"";width:8px;height:12px;flex:none;opacity:.55;background:radial-gradient(circle,currentColor 1.1px,transparent 1.3px) 0 0/4px 4px}
+/* drop targets while a pane is dragged */
+.dropov{position:absolute;inset:0;z-index:30;display:none;pointer-events:auto}
+body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
+.dropov.three{grid-template-columns:1fr 1.2fr 1fr}
+.dropov div{margin:10px;border-radius:14px;border:2px dashed transparent;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:transparent;transition:all .18s var(--ease)}
+.dropov div.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);box-shadow:inset 0 0 30px color-mix(in srgb,var(--acc) 16%,transparent)}
+
+/* sidebar */
+#side{background:var(--side)}
+#tree{flex:1;overflow:auto;padding:0 8px 10px}
+.row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),transform .2s var(--spring),box-shadow .2s}
+.row:hover{background:var(--hov);transform:translateX(2px)}
+.row.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
+.row.drop{outline:2px dashed var(--acc);outline-offset:-2px}
 .row .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
-.row .main{font-size:10px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 4px}
-.row .acts{display:none;gap:0}
-.row:hover .acts{display:flex}
-.row .acts button{border:0;background:transparent;padding:2px;border-radius:4px;color:var(--mut);display:inline-flex}
-.row .acts button:hover{color:var(--ink);background:var(--line)}
-.car{width:12px;color:var(--mut);display:inline-flex;justify-content:center;font-size:10px}
+.row .main{font-size:9.5px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 6px;letter-spacing:.04em}
+.row .acts{display:flex;gap:0;opacity:0;transition:opacity .15s}
+.row:hover .acts{opacity:1}
+.row .acts button{border:0;background:transparent;padding:3px;border-radius:6px;color:var(--mut);display:inline-flex}
+.row .acts button:hover{color:var(--ink);background:var(--hov)}
+.car{width:12px;color:var(--mut);display:inline-flex;justify-content:center;transition:transform .2s var(--ease)}
+.car.open{transform:rotate(90deg)}
 .fi{color:var(--mut)}.fi.tex{color:var(--acc)}.fi.bib{color:var(--t-env)}.fi.img{color:var(--t-math)}
-#outline{border-top:1px solid var(--line);max-height:34%;overflow:auto;padding:0 6px 8px}
-#outline .o{padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
-#outline .o:hover{background:var(--hov);color:var(--ink)}
-.dz{margin:6px 8px 10px;border:1px dashed var(--line);border-radius:8px;padding:8px;text-align:center;color:var(--mut);font-size:12px}
+.row[draggable=true]{cursor:grab}
+#outline{border-top:1px solid var(--line);max-height:34%;overflow:auto;padding:0 8px 8px}
+#outline .o{padding:4px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:background .15s,color .15s,transform .2s var(--spring)}
+#outline .o:hover{background:var(--hov);color:var(--ink);transform:translateX(2px)}
+.dz{margin:6px 10px 10px;border:1.5px dashed var(--line2);border-radius:12px;padding:9px;text-align:center;color:var(--mut);font-size:12px}
 
 /* editor */
-#edpane{background:var(--panel)}
-#tabs{display:flex;align-items:stretch;border-bottom:1px solid var(--line);overflow-x:auto;min-height:36px;background:var(--side)}
-.tab{display:flex;align-items:center;gap:6px;padding:0 8px 0 12px;border-right:1px solid var(--line);cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px}
-.tab.on{background:var(--panel);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
-.tab .x{border:0;background:transparent;border-radius:4px;padding:1px 4px;color:var(--mut);visibility:hidden}
-.tab:hover .x,.tab.on .x{visibility:visible}
-.tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+#edpane{background:var(--edbg)}
+#tabs{display:flex;align-items:center;gap:4px;padding:6px 8px 0;overflow-x:auto;min-height:40px;background:var(--side);border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;animation:slideUp .25s var(--spring);transition:background .15s,color .15s}
+.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on{background:var(--edbg);color:var(--ink);font-weight:600}
+.tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.tab.pdft{color:var(--acc)}
+.tab .x{border:0;background:transparent;border-radius:6px;padding:1px 5px;color:var(--mut);opacity:0;transition:opacity .15s,background .15s}
+.tab:hover .x,.tab.on .x{opacity:1}
+.tab .x:hover{background:var(--hov);color:var(--ink)}
+.tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px var(--warn)}
 .tabsp{flex:1}
-.tabtools{display:flex;align-items:center;padding:0 6px;gap:2px}
+.tabtools{display:flex;align-items:center;padding:0 2px 4px;gap:2px}
 #edscroll{flex:1;overflow:auto;position:relative}
-.code{position:relative;min-height:100%;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;font-variant-ligatures:none}
-#hl,#ta{margin:0;padding:10px 18px 40vh 58px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
-#hl{position:relative;pointer-events:none;user-select:none;counter-reset:ln}
+.code{position:relative;min-height:100%;font:var(--edfs)/1.6 var(--mono);tab-size:2;font-variant-ligatures:none}
+#hl,#ta,#fhl{margin:0;padding:12px 20px 40vh 60px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
+#hl{position:relative;z-index:1;pointer-events:none;user-select:none;counter-reset:ln;color:var(--ink)}
 #hl .ln{position:relative;min-height:1.6em}
-#hl .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:-58px;width:42px;text-align:right;color:var(--mut);opacity:.55;font-size:12px}
-#hl .ln.cur{background:var(--cur);margin-left:-58px;padding-left:58px;margin-right:-18px;padding-right:18px}
-#hl .ln.cur::before{left:0;opacity:1}
+#hl .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:-60px;width:42px;text-align:right;color:var(--mut);opacity:.5;font-size:.88em}
+#hl .ln.cur{background:var(--cur);margin-left:-60px;padding-left:60px;margin-right:-20px;padding-right:20px}
+#hl .ln.cur::before{left:0;opacity:1;color:var(--acc)}
 #hl .ln.err::before{color:var(--err);opacity:1;font-weight:700}
-#hl .ln.err{background:color-mix(in srgb,var(--err) 9%,transparent);margin-left:-58px;padding-left:58px;margin-right:-18px;padding-right:18px}
+#hl .ln.err{background:color-mix(in srgb,var(--err) 11%,transparent);margin-left:-60px;padding-left:60px;margin-right:-20px;padding-right:20px}
 #hl .ln.err::before{left:0}
 #hl .ln.wrn::before{color:var(--warn);opacity:1}
-#ta{position:absolute;inset:0 0 auto 0;width:100%;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--ink);user-select:text}
-#ta::selection{background:color-mix(in srgb,var(--acc) 30%,transparent);color:transparent}
-.k{color:var(--t-cmd)}.k.s{font-weight:700}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
-.m{color:var(--t-math)}.md{color:var(--t-math);font-weight:700}.b{color:var(--t-br)}
-#viewer{flex:1;display:none;overflow:auto;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
-#viewer img{max-width:100%;max-height:100%;box-shadow:0 2px 14px rgba(0,0,0,.18);background:#fff}
+/* search hits: bright marks drawn BEHIND the text so it stays readable */
+#fhl{position:absolute;inset:0 0 auto 0;z-index:0;color:transparent;pointer-events:none;display:none}
+#fhl.on{display:block}
+#fhl .ln{min-height:1.6em}
+#fhl mark{color:transparent;background:#ffd60a;opacity:.55;border-radius:3px;box-shadow:0 0 0 1.5px #ffd60a}
+#fhl mark.cur{background:#ff9f0a;opacity:.95;box-shadow:0 0 0 2px #ff9f0a,0 0 14px #ff9f0a;animation:hitPop .35s var(--spring)}
+:root[data-theme=light] #fhl mark{opacity:.5}
+:root[data-theme=light] #fhl mark.cur{opacity:.7}
+@keyframes hitPop{from{transform:scale(1.35)}to{transform:none}}
+#ta{position:absolute;inset:0 0 auto 0;z-index:2;width:100%;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--acc);user-select:text}
+#ta::selection{background:color-mix(in srgb,var(--acc) 32%,transparent);color:transparent}
+.k{color:var(--t-cmd)}.k.s{font-weight:700;color:var(--t-sec)}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
+.m{color:var(--t-math)}.md{color:var(--t-math);font-weight:700}.b{color:var(--t-br)}.a{color:var(--t-arg)}
+#viewer{flex:1;display:none;overflow:auto;align-items:center;justify-content:center;padding:24px;background:var(--proof)}
+#viewer img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:var(--sh2);background:#fff}
 #viewer .msg{color:var(--mut);text-align:center;max-width:360px}
-#find{display:none;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--side);flex-wrap:wrap}
-#find input{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 8px;width:180px;font-size:16px;height:30px}
-#find .cnt{color:var(--mut);font-size:12px;min-width:56px}
+#find{display:none;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--side);flex-wrap:wrap;animation:slideDown .22s var(--ease)}
+#find.open{display:flex}
+#find input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:4px 10px;width:190px;font-size:14px;height:30px;outline:0;transition:box-shadow .2s,border-color .2s}
+#find input:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+#find.nomatch #fq{border-color:var(--err);box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 20%,transparent)}
+#find .cnt{color:var(--mut);font-size:12px;min-width:62px}
 #edfoot{display:flex;gap:14px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);background:var(--side);white-space:nowrap}
-#edfoot .sp{flex:1}
-#claude{display:none;flex-direction:column;height:var(--ch,280px);border-top:1px solid var(--line);background:var(--side);position:relative;flex:none}
-#claude.open{display:flex}
-#claude.drop{outline:2px dashed var(--acc);outline-offset:-4px}
-#claude .gutv{position:absolute;left:0;right:0;top:-3px;height:6px;cursor:row-resize;z-index:2}
-#claude .gutv:hover{background:var(--acc);opacity:.6}
-.cphead{display:flex;align-items:center;gap:4px;padding:3px 6px 3px 12px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
-.cphead>*{flex:none}.cphead b{display:flex;align-items:center;gap:6px}.cphead .cphint{color:var(--mut);margin-left:8px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}.cphead .sp{flex:1 1 0}
-.cphead .btn{min-height:24px;padding:1px 8px;font-size:12px}
-#cpMsg{padding:8px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-bottom:1px solid var(--line);user-select:text;line-height:1.6}
-#cpMsg code{font:12px "JetBrains Mono",monospace;background:var(--bg);padding:1px 5px;border-radius:4px}
-#cpTerm{flex:1;min-height:0;padding:4px 0 0 8px}
-#claudeBtn.on{color:var(--acc);background:var(--sel)}
-.iss .fixc{margin-top:4px;padding:2px 0}
 #edfoot>*{flex:none}#edfoot #fpath{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:40px}#edfoot .sp{flex:1 1 0}
+#edpane.showpdf>#find,#edpane.showpdf>#edscroll,#edpane.showpdf>#viewer,#edpane.showpdf>#edfoot{display:none!important}
+#pv.docked{display:none;flex:1}
+#edpane.showpdf>#pv.docked{display:flex}
+.lnk{border:0;background:transparent;color:var(--acc);font-size:11.5px;padding:2px 7px;border-radius:7px;transition:background .15s}
+.lnk:hover{background:var(--hov)}
+#acinfo{color:var(--ok)}
 
 /* pdf */
 #pv{background:var(--proof)}
-#pvbar{display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);background:var(--panel);min-height:36px;flex-wrap:nowrap;overflow-x:auto}
-#pvbar .z{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
-#pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:0 6px}
-.badge{font-size:10.5px;font-weight:700;border-radius:9px;padding:0 6px;color:#fff;background:var(--err);margin-left:2px}
+#pvbar{display:flex;align-items:center;gap:3px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--side);min-height:40px;flex-wrap:nowrap;overflow-x:auto}
+#pvbar .z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+#pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
+#pvbar .grip{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin-right:4px}
+.badge{font-size:10.5px;font-weight:700;border-radius:9px;padding:0 6px;color:#fff;background:var(--err);margin-left:3px}
 .badge.w{background:var(--warn)}
-#pages{flex:1;overflow:auto;position:relative}
-.pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0 30px}
-.page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.22);flex:none}
-.page canvas{position:absolute;inset:0;width:100%;height:100%}
-.mark{position:absolute;left:0;right:0;height:22px;background:rgba(43,89,195,.22);border-left:3px solid #2b59c3;pointer-events:none;animation:fade 1.6s forwards}
+#pfind{display:none;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--side);animation:slideDown .22s var(--ease)}
+#pfind.open{display:flex}
+#pfind input{flex:1;max-width:260px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:4px 10px;font-size:14px;height:30px;outline:0}
+#pfind input:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+#pfind.nomatch input{border-color:var(--err)}
+#pfcnt{font-size:12px;color:var(--mut);min-width:60px}
+#pages{flex:1;position:relative;overflow:hidden}
+.pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
+.pdfViewer{padding:14px 0 30px}
+.pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);background-clip:padding-box;overflow:hidden}
+.pdfViewer .textLayer{user-select:text;cursor:text}
+.pdfViewer .textLayer ::selection{background:color-mix(in srgb,#0a84ff 35%,transparent)}
+.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.45);border-radius:2px}
+.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.75);box-shadow:0 0 8px rgba(255,149,0,.7)}
+.pdfViewer .annotationLayer .linkAnnotation>a:hover{background:color-mix(in srgb,#0a84ff 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#0a84ff 45%,transparent);border-radius:2px}
+.synmark{position:absolute;left:0;right:0;height:26px;background:color-mix(in srgb,var(--acc) 22%,transparent);border-left:4px solid var(--acc);pointer-events:none;animation:fade 1.9s forwards;z-index:5}
 @keyframes fade{0%,60%{opacity:1}100%{opacity:0}}
-.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);text-align:center;padding:30px}
-.empty svg{width:56px;height:56px;stroke:var(--mut);opacity:.6}
-#log{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--panel);border-top:1px solid var(--line);display:none;flex-direction:column;box-shadow:0 -6px 20px rgba(0,0,0,.12)}
-#log.open{display:flex}
-#logtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);align-items:center}
-#logtabs button.on{background:var(--sel)}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mut);text-align:center;padding:30px;z-index:3;animation:fadeIn .4s}
+.empty svg{width:56px;height:56px;stroke:var(--mut);opacity:.55}
+#log{position:absolute;left:8px;right:8px;bottom:8px;height:46%;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;box-shadow:var(--sh3);z-index:6;transform:translateY(calc(100% + 20px));opacity:0;visibility:hidden;transition:transform .38s var(--spring),opacity .25s,visibility 0s .38s}
+#log.open{transform:none;opacity:1;visibility:visible;transition:transform .38s var(--spring),opacity .2s,visibility 0s}
+#logtabs{display:flex;gap:2px;padding:7px 8px;border-bottom:1px solid var(--line);align-items:center}
+#logtabs button.on{background:var(--sel);color:var(--acc)}
 #issues,#raw{flex:1;overflow:auto}
 #issues{user-select:text}
-#raw{margin:0;padding:10px 12px;font:11.5px/1.45 "JetBrains Mono",monospace;white-space:pre-wrap;color:var(--mut);display:none;user-select:text}
-.iss{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+#raw{margin:0;padding:10px 12px;font:11.5px/1.45 var(--mono);white-space:pre-wrap;color:var(--mut);display:none;user-select:text}
+.iss{display:flex;gap:10px;padding:9px 12px;margin:4px 6px;border-radius:10px;cursor:pointer;transition:background .15s}
 .iss:hover{background:var(--hov)}
-.iss .tg{font-size:10.5px;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:4px;height:fit-content;color:#fff;background:var(--err);flex:none}
+.iss .tg{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:6px;height:fit-content;color:#fff;background:var(--err);flex:none;letter-spacing:.04em}
 .iss.warning .tg{background:var(--warn)}.iss.box .tg{background:var(--mut)}
 .iss .t{font-size:12.5px;user-select:text}
 .iss .loc{font-size:11.5px;color:var(--mut)}
-.iss pre{margin:4px 0 0;font:11px/1.4 "JetBrains Mono",monospace;color:var(--mut);white-space:pre-wrap}
+.iss pre{margin:4px 0 0;font:11px/1.4 var(--mono);color:var(--mut);white-space:pre-wrap}
+.iss .fixc{margin-top:4px;padding:2px 0}
+#banner{display:none;padding:8px 12px;margin:8px;border-radius:10px;background:color-mix(in srgb,var(--warn) 16%,var(--panel));font-size:12.5px;gap:8px;align-items:center}
+#banner.open{display:flex}
+
+/* Claude panel */
+#claude{background:var(--side)}
+#claude.drop::after{content:"Drop to attach";position:absolute;inset:8px;border:2px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,transparent);display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:600;z-index:20}
+#claude .phd select{font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:2px 6px;height:26px;color:var(--ink)}
+.cplogo{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,#d97757,#e8a07e);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px;box-shadow:0 2px 8px rgba(217,119,87,.4)}
+#cpMsg{margin:4px 10px 6px;padding:10px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 13%,var(--panel));border-radius:12px;user-select:text;line-height:1.6;animation:slideDown .25s}
+#cpMsg code{font:12px var(--mono);background:var(--field);padding:1px 6px;border-radius:5px}
+#cpChat{flex:1;overflow:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px;user-select:text;scroll-behavior:smooth}
+#cpTerm{flex:1;min-height:0;padding:4px 0 0 8px;display:none}
+#claude.term #cpTerm{display:block}#claude.term #cpChat,#claude.term #cpIn{display:none}
+.cpwelcome{margin:auto;text-align:center;color:var(--mut);max-width:290px;font-size:13px;line-height:1.55;animation:fadeIn .5s}
+.cpwelcome .big{width:46px;height:46px;border-radius:14px;margin:0 auto 12px;font-size:24px}
+.cpwelcome .sugg{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.cpwelcome .sugg button{border:1px solid var(--line);background:var(--raise);border-radius:11px;padding:8px 12px;text-align:left;font-size:12.5px;transition:box-shadow .2s,transform .2s var(--spring)}
+.cpwelcome .sugg button:hover{box-shadow:var(--glow);transform:translateY(-1px)}
+.msg{animation:slideUp .3s var(--spring);max-width:100%}
+.msg.user{align-self:flex-end;max-width:88%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:8px 13px;border-radius:16px 16px 5px 16px;box-shadow:0 4px 16px color-mix(in srgb,var(--acc) 30%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.msg.user .atts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.msg.user .atts img{height:56px;border-radius:8px;border:1px solid rgba(255,255,255,.3)}
+.msg.user .atts span{font-size:11.5px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:7px}
+.msg.bot{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.msg.bot p{margin:0 0 8px}.msg.bot p:last-child{margin-bottom:0}
+.msg.bot h1,.msg.bot h2,.msg.bot h3{font-size:14px;margin:10px 0 6px}
+.msg.bot ul,.msg.bot ol{margin:4px 0 8px;padding-left:20px}
+.msg.bot code{font:12px var(--mono);background:var(--field);padding:1px 5px;border-radius:5px}
+.msg.bot pre{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;font:12px/1.5 var(--mono);margin:6px 0}
+.msg.bot pre code{background:none;padding:0}
+.msg.bot a{color:var(--acc)}
+.msg.err{color:var(--err);font-size:12.5px;background:color-mix(in srgb,var(--err) 10%,transparent);padding:8px 12px;border-radius:10px}
+.msg.note{color:var(--mut);font-size:11.5px;text-align:center}
+.tool{border:1px solid var(--line);background:var(--panel);border-radius:12px;font-size:12px;overflow:hidden;animation:slideUp .3s var(--spring);transition:box-shadow .2s}
+.tool:hover{box-shadow:var(--sh1)}
+.tool>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;color:var(--mut)}
+.tool>summary::-webkit-details-marker{display:none}
+.tool>summary b{color:var(--ink);font-weight:600}
+.tool>summary .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-family:var(--mono);font-size:11.5px}
+.tool>summary .st{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 1s infinite;flex:none}
+.tool.done>summary .st{background:var(--ok);animation:none}.tool.fail>summary .st{background:var(--err);animation:none}
+.tool .tb{padding:0 10px 10px;max-height:320px;overflow:auto}
+.tool pre{margin:0;font:11.5px/1.5 var(--mono);white-space:pre-wrap;color:var(--mut)}
+.diff{font:11.5px/1.5 var(--mono);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.diff div{padding:0 8px;white-space:pre-wrap}
+.diff .dl{background:color-mix(in srgb,var(--err) 16%,transparent);color:color-mix(in srgb,var(--err) 60%,var(--ink))}
+.diff .da{background:color-mix(in srgb,var(--ok) 16%,transparent);color:color-mix(in srgb,var(--ok) 55%,var(--ink))}
+.typing{display:flex;gap:4px;padding:6px 2px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:bounce 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+#cpIn{margin:0 10px 10px;border:1px solid var(--line2);background:var(--panel);border-radius:16px;box-shadow:var(--sh1);transition:box-shadow .2s,border-color .2s}
+#cpIn:focus-within{border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent),var(--sh2)}
+#cpAtt{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0}
+#cpAtt:empty{display:none}
+.att{display:flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px 4px 3px 4px;font-size:11.5px;max-width:200px;animation:popIn .25s var(--spring)}
+.att img{width:30px;height:30px;object-fit:cover;border-radius:7px}
+.att .fic{width:30px;height:30px;border-radius:7px;background:var(--sel);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;text-transform:uppercase}
+.att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att button{border:0;background:transparent;color:var(--mut);border-radius:6px;padding:0 5px}
+.att button:hover{color:var(--err)}
+#cpQ{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;padding:10px 12px 4px;font-size:13.5px;line-height:1.5;max-height:220px;min-height:44px;user-select:text}
+.cpbar{display:flex;align-items:center;gap:4px;padding:4px 6px 6px 8px}
+.cpbar .hint{font-size:11px;color:var(--mut);margin-left:4px}
+#cpSend{width:32px;height:32px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 12px color-mix(in srgb,var(--acc) 40%,transparent);transition:transform .15s var(--spring),opacity .2s}
+#cpSend:hover{transform:scale(1.08)}#cpSend:active{transform:scale(.94)}
+#cpSend:disabled{opacity:.4;transform:none}
+#cpSend.stop{background:var(--err)}
 
 /* modals */
-#ov{position:fixed;inset:0;background:rgba(10,12,14,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-#ov.open{display:flex}
-.dlg{background:var(--panel);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;user-select:text}
-.dlg.wide{width:min(760px,100%)}
-.dlg h2{margin:0;font-size:17px;padding:18px 20px 4px;letter-spacing:-.01em}
-.dlg .sub{padding:0 20px 8px;color:var(--mut);font-size:12.5px}
-.dlg .bd{padding:8px 20px 16px;overflow:auto}
-.dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line);background:var(--side)}
-.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-.fld label{font-size:12px;font-weight:600;color:var(--mut)}
-.fld textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font:14px/1.45 Inter,system-ui,sans-serif;resize:vertical;color:inherit}
-.fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font-size:15px;min-height:38px}
+#ov,#ov2{position:fixed;inset:0;background:rgba(8,9,22,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#ov2{z-index:55}
+#ov.open,#ov2.open{display:flex;animation:fadeIn .2s}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh3);width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;user-select:text;animation:popIn .32s var(--spring)}
+.dlg.wide{width:min(780px,100%)}
+.dlg.xwide{width:min(940px,100%)}
+.dlg h2{margin:0;font-size:19px;padding:20px 22px 4px;letter-spacing:-.02em}
+.dlg .sub{padding:0 22px 8px;color:var(--mut);font-size:12.5px}
+.dlg .bd{padding:8px 22px 16px;overflow:auto}
+.dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 16px}
+.dlg h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:18px 0 10px;font-weight:700}
+.dlg h3:first-child{margin-top:4px}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fld>label,.fld .lab{font-size:12px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:7px}
+.fld textarea{font:14px/1.45 var(--ui);resize:vertical}
 .fld .hint{font-size:11.5px;color:var(--mut)}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.types label{border:1px solid var(--line);border-radius:9px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
-.types label b{color:var(--ink);font-size:13px}
-.types input{display:none}
-.types label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--sel)}
-.plist{display:flex;flex-direction:column;gap:2px}
-.prow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer}
-.prow:hover{background:var(--hov)}
+.fld.off input,.fld.off textarea{opacity:.45}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.plist{display:flex;flex-direction:column;gap:3px}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:pointer;transition:background .15s,transform .2s var(--spring),box-shadow .2s}
+.prow:hover{background:var(--hov);transform:translateX(3px)}
 .prow .pn{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis}
 .prow .pd{color:var(--mut);font-size:12px;white-space:nowrap}
 .prow .acts{display:flex;gap:2px}
-.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:15px;margin-bottom:8px}
-.tools{font:12px/1.5 "JetBrains Mono",monospace;background:var(--bg);border-radius:8px;padding:10px;white-space:pre-wrap;color:var(--mut);margin-top:6px}
-#gate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(4px);z-index:60;padding:20px}
+.prow .pn small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.prow.gone{opacity:.5}
+.search{width:100%;border:1px solid var(--line);background:var(--field);border-radius:11px;padding:9px 12px;font-size:14px;margin-bottom:10px;outline:0}
+.search:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+.tools{font:12px/1.5 var(--mono);background:var(--field);border-radius:10px;padding:10px;white-space:pre-wrap;color:var(--mut);margin-top:6px}
+#gate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);z-index:60;padding:20px}
 #gate.open{display:flex}
-#gate .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;max-width:470px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+#gate .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:470px;box-shadow:var(--sh3);animation:popIn .35s var(--spring)}
 #gate h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em;line-height:1.1}
 #gate p{color:var(--mut);margin:0 0 16px;font-size:14px;line-height:1.55}
 #gate ul{color:var(--mut);margin:0 0 18px;padding-left:18px;font-size:13.5px}
-#banner{display:none;padding:7px 12px;background:color-mix(in srgb,var(--warn) 18%,var(--panel));border-bottom:1px solid var(--line);font-size:12.5px;gap:8px;align-items:center}
-#banner.open{display:flex}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
-#toast.on{opacity:1}
-
-#ac{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.24);min-width:230px;max-width:460px;max-height:290px;overflow:auto;display:none;font:12.5px/1.3 "JetBrains Mono",ui-monospace,monospace;padding:4px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px) scale(.96);background:var(--raise);color:var(--ink);border:1px solid var(--line2);padding:9px 16px;border-radius:14px;font-size:12.5px;opacity:0;transition:opacity .25s,transform .4s var(--spring);pointer-events:none;z-index:70;box-shadow:var(--sh2)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#ac{position:fixed;z-index:40;background:var(--raise);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);min-width:230px;max-width:460px;max-height:290px;overflow:auto;display:none;font:12.5px/1.3 var(--mono);padding:5px;animation:popIn .16s var(--ease)}
 #ac.open{display:block}
-#ac .it{display:flex;gap:12px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+#ac .it{display:flex;gap:12px;align-items:baseline;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}
 #ac .it.on{background:var(--sel)}
 #ac .it b{color:var(--acc);font-weight:700}
-#ac .it .d{margin-left:auto;color:var(--mut);font:11px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;max-width:260px}
-#ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px Inter,sans-serif;border-top:1px solid var(--line);margin-top:3px}
+#ac .it .d{margin-left:auto;color:var(--mut);font:11px var(--ui);overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px var(--ui);border-top:1px solid var(--line);margin-top:3px}
 .spx{text-decoration:underline wavy color-mix(in srgb,var(--err) 75%,transparent);text-decoration-skip-ink:none;text-underline-offset:3px}
-.a{color:var(--t-env)}
-.lnk{border:0;background:transparent;color:var(--acc);font-size:11.5px;padding:2px 6px;border-radius:5px}
-.lnk:hover{background:var(--hov)}
-#acinfo{color:var(--ok)}
-#ov2{position:fixed;inset:0;background:rgba(10,12,14,.35);display:none;align-items:center;justify-content:center;z-index:55;padding:20px}
-#ov2.open{display:flex}
-.dlg h3{font-size:12px;text-transform:none;color:var(--mut);margin:14px 0 8px;font-weight:700;letter-spacing:.01em;border-bottom:1px solid var(--line);padding-bottom:4px}
-.dlg h3:first-child{margin-top:4px}
 .places{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
-.places .btn{min-height:28px;padding:2px 10px;font-size:12.5px;border-color:var(--line)}
-.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12.5px;margin-bottom:6px;padding:6px 8px;background:var(--bg);border-radius:7px}
-.crumbs button{border:0;background:transparent;padding:2px 5px;border-radius:5px}
+.places .btn{min-height:28px;padding:2px 10px;font-size:12.5px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12.5px;margin-bottom:6px;padding:6px 8px;background:var(--field);border-radius:10px}
+.crumbs button{border:0;background:transparent;padding:2px 6px;border-radius:6px}
 .crumbs button:hover{background:var(--hov)}
 .crumbs span{color:var(--mut)}
-.flist{border:1px solid var(--line);border-radius:8px;height:300px;overflow:auto;padding:4px}
-.frow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flist{border:1px solid var(--line);border-radius:12px;height:300px;overflow:auto;padding:4px}
+.frow{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow:hover{background:var(--hov)}
 .frow.file{cursor:default;color:var(--mut)}.frow.file:hover{background:transparent}
-.inl{display:flex;gap:6px;margin-bottom:8px}.inl input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 10px;font-size:15px}
-.prow .pn small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-.prow.gone{opacity:.5}
+.inl{display:flex;gap:6px;margin-bottom:8px}.inl input{flex:1;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:6px 10px;font-size:14px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg label{border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+.seg label{border:1px solid var(--line);background:var(--raise);border-radius:11px;padding:8px 13px;cursor:pointer;font-size:13px;transition:all .2s var(--ease)}
+.seg label:hover{transform:translateY(-1px);box-shadow:var(--sh1)}
 .seg input{display:none}
-.seg label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--sel)}
-.seg label.dis{opacity:.55;cursor:not-allowed}
-.seg em{font-style:normal;font-size:10px;font-weight:700;background:var(--warn);color:#fff;border-radius:4px;padding:0 4px;margin-left:4px}
-.locrow{display:flex;gap:6px}.locrow input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font-size:15px;min-height:38px}
+.seg label:has(input:checked){border-color:var(--acc);background:var(--sel);box-shadow:var(--glow);color:var(--ink)}
+.locrow{display:flex;gap:6px}.locrow input{flex:1}
 .dwords{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}
-.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--raise);border-radius:14px;padding:2px 4px 2px 10px;font-size:12.5px}
 .chip button{border:0;background:transparent;color:var(--mut);border-radius:10px;padding:0 5px}
 .chip button:hover{background:var(--hov);color:var(--err)}
+/* settings: style cards */
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.stc{border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;background:var(--raise);transition:transform .25s var(--spring),box-shadow .2s,border-color .2s}
+.stc:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.stc.on{border-color:var(--acc);box-shadow:var(--glow)}
+.stc .pv{height:62px;border-radius:9px;position:relative;overflow:hidden;margin-bottom:7px}
+.stc .pv i{position:absolute;border-radius:5px}
+.stc b{font-size:12.5px;display:block}.stc small{font-size:11px;color:var(--mut);display:block;line-height:1.35}
+.edprev{font:12.5px/1.55 var(--mono);padding:10px 14px;border-radius:12px;border:1px solid var(--line);white-space:pre;overflow:auto;margin-top:8px}
+/* figure dialog */
+.figgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.figprev{background:var(--proof);border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:280px;padding:16px;position:relative;overflow:hidden}
+.figprev img,.figprev canvas{max-width:100%;max-height:340px;border-radius:6px;box-shadow:var(--sh2);background:#fff;transition:width .3s var(--spring)}
+.figprev .pw{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mut);background:var(--panel);padding:2px 9px;border-radius:8px}
+.rng{display:flex;align-items:center;gap:10px}.rng input[type=range]{flex:1}.rng input[type=number]{width:74px}
+.codeprev{font:11.5px/1.5 var(--mono);background:var(--field);border-radius:10px;padding:9px 11px;white-space:pre;overflow:auto;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
 <header id="top">
-  <button class="ib" id="sideBtn" title="Show/hide files (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
-  <div class="brand"><svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3567d6"/><stop offset="1" stop-color="#162f73"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg1)"/><path d="M176 74a76 76 0 1 0 0 108" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><circle cx="186" cy="128" r="17" fill="#5fe0c8"/></svg>Cortex</div>
-  <button class="projbtn" id="projBtn" title="Projects (⌘O)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="projName">No project</span></button>
+  <button class="ib" id="sideBtn" title="Show/hide files (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3567d6"/><stop offset="1" stop-color="#162f73"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="64" fill="url(#bg1)"/><path d="M176 74a76 76 0 1 0 0 108" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><circle cx="186" cy="128" r="17" fill="#5fe0c8"/></svg>Cortex</div>
+  <button class="projbtn" id="projBtn" title="Projects (Ctrl+O)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="projName">No project</span></button>
+  <div id="ptabs"></div>
   <div class="sp"></div>
-  <label class="tog no-drag" title="Compile automatically while typing"><input type="checkbox" id="autoT"> Auto-compile</label>
-  <div class="split">
-    <button class="btn pri" id="compileBtn" title="Recompile (⌘↵ / ⌘S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Recompile</button>
-    <button class="btn pri" id="cleanBtn" title="Remove the build files and compile from scratch">Clean build</button>
+  <label class="switch no-drag" title="Compile automatically while typing"><input type="checkbox" id="autoT"><i></i><span class="lbl">Auto</span></label>
+  <div class="seg2">
+    <button class="btn pri" id="compileBtn" title="Recompile (Ctrl+Enter / Ctrl+S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="lbl">Recompile</span></button>
+    <button class="btn ghost" id="cleanBtn" title="Remove the build files and compile from scratch">Clean</button>
   </div>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
-  <button class="btn ghost" id="claudeBtn" title="Claude panel (Ctrl+J)" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Claude</button>
+  <button class="btn ghost" id="claudeBtn" title="Claude (Ctrl+J)" style="display:none"><span class="cplogo">✳</span><span class="lbl">Claude</span></button>
+  <span class="tbsep"></span>
+  <button class="ib" id="layBtn" title="Reset panel sizes and positions"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M14 12h4M16 10l2 2-2 2"/></svg></button>
   <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
 <div id="wrap">
-  <aside id="side">
-    <div class="ph"><b>FILES</b>
+  <aside id="side" class="pane" data-pane="side">
+    <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="side" title="Drag to move the file panel">Files</span></b>
       <button class="ib" id="hideSide" title="Hide sidebar (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <button class="ib" id="nfBtn" title="New file"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
       <button class="ib" id="ndBtn" title="New folder"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg></button>
@@ -281,51 +390,68 @@ aside#side{background:var(--side);border-right:1px solid var(--line)}
       <button class="ib" id="rfBtn" title="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
     </div>
     <div id="tree"></div>
-    <div class="dz">Drop images or files here</div>
-    <div class="ph"><b>OUTLINE</b></div>
+    <div class="dz">Drop files here · drag images into the editor</div>
+    <div class="phd"><b>Outline</b></div>
     <div id="outline"></div>
     <input type="file" id="upIn" multiple hidden>
   </aside>
-  <div class="gut" data-g="s"></div>
-  <section id="edpane">
+  <section id="edpane" class="pane" data-pane="ed">
     <div id="tabs"><div class="tabsp"></div></div>
     <div id="find">
       <input id="fq" placeholder="Find" spellcheck="false"><span class="cnt" id="fcnt"></span>
-      <button class="btn ghost" id="fprev" title="Previous (⇧↵)">↑</button><button class="btn ghost" id="fnext" title="Next (↵)">↓</button>
+      <button class="ib" id="fprev" title="Previous (Shift+Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="ib" id="fnext" title="Next (Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <input id="fr" placeholder="Replace" spellcheck="false">
       <button class="btn" id="frep">Replace</button><button class="btn" id="fall">All</button>
-      <button class="btn ghost" id="fclose" title="Close (Esc)">✕</button>
+      <button class="ib" id="fclose" title="Close (Esc)">✕</button>
     </div>
-    <div id="edscroll"><div class="code"><div id="hl"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft"></textarea></div></div>
+    <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft"></textarea></div></div>
     <div id="viewer"></div>
-    <div id="claude"><div class="gutv" title="Drag to resize"></div>
-      <div class="cphead"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg> Claude</b><span class="cphint">Claude Code in this project · drop or paste images here</span><span class="sp"></span>
-        <button class="btn ghost" id="cpFix" title="Send the current compile error to Claude">Fix with Claude</button>
-        <button class="btn ghost" id="cpImg" title="Attach an image">Image…</button>
-        <button class="btn ghost" id="cpRestart" title="Restart Claude Code">Restart</button>
-        <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
-      <div id="cpMsg" style="display:none"></div>
-      <div id="cpTerm"></div>
-      <input type="file" id="cpImgIn" accept="image/*,.pdf" multiple hidden>
-    </div>
-    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="btn ghost" id="fwdBtn" title="Jump to this line in the PDF (⌘⇧J)" style="min-height:22px;padding:1px 8px">Show in PDF →</button></div>
+    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
+    <div class="dropov three" data-for="ed"><div data-z="left">Place left</div><div data-z="tab">Open as tab here</div><div data-z="right">Place right</div></div>
   </section>
-  <div class="gut" data-g="p"></div>
-  <section id="pv">
+  <section id="pv" class="pane" data-pane="pv">
     <div id="pvbar">
-      <button class="ib" id="zout" title="Zoom out">−</button><span class="z" id="zl">Fit</span><button class="ib" id="zin" title="Zoom in">+</button>
-      <button class="btn ghost" id="zfit" style="min-height:26px;padding:2px 8px">Fit width</button>
+      <span class="grip" draggable="true" data-pane-drag="pv" title="Drag to move the PDF — onto the editor to make it a tab, outside the window to open it in its own window">PDF</span>
+      <button class="ib" id="zout" title="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span class="z" id="zl">Fit</span><button class="ib" id="zin" title="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="btn ghost" id="zfit" style="min-height:26px;padding:2px 9px">Fit width</button>
       <span class="pg" id="pgl"></span>
       <span class="sp"></span>
-      <button class="btn ghost" id="logBtn" style="min-height:26px;padding:2px 8px" title="Logs & issues (⌘L)">Logs<span id="lb"></span></button>
+      <button class="ib" id="pfBtn" title="Search in the PDF (Ctrl+F while the PDF is active)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="btn ghost" id="logBtn" style="min-height:26px;padding:2px 9px" title="Logs & issues (Ctrl+L)">Logs<span id="lb"></span></button>
+      <button class="ib" id="popBtn" title="Open the PDF in its own window (e.g. for a second screen)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M9 3h10a2 2 0 0 1 2 2v10"/></svg></button>
       <button class="ib" id="extBtn" title="Open PDF in default viewer"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
     </div>
+    <div id="pfind"><input id="pfq" placeholder="Search in PDF" spellcheck="false"><span id="pfcnt"></span>
+      <button class="ib" id="pfprev" title="Previous (Shift+Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="ib" id="pfnext" title="Next (Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span><button class="ib" id="pfx" title="Close (Esc)">✕</button></div>
     <div id="banner"></div>
-    <div id="pages"><div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>The PDF proof appears here after the first compile.</div><div style="font-size:12px">Double-click the PDF to jump to the source line.</div></div></div>
+    <div id="pages"><div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>The PDF appears here after the first compile.</div><div style="font-size:12px">Double-click the PDF to jump to the source line.</div></div></div>
     <div id="log">
-      <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp" style="flex:1"></span><button class="btn ghost" id="logFix" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Fix with Claude</button><button class="btn ghost" id="logX">✕</button></div>
+      <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp"></span><button class="btn ghost" id="logFix" style="display:none"><span class="cplogo">✳</span>Fix with Claude</button><button class="ib" id="logX">✕</button></div>
       <div id="issues"></div><pre id="raw"></pre>
     </div>
+    <div class="dropov" data-for="pv"><div data-z="left">Place left</div><div data-z="right">Place right</div></div>
+  </section>
+  <section id="claude" class="pane gone" data-pane="cl">
+    <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="cl" title="Drag to move the Claude panel"><span class="cplogo">✳</span>Claude</span></b>
+      <select id="cpMode" title="What Claude may do without asking"><option value="acceptEdits">Edit files</option><option value="plan">Read only</option><option value="bypassPermissions">Full access</option></select>
+      <button class="ib" id="cpNew" title="New chat"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib" id="cpTermBtn" title="Switch to the Claude Code terminal"><svg class="ic" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 17h7"/></svg></button>
+      <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
+    <div id="cpMsg" style="display:none"></div>
+    <div id="cpChat"></div>
+    <div id="cpTerm"></div>
+    <div id="cpIn">
+      <div id="cpAtt"></div>
+      <textarea id="cpQ" rows="1" placeholder="Ask Claude… (paste images, text or files with Ctrl+V)" spellcheck="false"></textarea>
+      <div class="cpbar">
+        <button class="ib" id="cpImg" title="Attach files"><svg class="ic" viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></button>
+        <button class="btn ghost" id="cpFix" style="min-height:26px;padding:2px 9px;font-size:12px" title="Send the current compile error to Claude">Fix error</button>
+        <span class="hint" id="cpHint"></span><span class="sp"></span>
+        <button id="cpSend" title="Send (Enter)" disabled><svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </div>
+      <input type="file" id="cpImgIn" multiple hidden>
+    </div>
+    <div class="dropov" data-for="cl"><div data-z="left">Place left</div><div data-z="right">Place right</div></div>
   </section>
 </div>
 
@@ -349,9 +475,16 @@ let toastT;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
 
 let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
-const S = Object.assign({root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', sw:250, pw:46, ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto'}, loadLS());
+const EMBED = window.parent !== window && !!window.parent.CortexShell;
+const SHELL = EMBED ? window.parent.CortexShell : null;
+const TAB = new URLSearchParams(location.search).get('tab') || '';
+const SDEF = {root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto', theme:'dark', uiDark:'slate', uiLight:'stone', edScheme:'cortex', edFont:13.5, layouts:{}, cpMode:'acceptEdits'};
+// inside the shell all project tabs share ONE settings object (no tab overwrites another tab's changes)
+const S = EMBED && SHELL.S ? SHELL.S : Object.assign({...SDEF}, loadLS());
+for (const [k, v] of Object.entries(SDEF)) if (S[k] === undefined) S[k] = v;
 function loadLS(){ try { return JSON.parse(localStorage.getItem('cortex') || localStorage.getItem('galley') || '{}'); } catch(e) { return {}; } }
 async function saveS(){
+  if (SHELL?.save) return SHELL.save();
   try { localStorage.setItem('cortex', JSON.stringify(S)); } catch(e) {}
   if (D?.fs && HOME) { try { await D.fs.mkdir(HOME + '/Cortex', {recursive:true}); await D.fs.writeFile(HOME + '/Cortex/settings.json', JSON.stringify(S, null, 2), 'utf8'); } catch(e) {} }
 }
@@ -400,7 +533,7 @@ function kpsePrefix(dirs){
 
 /* ============ state ============ */
 const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs:{}, exp:new Set(), sel:'',
-  compiling:false, pending:false, proc:null, pdf:null, pdfM:0, scale:'fit', curScale:1, issues:[], lastLog:'',
+  compiling:false, pending:false, proc:null, pdf:null, pdfM:0, issues:[], lastLog:'', pdfWin:false, pdfTab:false, split:false,
   fmtFail:false, renderTok:0, lineErr:{}, epoch:0};
 
 /* ============ editor ============ */
@@ -473,6 +606,7 @@ function paint(){
   hl.querySelector('.ln.cur')?.classList.remove('cur');
   curLine = -1; markCur();
   if (acPend) { acPend = false; acUpdate(); }
+  if ($('#find').classList.contains('open')) scheduleFhl();
 }
 const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFrame(paint); } };
 function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
@@ -667,13 +801,36 @@ function outline(){
 $('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) gotoLine(+d.dataset.ln); });
 
 /* find */
-function findOpen(){ $('#find').style.display = 'flex'; const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) $('#fq').value = sel; $('#fq').focus(); $('#fq').select(); fcount(); }
-function fcount(){ const qq = $('#fq').value; if (!qq) { $('#fcnt').textContent = ''; return; } const n = ta.value.toLowerCase().split(qq.toLowerCase()).length - 1; $('#fcnt').textContent = n + ' match' + (n === 1 ? '' : 'es'); }
+function findOpen(){ if (st.pdfTab) return pfindOpen(); $('#find').classList.add('open'); const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) $('#fq').value = sel; $('#fq').focus(); $('#fq').select(); fcount(); }
+function fcount(){
+  const qq = $('#fq').value; if (!qq) { $('#fcnt').textContent = ''; fhlPaint(); return; }
+  const lv = ta.value.toLowerCase(), lq = qq.toLowerCase(); let n = 0, cur = 0;
+  for (let i = lv.indexOf(lq); i >= 0; i = lv.indexOf(lq, i + lq.length)) { n++; if (i === ta.selectionStart && ta.selectionEnd - i === lq.length) cur = n; }
+  $('#fcnt').textContent = n ? (cur ? cur + ' of ' + n : n + ' match' + (n === 1 ? '' : 'es')) : 'No match';
+  fhlPaint();
+}
+// every match gets a bright mark BEHIND the text (stays readable); the current one glows orange
+let fhlT = 0;
+const scheduleFhl = () => { clearTimeout(fhlT); fhlT = setTimeout(fhlPaint, 80); };
+function fhlPaint(){
+  const f = $('#fhl'), qq = $('#fq').value;
+  if (!$('#find').classList.contains('open') || !qq || st.bufs[st.cur]?.kind !== 'text') { f.classList.remove('on'); f.innerHTML = ''; $('#find').classList.remove('nomatch'); return; }
+  const v = ta.value, lq = qq.toLowerCase(), cs = ta.selectionStart;
+  const curIdx = ta.selectionEnd - cs === qq.length && v.slice(cs, ta.selectionEnd).toLowerCase() === lq ? cs : -1;
+  let pos = 0, n = 0; const out = [];
+  for (const line of v.split('\n')) {
+    const ll = line.toLowerCase(); let o = '', i = 0, j;
+    while (n < 20000 && (j = ll.indexOf(lq, i)) >= 0) { o += esc(line.slice(i, j)) + `<mark${pos + j === curIdx ? ' class="cur"' : ''}>${esc(line.slice(j, j + qq.length))}</mark>`; i = j + qq.length; n++; }
+    o += esc(line.slice(i)); out.push('<div class="ln">' + (o || '&#8203;') + '</div>'); pos += line.length + 1;
+  }
+  f.innerHTML = out.join(''); f.classList.add('on');
+  $('#find').classList.toggle('nomatch', n === 0);
+}
 function fnext(back){
   const qq = $('#fq').value.toLowerCase(); if (!qq) return; const v = ta.value.toLowerCase();
   let i = back ? v.lastIndexOf(qq, ta.selectionStart - 1) : v.indexOf(qq, ta.selectionEnd);
   if (i < 0) i = back ? v.lastIndexOf(qq) : v.indexOf(qq);
-  if (i >= 0) { selectRange(i, i + qq.length); $('#fq').focus(); }
+  if (i >= 0) { selectRange(i, i + qq.length); $('#fq').focus(); fcount(); }
 }
 $('#fq').addEventListener('input', fcount);
 $('#fq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fnext(e.shiftKey); } if (e.key === 'Escape') findClose(); });
@@ -681,7 +838,7 @@ $('#fr').addEventListener('keydown', e => { if (e.key === 'Escape') findClose();
 $('#fnext').onclick = () => fnext(false); $('#fprev').onclick = () => fnext(true);
 $('#frep').onclick = () => { const qq = $('#fq').value; const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (qq && sel.toLowerCase() === qq.toLowerCase()) insert($('#fr').value); fnext(false); fcount(); };
 $('#fall').onclick = () => { const qq = $('#fq').value; if (!qq) return; const re = new RegExp(qq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); const nv = ta.value.replace(re, () => $('#fr').value); ta.setSelectionRange(0, ta.value.length); insert(nv); fcount(); toast('Replaced all'); };
-function findClose(){ $('#find').style.display = 'none'; ta.focus(); }
+function findClose(){ $('#find').classList.remove('open', 'nomatch'); fhlPaint(); ta.focus(); }
 $('#fclose').onclick = findClose;
 
 /* ============ dictionary, autocomplete, autocorrect ============ */
@@ -1089,9 +1246,9 @@ function renderTree(){
   const rows = (list, depth) => list.map(n => {
     const e = extOf(n.name), isOpen = st.exp.has(n.rel);
     const pad = 6 + depth * 14;
-    if (n.dir) return `<div class="row${st.sel === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" data-dir="1" style="padding-left:${pad}px"><span class="car">${isOpen ? '▾' : '▸'}</span>${ic('dir')}<span class="nm">${esc(n.name)}</span><span class="acts"><button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>` + (isOpen ? rows(n.kids, depth + 1) : '');
+    if (n.dir) return `<div class="row${st.sel === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" data-dir="1" style="padding-left:${pad}px"><span class="car${isOpen ? ' open' : ''}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>${ic('dir')}<span class="nm">${esc(n.name)}</span><span class="acts"><button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>` + (isOpen ? rows(n.kids, depth + 1) : '');
     const kind = e === 'tex' ? 'tex' : e === 'bib' ? 'bib' : IMG[e] ? 'img' : '';
-    return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
+    return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" draggable="true" title="${IMG[e] || e === 'pdf' ? 'Drag into the editor to insert it as a figure' : e === 'tex' ? 'Drag into the editor to insert \\input' : ''}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
   }).join('');
   $('#tree').innerHTML = st.proj ? rows(st.tree, 0) || '<div class="dz">Empty project</div>' : '<div class="dz">Open or create a project</div>';
 }
@@ -1141,11 +1298,14 @@ function showBuf(){
 }
 function renderTabs(){
   const t = $('#tabs');
-  t.innerHTML = st.open.map(r => { const b = st.bufs[r]; return `<div class="tab${r === st.cur ? ' on' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
+  t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
   $('#findBtn').onclick = findOpen;
 }
 $('#tabs').addEventListener('click', async e => {
   const tab = e.target.closest('.tab'); if (!tab) return; const rel = tab.dataset.rel;
+  if (tab.dataset.pdf) { if (e.target.closest('[data-undock]')) setDock(false); else showPdfTab(true); return; }
+  if (st.pdfTab) { showPdfTab(false); if (rel === st.cur) return; }
   if (e.target.closest('[data-x]')) {
     await flushSave(); st.open = st.open.filter(r => r !== rel); delete st.bufs[rel];
     if (st.cur === rel) { st.cur = null; if (st.open.length) return openFile(st.open[st.open.length - 1]); showBuf(); }
@@ -1153,6 +1313,88 @@ $('#tabs').addEventListener('click', async e => {
   }
   openFile(rel);
 });
+
+/* drag a file from the tree into the editor: the browser drops a marker exactly where the caret shows it,
+   images/PDFs then open the figure dialog, .tex files become \input{…}, other files their path */
+const FIGMARK = '\u2063\u2063cortex-figure\u2063\u2063';
+let dragFile = null;
+$('#tree').addEventListener('dragstart', e => {
+  const row = e.target.closest('.row[data-rel]'); if (!row || row.dataset.dir) return;
+  const rel = row.dataset.rel, x = extOf(rel); dragFile = rel;
+  e.dataTransfer.setData('text/x-cortex-file', rel);
+  const fromMain = relToMain(rel);
+  e.dataTransfer.setData('text/plain', IMG[x] || x === 'pdf' || x === 'eps' ? FIGMARK : x === 'tex' ? `\\input{${fromMain.replace(/\.tex$/, '')}}` : fromMain);
+  e.dataTransfer.effectAllowed = 'copy';
+});
+$('#tree').addEventListener('dragend', () => { setTimeout(() => { dragFile = null; }, 0); });
+function relToMain(rel){
+  const md0 = mainDir(); if (!md0) return rel;
+  if (rel.startsWith(md0 + '/')) return rel.slice(md0.length + 1);
+  return '../'.repeat(md0.split('/').length) + rel;
+}
+ta.addEventListener('input', e => {
+  if (e.inputType !== 'insertFromDrop' || !ta.value.includes(FIGMARK)) return;
+  const pos = ta.value.indexOf(FIGMARK), rel = dragFile;
+  ta.setSelectionRange(pos, pos + FIGMARK.length); acSuppress = true; insert(''); acSuppress = false;
+  if (rel) figureDlg(rel, pos);
+});
+async function figureDlg(rel, pos){
+  const path = relToMain(rel), x = extOf(rel);
+  const base = rel.split('/').pop().replace(/\.[^.]+$/, '');
+  const labelDef = 'fig:' + base.toLowerCase().replace(/[^a-z0-9äöüß_-]+/g, '-').replace(/^-+|-+$/g, '');
+  const pre = Object.values(st.bufs).map(b => b.text || '').join('\n') + await D.fs.readFile(join(st.dir, st.main), 'utf8').catch(() => '');
+  const hasFloat = /\\usepackage(\[[^\]]*\])?\{[^}]*\bfloat\b/.test(pre) || await D.fs.readFile(join(st.dir, mainDir(), 'preamble.tex'), 'utf8').then(t => /\{[^}]*\bfloat\b/.test(t)).catch(() => false);
+  const W0 = S.figW || 80;
+  const d = modal(`<h2>Insert figure</h2><div class="sub">${esc(rel)}</div><div class="bd"><div class="figgrid"><div>
+    <div class="fld"><label for="fgW">Size</label><div class="rng"><input type="range" id="fgW" min="10" max="100" step="5" value="${W0}"><input type="number" class="inp" id="fgWn" min="5" max="100" value="${W0}"><span style="color:var(--mut)">%</span></div><span class="hint">of the text width</span></div>
+    <div class="fld"><label class="lab"><input type="checkbox" id="fgLc" checked> Label</label><input id="fgL" value="${esc(labelDef)}" spellcheck="false"></div>
+    <div class="fld"><label class="lab"><input type="checkbox" id="fgCc" checked> Caption</label><textarea id="fgC" rows="2" spellcheck="false">Caption belongs here...</textarea></div>
+    <div class="fld"><label for="fgP">Position</label><select id="fgP"><option value="H">Exactly here [H]</option><option value="htbp">Best position [htbp]</option><option value="t">Top of the page [t]</option></select></div>
+    <div class="codeprev" id="fgCode"></div>
+  </div><div class="figprev" id="fgPrev"><div class="spinner"></div></div></div></div>
+  <div class="ft"><button class="btn" id="fgX">Cancel</button><button class="btn pri" id="fgO">Insert figure</button></div>`, 'xwide');
+  d.querySelector('#fgP').value = hasFloat ? 'H' : 'htbp';
+  const prev = d.querySelector('#fgPrev'); let img = null;
+  (async () => {
+    try {
+      if (IMG[x] && x !== 'svg') { img = new Image(); img.src = `data:${IMG[x]};base64,${await D.fs.readFile(join(st.dir, rel), 'base64')}`; }
+      else if (x === 'pdf') { const doc = await pdfjsLib.getDocument({data:await readBytes(join(st.dir, rel)), isEvalSupported:false}).promise; const pg = await doc.getPage(1); const vp = pg.getViewport({scale:1.6}); img = document.createElement('canvas'); img.width = vp.width; img.height = vp.height; await pg.render({canvasContext:img.getContext('2d'), viewport:vp}).promise; }
+    } catch(e) {}
+    prev.innerHTML = ''; if (img) { prev.appendChild(img); const pw = document.createElement('span'); pw.className = 'pw'; prev.appendChild(pw); } else prev.innerHTML = '<span style="color:var(--mut)">No preview for this file type</span>';
+    upd();
+  })();
+  const ind = (/^\s*/.exec(ta.value.slice(lineStart(pos), pos)) || [''])[0];
+  const code = () => {
+    const W = Math.max(5, Math.min(100, +d.querySelector('#fgWn').value || 80)), P = d.querySelector('#fgP').value;
+    let L = d.querySelector('#fgL').value.trim(); if (L && !/^fig:/.test(L)) L = 'fig:' + L;
+    const width = W >= 100 ? '\\textwidth' : (W / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '\\textwidth';
+    const out = [`\\begin{figure}${P ? `[${P}]` : ''}`, '  \\centering', `  \\includegraphics[width=${width}]{${path}}`];
+    if (d.querySelector('#fgCc').checked) out.push(`  \\caption{${d.querySelector('#fgC').value.trim().replace(/\n+/g, ' ')}}`);
+    if (d.querySelector('#fgLc').checked && L) out.push(`  \\label{${L}}`);
+    out.push('\\end{figure}');
+    return out;
+  };
+  const upd = () => {
+    const W = +d.querySelector('#fgWn').value || 80;
+    if (img) { img.style.width = Math.max(5, Math.min(100, W)) + '%'; const pw = prev.querySelector('.pw'); if (pw) pw.textContent = W + ' % of the text width'; }
+    d.querySelector('#fgL').disabled = !d.querySelector('#fgLc').checked; d.querySelector('#fgC').disabled = !d.querySelector('#fgCc').checked;
+    d.querySelector('#fgCode').textContent = code().join('\n');
+  };
+  d.querySelector('#fgW').oninput = e => { d.querySelector('#fgWn').value = e.target.value; upd(); };
+  d.querySelector('#fgWn').oninput = e => { d.querySelector('#fgW').value = e.target.value; upd(); };
+  d.querySelectorAll('#fgL, #fgC, #fgP, #fgLc, #fgCc').forEach(i => i.addEventListener('input', upd));
+  d.querySelectorAll('#fgLc, #fgCc').forEach(i => i.addEventListener('change', upd));
+  upd(); setTimeout(() => { const c = d.querySelector('#fgC'); c.focus(); c.select(); }, 50);
+  d.querySelector('#fgX').onclick = () => { closeModal(); ta.focus(); ta.setSelectionRange(pos, pos); };
+  d.querySelector('#fgO').onclick = () => {
+    S.figW = +d.querySelector('#fgWn').value || 80; saveS();
+    const v = ta.value, before = v.slice(lineStart(pos), pos), le = v.indexOf('\n', pos), after = v.slice(pos, le < 0 ? v.length : le);
+    const lines = code(), txt = (before.trim() ? '\n' + ind : '') + lines.join('\n' + ind) + (after.trim() ? '\n' + ind : '');
+    closeModal(); ta.focus(); ta.setSelectionRange(pos, pos); acSuppress = true; insert(txt); acSuppress = false;
+    const cpos = txt.indexOf('\\caption{'); if (cpos >= 0) { const a = pos + cpos + 9, b = ta.value.indexOf('}', a); ta.setSelectionRange(a, b); }
+    markCur(); toast('Figure inserted');
+  };
+}
 
 /* file ops */
 async function newEntry(dir){
@@ -1220,7 +1462,7 @@ side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) d
 side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
 
 /* ============ compile ============ */
-function setStatus(cls, txt){ const s = $('#status'); s.className = cls; $('#stxt').textContent = txt; }
+function setStatus(cls, txt){ const s = $('#status'); s.className = cls; $('#stxt').textContent = txt; tellShell(); }
 const mainDir = () => st.main.includes('/') ? st.main.slice(0, st.main.lastIndexOf('/')) : '';
 const mainBase = () => st.main.split('/').pop();
 const jobOf = () => mainBase().replace(/\.tex$/, '');
@@ -1506,80 +1748,62 @@ function showLogTab(t){ document.querySelectorAll('[data-lt]').forEach(x => x.cl
 document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => showLogTab(b.dataset.lt));
 
 /* ============ PDF ============ */
+// Real PDF viewer (viewer.js): selectable text, clickable references/links, search, flicker-free reloads.
 const pages = $('#pages');
+let PDFV = null;
+function pdfView(){
+  if (!PDFV && window.CortexPdf && window.pdfjsViewer && window.pdfjsLib) PDFV = new CortexPdf(pages, {
+    onPage:(n, t) => { $('#pgl').textContent = t ? `${n} / ${t}` : ''; },
+    onScale:s => { $('#zl').textContent = Math.round(s * 100) + '%'; },
+    onFind:(m, state) => { const qq = $('#pfq').value; $('#pfcnt').textContent = !qq ? '' : m?.total ? `${m.current} / ${m.total}` : (state === 1 ? 'No match' : '…'); $('#pfind').classList.toggle('nomatch', !!qq && state === 1); },
+    onDblClick:(p, x, y) => inverseSearchAt(p, x, y)
+  });
+  return PDFV;
+}
+function pdfEmpty(html){
+  PDFV?.clear(); st.pdf = null; st.pdfM = 0;
+  let e = $('#pempty'); if (!e) { e = document.createElement('div'); e.className = 'empty'; e.id = 'pempty'; pages.appendChild(e); }
+  e.innerHTML = html; $('#pgl').textContent = '';
+}
+async function readBytes(p){
+  let u8 = null;
+  try { const r = await D.fs.readFile(p); if (ArrayBuffer.isView(r)) u8 = new Uint8Array(r.buffer, r.byteOffset, r.byteLength); else if (Object.prototype.toString.call(r) === '[object ArrayBuffer]') u8 = new Uint8Array(r); else if (r?.buffer instanceof ArrayBuffer) u8 = new Uint8Array(r.buffer, r.byteOffset || 0, r.byteLength); } catch(e) {}
+  if (!u8) { try { const b64 = await D.fs.readFile(p, 'base64'); const bin = atob(b64); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); } catch(e) { return null; } }
+  return u8;
+}
 async function showPdf(force = false){
-  if (!window.pdfjsLib) { $('#banner').innerHTML = 'The PDF viewer library could not load. Your PDF is at <b>build/' + esc(jobOf()) + '.pdf</b>.'; $('#banner').classList.add('open'); return; }
+  if (!pdfView()) { $('#banner').innerHTML = 'The PDF viewer library could not load. Your PDF is at <b>build/' + esc(jobOf()) + '.pdf</b>.'; $('#banner').classList.add('open'); return; }
   const p = pdfPath(); let stt;
   try { stt = await D.fs.stat(p); } catch(e) { return; }
   if (!force && stt.mtimeMs === st.pdfM && st.pdf) return;
   st.pdfM = stt.mtimeMs;
-  let u8 = null;
-  try { const r = await D.fs.readFile(p); if (r instanceof Uint8Array) u8 = r; else if (r instanceof ArrayBuffer) u8 = new Uint8Array(r); else if (r?.buffer instanceof ArrayBuffer) u8 = new Uint8Array(r.buffer, r.byteOffset || 0, r.byteLength); } catch(e) {}
-  if (!u8) { try { const b64 = await D.fs.readFile(p, 'base64'); const bin = atob(b64); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); } catch(e) { return; } }
-  try {
-    const doc = await pdfjsLib.getDocument({data:u8, isEvalSupported:false}).promise;
-    const old = st.pdf; st.pdf = doc; await renderPdf(); old?.destroy?.();
-  } catch(e) { /* partially written pdf; next compile will retry */ }
+  panelSend({type:'reload', path:p});
+  if (st.pdfWin && !force) { st.pdf = st.pdf || true; return; }            // the PDF is shown in its own window
+  const u8 = await readBytes(p); if (!u8) return;
+  await PDFV.load(u8);
+  if (PDFV.doc) { st.pdf = PDFV.doc; $('#pempty')?.remove(); }
 }
-// Pages near the view are drawn first and swapped in together (no flicker); all others are drawn only
-// when they scroll near the view — a 100-page thesis costs about as much as a 5-page report.
-let pdfIO = null;
-async function renderPdf(){
-  const doc = st.pdf; if (!doc) return;
-  const tok = ++st.renderTok;
-  $('#pempty')?.remove();
-  const pgs = await Promise.all(Array.from({length:doc.numPages}, (_, i) => doc.getPage(i + 1)));
-  if (tok !== st.renderTok) return;
-  const vp1 = pgs[0].getViewport({scale:1});
-  const avail = Math.max(200, pages.clientWidth - 36);
-  const scale = st.scale === 'fit' ? avail / vp1.width : st.scale;
-  $('#zl').textContent = Math.round(scale * 100) + '%';
-  const sameScale = Math.abs(scale - st.curScale) < 1e-6;
-  const oldTop = pages.scrollTop, oldH = pages.scrollHeight || 1;
-  const wrap = document.createElement('div'); wrap.className = 'pages';
-  const dims = pgs.map((pg, i) => {
-    const vp = pg.getViewport({scale});
-    const d = document.createElement('div'); d.className = 'page'; d.dataset.p = i + 1; d.style.width = vp.width + 'px'; d.style.height = vp.height + 'px';
-    wrap.appendChild(d); return {pg, vp, d, done:false};
-  });
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const draw = async x => {
-    if (x.done) return; x.done = true;
-    const c = document.createElement('canvas'); c.width = Math.floor(x.vp.width * dpr); c.height = Math.floor(x.vp.height * dpr);
-    const ctx = c.getContext('2d'); if (!ctx) return;
-    await x.pg.render({canvasContext:ctx, viewport:x.vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise.catch(() => {});
-    if (tok === st.renderTok || x.d.isConnected) x.d.appendChild(c);
-  };
-  const curP = Math.max(1, +(document.elementFromPoint(pages.getBoundingClientRect().left + pages.clientWidth / 2, pages.getBoundingClientRect().top + 60)?.closest('.page')?.dataset.p || 1));
-  const first = dims.slice(Math.max(0, curP - 2), curP + 2);
-  await Promise.all(first.map(draw)); if (tok !== st.renderTok) return;
-  pages.replaceChildren(wrap);
-  pages.scrollTop = sameScale ? oldTop : oldTop / oldH * pages.scrollHeight;
-  st.curScale = scale; updatePg();
-  pdfIO?.disconnect();
-  if (window.IntersectionObserver) {
-    pdfIO = new IntersectionObserver(ents => { for (const en of ents) if (en.isIntersecting) { pdfIO.unobserve(en.target); draw(dims[+en.target.dataset.p - 1]); } }, {root:pages, rootMargin:'1500px 0px'});
-    dims.forEach(x => { if (!x.done) pdfIO.observe(x.d); });
-  } else for (const x of dims) { await draw(x); if (tok !== st.renderTok) return; }
-}
-function updatePg(){
-  if (!st.pdf) return; const top = pages.scrollTop + pages.clientHeight / 3; let n = 1;
-  for (const d of pages.querySelectorAll('.page')) { if (d.offsetTop <= top) n = +d.dataset.p; else break; }
-  $('#pgl').textContent = `Page ${n} / ${st.pdf.numPages}`;
-}
-pages.addEventListener('scroll', updatePg, {passive:true});
-const zoom = f => { const cur = st.scale === 'fit' ? st.curScale : st.scale; st.scale = Math.max(.3, Math.min(4, cur * f)); renderPdf(); };
-$('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = () => { st.scale = 'fit'; renderPdf(); };
-pages.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.08 : 1 / 1.08); } }, {passive:false});
-let roT; const ro = new ResizeObserver(() => { if (st.scale === 'fit' && st.pdf) { clearTimeout(roT); roT = setTimeout(renderPdf, 150); } }); ro.observe(pages);
+const zoom = f => pdfView()?.zoom(f);
+const fitWidth = () => pdfView()?.fit();
+$('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = fitWidth;
 $('#extBtn').onclick = () => st.proj && D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet'));
+/* search inside the PDF */
+function pfindOpen(){ const f = $('#pfind'); f.classList.add('open'); const s = getSelection()?.toString().trim(); if (s && !s.includes('\n') && pages.contains(getSelection().anchorNode)) $('#pfq').value = s; $('#pfq').focus(); $('#pfq').select(); if ($('#pfq').value) PDFV?.find($('#pfq').value, false, true); }
+function pfindClose(){ $('#pfind').classList.remove('open', 'nomatch'); PDFV?.closeFind(); $('#pfcnt').textContent = ''; }
+let pfT; $('#pfq').addEventListener('input', () => { clearTimeout(pfT); pfT = setTimeout(() => PDFV?.find($('#pfq').value, false, true), 120); });
+$('#pfq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); PDFV?.find($('#pfq').value, e.shiftKey); } if (e.key === 'Escape') pfindClose(); });
+$('#pfnext').onclick = () => PDFV?.find($('#pfq').value, false); $('#pfprev').onclick = () => PDFV?.find($('#pfq').value, true);
+$('#pfx').onclick = pfindClose; $('#pfBtn').onclick = () => $('#pfind').classList.contains('open') ? pfindClose() : pfindOpen();
 
 /* SyncTeX */
-pages.addEventListener('dblclick', e => inverseSearch(e.target.closest('.page'), e.clientX, e.clientY));
-async function inverseSearch(pd, cx, cy){
-  if (!pd || !st.proj) return;
-  const r = pd.getBoundingClientRect(); const x = (cx - r.left) / st.curScale, y = (cy - r.top) / st.curScale;
-  const res = await sh(`synctex edit -o ${q(pd.dataset.p + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':' + pdfPath())}`, cwdDir(), null, 15000);
+function inverseSearch(pd, cx, cy){
+  const L = PDFV?.active; if (!pd || !L) return; const pv = L.viewer.getPageView(+pd.dataset.pageNumber - 1); if (!pv) return;
+  const r = pd.getBoundingClientRect(), s = pv.viewport.scale;
+  inverseSearchAt(+pd.dataset.pageNumber, (cx - r.left) / s, (cy - r.top) / s);
+}
+async function inverseSearchAt(page, x, y){
+  if (!st.proj) return;
+  const res = await sh(`synctex edit -o ${q(page + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':' + pdfPath())}`, cwdDir(), null, 15000);
   const im = /Input:(.*)/.exec(res.out), lm = /Line:(-?\d+)/.exec(res.out);
   if (!im || !lm) return toast('SyncTeX found no source position here');
   let f = relFile(im[1].trim());
@@ -1598,10 +1822,9 @@ async function forwardSearch(){
   if (!/Page:/.test(res.out)) res = await tryIt('./' + relC);
   const pm = /Page:(\d+)/.exec(res.out), ym = /\ny:([\d.]+)/.exec(res.out);
   if (!pm) return toast('SyncTeX found no PDF position (compile first)');
-  const pd = pages.querySelector(`.page[data-p="${pm[1]}"]`); if (!pd) return;
-  const y = ym ? +ym[1] * st.curScale : 0;
-  pages.scrollTop = pd.offsetTop + y - pages.clientHeight / 3;
-  const mk = document.createElement('div'); mk.className = 'mark'; mk.style.top = (y - 16) + 'px'; pd.appendChild(mk); setTimeout(() => mk.remove(), 1700);
+  if (st.pdfWin) return panelSend({type:'show', page:+pm[1], y:ym ? +ym[1] : 0});
+  if (LAY().dock && !st.pdfTab) showPdfTab(true);
+  PDFV?.showPos(+pm[1], ym ? +ym[1] : 0);
 }
 $('#fwdBtn').onclick = forwardSearch;
 
@@ -1707,35 +1930,43 @@ function resetProjectState(){
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
   st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = ''; st.tree = [];
-  st.issues = []; st.lineErr = {}; st.pdf?.destroy?.(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = ''; st.scale = 'fit';
+  st.issues = []; st.lineErr = {}; PDFV?.clear(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = '';
   st.kpse = undefined; st.kpseMiss = new Set(); st.buildDirs = ''; st.lastFatal = false; st.lastLog = ''; st.fmtKey = '';
 }
 async function closeProject(){
   if (!st.proj) return;
   await flushSave();
+  closePdfWindow();
   resetProjectState();
   st.proj = null; st.dir = ''; st.main = 'main.tex'; st.cfg = null;
   cpStop(); CP.proj = null; if (CP.open) cpNote('Open a project first — Claude Code then starts in its folder.');
-  pages.innerHTML = '<div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>No project open.</div></div>';
-  $('#pgl').textContent = ''; $('#zl').textContent = 'Fit';
+  pdfEmpty('<svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>No project open.</div>');
   $('#projName').textContent = 'No project'; $('#projBtn').title = 'Projects (⌘O)';
-  D.window?.setTitle?.('Cortex')?.catch?.(() => {});
+  cpReset(false); layout();
+  if (!EMBED) D.window?.setTitle?.('Cortex')?.catch?.(() => {});
+  tellShell();
   S.last = ''; saveS();
   renderTree(); renderTabs(); showBuf(); renderIssues(); toggleLog(false); setStatus('', 'Idle'); $('#status').title = '';
+  if (EMBED && SHELL.tabCount() > 1) return SHELL.closeTab(TAB);
   projectsDlg();
 }
 async function openProject(path){
   path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
   if (!(await D.fs.exists(path))) { toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
+  // already open in another tab? switch there instead of opening it twice
+  const other = SHELL?.findTab(path);
+  if (other && other !== TAB) { SHELL.activate(other); if (!st.proj) SHELL.closeTab(TAB); return; }
+  closePdfWindow();
   const fm = await findMain(path);
   if (!fm) { toast('No LaTeX document (\\documentclass) found in that folder'); return; }
   await flushSave();
   resetProjectState();
   st.proj = baseName(path); st.dir = path;
   st.main = fm.main; st.cfg = fm.cfg;
-  pages.innerHTML = '<div class="empty" id="pempty"><div>Compiling…</div></div>';
+  pdfEmpty('<div class="spinner"></div><div>Compiling…</div>');
   $('#projName').textContent = st.proj; $('#projBtn').title = tilde(path) + '  (⌘O)';
-  D.window?.setTitle?.(st.proj + ' — Cortex')?.catch?.(() => {});
+  if (!EMBED) D.window?.setTitle?.(st.proj + ' — Cortex')?.catch?.(() => {});
+  layout(); tellShell();
   addRecent(path);
   await refreshTree(); renderIssues(); setStatus('', 'Ready');
   if (st.main.includes('/')) st.exp.add(mainDir());
@@ -1749,7 +1980,7 @@ async function openProject(path){
 
 /* ============ dialogs ============ */
 const ov = $('#ov'), ov2 = $('#ov2');
-function modal(html, wide){ ov.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov.classList.add('open'); return ov.firstChild; }
+function modal(html, wide){ ov.innerHTML = `<div class="dlg${wide === 'xwide' ? ' xwide' : wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov.classList.add('open'); return ov.firstChild; }
 function closeModal(){ ov.classList.remove('open'); ov.innerHTML = ''; }
 function modal2(html, wide){ ov2.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov2.classList.add('open'); return ov2.firstChild; }
 function closeModal2(){ ov2.classList.remove('open'); ov2.innerHTML = ''; }
@@ -1834,7 +2065,7 @@ async function projectsDlg(){
   const fmt = t => t ? new Date(t).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}) : '';
   const d = modal(`<h2>Projects</h2><div class="sub">Projects live wherever you put them — e.g. in your module folders. Recently opened projects are listed here.</div>
   <div class="bd"><input class="search" id="pq" placeholder="Search projects" spellcheck="false"><div class="plist" id="pl"></div></div>
-  <div class="ft">${st.proj ? `<button class="btn" id="pX" style="margin-right:auto" title="Close ${esc(st.proj)}">Close project</button><button class="btn" id="pC">Cancel</button>` : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
+  <div class="ft">${!st.proj && EMBED && SHELL.tabCount() > 1 ? '<button class="btn" id="pCt" style="margin-right:auto">Cancel</button>' : ''}${st.proj ? `<button class="btn" id="pX" style="margin-right:auto" title="Close ${esc(st.proj)}">Close project</button><button class="btn" id="pC">Cancel</button>` : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
   const draw = () => {
     const qq = d.querySelector('#pq').value.toLowerCase(); const f = rec.filter(p => (p.name + p.path).toLowerCase().includes(qq));
     d.querySelector('#pl').innerHTML = f.length ? f.map(p => `<div class="prow${p.ok ? '' : ' gone'}" data-p="${esc(p.path)}"><svg class="ic" viewBox="0 0 24 24">${ICON.dir}</svg><span class="pn">${esc(p.name)}<small>${esc(tilde(parentOf(p.path)))}</small></span><span class="pd">${p.ok ? esc(fmt(p.t)) : 'folder missing'}</span><span class="acts">${p.ok ? `<button class="ib" data-pa="rv" title="Show in folder"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : ''}<button class="ib" data-pa="rm" title="Remove from this list (files stay)">✕</button></span></div>`).join('')
@@ -1849,6 +2080,7 @@ async function projectsDlg(){
     closeModal(); openProject(p);
   };
   d.querySelector('#pC')?.addEventListener('click', closeModal);
+  d.querySelector('#pCt')?.addEventListener('click', () => { closeModal(); SHELL.closeTab(TAB); });
   d.querySelector('#pX')?.addEventListener('click', () => { closeModal(); closeProject(); });
   d.querySelector('#pO').onclick = async () => { const p = await folderPicker({title:'Open existing project', start:st.dir ? parentOf(st.dir) : (S.lastLoc || HOME), mode:'open'}); if (p) { closeModal(); openProject(p); } };
   d.querySelector('#pN').onclick = newProjectDlg;
@@ -1856,14 +2088,15 @@ async function projectsDlg(){
 const TPL_FIELDS = [
   ['Cover page — top', [['HEADER_LARGE', 'Header (large)'], ['HEADER_SMALL', 'Header (small)'], ['INFO', 'Info block — one line per row', 'area']]],
   ['Title', [['DOCTYPE', 'Type of document', '', 'e.g. Lab report, Thesis, Seminar paper'], ['TITLE', 'Title'], ['SUBTITLE', 'Subtitle']]],
-  ['Author & supervision', [['AUTHOR', 'Author'], ['AUTHOR_NOTE', 'Line under the author', '', 'e.g. student ID — optional'], ['SUPERVISOR_LABEL', 'Supervisor — label', 'half'], ['SUPERVISOR', 'Supervisor — name', 'half'], ['DATE_LABEL', 'Date — label', 'half'], ['DATE', 'Date', 'half', 'e.g. 15. März 2027']]],
+  ['Author & supervision', [['AUTHOR', 'Author'], ['AUTHOR_NOTE', 'Line under the author', '', 'e.g. student ID — optional'], ['SUPERVISOR_LABEL', 'Supervisor — label', 'half'], ['SUPERVISOR', 'Supervisor — name', 'half', '', 1], ['DATE_LABEL', 'Date — label', 'half'], ['DATE', 'Date', 'half', 'e.g. 15. März 2027', 1]]],
   ['Other', [['PLACE', 'Place (for the declaration of authorship)']]]
 ];
 const NO_MEMORY = new Set(['TITLE', 'SUBTITLE', 'DATE']);   // remembered per template: everything except these
 async function newProjectDlg(){
   let loc = abs(S.lastLoc || S.root);
   const tpls = await loadTemplates();
-  const fieldHtml = TPL_FIELDS.map(([h, fs]) => `<h3>${esc(h)}</h3><div class="grid2">` + fs.map(([k, label, kind, ph]) =>
+  const fieldHtml = TPL_FIELDS.map(([h, fs]) => `<h3>${esc(h)}</h3><div class="grid2">` + fs.map(([k, label, kind, ph, ck]) => ck
+    ? `<div class="fld" id="f_${k}"><label class="lab" for="v_${k}"><input type="checkbox" class="tplck" data-ck="${k}" title="Show this line on the cover page — ticked with an empty field, a red XXXXXXXXX marks it as still to be filled in"> ${esc(label)}</label><input id="v_${k}" data-k="${k}" spellcheck="false" placeholder="${esc(ph || 'not known yet? tick the box → red XXXXXXXXX')}"></div>` :
     kind === 'area' ? `<div class="fld" style="grid-column:1/-1"><label for="v_${k}">${esc(label)}</label><textarea id="v_${k}" data-k="${k}" rows="4" spellcheck="false" placeholder="${esc(ph || '')}"></textarea></div>`
     : `<div class="fld"${kind === 'half' ? '' : ' style="grid-column:1/-1"'}><label for="v_${k}">${esc(label)}</label><input id="v_${k}" data-k="${k}" spellcheck="false" placeholder="${esc(ph || '')}"></div>`).join('') + '</div>').join('');
   const lastTpl = S.lastTpl && (S.lastTpl === 'none' || tpls.some(t => t.dir === S.lastTpl)) ? S.lastTpl : (tpls[0]?.dir || 'none');
@@ -1887,11 +2120,17 @@ async function newProjectDlg(){
   const sel = () => d.querySelector('input[name=tp]:checked')?.value || 'none';
   const tplOf = v => tpls.find(t => t.dir === v);
   const inputs = [...d.querySelectorAll('[data-k]')];
+  // the include box follows the field: text → ticked, emptied → unticked; it can still be ticked by hand while empty
+  const cks = [...d.querySelectorAll('.tplck')];
+  const ckSty = c => d.querySelector('#f_' + c.dataset.ck).classList.toggle('off', !c.checked && !!d.querySelector('#v_' + c.dataset.ck).value.trim());
+  const syncCks = () => cks.forEach(c => { c.checked = !!d.querySelector('#v_' + c.dataset.ck).value.trim(); ckSty(c); });
+  cks.forEach(c => { const i = d.querySelector('#v_' + c.dataset.ck); i.addEventListener('input', () => { c.checked = !!i.value.trim(); ckSty(c); }); c.onchange = () => ckSty(c); });
   const fill = () => {
     const t = tplOf(sel()); if (!t) return;
     const mem = (S.tplValues || {})[t.dir] || {};
     const vals = {...(t.initialValues || {}), ...mem};
     for (const i of inputs) if (!NO_MEMORY.has(i.dataset.k)) i.value = vals[i.dataset.k] ?? '';
+    syncCks();
     const st0 = {...(t.settings || {}), ...mem};
     if (st0.LANG) d.querySelector('#nL').value = /english/.test(st0.LANG) ? 'english' : 'ngerman';
     if (st0.CITESTYLE && [...d.querySelector('#nB').options].some(o => o.value === st0.CITESTYLE)) d.querySelector('#nB').value = st0.CITESTYLE;
@@ -1932,8 +2171,9 @@ async function newProjectDlg(){
       } else {
         const values = {LANG:LANGV, CITESTYLE:d.querySelector('#nB').value};
         for (const i of inputs) values[i.dataset.k] = i.value;
-        await createFromTemplate(t, dir, values);
         const mem = {}; for (const [k, val] of Object.entries(values)) if (!NO_MEMORY.has(k)) mem[k] = val;
+        for (const c of cks) { const k = c.dataset.ck; if (!c.checked) values[k] = ''; else if (!String(values[k] || '').trim()) values[k] = '\\textcolor{red}{XXXXXXXXX}'; }
+        await createFromTemplate(t, dir, values);
         S.tplValues = {...(S.tplValues || {}), [t.dir]:mem};
       }
       S.lastTpl = v; S.lastLoc = parent; await saveS();
@@ -1943,7 +2183,22 @@ async function newProjectDlg(){
 }
 async function settingsDlg(){
   const ck = (id, on, label, hint) => `<label class="tog" style="margin:0 0 10px;color:var(--ink)"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}${hint ? `<span class="hint" style="margin-left:4px">— ${hint}</span>` : ''}</label>`;
+  const snap = {theme:S.theme, uiDark:S.uiDark, uiLight:S.uiLight, edScheme:S.edScheme, edFont:S.edFont};
+  const styleCard = ([id, name, desc, c], key) => `<div class="stc${S[key] === id ? ' on' : ''}" data-st="${id}" data-key="${key}"><div class="pv" style="background:${c[0]}"><i style="left:8px;top:8px;bottom:8px;width:26%;background:${c[1]}"></i><i style="left:34%;right:8px;top:8px;height:10px;background:${c[1]}"></i><i style="left:34%;top:24px;width:38%;height:6px;background:${c[2]};box-shadow:0 0 10px ${c[2]}"></i><i style="left:34%;top:36px;width:52%;height:5px;background:${c[1]}"></i><i style="right:10px;bottom:10px;width:16px;height:16px;border-radius:50%;background:${c[2]}"></i></div><b>${esc(name)}</b><small>${esc(desc)}</small></div>`;
   const d = modal(`<h2>Settings</h2><div class="bd">
+  <h3>Appearance</h3>
+  <div class="fld"><label>Mode</label><div class="seg" id="sTheme"><label><input type="radio" name="th" value="dark"><span>Dark</span></label><label><input type="radio" name="th" value="light"><span>Light</span></label><label><input type="radio" name="th" value="system"><span>Match Windows</span></label></div></div>
+  <div class="fld"><label>Dark style</label><div class="styles">${CortexTheme.STYLES.dark.map(s => styleCard(s, 'uiDark')).join('')}</div></div>
+  <div class="fld"><label>Light style</label><div class="styles">${CortexTheme.STYLES.light.map(s => styleCard(s, 'uiLight')).join('')}</div></div>
+  <div class="grid2">
+    <div class="fld"><label for="sEs">Editor colour scheme</label><select id="sEs">${Object.entries(CortexTheme.EDITOR).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div>
+    <div class="fld"><label>Editor font size: <span id="sFv">${S.edFont || 13.5}</span> px</label><input type="range" id="sF" min="11" max="20" step="0.5" value="${S.edFont || 13.5}"></div>
+  </div>
+  <div class="edprev" id="sEp" style="background:var(--edbg)"><span class="k s">\\section</span><span class="b">{</span>Messung der Dosis<span class="b">}</span> <span class="c">% Kapitel 3</span>
+<span class="k">\\begin</span><span class="b">{</span><span class="e">equation</span><span class="b">}</span>
+  <span class="m">D = \\frac{E}{m}</span> <span class="k">\\label</span><span class="a">{eq:dosis}</span>
+<span class="k">\\end</span><span class="b">{</span><span class="e">equation</span><span class="b">}</span>
+Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span class="k">\\cite</span><span class="a">{knoll2010}</span>.</div>
   <h3>Editor</h3>
   ${ck('sAc', S.ac, 'LaTeX autocomplete', 'commands, environments, \\ref, \\cite, files')}
   ${ck('sWd', S.words, 'Word suggestions while typing', 'from the dictionary and your project')}
@@ -1967,10 +2222,22 @@ async function settingsDlg(){
   <div class="fld"><label>TeX installation</label><div><button class="btn" id="sT">Check installation</button></div><div class="tools" id="sTo">Fast mode needs pdflatex + the mylatexformat package (part of TeX Live / MacTeX; MiKTeX installs it on demand). Bibliographies need biber; SyncTeX needs synctex.</div></div>
   </div><div class="ft"><button class="btn" id="sC">Cancel</button><button class="btn pri" id="sO">Save</button></div>`, true);
   d.querySelector('#sM').value = S.mode; d.querySelector('#sE').value = S.engine; d.querySelector('#sDl').value = S.dictLang;
+  // appearance changes apply live (all open project tabs); Cancel puts them back
+  const applyAll = () => SHELL ? SHELL.applyTheme() : applyTheme();
+  d.querySelector(`input[name=th][value="${S.theme || 'dark'}"]`).checked = true;
+  d.querySelectorAll('input[name=th]').forEach(r => r.onchange = () => { S.theme = r.value; applyAll(); });
+  d.querySelectorAll('.stc').forEach(c => c.onclick = () => {
+    S[c.dataset.key] = c.dataset.st; d.querySelectorAll(`.stc[data-key=${c.dataset.key}]`).forEach(x => x.classList.toggle('on', x === c));
+    const wantDark = c.dataset.key === 'uiDark'; if ((S.theme === 'light') === wantDark && S.theme !== 'system') { S.theme = wantDark ? 'dark' : 'light'; d.querySelector(`input[name=th][value="${S.theme}"]`).checked = true; }
+    applyAll();
+  });
+  d.querySelector('#sEs').value = S.edScheme || 'cortex';
+  d.querySelector('#sEs').onchange = e => { S.edScheme = e.target.value; applyAll(); };
+  d.querySelector('#sF').oninput = e => { S.edFont = +e.target.value; d.querySelector('#sFv').textContent = e.target.value; applyAll(); };
   d.querySelector('#sD').oninput = e => d.querySelector('#sDv').textContent = e.target.value;
   d.querySelector('#sT').onclick = async () => { S.texbin = d.querySelector('#sB').value.trim(); d.querySelector('#sTo').textContent = 'Checking…'; d.querySelector('#sTo').textContent = await checkTools(); };
   d.querySelector('#sDict').onclick = dictDlg;
-  d.querySelector('#sC').onclick = closeModal;
+  d.querySelector('#sC').onclick = () => { Object.assign(S, snap); applyAll(); closeModal(); };
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
       ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value});
@@ -2021,6 +2288,8 @@ $('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) co
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
+  if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || e.key === 'Tab' || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey}); return; }
+  if (e.key.toLowerCase() === 'f' && !e.shiftKey && (lastPane === 'pv' || st.pdfTab)) { e.preventDefault(); pfindOpen(); return; }
   const k = e.key.toLowerCase();
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
   if (k === 'b' && e.shiftKey) return;
@@ -2036,7 +2305,8 @@ document.addEventListener('keydown', e => {
 });
 
 /* Ctrl+A selects only inside the area you are working in (editor, input, log), never the whole window */
-let activeArea = null;
+let activeArea = null, lastPane = 'ed';
+document.addEventListener('pointerdown', e => { const p = e.target.closest?.('.pane'); if (p) lastPane = p.dataset.pane; }, true);
 document.addEventListener('pointerdown', e => { activeArea = e.target.closest('#raw, #issues, #ta, input, textarea, .dlg') || null; }, true);
 function selectIn(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
 document.addEventListener('keydown', e => {
@@ -2048,23 +2318,154 @@ document.addEventListener('keydown', e => {
   if (zone && $('#log').classList.contains('open')) selectIn(zone);
 }, true);
 
-/* resizable panes */
-const wrapEl = $('#wrap');
-const applyCols = () => { wrapEl.style.setProperty('--sw', S.sw + 'px'); wrapEl.style.setProperty('--pw', S.pw + '%'); wrapEl.classList.toggle('noside', !!S.sideHidden); $('#sideBtn')?.classList.toggle('on', !S.sideHidden); };
-function toggleSide(force){
-  S.sideHidden = force ?? !S.sideHidden; applyCols(); saveS();
-  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; if (AC) acRender(); }, 60);
+/* ============ layout: per-project pane sizes & positions, movable panes, PDF as tab or in its own window ============ */
+const wrapEl = $('#wrap'), edpane = $('#edpane'), pvEl = $('#pv');
+const PANE = {side:$('#side'), ed:edpane, pv:pvEl, cl:$('#claude')};
+const LAYDEF = () => ({sw:240, pw:42, cw:360, sideHidden:false, order:['side', 'ed', 'pv', 'cl'], dock:false});
+// every project keeps its own layout (S.layouts[folder]); nothing carries over to other open projects
+function LAY(){
+  S.layouts = S.layouts || {};
+  const k = st.dir || '_';
+  if (!S.layouts[k]) S.layouts[k] = LAYDEF();
+  const L = S.layouts[k];
+  for (const [a, b] of Object.entries(LAYDEF())) if (L[a] === undefined) L[a] = b;
+  for (const p of ['side', 'ed', 'pv', 'cl']) if (!L.order.includes(p)) L.order.push(p);
+  return L;
 }
-applyCols();
-document.querySelectorAll('.gut').forEach(g => g.addEventListener('pointerdown', e => {
+const dockOn = () => !!((LAY().dock || st.split) && !st.pdfWin);
+let saveLayT; const saveLay = () => { clearTimeout(saveLayT); saveLayT = setTimeout(saveS, 400); };
+function layout(anim){
+  const L = LAY();
+  const dock = dockOn();
+  if (dock) { if (pvEl.parentNode !== edpane) edpane.insertBefore(pvEl, $('#find')); pvEl.classList.add('docked'); }
+  else { if (pvEl.parentNode !== wrapEl) wrapEl.appendChild(pvEl); pvEl.classList.remove('docked'); if (st.pdfTab) st.pdfTab = false; }
+  edpane.classList.toggle('showpdf', dock && st.pdfTab);
+  const vis = L.order.filter(p => p === 'side' ? !L.sideHidden : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true);
+  wrapEl.querySelectorAll(':scope>.gut').forEach(g => g.remove());
+  const cols = [];
+  for (const p of ['side', 'ed', 'pv', 'cl']) {
+    const el = PANE[p]; if (p === 'pv' && dock) { el.style.gridColumn = ''; el.classList.remove('gone'); continue; }
+    const was = !el.classList.contains('gone');
+    el.classList.toggle('gone', !vis.includes(p));
+    if (anim && !was && vis.includes(p)) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  }
+  vis.forEach((p, i) => {
+    if (i) { const g = document.createElement('div'); g.className = 'gut'; g.dataset.l = vis[i - 1]; g.dataset.r = p; g.style.gridColumn = cols.length + 1; wrapEl.appendChild(g); cols.push('9px'); }
+    PANE[p].style.gridColumn = cols.length + 1;
+    cols.push(p === 'side' ? L.sw + 'px' : p === 'pv' ? `minmax(260px,${L.pw}%)` : p === 'cl' ? L.cw + 'px' : 'minmax(280px,1fr)');
+  });
+  wrapEl.style.gridTemplateColumns = cols.join(' ');
+  $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
+  $('#claudeBtn')?.classList.toggle('on', CP.open);
+  renderTabs();
+  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; if (AC) acRender(); cpFit(); }, 60);
+}
+function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; layout(true); saveLay(); }
+function resetLayout(){
+  S.layouts = S.layouts || {}; delete S.layouts[st.dir || '_'];
+  layout(true); saveS(); toast('Panels reset to their normal size and position');
+}
+wrapEl.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.gut'); if (!g || g.parentNode !== wrapEl) return;
   e.preventDefault(); g.classList.add('drag'); g.setPointerCapture(e.pointerId);
-  const mv = ev => { const W = wrapEl.clientWidth; if (g.dataset.g === 's') S.sw = Math.max(160, Math.min(480, ev.clientX)); else S.pw = Math.max(20, Math.min(75, (W - ev.clientX) / W * 100)); applyCols(); };
-  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveS(); ta.style.height = hl.offsetHeight + 'px'; };
+  const l = g.dataset.l, r = g.dataset.r;
+  const target = l === 'ed' ? r : r === 'ed' ? l : (l === 'side' ? l : r);      // the editor always takes the rest
+  const left = target === l, el = PANE[target], L = LAY();
+  const mv = ev => {
+    const rc = el.getBoundingClientRect(), W = wrapEl.clientWidth;
+    const w = left ? ev.clientX - rc.left : rc.right - ev.clientX;
+    if (target === 'side') L.sw = Math.round(Math.max(170, Math.min(520, w)));
+    else if (target === 'cl') L.cw = Math.round(Math.max(300, Math.min(W * .6, w)));
+    else L.pw = +Math.max(18, Math.min(75, w / W * 100)).toFixed(1);
+    layout();
+  };
+  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveLay(); };
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
-}));
+});
 new ResizeObserver(() => { ta.style.height = hl.offsetHeight + 'px'; }).observe(hl);
 $('#sideBtn').onclick = () => toggleSide();
 $('#hideSide').onclick = () => toggleSide(true);
+$('#layBtn').onclick = resetLayout;
+
+/* PDF as a tab inside the editor (docked) */
+function showPdfTab(on){ st.pdfTab = on; edpane.classList.toggle('showpdf', dockOn() && on); renderTabs(); if (!on) ta.focus({preventScroll:true}); }
+function setDock(on){ LAY().dock = on; if (on) st.pdfTab = true; layout(true); saveLay(); }
+
+/* drag panes by their header: drop on another pane's left/right half to move it there,
+   the PDF onto the middle of the editor to make it a tab, or outside the window to open it in its own window */
+let dragPane = null;
+document.addEventListener('dragstart', e => {
+  const h = e.target.closest?.('[data-pane-drag]'); if (!h) return;
+  dragPane = h.dataset.paneDrag;
+  e.dataTransfer.setData('text/x-cortex-pane', dragPane); e.dataTransfer.effectAllowed = 'move';
+  document.body.classList.add('panedrag');
+  document.querySelectorAll('.dropov').forEach(o => { const f = o.dataset.for; o.style.display = (f === dragPane || PANE[f].classList.contains('gone') || (f === 'pv' && dockOn())) ? 'none' : ''; o.querySelector('[data-z=tab]')?.style.setProperty('display', dragPane === 'pv' ? '' : 'none'); o.classList.toggle('three', f === 'ed' && dragPane === 'pv'); });
+});
+document.addEventListener('dragover', e => {
+  if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]');
+  document.querySelectorAll('.dropov .on').forEach(x => x !== z && x.classList.remove('on'));
+  if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; z.classList.add('on'); }
+});
+document.addEventListener('drop', e => {
+  if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]'); if (!z) return;
+  e.preventDefault(); const target = z.closest('.dropov').dataset.for, where = z.dataset.z, p = dragPane;
+  const L = LAY();
+  if (where === 'tab') { setDock(true); return; }
+  if (p === 'pv' && dockOn()) L.dock = false;
+  L.order = L.order.filter(x => x !== p); const i = L.order.indexOf(target);
+  L.order.splice(where === 'left' ? i : i + 1, 0, p);
+  layout(true); saveLay();
+});
+document.addEventListener('dragend', e => {
+  const p = dragPane; dragPane = null; document.body.classList.remove('panedrag');
+  document.querySelectorAll('.dropov .on').forEach(x => x.classList.remove('on'));
+  if (!p || e.dataTransfer.dropEffect !== 'none') return;
+  const out = e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight
+    || (EMBED && (e.screenX < screenX || e.screenY < screenY || e.screenX > screenX + outerWidth || e.screenY > screenY + outerHeight));
+  if (out && p === 'pv') openPdfWindow(e.screenX - 200, e.screenY - 20);
+  else if (out) toast('Only the PDF can be opened in its own window');
+});
+
+/* PDF in its own window (e.g. on a second screen); talks to this tab over a BroadcastChannel */
+let pdfChan = null;
+const panelKey = () => 'pdf:' + st.dir;
+function panelSend(m){ if (st.pdfWin && pdfChan) try { pdfChan.postMessage(m); } catch(e) {} }
+function openChan(){
+  try { pdfChan?.close(); } catch(e) {}
+  pdfChan = new BroadcastChannel('cortex-' + panelKey());
+  const dir = st.dir;
+  pdfChan.onmessage = async ({data:m}) => {
+    if (st.dir !== dir) return;
+    if (m.type === 'ready') { panelSend({type:'reload', path:pdfPath()}); panelSend({type:'theme'}); }
+    else if (m.type === 'closed' || m.type === 'dock') { if (!st.pdfWin) return; st.pdfWin = false; if (m.type === 'dock') LAY().dock = false; layout(true); await showPdf(true); }
+    else if (m.type === 'synctex') { await inverseSearchAt(m.page, m.x, m.y); D.window.focusMain?.().catch(() => {}); }
+  };
+}
+async function openPdfWindow(x, y){
+  if (!st.proj || !D.window?.openPanel) return toast('Open a project first');
+  st.pdfWin = true; openChan(); layout(true);
+  await D.window.openPanel({key:panelKey(), title:st.proj + ' — PDF', x:x != null ? Math.round(x) : undefined, y:y != null ? Math.round(y) : undefined, query:{dir:st.dir, pdf:pdfPath(), name:st.proj}}).catch(e => { st.pdfWin = false; layout(); toast(e.message); });
+}
+function closePdfWindow(){ if (st.pdfWin) { D.window?.closePanel?.(panelKey()).catch(() => {}); st.pdfWin = false; try { pdfChan?.close(); } catch(e) {} pdfChan = null; } }
+$('#popBtn').onclick = () => openPdfWindow();
+
+/* ============ appearance ============ */
+function applyTheme(){
+  CortexTheme.apply(S, document.documentElement, true);
+  if (CP.term) CP.term.options.theme = cpTheme();
+  panelSend({type:'theme'});
+}
+
+/* ============ embedded in the Cortex shell (project tabs) ============ */
+function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
+window.__cortexEmbed = {
+  setSplit(on){ st.split = !!on; if (on) st.pdfTab = st.pdfTab || false; layout(true); },
+  applyTheme, flush:() => flushSave(), dir:() => st.dir, name:() => st.proj,
+  closePanels:() => closePdfWindow(),
+  focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
+  openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg()
+};
+if (EMBED) document.body.classList.add('embed');
 
 /* ============ context menus (replace the app window's default menu) ============ */
 const sep = {type:'separator'};
@@ -2095,7 +2496,7 @@ function generalMenu(){
     {label:'New project…', click:() => newProjectDlg()},
     ...(st.proj ? [{label:'Close project', click:() => closeProject()}] : []),
     sep,
-    {label:S.sideHidden ? 'Show file sidebar' : 'Hide file sidebar', click:() => toggleSide()},
+    {label:LAY().sideHidden ? 'Show file sidebar' : 'Hide file sidebar', click:() => toggleSide()}, {label:'Reset panel sizes', click:resetLayout},
     {label:$('#log').classList.contains('open') ? 'Hide logs' : 'Show logs', click:() => toggleLog()},
     {label:'My dictionary…', click:() => dictDlg()},
     {label:'Settings…', click:() => settingsDlg()}
@@ -2151,19 +2552,19 @@ function menuFor(t, e){
     {label:'Close others', click:() => closeTabs(rel)},
     {label:'Close all', click:() => closeTabs(null)},
     sep,
-    {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); if (S.sideHidden) toggleSide(false); renderTree(); }},
+    {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); if (LAY().sideHidden) toggleSide(false); renderTree(); }},
     {label:'Copy path', click:() => copyText(rel)},
     {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
   ]; }
-  if (t.closest('#claude')) return [
-    {label:'Copy', enabled:!!CP.term?.hasSelection(), click:() => D.clipboard.writeText(CP.term.getSelection())},
-    {label:'Paste (text or image)', click:() => cpPaste()},
+  if (t.closest('#claude')) { const sel = CP.termMode ? (CP.term?.hasSelection() ? CP.term.getSelection() : '') : getSelection().toString(); return [
+    {label:'Copy', enabled:!!sel, click:() => D.clipboard.writeText(sel)},
     sep,
-    {label:'Attach image…', click:() => $('#cpImgIn').click()},
+    {label:'Attach files…', click:() => $('#cpImgIn').click()},
     {label:'Fix compile error with Claude', click:() => fixWithClaude()},
-    {label:'Restart Claude Code', click:() => cpStart(true)},
+    {label:'New chat', click:() => $('#cpNew').click()},
+    {label:CP.termMode ? 'Back to the chat' : 'Open Claude Code terminal', click:() => $('#cpTermBtn').click()},
     {label:'Hide panel', click:() => toggleClaude(false)}
-  ];
+  ]; }
   if (t.closest('#projBtn')) return [
     {label:'Projects…', click:() => projectsDlg()},
     {label:'New project…', click:() => newProjectDlg()},
@@ -2180,7 +2581,7 @@ function menuFor(t, e){
     const pd = t.closest('.page');
     return [
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
-      {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:() => { st.scale = 'fit'; renderPdf(); }},
+      {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
       sep,
       {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'))},
       {label:'Show PDF in folder', enabled:!!st.pdf, click:() => D.shell.showItemInFolder(pdfPath()).catch(() => {})},
@@ -2205,9 +2606,242 @@ document.addEventListener('contextmenu', e => {
   if (items && items.length) popupMenu(items);
 });
 
-/* ============ Claude panel (Windows app only): Claude Code in a real terminal, in the project folder ============ */
-const CP = {open:false, id:null, term:null, fit:null, loaded:false, proj:null, claudePath:undefined};
-const cpEl = $('#claude'), cpBody = $('#cpTerm'), cpMsg = $('#cpMsg');
+/* ============ Claude panel (Windows app): a real chat UI on top of Claude Code ============
+   Claude Code runs headless (`claude -p --input-format stream-json --output-format stream-json`) in the project
+   folder. Messages, pasted images, text and files go to it as content blocks straight from memory — nothing has to
+   be saved on disk first. Answers stream in as formatted text; file edits show as before/after diffs. The classic
+   terminal is one click away (>_ button). */
+const CP = {open:false, id:null, term:null, fit:null, loaded:false, proj:null, claudePath:undefined, termMode:false};
+const cpEl = $('#claude'), cpBody = $('#cpTerm'), cpMsg = $('#cpMsg'), cpChat = $('#cpChat'), cpQ = $('#cpQ');
+const CC = {proc:null, sid:null, resume:null, busy:false, buf:'', err:'', atts:[], streamed:new Set(), live:null, liveText:'', tools:new Map(), typing:null, dir:''};
+function cpNote(html){ cpMsg.innerHTML = html; cpMsg.style.display = html ? '' : 'none'; }
+function cpTheme(){
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  return {background:v('--side') || '#131816', foreground:v('--ink') || '#e8efec', cursor:v('--acc') || '#3ecf8e', selectionBackground:'rgba(127,127,127,.35)'};
+}
+async function findClaude(force){ if (CP.claudePath === undefined || force) CP.claudePath = await D.claude.find().catch(() => null); return CP.claudePath; }
+async function toggleClaude(force){
+  if (!D?.pty && !D?.native) return toast('The Claude panel is available in the Cortex Windows app.');
+  CP.open = force ?? !CP.open;
+  S.claudeOpen = CP.open; saveS();
+  layout(true);
+  if (CP.open) { if (CP.termMode) await termStart(); else { await cpReady(); cpQ.focus(); } }
+}
+async function cpReady(){
+  if (!st.proj) { cpNote('Open a project first — Claude then works in its folder.'); return false; }
+  const path = await findClaude();
+  if (!path) { cpNote(`<b>Claude Code is not installed.</b> Install it once (PowerShell), then click <b>+</b> (new chat):<br><code>irm https://claude.ai/install.ps1 | iex</code>`); return false; }
+  const online = await D.claude.online().catch(() => true);
+  cpNote(online ? '' : '<b>No internet connection.</b> Claude needs the internet — everything else in Cortex keeps working offline.');
+  if (CC.dir !== st.dir) cpReset(false);
+  if (!cpChat.children.length) cpWelcome();
+  return true;
+}
+function cpWelcome(){
+  const last = (S.cpSessions || {})[st.dir];
+  cpChat.innerHTML = `<div class="cpwelcome"><div class="cplogo big">✳</div><b style="color:var(--ink)">Claude in ${esc(st.proj || 'your project')}</b><br>Ask anything about your document. Paste screenshots, text or files with Ctrl+V — Claude edits the files directly and the PDF updates.
+    <div class="sugg">${last ? '<button data-s="__resume">↻ Continue the last chat</button>' : ''}<button data-s="Fix all compile errors and warnings in this project.">Fix the compile errors</button><button data-s="Check spelling and grammar in the file I have open and fix mistakes directly.">Check spelling &amp; grammar</button><button data-s="Turn the table data I paste next into a nicely formatted LaTeX table (booktabs).">Make a LaTeX table from data</button></div></div>`;
+}
+cpChat.addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  if (b.dataset.s === '__resume') { CC.resume = (S.cpSessions || {})[st.dir]; cpChat.innerHTML = ''; cpAdd('note', 'Continuing the last chat — Claude remembers it.'); cpQ.focus(); return; }
+  cpQ.value = b.dataset.s; cpGrow(); cpSubmit();
+});
+function cpReset(clear = true){
+  ccStop(); CC.sid = null; CC.resume = null; CC.dir = st.dir; CC.atts = []; renderAtts(); CC.tools.clear(); CC.streamed.clear(); CC.live = null;
+  if (clear || cpChat.children.length) { cpChat.innerHTML = ''; if (st.proj) cpWelcome(); }
+}
+function ccStop(){ if (CC.proc) { const p = CC.proc; CC.proc = null; p.kill().catch(() => {}); } setBusy(false); }
+function setBusy(b){
+  CC.busy = b; const s = $('#cpSend');
+  s.classList.toggle('stop', b); s.title = b ? 'Stop' : 'Send (Enter)';
+  s.innerHTML = b ? '<svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  updSend();
+  if (b && !CC.typing) { CC.typing = document.createElement('div'); CC.typing.className = 'typing'; CC.typing.innerHTML = '<i></i><i></i><i></i>'; cpChat.appendChild(CC.typing); cpScroll(); }
+  if (!b && CC.typing) { CC.typing.remove(); CC.typing = null; }
+}
+const updSend = () => { $('#cpSend').disabled = !CC.busy && !cpQ.value.trim() && !CC.atts.length; };
+const cpScroll = () => { const near = cpChat.scrollHeight - cpChat.scrollTop - cpChat.clientHeight < 160; if (near) cpChat.scrollTop = cpChat.scrollHeight; };
+function cpAdd(kind, html){
+  const d = document.createElement('div'); d.className = 'msg ' + kind; d.innerHTML = html;
+  if (CC.typing) cpChat.insertBefore(d, CC.typing); else cpChat.appendChild(d);
+  cpChat.querySelector('.cpwelcome')?.remove(); cpScroll(); return d;
+}
+// small markdown renderer (code blocks, inline code, bold/italic, headings, lists, links)
+function md(src){
+  const parts = String(src).split(/```/); let out = '';
+  parts.forEach((p, i) => {
+    if (i % 2) { const nl = p.indexOf('\n'); out += `<pre><code>${esc(nl >= 0 ? p.slice(nl + 1) : p)}</code></pre>`; return; }
+    const inl = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+    const isLi = l => /^\s*([-*•]|\d+\.)\s+/.test(l);
+    for (const blk of p.split(/\n{2,}/)) {
+      const lines = blk.split('\n').filter(l => l.trim()); let para = [], li = [];
+      const flushP = () => { if (para.length) out += `<p>${para.map(inl).join('<br>')}</p>`; para = []; };
+      const flushL = () => { if (li.length) { const ol = /^\s*\d+\./.test(li[0]); out += `<${ol ? 'ol' : 'ul'}>` + li.map(l => `<li>${inl(l.replace(/^\s*([-*•]|\d+\.)\s+/, ''))}</li>`).join('') + `</${ol ? 'ol' : 'ul'}>`; } li = []; };
+      for (const l of lines) {
+        const h = /^(#{1,3})\s+(.*)$/.exec(l);
+        if (h) { flushP(); flushL(); out += `<h3>${inl(h[2])}</h3>`; }
+        else if (isLi(l)) { flushP(); li.push(l); }
+        else { flushL(); para.push(l); }
+      }
+      flushP(); flushL();
+    }
+  });
+  return out;
+}
+const relOf = p => { const a = String(p || '').replace(/\\/g, '/'), d = st.dir + '/'; return a.toLowerCase().startsWith(d.toLowerCase()) ? a.slice(d.length) : a; };
+function toolCard(id, name, inp){
+  const t = document.createElement('details'); t.className = 'tool';
+  const label = {Read:'Read', Edit:'Edit', MultiEdit:'Edit', Write:'Write', Bash:'Run', Grep:'Search', Glob:'Find files', TodoWrite:'Plan', WebFetch:'Fetch', WebSearch:'Web search', Task:'Agent'}[name] || name;
+  const what = inp?.file_path ? relOf(inp.file_path) : inp?.command || inp?.pattern || inp?.url || inp?.query || inp?.description || '';
+  let body = '';
+  if (name === 'Edit' || name === 'MultiEdit') {
+    const edits = name === 'Edit' ? [inp] : (inp.edits || []);
+    body = edits.map(x => `<div class="diff">${String(x.old_string || '').split('\n').map(l => `<div class="dl">- ${esc(l)}</div>`).join('')}${String(x.new_string || '').split('\n').map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`).join('<div style="height:6px"></div>');
+    t.open = true;
+  } else if (name === 'Write') body = `<div class="diff">${String(inp.content || '').split('\n').slice(0, 60).map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`;
+  else if (name === 'TodoWrite') body = `<pre>${esc((inp.todos || []).map(x => (x.status === 'completed' ? '✓ ' : x.status === 'in_progress' ? '› ' : '○ ') + x.content).join('\n'))}</pre>`;
+  else if (name !== 'Read') body = `<pre>${esc(JSON.stringify(inp, null, 2)).slice(0, 3000)}</pre>`;
+  t.innerHTML = `<summary><span class="st"></span><b>${esc(label)}</b><span class="tt">${esc(what)}</span></summary><div class="tb">${body}<pre class="out"></pre></div>`;
+  if (CC.typing) cpChat.insertBefore(t, CC.typing); else cpChat.appendChild(t);
+  CC.tools.set(id, {el:t, name, inp}); cpScroll();
+}
+async function toolDone(id, content, isErr){
+  const T = CC.tools.get(id); if (!T) return;
+  T.el.classList.add(isErr ? 'fail' : 'done');
+  const txt = Array.isArray(content) ? content.map(c => c.text || '').join('\n') : String(content ?? '');
+  if (isErr || T.name === 'Bash') T.el.querySelector('.out').textContent = txt.slice(0, 4000);
+  // Claude changed a file: show the new text in the editor and recompile
+  if (!isErr && /^(Edit|MultiEdit|Write)$/.test(T.name) && T.inp?.file_path) {
+    const rel = relOf(T.inp.file_path), b = st.bufs[rel];
+    if (b?.kind === 'text') {
+      try { const t = await D.fs.readFile(join(st.dir, rel), 'utf8'); if (b.text === b.saved) { b.text = b.saved = t; if (st.cur === rel) { const s0 = ta.selectionStart, top = eds.scrollTop; ta.value = t; paint(); ta.setSelectionRange(Math.min(s0, t.length), Math.min(s0, t.length)); eds.scrollTop = top; } } } catch(e) {}
+    }
+    refreshTree(); clearTimeout(CC.compT); CC.compT = setTimeout(() => compile(), 700);
+  }
+}
+function ccEvent(m){
+  if (m.type === 'system' && m.subtype === 'init') { CC.sid = m.session_id; S.cpSessions = {...(S.cpSessions || {}), [st.dir]:m.session_id}; saveS(); return; }
+  if (m.type === 'stream_event') {
+    const ev = m.event || {};
+    if (ev.type === 'message_start') { CC.msgId = ev.message?.id; CC.live = null; }
+    else if (ev.type === 'content_block_start' && ev.content_block?.type === 'text') { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
+    else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
+      if (!CC.live) { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
+      CC.liveText += ev.delta.text;
+      if (!CC.rT) CC.rT = requestAnimationFrame(() => { CC.rT = 0; if (CC.live) { CC.live.innerHTML = md(CC.liveText); cpScroll(); } });
+    } else if (ev.type === 'content_block_stop') { if (CC.live) CC.live.innerHTML = md(CC.liveText); CC.live = null; }
+    return;
+  }
+  if (m.type === 'assistant') {
+    const id = m.message?.id;
+    for (const c of m.message?.content || []) {
+      if (c.type === 'text' && !CC.streamed.has(id) && c.text?.trim()) cpAdd('bot', md(c.text));
+      else if (c.type === 'tool_use' && !CC.tools.has(c.id)) toolCard(c.id, c.name, c.input || {});
+    }
+    return;
+  }
+  if (m.type === 'user') { for (const c of m.message?.content || []) if (c.type === 'tool_result') toolDone(c.tool_use_id, c.content, c.is_error); return; }
+  if (m.type === 'result') {
+    setBusy(false);
+    if (m.is_error && m.subtype !== 'success') cpAdd('err', esc(m.result || m.subtype || 'Claude stopped with an error.'));
+    const den = m.permission_denials || [];
+    if (den.length) cpAdd('note', `Claude needed permission for ${esc([...new Set(den.map(d => d.tool_name))].join(', '))}. Choose <b>Full access</b> above to allow it, then ask again.`);
+    S.cpSessions = {...(S.cpSessions || {}), [st.dir]:CC.sid}; saveS();
+  }
+}
+async function ccEnsure(){
+  if (CC.proc) return true;
+  if (!(await cpReady())) return false;
+  const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', S.cpMode || 'acceptEdits'];
+  const res = CC.sid || CC.resume; if (res) args.push('--resume', res);
+  CC.buf = ''; CC.err = ''; CC.dir = st.dir;
+  const p = D.childProcess.spawn(q(CP.claudePath) + ' ' + args.join(' '), [], {cwd:st.dir, shell:true});
+  CC.proc = p;
+  p.stdout.on('data', c => { CC.buf += c; let i; while ((i = CC.buf.indexOf('\n')) >= 0) { const line = CC.buf.slice(0, i).trim(); CC.buf = CC.buf.slice(i + 1); if (!line) continue; try { ccEvent(JSON.parse(line)); } catch(e) { /* not JSON */ } } });
+  p.stderr.on('data', c => { CC.err = (CC.err + c).slice(-4000); });
+  p.on('close', code => { if (CC.proc !== p) return; CC.proc = null; if (CC.busy) { setBusy(false); cpAdd('err', 'Claude Code stopped' + (code ? ` (exit ${code})` : '') + (CC.err.trim() ? ':<br><code>' + esc(CC.err.trim().slice(-600)) + '</code>' : '.')); } });
+  return true;
+}
+// attachments: kept in memory (base64 / text) and sent as content blocks
+const TXT_EXT = /\.(tex|bib|sty|cls|txt|md|csv|tsv|dat|json|py|m|lua|js|ts|c|cpp|h|java|log|xml|yml|yaml|ini|cfg|html|css)$/i;
+function renderAtts(){
+  $('#cpAtt').innerHTML = CC.atts.map((a, i) => `<span class="att" title="${esc(a.name)}">${a.kind === 'image' ? `<img src="data:${a.mime};base64,${a.data}">` : `<span class="fic">${esc((a.name.split('.').pop() || 'txt').slice(0, 4))}</span>`}<span>${esc(a.name)}</span><button data-ai="${i}" title="Remove">✕</button></span>`).join('');
+  updSend();
+}
+$('#cpAtt').onclick = e => { const b = e.target.closest('[data-ai]'); if (b) { CC.atts.splice(+b.dataset.ai, 1); renderAtts(); } };
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+function attachBytes(name, u8, mime){
+  mime = mime || IMG[extOf(name)] || (extOf(name) === 'pdf' ? 'application/pdf' : '');
+  if (/^image\/(png|jpeg|gif|webp)$/.test(mime)) CC.atts.push({kind:'image', name, mime, data:b64(u8)});
+  else if (mime === 'application/pdf') CC.atts.push({kind:'pdf', name, mime, data:b64(u8)});
+  else if (TXT_EXT.test(name) || u8.length < 400000 && !u8.subarray(0, 4000).includes(0)) CC.atts.push({kind:'text', name, text:new TextDecoder().decode(u8)});
+  else return toast(name + ': this file type cannot be sent to Claude');
+  renderAtts();
+}
+async function attachFile(f){ attachBytes(f.name || 'pasted', new Uint8Array(await f.arrayBuffer()), f.type); }
+async function attachPath(p){ const u8 = await readBytes(p); if (u8) attachBytes(p.replace(/\\/g, '/').split('/').pop(), u8); }
+cpQ.addEventListener('paste', async e => {
+  const cd = e.clipboardData; const files = [...(cd?.files || [])];
+  if (files.length) { e.preventDefault(); for (const f of files) await attachFile(f); return; }
+  const t = cd?.getData('text/plain') || '';
+  if (!t) { const paths = await D.clipboard.readFiles?.().catch(() => []) || []; if (paths.length) { e.preventDefault(); for (const p of paths) await attachPath(p); return; } }
+  if (t.length > 4000 || t.split('\n').length > 60) { e.preventDefault(); CC.atts.push({kind:'text', name:`Pasted text (${t.split('\n').length} lines)`, text:t}); renderAtts(); }
+});
+function cpGrow(){ cpQ.style.height = 'auto'; cpQ.style.height = Math.min(220, cpQ.scrollHeight) + 'px'; updSend(); }
+cpQ.addEventListener('input', cpGrow);
+cpQ.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); cpSubmit(); } });
+$('#cpSend').onclick = () => CC.busy ? ccStop() : cpSubmit();
+async function cpSubmit(extra){
+  const text = (extra ?? cpQ.value).trim(); if (CC.busy || (!text && !CC.atts.length)) return;
+  if (!(await ccEnsure())) return;
+  const atts = CC.atts; CC.atts = []; renderAtts();
+  if (extra === undefined) { cpQ.value = ''; cpGrow(); }
+  cpAdd('user', esc(text) + (atts.length ? `<div class="atts">${atts.map(a => a.kind === 'image' ? `<img src="data:${a.mime};base64,${a.data}">` : `<span>${esc(a.name)}</span>`).join('')}</div>` : ''));
+  const ctx = st.cur ? `\n\n[Cortex: the user has ${st.cur} open in the editor${st.bufs[st.cur]?.kind === 'text' ? ', caret at line ' + lineOf(ta.selectionStart) : ''}. Main document: ${st.main}; build output goes to build/.]` : '';
+  const content = atts.map(a => a.kind === 'image' ? {type:'image', source:{type:'base64', media_type:a.mime, data:a.data}}
+    : a.kind === 'pdf' ? {type:'document', source:{type:'base64', media_type:'application/pdf', data:a.data}, title:a.name}
+    : {type:'text', text:`<attached-file name="${a.name}">\n${a.text}\n</attached-file>`});
+  content.push({type:'text', text:(text || 'See the attachment.') + ctx});
+  CC.streamed.clear(); setBusy(true);
+  CC.proc.write(JSON.stringify({type:'user', message:{role:'user', content}}) + '\n').catch(e => { setBusy(false); cpAdd('err', esc(e.message)); });
+}
+$('#cpNew').onclick = async () => { await findClaude(true); cpReset(true); cpReady(); cpQ.focus(); };
+$('#cpMode').value = S.cpMode || 'acceptEdits';
+$('#cpMode').onchange = e => { S.cpMode = e.target.value; saveS(); if (CC.proc && !CC.busy) ccStop(); toast({acceptEdits:'Claude may edit files in this project', plan:'Claude only reads and suggests', bypassPermissions:'Claude may edit files and run commands'}[S.cpMode]); };
+$('#cpImg').onclick = () => $('#cpImgIn').click();
+$('#cpImgIn').onchange = async e => { for (const f of e.target.files) await attachFile(f); e.target.value = ''; cpQ.focus(); };
+cpEl.addEventListener('dragover', e => { const t = e.dataTransfer?.types || []; if (t.includes('Files') || t.includes('text/x-cortex-file')) { e.preventDefault(); cpEl.classList.add('drop'); } });
+cpEl.addEventListener('dragleave', e => { if (!cpEl.contains(e.relatedTarget)) cpEl.classList.remove('drop'); });
+cpEl.addEventListener('drop', async e => {
+  const rel = e.dataTransfer.getData('text/x-cortex-file');
+  if (!rel && !e.dataTransfer.files.length) return;
+  e.preventDefault(); cpEl.classList.remove('drop');
+  if (rel) await attachPath(join(st.dir, rel)); else for (const f of e.dataTransfer.files) await attachFile(f);
+  if (CP.termMode) toast('Attachments go to the chat — switch back from the terminal to send them');
+  cpQ.focus();
+});
+// "Fix with Claude": error message, file, line, source context and log excerpt
+async function fixWithClaude(it){
+  it = it || st.issues.find(i => i.type === 'error');
+  const firstLog = (st.lastLog.match(/^!.*$/m) || [''])[0];
+  if (!it && !firstLog) return toast('No compile error to fix');
+  const file = it?.file || st.main, line = it?.line;
+  let src = '';
+  if (line) { try { const t = (st.bufs[file]?.text ?? await D.fs.readFile(join(st.dir, file), 'utf8')).split('\n'); src = t.slice(Math.max(0, line - 4), line + 3).map((l, i) => `${Math.max(1, line - 3) + i}: ${l}`).join('\n'); } catch(e) {} }
+  const log = (st.lastLog || '').split(/\r?\n/); const k = Math.max(0, log.findIndex(l => it && l.includes(it.msg.slice(0, 30))));
+  const excerpt = log.slice(Math.max(0, k - 2), k + 12).join('\n').slice(0, 2500);
+  const msg = `My LaTeX project does not compile. Please fix the error directly in the files.\n\nError: ${it ? it.msg : firstLog}\nFile: ${file}${line ? `, line ${line}` : ''}\n` + (src ? `\nSource around the line:\n${src}\n` : '') + (excerpt ? `\nLog excerpt:\n${excerpt}\n` : '') + `\nThe main document is ${st.main}; the build runs pdflatex with output in build/.`;
+  if (!CP.open) await toggleClaude(true);
+  if (CP.termMode) { for (let i = 0; i < 50 && !CP.id; i++) await sleep(100); await sleep(CP.claudePath ? 1200 : 0); termSend(msg, true); }
+  else { if (CC.busy) return toast('Claude is still working — try again when it is done'); cpSubmit(msg); }
+}
+$('#cpFix').onclick = () => fixWithClaude();
+$('#claudeBtn').onclick = () => toggleClaude();
+$('#cpX').onclick = () => toggleClaude(false);
+$('#cpTermBtn').onclick = async () => { CP.termMode = !CP.termMode; cpEl.classList.toggle('term', CP.termMode); $('#cpTermBtn').classList.toggle('on', CP.termMode); if (CP.termMode) { await termStart(); CP.term?.focus(); } else { cpReady(); cpQ.focus(); } };
+
+/* classic terminal mode (node-pty + xterm.js) */
 function loadXterm(){
   if (CP.loaded) return Promise.resolve();
   return new Promise((res, rej) => {
@@ -2217,120 +2851,37 @@ function loadXterm(){
     a.onerror = rej; document.head.appendChild(a);
   });
 }
-function cpNote(html){ cpMsg.innerHTML = html; cpMsg.style.display = html ? '' : 'none'; }
-function cpTheme(){
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  return dark ? {background:'#14171a', foreground:'#e6e4df', cursor:'#7aa2ff', selectionBackground:'#203052'} : {background:'#fbfaf7', foreground:'#1b1d1f', cursor:'#2b59c3', selectionBackground:'#dbe4fb'};
-}
-async function toggleClaude(force){
-  if (!D?.pty) return toast('The Claude panel is available in the Cortex Windows app.');
-  CP.open = force ?? !CP.open;
-  cpEl.classList.toggle('open', CP.open); $('#claudeBtn').classList.toggle('on', CP.open);
-  S.claudeOpen = CP.open; saveS();
-  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; cpFit(); }, 50);
-  if (CP.open) { await cpStart(); CP.term?.focus(); }
-}
-function cpFit(){ if (!CP.term || !CP.open) return; try { CP.fit.fit(); if (CP.id) D.pty.resize(CP.id, CP.term.cols, CP.term.rows); } catch(e) {} }
-async function cpStart(restart){
+function cpFit(){ if (!CP.term || !CP.open || !CP.termMode) return; try { CP.fit.fit(); if (CP.id) D.pty.resize(CP.id, CP.term.cols, CP.term.rows); } catch(e) {} }
+async function termStart(restart){
   if (!st.proj) { cpNote('Open a project first — Claude Code then starts in its folder.'); return; }
   if (CP.id && CP.proj === st.dir && !restart) return;
-  cpStop();
+  termStop();
   try { await loadXterm(); } catch(e) { cpNote('The terminal component could not be loaded.'); return; }
-  if (!(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return; }
-  if (CP.claudePath === undefined || restart) CP.claudePath = await D.claude.find().catch(() => null);
-  const online = await D.claude.online().catch(() => false);
-  if (!CP.claudePath) {
-    cpNote(`<b>Claude Code is not installed.</b> Install it once, then click <b>Restart</b>:<br>
-      <code>irm https://claude.ai/install.ps1 | iex</code> &nbsp;(PowerShell) &nbsp;or&nbsp; <code>npm install -g @anthropic-ai/claude-code</code><br>
-      The terminal below already runs in your project folder — you can paste the command there.`);
-  } else cpNote(online ? '' : '<b>No internet connection.</b> Claude needs the internet — everything else in Cortex keeps working offline.');
+  if (!D.pty || !(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return; }
+  await findClaude(restart);
+  if (!CP.claudePath) cpNote(`<b>Claude Code is not installed.</b> Install it once, then switch the terminal off and on again:<br><code>irm https://claude.ai/install.ps1 | iex</code>`);
   if (!CP.term) {
     CP.term = new Terminal({fontFamily:'"JetBrains Mono", Consolas, monospace', fontSize:13, lineHeight:1.15, cursorBlink:true, allowProposedApi:true, theme:cpTheme(), scrollback:5000});
     CP.fit = new FitAddon.FitAddon(); CP.term.loadAddon(CP.fit);
     CP.term.open(cpBody);
     CP.term.onData(d => CP.id && D.pty.write(CP.id, d));
     CP.term.attachCustomKeyEventHandler(e => {
-      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && CP.term.hasSelection()) { D.clipboard.writeText(CP.term.getSelection()); return false; }   // Ctrl+C copies a selection
-      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { cpPaste(); return false; }
+      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && CP.term.hasSelection()) { D.clipboard.writeText(CP.term.getSelection()); return false; }
+      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(t => t && termSend(t, false)).catch(() => {}); return false; }
       return true;
     });
     new ResizeObserver(() => cpFit()).observe(cpBody);
   }
-  CP.term.clear(); CP.term.reset();
-  cpFit();
+  CP.term.clear(); CP.term.reset(); cpFit();
   const win = isWin(), cmd = CP.claudePath ? (win ? `"${CP.claudePath.replace(/\//g, '\\')}"` : `'${CP.claudePath}'`) : '';
   CP.proj = st.dir;
   CP.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? ['/k', cmd] : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:CP.term.cols, rows:CP.term.rows},
-    d => CP.term?.write(d), () => { CP.id = null; CP.term?.write('\r\n\x1b[90m[session ended — click Restart]\x1b[0m\r\n'); });
+    d => CP.term?.write(d), () => { CP.id = null; CP.term?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n'); });
 }
-function cpStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = null; } }
-// send text to Claude as one bracketed paste (multi-line safe), optionally submit it
-function cpSend(text, submit){
-  if (!CP.id) return false;
-  D.pty.write(CP.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : ''));
-  return true;
-}
-// images: save under <project>/.cortex/attachments and give Claude the path, so it really looks at the picture
-async function cpSaveImage(bytes, ext = 'png', name = ''){
-  if (!st.proj) return null;
-  const dir = join(st.dir, '.cortex', 'attachments'); await D.fs.mkdir(dir, {recursive:true});
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const file = join(dir, `${stamp}${name ? '-' + name.replace(/[^\w.-]+/g, '_').replace(/\.[^.]+$/, '') : ''}.${ext}`);
-  await D.fs.writeFile(file, bytes);
-  return file;
-}
-async function cpAttach(path){
-  if (!CP.open) await toggleClaude(true);
-  for (let i = 0; i < 30 && !CP.id; i++) await sleep(100);
-  const p = isWin() ? path.replace(/\//g, '\\') : path;
-  cpSend(`"${p}" `, false); CP.term?.focus(); toast('Image attached for Claude');
-}
-async function cpPaste(){
-  const img = await D.clipboard.readImage().catch(() => null);
-  if (img && img.length) { const f = await cpSaveImage(img, 'png', 'paste'); if (f) cpAttach(f); return; }
-  const t = await D.clipboard.readText().catch(() => ''); if (t) cpSend(t, false);
-}
-cpEl.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); cpEl.classList.add('drop'); } });
-cpEl.addEventListener('dragleave', e => { if (!cpEl.contains(e.relatedTarget)) cpEl.classList.remove('drop'); });
-cpEl.addEventListener('drop', async e => {
-  e.preventDefault(); cpEl.classList.remove('drop');
-  for (const f of e.dataTransfer.files) {
-    const ext = (extOf(f.name) || 'png'); const bytes = new Uint8Array(await f.arrayBuffer());
-    if (IMG[ext] || ext === 'pdf') { const p = await cpSaveImage(bytes, ext, f.name); if (p) await cpAttach(p); }
-    else toast('Only images (and PDFs) can be attached here');
-  }
-});
-// "Fix with Claude": error message, file, line, source context and log excerpt go to the panel
-async function fixWithClaude(it){
-  if (!D?.pty) return;
-  it = it || st.issues.find(i => i.type === 'error');
-  const firstLog = (st.lastLog.match(/^!.*$/m) || [''])[0];
-  if (!it && !firstLog) return toast('No compile error to fix');
-  const file = it?.file || st.main, line = it?.line;
-  let src = '';
-  if (line) { try { const t = (st.bufs[file]?.text ?? await D.fs.readFile(join(st.dir, file), 'utf8')).split('\n'); src = t.slice(Math.max(0, line - 4), line + 3).map((l, i) => `${Math.max(1, line - 3) + i}: ${l}`).join('\n'); } catch(e) {} }
-  const log = (st.lastLog || '').split('===== ' + jobOf() + '.log =====').pop().split(/\r?\n/);
-  let k = log.findIndex(l => /^(! |[^\s:]+\.\w+:\d+: )/.test(l)); if (k < 0) k = 0;
-  const excerpt = log.slice(k, k + 14).join('\n').slice(0, 2500);
-  const msg = `My LaTeX project does not compile. Please fix the error directly in the files.\n\nError: ${it ? it.msg : firstLog}\nFile: ${file}${line ? `, line ${line}` : ''}\n` + (src ? `\nSource around the line:\n${src}\n` : '') + (excerpt ? `\nLog excerpt:\n${excerpt}\n` : '') + `\nThe main document is ${st.main}; the build runs pdflatex with output in build/.`;
-  await toggleClaude(true);
-  for (let i = 0; i < 50 && !CP.id; i++) await sleep(100);
-  if (!CP.claudePath) return toast('Install Claude Code first (see the note in the Claude panel)');
-  await sleep(1200);   // give Claude Code a moment to show its prompt on a fresh start
-  cpSend(msg, true);
-}
-$('#claudeBtn').onclick = () => toggleClaude();
-$('#cpX').onclick = () => toggleClaude(false);
-$('#cpRestart').onclick = () => cpStart(true);
-$('#cpImg').onclick = () => $('#cpImgIn').click();
-$('#cpImgIn').onchange = async e => { for (const f of e.target.files) { const p = await cpSaveImage(new Uint8Array(await f.arrayBuffer()), extOf(f.name) || 'png', f.name); if (p) await cpAttach(p); } e.target.value = ''; };
-$('#cpFix').onclick = () => fixWithClaude();
-document.querySelectorAll('.gutv').forEach(g => g.addEventListener('pointerdown', e => {
-  e.preventDefault(); g.setPointerCapture(e.pointerId); const box = $('#edpane').getBoundingClientRect();
-  const mv = ev => { S.ch = Math.max(120, Math.min(box.height - 160, box.bottom - ev.clientY)); cpEl.style.height = S.ch + 'px'; };
-  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveS(); cpFit(); ta.style.height = hl.offsetHeight + 'px'; };
-  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
-}));
+function termStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = null; } }
+function termSend(text, submit){ if (!CP.id) return false; D.pty.write(CP.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : '')); return true; }
+function cpStop(){ termStop(); ccStop(); }
+const cpStart = () => CP.termMode ? termStart() : cpReady();
 
 /* ============ boot ============ */
 function drawIcon(){
@@ -2347,8 +2898,10 @@ function drawIcon(){
 }
 function gate(html){ $('#gatec').innerHTML = html; $('#gate').classList.add('open'); }
 async function boot(){
-  let tries = 0; while (!window.claude?.use && tries < 60) { await sleep(100); tries++; }
-  try { D = window.claude?.use ? await window.claude.use('desktop') : null; } catch(e) { D = null; }
+  // project tabs (iframes in the shell) use the shell window's bridge; on its own the page has its own
+  const bridge = () => typeof window.claude?.use === 'function' ? window.claude : (EMBED && typeof window.parent.claude?.use === 'function' ? window.parent.claude : null);
+  let tries = 0; while (!bridge() && tries < 60) { await sleep(100); tries++; }
+  try { D = bridge() ? await bridge().use('desktop') : null; } catch(e) { D = null; }
   if (!D?.fs) {
     let state = 'unavailable'; try { state = await D?.install?.state(); } catch(e) {}
     gate(`<h1>Cortex — LaTeX, compiled live</h1><p>An Overleaf-style editor that runs on your computer: projects are local folders, compiling uses your own TeX installation and refreshes the PDF as you type.</p>
@@ -2360,7 +2913,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
@@ -2383,7 +2936,10 @@ async function start(){
   try {
     if (!(await D.fs.exists(HOME + '/Cortex')) && (await D.fs.exists(HOME + '/Galley'))) { await D.fs.rename(HOME + '/Galley', HOME + '/Cortex'); toast('Moved ~/Galley to ~/Cortex'); }
   } catch(e) {}
-  try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); applyCols(); $('#autoT').checked = S.auto; } catch(e) {}
+  if (!EMBED) try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); } catch(e) {}
+  for (const [k, v] of Object.entries(SDEF)) if (S[k] === undefined) S[k] = v;
+  $('#autoT').checked = S.auto; $('#cpMode').value = S.cpMode || 'acceptEdits';
+  applyTheme(); CortexTheme.watch(S, applyTheme); layout();
   if (!S.cfgVer) { if (S.delay === 600) S.delay = 400; S.cfgVer = 2; saveS(); }   // old default 600 ms → 400 ms
   try { if (S.root.startsWith('~/Galley') && (await D.fs.exists(HOME + '/Cortex/Projects'))) { S.root = '~/Cortex' + S.root.slice(8); saveS(); } } catch(e) {}
   const fixP = p => typeof p === 'string' ? p.replace(new RegExp('^(' + HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|~)/Galley(?=/|$)'), '$1/Cortex') : p;
@@ -2408,7 +2964,7 @@ async function start(){
         {label:'Toggle File Sidebar', accelerator:'CmdOrCtrl+B', click:() => toggleSide()},
         {label:'Toggle Logs', accelerator:'CmdOrCtrl+L', click:() => toggleLog()},
         {label:'Show Line in PDF', click:() => forwardSearch()},
-        {label:'Zoom PDF to Fit', click:() => { st.scale = 'fit'; renderPdf(); }}
+        {label:'Zoom PDF to Fit', click:fitWidth}
       ]}
     ]).then(() => { menuOK = true; }).catch(() => {});
   }
@@ -2419,8 +2975,12 @@ async function start(){
   loadDict(S.dictLang === 'auto' ? 'de' : S.dictLang);
   // migrate: older versions stored only the folder name inside the default location
   if (S.last && !/^([A-Za-z]:)?\//.test(S.last) && !S.last.startsWith('~')) S.last = join(abs(S.root), S.last);
-  if (D.pty) { $('#claudeBtn').style.display = ''; if (S.ch) cpEl.style.height = S.ch + 'px'; }
-  if (S.last && await D.fs.exists(abs(S.last)).catch(() => false)) { await openProject(S.last); if (D.pty && S.claudeOpen) toggleClaude(true); } else projectsDlg();
+  if (D.native) $('#claudeBtn').style.display = '';
+  const qp = new URLSearchParams(location.search);
+  const want = EMBED ? qp.get('proj') : S.last;
+  if (want && await D.fs.exists(abs(want)).catch(() => false)) { await openProject(want); if (S.claudeOpen) toggleClaude(true); }
+  else if (EMBED && qp.get('new') === '2') newProjectDlg();
+  else projectsDlg();
 }
 renderTree(); renderTabs(); paint();
 boot();

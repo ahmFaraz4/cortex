@@ -251,3 +251,14 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - 6.4 (Startmenü-Name „Galley LaTeX“ der Artifact-App) lässt sich von hier nicht prüfen. Im Startmenü steht noch „Galley LaTeX“. Die Windows-App heißt „Cortex“. Die alte Artifact-App kann deinstalliert werden, sobald die Windows-App passt (Daten in `~/Cortex` bleiben).
 - Den Installer selbst habe ich nicht ausgeführt (er schreibt außerhalb von `~/Cortex`). Getestet ist die gepackte App aus `dist/win-unpacked`: Sie startet, hat `settings.json` übernommen und `Projects\Testing` fehlerfrei kompiliert.
 - Claude im Panel ist ungetestet, weil Claude Code nicht installiert ist. Getestet sind Terminal, Bilder und das Senden.
+
+## Version 1.1 (26.11.2026) — Entscheidungen
+
+- **Mehrere Projekte:** `shell.html` hält pro Projekt ein `index.html` als iframe. Die Tab-Leiste hat keine eigene Zeile, sie wird in die Werkzeugleiste des sichtbaren Projekts gezeichnet (Wunsch: keine doppelte Leiste). In der Nebeneinander-Ansicht nur links. Die Frames nutzen die IPC-Brücke des Hauptfensters (`parent.claude`), weil das Preload in Subframes nicht zuverlässig lief. Antworten gehen über `e.senderFrame`.
+- **Einstellungen** sind ein gemeinsames Objekt (`CortexShell.S`), damit kein Tab die Änderungen eines anderen überschreibt. Layouts liegen pro Projektordner in `S.layouts`.
+- **Farben:** Standard ist „Slate“ (dunkel, ruhiges Graublau) bzw. „Stone“ (hell). Grün wurde auf Wunsch entfernt; Jade/Ember/Rosé/Graphite/Mist/Linen/Daylight bleiben wählbar. Das Referenzbild diente nur für Form/Animation, nicht für Farben.
+- **Claude-Chat:** `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode <Modus>`; Anhänge als Content-Blöcke (Bild/PDF base64, Text als `<attached-file>`). Sitzung pro Projekt in `S.cpSessions` (Weiterführen per `--resume`). Getestet nur mit einem nachgebauten CLI (`.work/mockclaude.js`), weil Claude Code nicht installiert ist.
+- **PDF:** pdf.js `PDFViewer` (Text-Ebene, Links, Suche) mit zwei Ebenen, die beim Neuladen getauscht werden. Annotation-Editor abgeschaltet (verursachte Fehler beim zweiten Laden).
+- **Vorlage:** Betreuer- und Datumsfeld haben ein Häkchen; leer+angehakt → `\textcolor{red}{XXXXXXXXX}`.
+- **Artifact-Variante** wird nicht mehr gepflegt (die App besteht jetzt aus mehreren Dateien); `scripts/make-artifact.js` ist veraltet.
+- Testfenster (`CORTEX_TEST`) öffnen sich im Hintergrund (`showInactive`).

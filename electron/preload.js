@@ -21,7 +21,8 @@ function spawn(cmd, args, opts){
     stderr:{on:(ev, f) => { if (ev === 'data') L.stderr.push(f); }},
     on:(ev, f) => { if (L[ev]) L[ev].push(f); },
     kill:async () => { const id = await pending; return call('cp:kill', id); },
-    write:async d => { const id = await pending; return call('cp:write', id, d); }
+    write:async d => { const id = await pending; return call('cp:write', id, d); },
+    end:async () => { const id = await pending; return call('cp:end', id); }
   };
   return proc;
 }
@@ -58,13 +59,13 @@ const desktop = {
   },
   childProcess:{spawn},
   shell:{openPath:p => call('shell:openPath', p), showItemInFolder:p => call('shell:showItemInFolder', p), trashItem:p => call('shell:trashItem', p), openExternal:u => call('shell:openExternal', u)},
-  clipboard:{writeText:t => call('clipboard:writeText', t), readText:() => call('clipboard:readText'), readImage:() => call('clipboard:readImage')},
+  clipboard:{writeText:t => call('clipboard:writeText', t), readText:() => call('clipboard:readText'), readImage:() => call('clipboard:readImage'), readFiles:() => call('clipboard:readFiles')},
   dialog:{openDirectory:o => call('dialog:openDirectory', o)},
   Menu:{
     popup:async tpl => { if (clicks.size > 500) clicks = new Map(); return call('menu:popup', strip(tpl)); },
     setApplicationMenu:async () => {}
   },
-  window:{setOptions:async () => ({}), setTitle:t => call('window:setTitle', t), print:() => call('window:print'), toggleDevTools:() => call('window:toggleDevTools')},
+  window:{setOptions:async () => ({}), setTitle:t => call('window:setTitle', t), print:() => call('window:print'), toggleDevTools:() => call('window:toggleDevTools'), openPanel:o => call('window:openPanel', o), closePanel:k => call('window:closePanel', k), focusMain:() => call('window:focusMain')},
   pty:{
     available:() => call('pty:available'),
     spawn:async (o, onData, onExit) => { const id = await call('pty:spawn', o); ptyL.set(id, {data:[onData], exit:[onExit]}); return id; },
