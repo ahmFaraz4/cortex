@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex LaTeX</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+/*
+VOICE: a quiet, precise work tool — the typesetter's bench, nothing decorative.
+IDEA: a cortex: the tray where set type is proofed before printing — source on the left, proof on the right.
+PICTURE: the working app itself: file tree, editor, live PDF proof.
+COLOUR and TYPE: paper white + graphite, one blueprint-blue accent; Inter for UI, JetBrains Mono for source.
+LAYOUT: three resizable panes under a slim title bar; log drawer slides up inside the proof pane.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2ee,#111315);--panel:light-dark(#ffffff,#181b1e);--side:light-dark(#ebe9e3,#14171a);
+--ink:light-dark(#1b1d1f,#e6e4df);--mut:light-dark(#6b6f73,#8d9296);--line:light-dark(#d9d6ce,#2a2e33);
+--hov:light-dark(#e0ddd5,#22262a);--sel:light-dark(#dbe4fb,#203052);
+--acc:light-dark(#2b59c3,#7aa2ff);--accink:light-dark(#fff,#0d1220);
+--err:light-dark(#c62828,#ff6b6b);--warn:light-dark(#b26a00,#f0b45a);--ok:light-dark(#2e7d32,#7bd389);
+--proof:light-dark(#d6d3cc,#0b0d0e);
+--t-cmd:light-dark(#2b59c3,#7aa2ff);--t-env:light-dark(#a3367a,#e48ac0);--t-com:light-dark(#7c8579,#6e7a6c);
+--t-math:light-dark(#a8540a,#e3a35a);--t-br:light-dark(#8a8e92,#7b8086);--t-sec:light-dark(#1b1d1f,#ffffff);
+--cur:light-dark(#f4f6fb,#1d2126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{flex:none}
+.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+#top{height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);app-region:drag}
+body.mac #top{padding-left:84px}
+#top button,#top select,#top .no-drag{app-region:no-drag}
+.brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+.brand i{width:18px;height:18px;border-radius:5px;background:var(--acc);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;inset:4px 5px;border-top:2px solid var(--accink);border-bottom:2px solid var(--accink)}
+.projbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:7px;padding:5px 10px;max-width:280px}
+.projbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 10px;min-height:30px;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--hov)}
+.btn:focus-visible,.projbtn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.split{display:inline-flex}.split .btn:first-child{border-radius:7px 0 0 7px}.split .btn:last-child{border-radius:0 7px 7px 0;border-left:1px solid rgba(255,255,255,.25)}
+.tog{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;cursor:pointer}
+.tog input{accent-color:var(--acc)}
+#status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;min-width:150px;justify-content:flex-end;white-space:nowrap}
+#status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+#status.run .dot{background:var(--acc);animation:pulse 1s infinite}
+#status.ok .dot{background:var(--ok)}#status.err .dot{background:var(--err)}#status.warn .dot{background:var(--warn)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#status.run .dot{animation:none}}
+
+/* layout */
+#wrap{position:absolute;top:44px;bottom:0;left:0;right:0;display:grid;grid-template-columns:var(--sw,250px) 5px minmax(0,1fr) 5px var(--pw,46%)}
+#wrap.noside{grid-template-columns:0 0 minmax(0,1fr) 5px var(--pw,46%)}
+#wrap.noside>aside#side,#wrap.noside>.gut[data-g=s]{visibility:hidden;border:0}
+#sideBtn.on{color:var(--acc)}
+.gut{cursor:col-resize;background:var(--line);opacity:.0;transition:opacity .15s}
+.gut:hover,.gut.drag{opacity:1;background:var(--acc)}
+#wrap>section,#wrap>aside{display:flex;flex-direction:column;overflow:hidden;position:relative}
+aside#side{background:var(--side);border-right:1px solid var(--line)}
+.ph{display:flex;align-items:center;gap:2px;padding:8px 8px 6px 12px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.ph b{flex:1;font-weight:600}
+.ib{border:0;background:transparent;padding:5px;border-radius:6px;display:inline-flex;color:var(--mut)}
+.ib:hover{background:var(--hov);color:var(--ink)}
+#tree{flex:1;overflow:auto;padding:0 6px 10px}
+.row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;position:relative;min-height:26px}
+.row:hover{background:var(--hov)}
+.row.on{background:var(--sel)}
+.row.drop{outline:2px dashed var(--acc)}
+.row .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
+.row .main{font-size:10px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 4px}
+.row .acts{display:none;gap:0}
+.row:hover .acts{display:flex}
+.row .acts button{border:0;background:transparent;padding:2px;border-radius:4px;color:var(--mut);display:inline-flex}
+.row .acts button:hover{color:var(--ink);background:var(--line)}
+.car{width:12px;color:var(--mut);display:inline-flex;justify-content:center;font-size:10px}
+.fi{color:var(--mut)}.fi.tex{color:var(--acc)}.fi.bib{color:var(--t-env)}.fi.img{color:var(--t-math)}
+#outline{border-top:1px solid var(--line);max-height:34%;overflow:auto;padding:0 6px 8px}
+#outline .o{padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+#outline .o:hover{background:var(--hov);color:var(--ink)}
+.dz{margin:6px 8px 10px;border:1px dashed var(--line);border-radius:8px;padding:8px;text-align:center;color:var(--mut);font-size:12px}
+
+/* editor */
+#edpane{background:var(--panel)}
+#tabs{display:flex;align-items:stretch;border-bottom:1px solid var(--line);overflow-x:auto;min-height:36px;background:var(--side)}
+.tab{display:flex;align-items:center;gap:6px;padding:0 8px 0 12px;border-right:1px solid var(--line);cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
+.tab .x{border:0;background:transparent;border-radius:4px;padding:1px 4px;color:var(--mut);visibility:hidden}
+.tab:hover .x,.tab.on .x{visibility:visible}
+.tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.tabsp{flex:1}
+.tabtools{display:flex;align-items:center;padding:0 6px;gap:2px}
+#edscroll{flex:1;overflow:auto;position:relative}
+.code{position:relative;min-height:100%;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;font-variant-ligatures:none}
+#hl,#ta{margin:0;padding:10px 18px 40vh 58px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
+#hl{position:relative;pointer-events:none;user-select:none}
+#hl .ln{position:relative;min-height:1.6em}
+#hl .ln::before{content:attr(data-n);position:absolute;left:-58px;width:42px;text-align:right;color:var(--mut);opacity:.55;font-size:12px}
+#hl .ln.cur{background:var(--cur);margin-left:-58px;padding-left:58px;margin-right:-18px;padding-right:18px}
+#hl .ln.cur::before{left:0;opacity:1}
+#hl .ln.err::before{color:var(--err);opacity:1;font-weight:700}
+#hl .ln.err{background:color-mix(in srgb,var(--err) 9%,transparent);margin-left:-58px;padding-left:58px;margin-right:-18px;padding-right:18px}
+#hl .ln.err::before{left:0}
+#hl .ln.wrn::before{color:var(--warn);opacity:1}
+#ta{position:absolute;inset:0 0 auto 0;width:100%;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--ink);user-select:text}
+#ta::selection{background:color-mix(in srgb,var(--acc) 30%,transparent);color:transparent}
+.k{color:var(--t-cmd)}.k.s{font-weight:700}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
+.m{color:var(--t-math)}.md{color:var(--t-math);font-weight:700}.b{color:var(--t-br)}
+#viewer{flex:1;display:none;overflow:auto;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+#viewer img{max-width:100%;max-height:100%;box-shadow:0 2px 14px rgba(0,0,0,.18);background:#fff}
+#viewer .msg{color:var(--mut);text-align:center;max-width:360px}
+#find{display:none;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--side);flex-wrap:wrap}
+#find input{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 8px;width:180px;font-size:16px;height:30px}
+#find .cnt{color:var(--mut);font-size:12px;min-width:56px}
+#edfoot{display:flex;gap:14px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);background:var(--side);white-space:nowrap}
+#edfoot .sp{flex:1}
+
+/* pdf */
+#pv{background:var(--proof)}
+#pvbar{display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);background:var(--panel);min-height:36px;flex-wrap:nowrap;overflow-x:auto}
+#pvbar .z{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
+#pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:0 6px}
+.badge{font-size:10.5px;font-weight:700;border-radius:9px;padding:0 6px;color:#fff;background:var(--err);margin-left:2px}
+.badge.w{background:var(--warn)}
+#pages{flex:1;overflow:auto;position:relative}
+.pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0 30px}
+.page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.22);flex:none}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.mark{position:absolute;left:0;right:0;height:22px;background:rgba(43,89,195,.22);border-left:3px solid #2b59c3;pointer-events:none;animation:fade 1.6s forwards}
+@keyframes fade{0%,60%{opacity:1}100%{opacity:0}}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);text-align:center;padding:30px}
+.empty svg{width:56px;height:56px;stroke:var(--mut);opacity:.6}
+#log{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--panel);border-top:1px solid var(--line);display:none;flex-direction:column;box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+#log.open{display:flex}
+#logtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);align-items:center}
+#logtabs button.on{background:var(--sel)}
+#issues,#raw{flex:1;overflow:auto}
+#raw{margin:0;padding:10px 12px;font:11.5px/1.45 "JetBrains Mono",monospace;white-space:pre-wrap;color:var(--mut);display:none;user-select:text}
+.iss{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.iss:hover{background:var(--hov)}
+.iss .tg{font-size:10.5px;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:4px;height:fit-content;color:#fff;background:var(--err);flex:none}
+.iss.warning .tg{background:var(--warn)}.iss.box .tg{background:var(--mut)}
+.iss .t{font-size:12.5px;user-select:text}
+.iss .loc{font-size:11.5px;color:var(--mut)}
+.iss pre{margin:4px 0 0;font:11px/1.4 "JetBrains Mono",monospace;color:var(--mut);white-space:pre-wrap}
+
+/* modals */
+#ov{position:fixed;inset:0;background:rgba(10,12,14,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#ov.open{display:flex}
+.dlg{background:var(--panel);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;user-select:text}
+.dlg.wide{width:min(760px,100%)}
+.dlg h2{margin:0;font-size:17px;padding:18px 20px 4px;letter-spacing:-.01em}
+.dlg .sub{padding:0 20px 8px;color:var(--mut);font-size:12.5px}
+.dlg .bd{padding:8px 20px 16px;overflow:auto}
+.dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line);background:var(--side)}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.fld label{font-size:12px;font-weight:600;color:var(--mut)}
+.fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font-size:15px;min-height:38px}
+.fld .hint{font-size:11.5px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.types label{border:1px solid var(--line);border-radius:9px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.types label b{color:var(--ink);font-size:13px}
+.types input{display:none}
+.types label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--sel)}
+.plist{display:flex;flex-direction:column;gap:2px}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.prow:hover{background:var(--hov)}
+.prow .pn{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis}
+.prow .pd{color:var(--mut);font-size:12px;white-space:nowrap}
+.prow .acts{display:flex;gap:2px}
+.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:15px;margin-bottom:8px}
+.tools{font:12px/1.5 "JetBrains Mono",monospace;background:var(--bg);border-radius:8px;padding:10px;white-space:pre-wrap;color:var(--mut);margin-top:6px}
+#gate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(4px);z-index:60;padding:20px}
+#gate.open{display:flex}
+#gate .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;max-width:470px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+#gate h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em;line-height:1.1}
+#gate p{color:var(--mut);margin:0 0 16px;font-size:14px;line-height:1.55}
+#gate ul{color:var(--mut);margin:0 0 18px;padding-left:18px;font-size:13.5px}
+#banner{display:none;padding:7px 12px;background:color-mix(in srgb,var(--warn) 18%,var(--panel));border-bottom:1px solid var(--line);font-size:12.5px;gap:8px;align-items:center}
+#banner.open{display:flex}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
+#toast.on{opacity:1}
+
+#ac{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.24);min-width:230px;max-width:460px;max-height:290px;overflow:auto;display:none;font:12.5px/1.3 "JetBrains Mono",ui-monospace,monospace;padding:4px}
+#ac.open{display:block}
+#ac .it{display:flex;gap:12px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+#ac .it.on{background:var(--sel)}
+#ac .it b{color:var(--acc);font-weight:700}
+#ac .it .d{margin-left:auto;color:var(--mut);font:11px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px Inter,sans-serif;border-top:1px solid var(--line);margin-top:3px}
+.spx{text-decoration:underline wavy color-mix(in srgb,var(--err) 75%,transparent);text-decoration-skip-ink:none;text-underline-offset:3px}
+.a{color:var(--t-env)}
+.lnk{border:0;background:transparent;color:var(--acc);font-size:11.5px;padding:2px 6px;border-radius:5px}
+.lnk:hover{background:var(--hov)}
+#acinfo{color:var(--ok)}
+#ov2{position:fixed;inset:0;background:rgba(10,12,14,.35);display:none;align-items:center;justify-content:center;z-index:55;padding:20px}
+#ov2.open{display:flex}
+.dlg h3{font-size:12px;text-transform:none;color:var(--mut);margin:14px 0 8px;font-weight:700;letter-spacing:.01em;border-bottom:1px solid var(--line);padding-bottom:4px}
+.dlg h3:first-child{margin-top:4px}
+.places{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.places .btn{min-height:28px;padding:2px 10px;font-size:12.5px;border-color:var(--line)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12.5px;margin-bottom:6px;padding:6px 8px;background:var(--bg);border-radius:7px}
+.crumbs button{border:0;background:transparent;padding:2px 5px;border-radius:5px}
+.crumbs button:hover{background:var(--hov)}
+.crumbs span{color:var(--mut)}
+.flist{border:1px solid var(--line);border-radius:8px;height:300px;overflow:auto;padding:4px}
+.frow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow:hover{background:var(--hov)}
+.frow.file{cursor:default;color:var(--mut)}.frow.file:hover{background:transparent}
+.inl{display:flex;gap:6px;margin-bottom:8px}.inl input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 10px;font-size:15px}
+.prow .pn small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.prow.gone{opacity:.5}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+.seg input{display:none}
+.seg label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--sel)}
+.seg label.dis{opacity:.55;cursor:not-allowed}
+.seg em{font-style:normal;font-size:10px;font-weight:700;background:var(--warn);color:#fff;border-radius:4px;padding:0 4px;margin-left:4px}
+.locrow{display:flex;gap:6px}.locrow input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;font-size:15px;min-height:38px}
+.dwords{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:12.5px}
+.chip button{border:0;background:transparent;color:var(--mut);border-radius:10px;padding:0 5px}
+.chip button:hover{background:var(--hov);color:var(--err)}
+</style>
+</head>
+<body>
+<header id="top">
+  <button class="ib" id="sideBtn" title="Show/hide files (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3567d6"/><stop offset="1" stop-color="#162f73"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg1)"/><path d="M176 74a76 76 0 1 0 0 108" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><circle cx="186" cy="128" r="17" fill="#5fe0c8"/></svg>Cortex</div>
+  <button class="projbtn" id="projBtn" title="Projects (⌘O)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="projName">No project</span></button>
+  <div class="sp"></div>
+  <label class="tog no-drag" title="Compile automatically while typing"><input type="checkbox" id="autoT"> Auto-compile</label>
+  <div class="split">
+    <button class="btn pri" id="compileBtn" title="Recompile (⌘↵ / ⌘S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Recompile</button>
+    <button class="btn pri" id="cleanBtn" title="Clean build folder and compile from scratch">⟲</button>
+  </div>
+  <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
+  <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<div id="wrap">
+  <aside id="side">
+    <div class="ph"><b>FILES</b>
+      <button class="ib" id="hideSide" title="Hide sidebar (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button class="ib" id="nfBtn" title="New file"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
+      <button class="ib" id="ndBtn" title="New folder"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg></button>
+      <button class="ib" id="upBtn" title="Upload files (or drag & drop)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></button>
+      <button class="ib" id="rvBtn" title="Show project folder"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+      <button class="ib" id="rfBtn" title="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    </div>
+    <div id="tree"></div>
+    <div class="dz">Drop images or files here</div>
+    <div class="ph"><b>OUTLINE</b></div>
+    <div id="outline"></div>
+    <input type="file" id="upIn" multiple hidden>
+  </aside>
+  <div class="gut" data-g="s"></div>
+  <section id="edpane">
+    <div id="tabs"><div class="tabsp"></div></div>
+    <div id="find">
+      <input id="fq" placeholder="Find" spellcheck="false"><span class="cnt" id="fcnt"></span>
+      <button class="btn ghost" id="fprev" title="Previous (⇧↵)">↑</button><button class="btn ghost" id="fnext" title="Next (↵)">↓</button>
+      <input id="fr" placeholder="Replace" spellcheck="false">
+      <button class="btn" id="frep">Replace</button><button class="btn" id="fall">All</button>
+      <button class="btn ghost" id="fclose" title="Close (Esc)">✕</button>
+    </div>
+    <div id="edscroll"><div class="code"><div id="hl"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft"></textarea></div></div>
+    <div id="viewer"></div>
+    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="btn ghost" id="fwdBtn" title="Jump to this line in the PDF (⌘⇧J)" style="min-height:22px;padding:1px 8px">Show in PDF →</button></div>
+  </section>
+  <div class="gut" data-g="p"></div>
+  <section id="pv">
+    <div id="pvbar">
+      <button class="ib" id="zout" title="Zoom out">−</button><span class="z" id="zl">Fit</span><button class="ib" id="zin" title="Zoom in">+</button>
+      <button class="btn ghost" id="zfit" style="min-height:26px;padding:2px 8px">Fit width</button>
+      <span class="pg" id="pgl"></span>
+      <span class="sp"></span>
+      <button class="btn ghost" id="logBtn" style="min-height:26px;padding:2px 8px" title="Logs & issues (⌘L)">Logs<span id="lb"></span></button>
+      <button class="ib" id="extBtn" title="Open PDF in default viewer"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+    </div>
+    <div id="banner"></div>
+    <div id="pages"><div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>The PDF proof appears here after the first compile.</div><div style="font-size:12px">Double-click the PDF to jump to the source line.</div></div></div>
+    <div id="log">
+      <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp" style="flex:1"></span><button class="btn ghost" id="logX">✕</button></div>
+      <div id="issues"></div><pre id="raw"></pre>
+    </div>
+  </section>
+</div>
+
+<div id="ov"></div>
+<div id="ov2"></div>
+<div id="gate"><div class="card" id="gatec"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+/* ============ utilities ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+const extOf = p => { const m = /\.([^./\\]+)$/.exec(p); return m ? m[1].toLowerCase() : ''; };
+const TEXT = new Set(['tex','bib','sty','cls','txt','md','bst','bbx','cbx','csv','dat','json','tikz','ltx','dtx','ins','cfg','def','latexmkrc','gitignore','yml','yaml','py','m','lua']);
+const IMG = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
+const HIDE = /\.(aux|log|out|toc|lof|lot|fls|fdb_latexmk|synctex\.gz|synctex|bbl|blg|bcf|run\.xml|nav|snm|vrb|xdv|fmt)$/i;
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
+
+let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
+const S = Object.assign({root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:600, texbin:'', showBuild:false, last:'', sw:250, pw:46, ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto'}, loadLS());
+function loadLS(){ try { return JSON.parse(localStorage.getItem('cortex') || localStorage.getItem('galley') || '{}'); } catch(e) { return {}; } }
+async function saveS(){
+  try { localStorage.setItem('cortex', JSON.stringify(S)); } catch(e) {}
+  if (D?.fs && HOME) { try { await D.fs.mkdir(HOME + '/Cortex', {recursive:true}); await D.fs.writeFile(HOME + '/Cortex/settings.json', JSON.stringify(S, null, 2), 'utf8'); } catch(e) {} }
+}
+const isWin = () => PLAT === 'win32';
+const abs = p => p.startsWith('~') ? HOME + p.slice(1) : p;
+const join = (...a) => a.filter(Boolean).join('/').replace(/\/+/g, '/');
+const q = s => isWin() ? '"' + String(s).replace(/\//g, '\\') + '"' : "'" + String(s).replace(/'/g, "'\\''") + "'";
+const SEPC = () => isWin() ? ' & ' : ' ; ';
+function pathPrefix(){
+  if (isWin()) return S.texbin ? `set "PATH=${S.texbin};%PATH%" & ` : '';
+  const extra = [S.texbin, '/Library/TeX/texbin', '/usr/texbin', '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean).join(':');
+  return `PATH=${q(extra)}":$PATH"; export PATH; `;
+}
+function sh(cmd, cwd, onData, timeout = 180000){
+  return new Promise(res => {
+    let out = '', done = false;
+    const p = D.childProcess.spawn(pathPrefix() + cmd, [], {cwd, shell:true});
+    st.proc = p;
+    const fin = code => { if (done) return; done = true; clearTimeout(t); if (st.proc === p) st.proc = null; res({code, out}); };
+    const t = setTimeout(() => { p.kill('SIGKILL').catch(()=>{}); fin(-2); }, timeout);
+    p.stdout.on('data', c => { out += c; onData && onData(c); });
+    p.stderr.on('data', c => { out += c; onData && onData(c); });
+    p.on('error', e => { out += '\n' + e.message; fin(-1); });
+    p.on('close', code => fin(code));
+  });
+}
+
+/* ============ state ============ */
+const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs:{}, exp:new Set(), sel:'',
+  compiling:false, pending:false, proc:null, pdf:null, pdfM:0, scale:'fit', curScale:1, issues:[], lastLog:'',
+  fmtFail:false, renderTok:0, lineErr:{}};
+
+/* ============ editor ============ */
+const ta = $('#ta'), hl = $('#hl'), eds = $('#edscroll');
+let paintQ = false, curLine = -1;
+function hiLine(l, m, cc = -1){
+  let o = '', i = 0, buf = '';
+  const flush = () => { if (buf) { o += m ? `<span class="m">${esc(buf)}</span>` : spellWrap(buf, i - buf.length, cc); buf = ''; } };
+  while (i < l.length) {
+    const c = l[i];
+    if (c === '%') { flush(); o += `<span class="c">${esc(l.slice(i))}</span>`; i = l.length; break; }
+    if (c === '\\') {
+      const n = l[i+1] || '';
+      if (n === '(' || n === '[') { flush(); o += `<span class="md">\\${esc(n)}</span>`; m = true; i += 2; continue; }
+      if (n === ')' || n === ']') { flush(); o += `<span class="md">\\${esc(n)}</span>`; m = false; i += 2; continue; }
+      let j = i + 1;
+      if (/[A-Za-z@]/.test(n)) { while (j < l.length && /[A-Za-z@]/.test(l[j])) j++; if (l[j] === '*') j++; } else j = Math.min(i + 2, l.length);
+      const name = l.slice(i, j); flush();
+      if ((name === '\\begin' || name === '\\end') && l[j] === '{') {
+        const k = l.indexOf('}', j);
+        if (k > 0) { o += `<span class="k">${name}</span><span class="b">{</span><span class="e">${esc(l.slice(j+1, k))}</span><span class="b">}</span>`; i = k + 1; continue; }
+      }
+      if (/^\\(label|ref|eqref|autoref|cref|Cref|pageref|nameref|vref|[a-zA-Z]*cite[a-zA-Z]*|input|include|subfile|includegraphics|usepackage|RequirePackage|documentclass|url|href|bibliography|bibliographystyle|addbibresource|graphicspath|hypersetup|si|SI|num|unit|qty|ang|usetheme|usecolortheme|definecolor|color|textcolor|lstinputlisting|setlength|setcounter)\*?$/.test(name)) {
+        let k = j; while (l[k] === '[') { const e2 = l.indexOf(']', k); if (e2 < 0) break; k = e2 + 1; }
+        if (l[k] === '{') { let dd = 0, e2 = k; for (; e2 < l.length; e2++) { if (l[e2] === '{') dd++; else if (l[e2] === '}') { dd--; if (!dd) break; } }
+          if (e2 < l.length) { o += `<span class="k">${esc(name)}</span><span class="a">${esc(l.slice(j, e2 + 1))}</span>`; i = e2 + 1; continue; } }
+      }
+      const sec = /^\\(part|chapter|section|subsection|subsubsection|paragraph)\*?$/.test(name);
+      o += `<span class="k${sec ? ' s' : ''}">${esc(name)}</span>`; i = j; continue;
+    }
+    if (c === '$') { flush(); const dd = l[i+1] === '$'; o += `<span class="md">${dd ? '$$' : '$'}</span>`; m = !m; i += dd ? 2 : 1; continue; }
+    if (c === '{' || c === '}') { flush(); o += `<span class="b">${c}</span>`; i++; continue; }
+    buf += c; i++;
+  }
+  flush();
+  return {h:o, m};
+}
+function paint(){
+  paintQ = false;
+  const lines = ta.value.split('\n');
+  const errs = st.lineErr[st.cur] || {};
+  let m = false, html = '';
+  const cs = ta.selectionStart, cLn = lineOf(cs) - 1, cCol = cs - lineStart(cs);
+  for (let i = 0; i < lines.length; i++) {
+    const r = hiLine(lines[i], m, i === cLn ? cCol : -1); m = r.m;
+    const e = errs[i+1];
+    html += `<div class="ln${e === 'error' ? ' err' : e ? ' wrn' : ''}" data-n="${i+1}">${r.h || '&#8203;'}</div>`;
+  }
+  hl.innerHTML = html;
+  ta.style.height = hl.offsetHeight + 'px';
+  curLine = -1; markCur();
+  if (acPend) { acPend = false; acUpdate(); }
+}
+const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFrame(paint); } };
+function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
+function markCur(){
+  const pos = ta.selectionStart, v = ta.value;
+  const ln = lineOf(pos), col = pos - v.lastIndexOf('\n', pos - 1);
+  $('#pos').textContent = `Ln ${ln}, Col ${col}`;
+  if (ln !== curLine) { hl.children[curLine-1]?.classList.remove('cur'); hl.children[ln-1]?.classList.add('cur'); curLine = ln; }
+  spellHint();
+}
+function insert(s){
+  ta.focus();
+  if (!document.execCommand('insertText', false, s)) { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); onInput(); }
+}
+function lineStart(pos){ return ta.value.lastIndexOf('\n', pos - 1) + 1; }
+function gotoLine(line, col = 0){
+  const lines = ta.value.split('\n'); line = Math.max(1, Math.min(line, lines.length));
+  let pos = 0; for (let i = 0; i < line - 1; i++) pos += lines[i].length + 1;
+  pos += Math.min(col, lines[line-1].length);
+  ta.focus({preventScroll:true}); ta.setSelectionRange(pos, pos);
+  const el = hl.children[line-1];
+  if (el) eds.scrollTop = Math.max(0, el.offsetTop - eds.clientHeight / 3);
+  markCur();
+}
+function selectRange(a, b){
+  ta.focus({preventScroll:true}); ta.setSelectionRange(a, b);
+  const el = hl.children[lineOf(a)-1];
+  if (el) eds.scrollTop = Math.max(0, el.offsetTop - eds.clientHeight / 3);
+  markCur();
+}
+function onInput(){
+  const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
+  b.text = ta.value; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); outline(); scheduleScan();
+}
+ta.addEventListener('input', onInput);
+['keyup','click','select'].forEach(e => ta.addEventListener(e, markCur));
+document.addEventListener('selectionchange', () => { if (document.activeElement === ta) markCur(); });
+
+ta.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (AC) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); AC.sel = (AC.sel + 1) % AC.items.length; acRender(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); AC.sel = (AC.sel - 1 + AC.items.length) % AC.items.length; acRender(); return; }
+    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); acAccept(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !mod && AC.ctx.kind !== 'word') { e.preventDefault(); acAccept(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); acClose(); return; }
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter'].includes(e.key)) acClose();
+  }
+  if (mod && e.code === 'Space') { e.preventDefault(); acForce = true; acUpdate(); return; }
+  if (lastAC && e.key === 'Backspace' && ta.selectionStart === ta.selectionEnd && ta.selectionStart === lastAC.end + 1) {
+    e.preventDefault(); const L = lastAC; lastAC = null;
+    acSuppress = true; ta.setSelectionRange(L.start, L.end); insert(L.orig); const p = L.start + L.orig.length + 1; ta.setSelectionRange(p, p); acSuppress = false;
+    addUserWord(L.orig); toast(`“${L.orig}” restored and added to your dictionary`); $('#acinfo').textContent = ''; return;
+  }
+  if (!['Shift', 'Alt', 'Meta', 'Control', 'CapsLock'].includes(e.key)) lastAC = null;
+  if (!mod && !e.altKey && (e.key === ' ' || e.key === 'Enter' || /^[.,;:!?)]$/.test(e.key))) autocorrect();
+  const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    if (s !== en && v.slice(s, en).includes('\n') || e.shiftKey) {
+      const a = lineStart(s), bEnd = en;
+      const block = v.slice(a, bEnd);
+      const out = e.shiftKey ? block.replace(/^( {1,2}|\t)/gm, '') : block.replace(/^/gm, '  ');
+      ta.setSelectionRange(a, bEnd); insert(out); ta.setSelectionRange(a, a + out.length);
+    } else insert('  ');
+    return;
+  }
+  if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) {
+    const ls = lineStart(s), before = v.slice(ls, s);
+    const ind = (/^\s*/.exec(before) || [''])[0];
+    const bm = /\\begin\{([^}]+)\}(\[[^\]]*\])?(\{[^}]*\})*\s*$/.exec(before);
+    if (bm && !/^(document)$/.test(bm[1])) {
+      const rest = v.slice(s);
+      const opens = (rest.match(new RegExp('\\\\begin\\{' + bm[1].replace(/[*]/g, '\\*') + '\\}', 'g')) || []).length;
+      const closes = (rest.match(new RegExp('\\\\end\\{' + bm[1].replace(/[*]/g, '\\*') + '\\}', 'g')) || []).length;
+      if (closes <= opens) {
+        e.preventDefault();
+        const item = /^(itemize|enumerate|description)$/.test(bm[1]) ? '\\item ' : '';
+        const mid = '\n' + ind + '  ' + item;
+        insert(mid + '\n' + ind + '\\end{' + bm[1] + '}');
+        const p = s + mid.length; ta.setSelectionRange(p, p); return;
+      }
+    }
+    const im = /^(\s*)\\item\b\s*(.*)$/.exec(before);
+    if (im && im[2] === '' ) { e.preventDefault(); ta.setSelectionRange(ls, s); insert(''); return; }
+    e.preventDefault(); insert('\n' + ind + (im ? '\\item ' : '')); return;
+  }
+  if (e.key === '{' && !mod) {
+    e.preventDefault();
+    if (s !== en) { const t = v.slice(s, en); insert('{' + t + '}'); } else { insert('{}'); ta.setSelectionRange(s + 1, s + 1); }
+    return;
+  }
+  if (e.key === '}' && !mod && s === en && v[s] === '}') { e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return; }
+  if (e.key === 'Backspace' && s === en && v[s-1] === '{' && v[s] === '}') { e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); insert(''); return; }
+  if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); wrapSel('\\textbf{'); return; }
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); wrapSel('\\textit{'); return; }
+  if (mod && e.key === '/') { e.preventDefault(); toggleComment(); return; }
+});
+function wrapSel(cmd){
+  const s = ta.selectionStart, en = ta.selectionEnd, t = ta.value.slice(s, en);
+  insert(cmd + t + '}'); if (!t) { const p = s + cmd.length; ta.setSelectionRange(p, p); }
+}
+function toggleComment(){
+  const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+  const a = lineStart(s); let bE = v.indexOf('\n', en - (en > s && v[en-1] === '\n' ? 1 : 0)); if (bE < 0) bE = v.length;
+  const block = v.slice(a, bE); const allC = block.split('\n').every(l => /^\s*%/.test(l) || !l.trim());
+  const out = allC ? block.replace(/^(\s*)% ?/gm, '$1') : block.replace(/^/gm, '% ');
+  ta.setSelectionRange(a, bE); insert(out); ta.setSelectionRange(a, a + out.length);
+}
+function insertEnv(name){
+  const s = ta.selectionStart, ls = lineStart(s), before = ta.value.slice(ls, s);
+  const ind = (/^\s*/.exec(before) || [''])[0];
+  let body = ENVBODY[name] ?? '#', opt = '';
+  const om = /^(\[[^\]]*\]|\{[^}\n]*\})/.exec(body); if (om && !/^\\/.test(body)) { opt = om[1]; body = body.slice(om[1].length).replace(/^\n/, ''); }
+  const lead = before.trim() ? '\n' + ind : '';
+  const text = lead + '\\begin{' + name + '}' + opt + '\n' + body.split('\n').map(x => ind + '  ' + x).join('\n') + '\n' + ind + '\\end{' + name + '}';
+  const hp = text.indexOf('#'); acSuppress = true; insert(text.replace('#', '')); acSuppress = false;
+  const p = s + (hp >= 0 ? hp : text.length); ta.setSelectionRange(p, p); markCur();
+}
+function insertAtCaret(txt){ const s = ta.selectionStart; const hp = txt.indexOf('#'); insert(txt.replace('#', '')); if (hp >= 0) { const p = s + hp; ta.setSelectionRange(p, p); } ta.focus(); }
+
+/* right-click on an unknown word: suggestions + add to dictionary */
+function wordAt(pos){
+  const v = ta.value; const re = new RegExp(`[${WCH}]`);
+  let a = pos, b = pos; while (a > 0 && re.test(v[a - 1])) a--; while (b < v.length && re.test(v[b])) b++;
+  return b > a ? {w:v.slice(a, b), a, b} : null;
+}
+function suggestions(w){
+  const lw = w.toLowerCase(), al = ALPHA[DICT.lang] || ALPHA.en; const sc = new Map();
+  for (const c of edits1(lw, al)) { const r = DICT.rank.get(c); if (r !== undefined) sc.set(c, Math.min(sc.get(c) ?? 1e9, r)); else if (DICT.stems.has(c) || PW.get(c)?.n >= 2) sc.set(c, Math.min(sc.get(c) ?? 1e9, 60000 + c.length)); }
+  return [...sc.entries()].sort((x, y) => x[1] - y[1]).slice(0, 5).map(([c]) => { let o = DICT.cased.get(c) || PW.get(c)?.w || c; if (/^[A-ZÄÖÜ]/.test(w)) o = o[0].toUpperCase() + o.slice(1); return o; });
+}
+ta.addEventListener('contextmenu', e => {
+  if (!D?.Menu) return;
+  e.preventDefault(); e.stopPropagation(); acClose();
+  const hasSel = ta.selectionStart !== ta.selectionEnd;
+  const items = [];
+  const w = !hasSel && DICT.ready ? wordAt(ta.selectionStart) : null;
+  if (w && w.w.length >= 3 && !known(w.w) && !skipCtx(ta.value.slice(lineStart(w.a), w.a))) {
+    const sug = suggestions(w.w);
+    sug.forEach(x => items.push({label:x, click:() => { acSuppress = true; ta.setSelectionRange(w.a, w.b); insert(x); acSuppress = false; }}));
+    if (!sug.length) items.push({label:'No spelling suggestions', enabled:false});
+    items.push({label:`Add “${w.w}” to dictionary`, click:() => { addUserWord(w.w); toast(`“${w.w}” added to your dictionary`); }}, {type:'separator'});
+  }
+  const pasteKey = PLAT === 'darwin' ? '⌘V' : 'Ctrl+V';
+  items.push({role:'cut'}, {role:'copy'}, {label:`Paste — press ${pasteKey}`, enabled:false}, {role:'selectAll'}, {type:'separator'});
+  items.push({label:'Format', submenu:[
+    {label:'Bold  \\textbf', click:() => wrapSel('\\textbf{')}, {label:'Italic  \\textit', click:() => wrapSel('\\textit{')},
+    {label:'Emphasis  \\emph', click:() => wrapSel('\\emph{')}, {label:'Monospace  \\texttt', click:() => wrapSel('\\texttt{')},
+    {label:'Inline math  $…$', click:() => { const s = ta.selectionStart, t = ta.value.slice(s, ta.selectionEnd); insert('$' + t + '$'); if (!t) ta.setSelectionRange(s + 1, s + 1); }},
+    {label:'Quotes  \\enquote', click:() => wrapSel('\\enquote{')}, {label:'Footnote', click:() => wrapSel('\\footnote{')}
+  ]});
+  items.push({label:'Insert', submenu:[
+    {label:'Figure', click:() => insertEnv('figure')}, {label:'Table', click:() => insertEnv('table')},
+    {label:'Equation', click:() => insertEnv('equation')}, {label:'Aligned equations', click:() => insertEnv('align')},
+    {label:'Bullet list', click:() => insertEnv('itemize')}, {label:'Numbered list', click:() => insertEnv('enumerate')},
+    {type:'separator'},
+    {label:'Section', click:() => insertAtCaret('\\section{#}')}, {label:'Subsection', click:() => insertAtCaret('\\subsection{#}')},
+    {label:'Citation  \\cite{}', click:() => { insertAtCaret('\\cite{#}'); acPend = true; schedulePaint(); }},
+    {label:'Reference  \\ref{}', click:() => { insertAtCaret('\\ref{#}'); acPend = true; schedulePaint(); }},
+    {label:'Label  \\label{}', click:() => insertAtCaret('\\label{#}')},
+    {label:'Value with unit  \\SI{}{}', click:() => insertAtCaret('\\SI{#}{}')}
+  ]});
+  items.push({label:'Toggle comment', click:toggleComment}, {type:'separator'},
+    {label:'Show this line in the PDF', click:forwardSearch},
+    {label:'Find & replace…', click:findOpen},
+    {label:'Recompile', click:() => compile()});
+  D.Menu.popup(items).catch(() => {});
+});
+let hintW = null;
+function spellHint(){
+  const h = $('#spellHint'); if (!h) return;
+  if (!S.spell || !DICT.ready || document.activeElement !== ta) { h.style.display = 'none'; return; }
+  const w = wordAt(ta.selectionStart);
+  if (w && w.w.length >= 3 && !known(w.w) && ta.selectionStart < w.b + 1) {
+    const ls = lineStart(w.a); if (skipCtx(ta.value.slice(ls, w.a))) { h.style.display = 'none'; return; }
+    hintW = w.w; h.textContent = `+ Add “${w.w}” to dictionary`; h.style.display = '';
+  } else h.style.display = 'none';
+}
+$('#spellHint').onmousedown = e => { e.preventDefault(); if (hintW) { addUserWord(hintW); toast(`“${hintW}” added to your dictionary`); $('#spellHint').style.display = 'none'; } };
+$('#langBtn').onclick = () => { S.autocorrect = !S.autocorrect; saveS(); updateLangChip(); toast('Autocorrect ' + (S.autocorrect ? 'on' : 'off')); };
+
+/* outline */
+function outline(){
+  const b = st.bufs[st.cur], o = $('#outline');
+  if (!b || b.kind !== 'text') { o.innerHTML = ''; return; }
+  const items = []; const re = /^\s*\\(part|chapter|section|subsection|subsubsection|frametitle|begin\{frame\}\{)\*?(?:\[[^\]]*\])?\{?([^}\n]*)/;
+  b.text.split('\n').forEach((l, i) => { const m = re.exec(l); if (m && m[2].trim()) items.push({lvl:{part:0,chapter:0,section:1,subsection:2,subsubsection:3}[m[1]] ?? 1, t:m[2].trim(), ln:i+1}); });
+  o.innerHTML = items.length ? items.map(x => `<div class="o" data-ln="${x.ln}" style="padding-left:${8 + x.lvl * 12}px">${esc(x.t)}</div>`).join('') : '<div class="o" style="cursor:default">No sections in this file</div>';
+}
+$('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) gotoLine(+d.dataset.ln); });
+
+/* find */
+function findOpen(){ $('#find').style.display = 'flex'; const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) $('#fq').value = sel; $('#fq').focus(); $('#fq').select(); fcount(); }
+function fcount(){ const qq = $('#fq').value; if (!qq) { $('#fcnt').textContent = ''; return; } const n = ta.value.toLowerCase().split(qq.toLowerCase()).length - 1; $('#fcnt').textContent = n + ' match' + (n === 1 ? '' : 'es'); }
+function fnext(back){
+  const qq = $('#fq').value.toLowerCase(); if (!qq) return; const v = ta.value.toLowerCase();
+  let i = back ? v.lastIndexOf(qq, ta.selectionStart - 1) : v.indexOf(qq, ta.selectionEnd);
+  if (i < 0) i = back ? v.lastIndexOf(qq) : v.indexOf(qq);
+  if (i >= 0) { selectRange(i, i + qq.length); $('#fq').focus(); }
+}
+$('#fq').addEventListener('input', fcount);
+$('#fq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fnext(e.shiftKey); } if (e.key === 'Escape') findClose(); });
+$('#fr').addEventListener('keydown', e => { if (e.key === 'Escape') findClose(); });
+$('#fnext').onclick = () => fnext(false); $('#fprev').onclick = () => fnext(true);
+$('#frep').onclick = () => { const qq = $('#fq').value; const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (qq && sel.toLowerCase() === qq.toLowerCase()) insert($('#fr').value); fnext(false); fcount(); };
+$('#fall').onclick = () => { const qq = $('#fq').value; if (!qq) return; const re = new RegExp(qq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); const nv = ta.value.replace(re, () => $('#fr').value); ta.setSelectionRange(0, ta.value.length); insert(nv); fcount(); toast('Replaced all'); };
+function findClose(){ $('#find').style.display = 'none'; ta.focus(); }
+$('#fclose').onclick = findClose;
+
+/* ============ dictionary, autocomplete, autocorrect ============ */
+const DICT = {lang:null, ready:false, words:[], rank:new Map(), stems:new Set(), parts:new Set(), stemSorted:[], cased:new Map(), nouns:new Set(), loading:null};
+const NOUNSUF = /(ung|ungen|heit|heiten|keit|keiten|schaft|schaften|tion|tionen|ität|itäten|ismus|nis|nisse|tum|ling|linge)$/;
+const KC = new Map();            // known-word cache
+const PW = new Map();            // project words: lower -> {w, n}
+const UD = new Set();            // user dictionary (lowercase)
+let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [];
+const WCH = 'A-Za-zÄÖÜäöüß';
+const ALPHA = {de:'abcdefghijklmnopqrstuvwxyzäöüß', en:'abcdefghijklmnopqrstuvwxyz'};
+async function loadDict(lang){
+  if (DICT.lang === lang && (DICT.ready || DICT.loading)) return DICT.loading;
+  DICT.lang = lang; DICT.ready = false;
+  DICT.loading = (async () => {
+    try {
+      const [a, b, c] = await Promise.all([fetch(`dict/${lang}.txt`).then(r => r.ok ? r.text() : ''), fetch(`dict/${lang}_stems.txt`).then(r => r.ok ? r.text() : ''), lang === 'de' ? fetch('dict/de_parts.txt').then(r => r.ok ? r.text() : '').catch(() => '') : '']);
+      if (DICT.lang !== lang) return;
+      DICT.words = a ? a.split('\n') : [];
+      DICT.rank = new Map(DICT.words.map((w, i) => [w, i]));
+      const stems = new Set(), cased = new Map(), lowerOnly = new Set();
+      for (const s of b.split('\n')) { if (!s) continue; const lw = s.toLowerCase(); stems.add(lw); if (s === lw) lowerOnly.add(lw); else if (!cased.has(lw)) cased.set(lw, s); }
+      for (const k of lowerOnly) cased.delete(k);   // word also exists in lower case (verb, adverb…) → not a pure noun
+      DICT.stems = stems; DICT.cased = cased; DICT.stemSorted = [...stems].sort();
+      DICT.parts = new Set(c ? c.split('\n') : []);
+      DICT.nouns = new Set(lang === 'de' ? cased.keys() : []);
+      DICT.ready = DICT.words.length > 0 || stems.size > 0;
+    } catch(e) { DICT.ready = false; }
+    KC.clear(); schedulePaint(); updateLangChip();
+  })();
+  return DICT.loading;
+}
+function suffixKnown(lw){
+  if (DICT.rank.has(lw) || DICT.stems.has(lw)) return true;
+  const suf = DICT.lang === 'de' ? ['n','s','e','en','er','es','em','ern','ens','nen','innen','in','st','t','te','ten','tes','ter'] : ['s','es','ed','d','ing','ly','er','ers','est','ness','ment'];
+  for (const s of suf) { if (lw.length - s.length < 3 || !lw.endsWith(s)) continue; const st0 = lw.slice(0, -s.length); if (s[0] === 's' && st0.endsWith('s')) continue; if (DICT.stems.has(st0)) return true; }
+  if (DICT.lang === 'en') {
+    if (/ies$/.test(lw) && DICT.stems.has(lw.slice(0, -3) + 'y')) return true;
+    if (/(ing|ed)$/.test(lw) && DICT.stems.has(lw.replace(/(ing|ed)$/, 'e'))) return true;
+  }
+  return false;
+}
+function compound(lw, depth){
+  if (depth > 2 || lw.length < 6) return false;
+  for (let k = lw.length - 4; k >= 3; k--) {
+    const head = lw.slice(0, k), tail = lw.slice(k);
+    if (tail.length < 4) continue;
+    const hp = x => DICT.stems.has(x) || DICT.parts.has(x) || (x.length >= 4 && DICT.rank.has(x));
+    const hOk = hp(head) || (head.endsWith('s') && head.length > 4 && hp(head.slice(0, -1)));
+    const tOk = DICT.stems.has(tail) || (tail.length >= 6 ? suffixKnown(tail) : (DICT.rank.get(tail) ?? 1e9) < 15000);
+    if (hOk && (tOk || compound(tail, depth + 1))) return true;
+  }
+  return false;
+}
+function known(w){
+  const lw = w.toLowerCase(); let r = KC.get(lw); if (r !== undefined) return r;
+  r = UD.has(lw) || (PW.get(lw)?.n >= 2) || suffixKnown(lw) || (DICT.lang === 'de' && compound(lw, 0));
+  KC.set(lw, r); return r;
+}
+function spellWrap(t, off, cc){
+  if (!S.spell || !DICT.ready) return esc(t);
+  let o = '', last = 0;
+  const re = new RegExp(`[${WCH}]+`, 'g'); let m;
+  while ((m = re.exec(t))) {
+    const w = m[0], idx = m.index, a = off + idx, b = a + w.length;
+    const prev = t[idx - 1] || '', next = t[idx + w.length] || '';
+    const bad = w.length >= 3 && !(cc >= a && cc <= b) && !/[0-9_:@\/\\.]/.test(prev) && !/[0-9_:@\/]/.test(next) && !/^[A-ZÄÖÜ]+$/.test(w) && !/[a-zäöüß][A-ZÄÖÜ]/.test(w) && !known(w);
+    o += esc(t.slice(last, idx)) + (bad ? `<span class="spx">${esc(w)}</span>` : esc(w));
+    last = idx + w.length;
+  }
+  return o + esc(t.slice(last));
+}
+function* edits1(w, al){
+  for (let i = 0; i <= w.length; i++) {
+    const a = w.slice(0, i), b = w.slice(i);
+    if (b) yield a + b.slice(1);
+    if (b.length > 1) yield a + b[1] + b[0] + b.slice(2);
+    for (const c of al) { if (b) yield a + c + b.slice(1); yield a + c + b; }
+  }
+}
+const RAWARG = /\\(label|ref|eqref|autoref|cref|Cref|pageref|nameref|vref|[a-zA-Z]*cite[a-zA-Z]*|input|include|subfile|includegraphics|usepackage|RequirePackage|documentclass|url|href|begin|end|bibliography|bibliographystyle|addbibresource|graphicspath|newcommand|renewcommand|providecommand|newenvironment|hypersetup|si|SI|num|unit|qty|ang|usetheme|usecolortheme|definecolor|color|textcolor|setlength|setcounter|pagestyle|thispagestyle|lstinputlisting)\*?(\[[^\]]*\])*\{[^}]*$/;
+function skipCtx(before){
+  if (/(^|[^\\])%/.test(before)) return true;                         // comment
+  if (((before.match(/(^|[^\\])\$/g) || []).length) % 2 === 1) return true; // inline math
+  if (/\\\(((?!\\\)).)*$/.test(before) || /\\\[((?!\\\]).)*$/.test(before)) return true;
+  if (RAWARG.test(before)) return true;
+  return false;
+}
+function correction(w){
+  if (!DICT.ready || w.length < 3 || w.length > 30) return null;
+  if (/^[A-ZÄÖÜ]{2,}$/.test(w) || /[a-zäöüß][A-ZÄÖÜ]/.test(w)) return null;
+  const lw = w.toLowerCase();
+  const capFirst = s => s[0].toUpperCase() + s.slice(1);
+  if (DICT.lang === 'de' && /ae|oe|ue/.test(lw) && !UD.has(lw)) {
+    // fuer -> für, ueber -> über, Groesse -> Größe (only when the umlaut form is clearly the common word)
+    const u0 = lw.replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü');
+    const rl = DICT.rank.get(lw); let bu = null, bru = 1e9;
+    for (const um of [u0, u0.replace(/ss/g, 'ß')]) { const ru = DICT.rank.get(um) ?? (DICT.stems.has(um) ? 45000 : undefined); if (um !== lw && ru !== undefined && ru < bru) { bru = ru; bu = um; } }
+    if (bu && !DICT.stems.has(lw) && (rl === undefined || bru * 5 < rl)) { let o = DICT.cased.get(bu) || bu; if (/^[A-ZÄÖÜ]/.test(w)) o = capFirst(o); return o; }
+  }
+  if (known(w)) {
+    // German noun capitalisation: "strahlung" -> "Strahlung"
+    if (DICT.lang === 'de' && S.nouns && w === lw && !UD.has(lw)) {
+      if (DICT.nouns.has(lw)) return DICT.cased.get(lw);
+      if (lw.length >= 6 && NOUNSUF.test(lw) && !DICT.stems.has(lw)) return capFirst(lw);
+    }
+    return null;
+  }
+  let best = null, br = 1e9;
+  if (DICT.lang === 'de') { const um = lw.replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü'); if (um !== lw && (DICT.rank.has(um) || DICT.stems.has(um))) { best = um; br = -1; } }
+  if (!best) for (const c of edits1(lw, ALPHA[DICT.lang] || ALPHA.en)) { const r = DICT.rank.get(c); if (r !== undefined && r < br) { br = r; best = c; } }
+  if (best && br > 20000) best = null;
+  if (!best) for (const c of edits1(lw, ALPHA[DICT.lang] || ALPHA.en)) { const p = PW.get(c); if (p && p.n >= 2) { best = c; br = 0; break; } }
+  if (!best) { // rarer dictionary words (e.g. Dosimetire → Dosimetrie): accept only an unambiguous candidate
+    const c1 = new Set(); for (const c of edits1(lw, ALPHA[DICT.lang] || ALPHA.en)) if (DICT.stems.has(c) || UD.has(c)) c1.add(c);
+    if (c1.size === 1) { best = [...c1][0]; br = 0; }
+  }
+  if (!best && lw.length >= 8 && DICT.lang === 'de') { // compounds: Ionisationskamer → Ionisationskammer (no letter substitutions)
+    const c2 = new Map(); const put = (c, sc) => { if (c !== lw && (!c2.has(c) || c2.get(c) > sc)) c2.set(c, sc); };
+    for (let i = 0; i < lw.length; i++) {
+      put(lw.slice(0, i) + lw.slice(i + 1), lw[i] === lw[i+1] || lw[i] === lw[i-1] ? 0 : 2);   // doubled letter typed → most likely
+      if (i < lw.length - 1) put(lw.slice(0, i) + lw[i+1] + lw[i] + lw.slice(i + 2), 1);          // swapped letters
+      put(lw.slice(0, i) + lw[i] + lw.slice(i), 2);                                               // missing doubled letter
+    }
+    const ok = [...c2.entries()].filter(([c]) => known(c)).sort((a, b) => a[1] - b[1]);
+    if (ok.length && (ok.length === 1 || ok[0][1] < ok[1][1])) { best = ok[0][0]; br = 0; }
+  }
+  if (!best || (lw.length <= 3 && br > 2000)) return null;
+  let out = DICT.cased.get(best) || PW.get(best)?.w || best;
+  if (/^[A-ZÄÖÜ]/.test(w)) out = capFirst(out);
+  return out === w ? null : out;
+}
+let lastAC = null, acInfoT;
+function autocorrect(){
+  if (!S.autocorrect || !DICT.ready) return;
+  const s = ta.selectionStart; if (s !== ta.selectionEnd) return;
+  const ls = lineStart(s), pre = ta.value.slice(ls, s);
+  const m = new RegExp(`([${WCH}]+)$`).exec(pre); if (!m) return;
+  const w = m[1], before = pre.slice(0, pre.length - w.length);
+  if (/[\\@0-9_:\/.\-]$/.test(before) || skipCtx(before)) return;
+  const c = correction(w); if (!c) return;
+  const start = s - w.length;
+  acSuppress = true; ta.setSelectionRange(start, s); insert(c); acSuppress = false;
+  lastAC = {start, end:start + c.length, orig:w};
+  const inf = $('#acinfo'); inf.textContent = `${w} → ${c}  (⌫ undo)`; clearTimeout(acInfoT); acInfoT = setTimeout(() => inf.textContent = '', 4000);
+}
+async function saveUserDict(){ KC.clear(); schedulePaint(); try { await D.fs.mkdir(HOME + '/Cortex', {recursive:true}); await D.fs.writeFile(HOME + '/Cortex/dictionary.txt', [...UD].sort().join('\n'), 'utf8'); } catch(e) {} }
+async function addUserWord(w){ w = (w || '').trim().toLowerCase(); if (!w) return; UD.add(w); await saveUserDict(); }
+async function loadUserDict(){ try { (await D.fs.readFile(HOME + '/Cortex/dictionary.txt', 'utf8')).split(/\r?\n/).forEach(x => x.trim() && UD.add(x.trim().toLowerCase())); } catch(e) {} }
+
+/* project index: labels, citations, words, commands */
+let scanT;
+const scheduleScan = () => { clearTimeout(scanT); scanT = setTimeout(scanProject, 1200); };
+async function scanProject(){
+  if (!st.proj) return;
+  const files = [], imgs = [];
+  const walk = l => { for (const n of l) { if (n.dir) { if (n.rel !== 'build') walk(n.kids); } else if (/\.(tex|bib)$/i.test(n.name)) files.push(n.rel); else if (/\.(png|jpe?g|pdf|eps|svg)$/i.test(n.name)) imgs.push(n.rel); } };
+  walk(st.tree);
+  const texts = {};
+  for (const f of files) { const b = st.bufs[f]; if (b?.kind === 'text') texts[f] = b.text; else { try { texts[f] = await D.fs.readFile(join(st.dir, f), 'utf8'); } catch(e) {} } }
+  PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map();
+  TEXFILES = files.filter(f => /\.tex$/i.test(f)).map(f => f.replace(/\.tex$/i, ''));
+  IMGFILES = imgs.map(f => f.startsWith('figures/') ? f.slice(8) : f);
+  for (const [f, t] of Object.entries(texts)) {
+    if (/\.bib$/i.test(f)) {
+      for (const m of t.matchAll(/@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)(?=\n\s*@|$)/g)) {
+        if (/^(comment|string|preamble)$/i.test(m[1])) continue;
+        const g = k => { const r = new RegExp('\\b' + k + '\\s*=\\s*[{"]?([^\\n]*)', 'i').exec(m[3]); return r ? r[1].replace(/[{}"]/g, '').replace(/,\s*$/, '').trim() : ''; };
+        const au = g('author').split(/\s+and\s+/i)[0].split(',')[0].trim();
+        CITES.push({key:m[2], d:[au, g('year')].filter(Boolean).join(' ') + (g('title') ? ' · ' + g('title') : '')});
+      }
+      continue;
+    }
+    for (const m of t.matchAll(/\\label\{([^}]+)\}/g)) LABELS.push({key:m[1], d:f});
+    for (const m of t.matchAll(/\\(?:re)?newcommand\*?\{?\\([A-Za-z@]+)\}?(?:\[(\d)\])?/g)) NEWCMDS.push({name:m[1], n:+(m[2] || 0)});
+    for (const m of t.matchAll(/\\([A-Za-z]+)/g)) USEDCMDS.set(m[1], (USEDCMDS.get(m[1]) || 0) + 1);
+    const prose = t.replace(/(^|[^\\])%.*$/gm, '$1').replace(/\\[A-Za-z@]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, m => /^\\(label|ref|eqref|cite|input|include|includegraphics|usepackage|documentclass|begin|end|url|href)/.test(m) ? ' ' : ' ' + m.replace(/^\\[A-Za-z@]+\*?(\[[^\]]*\])?\{?/, '').replace(/\}$/, '') + ' ');
+    for (const m of prose.matchAll(new RegExp(`[${WCH}]{4,}`, 'g'))) { const w = m[0], lw = w.toLowerCase(); const o = PW.get(lw); if (o) o.n++; else PW.set(lw, {w, n:1}); }
+  }
+  const all = Object.values(texts).join('\n');
+  const bm = /\\usepackage\[([^\]]*)\]\{babel\}/.exec(all);
+  st.docLang = st.cfg?.lang || (bm ? (/german|austrian|swiss/.test(bm[1].split(',').pop()) ? 'de' : 'en') : 'en');
+  KC.clear();
+  await loadDict(S.dictLang === 'auto' ? st.docLang : S.dictLang);
+  updateLangChip(); schedulePaint();
+}
+function updateLangChip(){
+  const b = $('#langBtn'); if (!b) return;
+  const L = DICT.lang === 'de' ? 'Deutsch' : DICT.lang === 'en' ? 'English' : '—';
+  b.textContent = `${L} · Autocorrect ${S.autocorrect ? 'on' : 'off'}`;
+  b.title = DICT.ready ? 'Click to turn autocorrect on/off. Language follows the document (babel) — change it in Settings.' : 'Dictionary not loaded';
+}
+
+/* command / environment catalogue — "name|snippet|description", # = caret */
+const CMDS = ('section|{#}|Section;subsection|{#}|Subsection;subsubsection|{#}|Subsubsection;chapter|{#}|Chapter;paragraph|{#}|Paragraph;section*|{#}|Unnumbered section;subsection*|{#}|Unnumbered subsection;chapter*|{#}|Unnumbered chapter;'
++ 'begin|{#}|Begin environment;end|{#}|End environment;item| #|List item;label|{#}|Label;ref|{#}|Reference;eqref|{#}|Equation reference;autoref|{#}|Auto reference;cref|{#}|Clever reference;pageref|{#}|Page reference;'
++ 'cite|{#}|Citation;parencite|{#}|(Citation);textcite|{#}|Author (year);autocite|{#}|Citation;footcite|{#}|Footnote citation;citeauthor|{#}|Author;citeyear|{#}|Year;footnote|{#}|Footnote;'
++ 'textbf|{#}|Bold;textit|{#}|Italic;emph|{#}|Emphasis;underline|{#}|Underline;texttt|{#}|Monospace;textsc|{#}|Small caps;textsuperscript|{#}|Superscript;textsubscript|{#}|Subscript;enquote|{#}|„Quotes“;'
++ 'includegraphics|[width=0.8\\linewidth]{#}|Image;caption|{#}|Caption;centering||Center;input|{#}|Input file;include|{#}|Include file;url|{#}|URL;href|{#}{}|Link;'
++ 'frac|{#}{}|Fraction;dfrac|{#}{}|Display fraction;sqrt|{#}|Square root;sum|_{#}^{}|Sum;prod|_{#}^{}|Product;int|_{#}^{}|Integral;iint||Double integral;oint||Contour integral;lim|_{#}|Limit;partial||∂;nabla||∇;infty||∞;cdot||·;times||×;approx||≈;'
++ 'neq||≠;leq||≤;geq||≥;pm||±;mp||∓;propto||∝;sim||~;equiv||≡;rightarrow||→;Rightarrow||⇒;leftrightarrow||↔;to||→;mapsto||↦;in||∈;subset||⊂;cup||∪;cap||∩;forall||∀;exists||∃;ldots||…;cdots||⋯;'
++ 'alpha||α;beta||β;gamma||γ;Gamma||Γ;delta||δ;Delta||Δ;epsilon||ϵ;varepsilon||ε;zeta||ζ;eta||η;theta||θ;Theta||Θ;kappa||κ;lambda||λ;Lambda||Λ;mu||μ;nu||ν;xi||ξ;pi||π;Pi||Π;rho||ρ;sigma||σ;Sigma||Σ;tau||τ;phi||ϕ;varphi||φ;Phi||Φ;chi||χ;psi||ψ;Psi||Ψ;omega||ω;Omega||Ω;'
++ 'mathrm|{#}|Upright math;mathbf|{#}|Bold math;mathit|{#}|Italic math;mathcal|{#}|Calligraphic;mathbb|{#}|Blackboard;text|{#}|Text in math;vec|{#}|Vector;hat|{#}|Hat;bar|{#}|Bar;dot|{#}|Dot;tilde|{#}|Tilde;overline|{#}|Overline;left|( #\\right)|Left delimiter;right||Right delimiter;'
++ 'si|{#}|siunitx unit;SI|{#}{}|Value + unit;qty|{#}{}|Quantity;num|{#}|Number;unit|{#}|Unit;ang|{#}|Angle;gray||Gy;sievert||Sv;mega||M;kilo||k;milli||m;micro||µ;percent||%;'
++ 'newcommand|{\\#}{}|New command;renewcommand|{\\#}{}|Redefine command;usepackage|{#}|Load package;documentclass|{#}|Document class;title|{#}|Title;author|{#}|Author;date|{#}|Date;maketitle||Make title;tableofcontents||Table of contents;listoffigures||List of figures;listoftables||List of tables;'
++ 'printbibliography||Bibliography;addbibresource|{#}|Bib file;appendix||Appendix;newpage||New page;clearpage||Clear page;pagebreak||Page break;noindent||No indent;vspace|{#}|Vertical space;hspace|{#}|Horizontal space;medskip||Medium skip;bigskip||Big skip;smallskip||Small skip;hfill||Fill;vfill||Vertical fill;'
++ 'linewidth||Line width;textwidth||Text width;small||Small;footnotesize||Footnote size;large||Large;Large||Larger;huge||Huge;toprule||Table top rule;midrule||Table mid rule;bottomrule||Table bottom rule;hline||Horizontal line;multicolumn|{#}{c}{}|Multi column;'
++ 'frametitle|{#}|Frame title;pause||Beamer pause;alert|{#}|Alert;textcolor|{#}{}|Coloured text;today||Today\'s date;LaTeX||LaTeX logo;'
+).split(';').filter(Boolean).map(x => { const [n, s, d] = x.split('|'); return {n, s:s || '', d:d || ''}; });
+const ENVS = ['itemize','enumerate','description','equation','equation*','align','align*','gather','multline','split','cases','figure','table','tabular','center','minipage','subfigure','quote','abstract','verbatim','frame','block','columns','column','theorem','lemma','proof','definition','pmatrix','bmatrix','array','tikzpicture','lstlisting','flushleft','flushright','titlepage','appendix'];
+const ENVBODY = {
+  figure:'[htbp]\n\\centering\n\\includegraphics[width=0.8\\linewidth]{#}\n\\caption{}\n\\label{fig:}',
+  table:'[htbp]\n\\centering\n\\caption{}\n\\label{tab:}\n\\begin{tabular}{lcc}\n  \\toprule\n  # & B & C \\\\\n  \\midrule\n   &  &  \\\\\n  \\bottomrule\n\\end{tabular}',
+  tabular:'{lcc}\n\\toprule\n# & B & C \\\\\n\\midrule\n & & \\\\\n\\bottomrule',
+  frame:'{#}\n', columns:'\n\\begin{column}{0.5\\textwidth}\n  #\n\\end{column}\n\\begin{column}{0.5\\textwidth}\n\\end{column}',
+  minipage:'{0.48\\linewidth}\n#', subfigure:'{0.48\\linewidth}\n\\centering\n\\includegraphics[width=\\linewidth]{#}\n\\caption{}', equation:'#\n\\label{eq:}', align:'# &= \\\\\n&=',
+  itemize:'\\item #', enumerate:'\\item #', description:'\\item[#] ', block:'{#}\n', column:'{0.5\\textwidth}\n#', tikzpicture:'#', lstlisting:'#', cases:'# & \\text{if } \\\\\n & \\text{otherwise}'
+};
+const PKGS = ['amsmath','amssymb','amsthm','graphicx','xcolor','hyperref','cleveref','siunitx','booktabs','tabularx','longtable','multirow','array','geometry','fancyhdr','setspace','microtype','csquotes','babel','biblatex','natbib','caption','subcaption','float','enumitem','listings','minted','tikz','pgfplots','circuitikz','chemformula','mhchem','physics','bm','mathtools','todonotes','lipsum','blindtext','acronym','glossaries','pdfpages','wrapfig','threeparttable','makecell','titlesec','tocbibind','appendix','lmodern','fontspec','inputenc','fontenc','iftex','url','xurl','parskip','scrlayer-scrpage','ragged2e','afterpage','placeins','xspace','etoolbox'];
+
+const acEl = document.createElement('div'); acEl.id = 'ac'; document.body.appendChild(acEl);
+let AC = null, acPend = false, acSuppress = false, acForce = false;
+function acClose(){ AC = null; acEl.classList.remove('open'); }
+function acContext(){
+  const s = ta.selectionStart; if (s !== ta.selectionEnd) return null;
+  const v = ta.value, ls = lineStart(s), pre = v.slice(ls, s); let m;
+  if ((m = /\\[A-Za-z]*cite[A-Za-z]*\*?(?:\[[^\]]*\])*\{(?:[^}]*,)?\s*([^},\s]*)$/.exec(pre))) return {kind:'cite', p:m[1]};
+  if ((m = /\\(?:ref|eqref|autoref|cref|Cref|pageref|nameref|vref)\{([^}]*)$/.exec(pre))) return {kind:'ref', p:m[1]};
+  if ((m = /\\begin\{([A-Za-z*]*)$/.exec(pre))) return {kind:'env', p:m[1]};
+  if ((m = /\\end\{([A-Za-z*]*)$/.exec(pre))) return {kind:'end', p:m[1]};
+  if ((m = /\\(?:input|include|subfile)\{([^}]*)$/.exec(pre))) return {kind:'tex', p:m[1]};
+  if ((m = /\\includegraphics(?:\[[^\]]*\])?\{([^}]*)$/.exec(pre))) return {kind:'img', p:m[1]};
+  if ((m = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{(?:[^}]*,)?([^},]*)$/.exec(pre))) return {kind:'pkg', p:m[1]};
+  if ((m = /\\([A-Za-z@]*\*?)$/.exec(pre))) return (m[1] || acForce) ? {kind:'cmd', p:m[1]} : null;
+  if (!S.words) return null;
+  if (new RegExp(`[${WCH}]`).test(v[s] || '')) return null;
+  if (skipCtx(pre)) return null;
+  if ((m = new RegExp(`(^|[^\\\\${WCH}])([${WCH}]{${acForce ? 1 : 2},})$`).exec(pre))) return {kind:'word', p:m[2]};
+  return null;
+}
+function openEnvs(){
+  const before = ta.value.slice(0, ta.selectionStart); const stack = [];
+  for (const m of before.matchAll(/\\(begin|end)\{([^}]+)\}/g)) { if (m[1] === 'begin') stack.push(m[2]); else { const i = stack.lastIndexOf(m[2]); if (i >= 0) stack.splice(i, 1); } }
+  return stack.reverse();
+}
+function wordItems(p){
+  const lp = p.toLowerCase(), seen = new Set([lp]), out = [];
+  const cased = w => { let c = DICT.cased.get(w) || w; if (/^[A-ZÄÖÜ]/.test(p)) c = c[0].toUpperCase() + c.slice(1); return c; };
+  const proj = [...PW.values()].filter(o => o.w.length > lp.length && o.w.toLowerCase().startsWith(lp)).sort((a, b) => b.n - a.n).slice(0, 4);
+  for (const o of proj) { const lw = o.w.toLowerCase(); if (seen.has(lw)) continue; seen.add(lw); out.push({label:/^[A-ZÄÖÜ]/.test(p) ? o.w[0].toUpperCase() + o.w.slice(1) : o.w, d:'in project'}); }
+  for (let i = 0; i < DICT.words.length && out.length < 8; i++) { const w = DICT.words[i]; if (w.length > lp.length && w.startsWith(lp) && !seen.has(w)) { seen.add(w); out.push({label:cased(w), d:''}); } }
+  if (out.length < 8 && DICT.stemSorted.length) {
+    const arr = DICT.stemSorted; let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid] < lp) lo = mid + 1; else hi = mid; }
+    const more = []; for (let i = lo; i < arr.length && arr[i].startsWith(lp) && more.length < 60; i++) if (!seen.has(arr[i]) && arr[i].length > lp.length) more.push(arr[i]);
+    more.sort((a, b) => a.length - b.length); for (const w of more) { if (out.length >= 8) break; seen.add(w); out.push({label:cased(w), d:''}); }
+  }
+  return out.map(o => ({...o, ins:o.label}));
+}
+function acItems(ctx){
+  const p = ctx.p, lp = p.toLowerCase(); const pref = arr => arr.filter(x => x.key.toLowerCase().includes(lp)).sort((a, b) => (b.key.toLowerCase().startsWith(lp)) - (a.key.toLowerCase().startsWith(lp)));
+  switch (ctx.kind) {
+    case 'cmd': {
+      const seen = new Set(); const out = [];
+      const add = (n, s, d) => { if (seen.has(n) || !n.toLowerCase().startsWith(lp) || n === p) return; seen.add(n); out.push({label:'\\' + n, ins:n + s, d, u:USEDCMDS.get(n) || 0}); };
+      NEWCMDS.forEach(c => add(c.name, '{#}' + '{}'.repeat(Math.max(0, c.n - 1)).slice(0, c.n ? undefined : 0).replace(/^/, c.n ? '' : '').slice(c.n ? 0 : 3), 'your command'));
+      CMDS.forEach(c => add(c.n, c.s, c.d));
+      [...USEDCMDS.entries()].sort((a, b) => b[1] - a[1]).forEach(([n]) => add(n, '', 'in project'));
+      return out.sort((a, b) => (b.n === p) - (a.n === p) || (b.u > 2) - (a.u > 2) || (b.label.slice(1).startsWith(p)) - (a.label.slice(1).startsWith(p)) || a.label.length - b.label.length).slice(0, 10);
+    }
+    case 'env': return ENVS.filter(e => e.startsWith(lp) && e !== lp).slice(0, 10).map(e => ({label:e, ins:e, d:'environment'}));
+    case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
+    case 'cite': return pref(CITES).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'ref': return pref(LABELS).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'tex': return TEXFILES.filter(f => f.toLowerCase().includes(lp) && f !== st.main.replace(/\.tex$/, '')).slice(0, 10).map(f => ({label:f, ins:f, d:'file'}));
+    case 'img': return IMGFILES.filter(f => f.toLowerCase().includes(lp)).slice(0, 10).map(f => ({label:f, ins:f, d:'figure'}));
+    case 'pkg': return PKGS.filter(x => x.startsWith(lp) && x !== lp).slice(0, 10).map(x => ({label:x, ins:x, d:'package'}));
+    case 'word': return DICT.ready || PW.size ? wordItems(p) : [];
+  }
+  return [];
+}
+function caretRect(){
+  const s = ta.selectionStart, ln = lineOf(s), col = s - lineStart(s);
+  const div = hl.children[ln - 1]; if (!div) return null;
+  let rem = col; const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let node;
+  while ((node = w.nextNode())) {
+    const len = node.nodeValue.length;
+    if (rem <= len) { const r = document.createRange(); r.setStart(node, rem); r.setEnd(node, rem); const rc = r.getClientRects(); const b = rc[rc.length - 1] || r.getBoundingClientRect(); if (b && b.height) return b; break; }
+    rem -= len;
+  }
+  const b = div.getBoundingClientRect(); return {left:b.left + 58, top:b.top, bottom:b.top + 22};
+}
+function acUpdate(){
+  const ctx = acContext(); acForce = false;
+  if (!ctx || (ctx.kind !== 'word' && !S.ac)) return acClose();
+  const items = acItems(ctx);
+  if (!items.length) return acClose();
+  AC = {ctx, items, sel:0}; acRender();
+}
+function acRender(){
+  const r = caretRect(); if (!r) return acClose();
+  const bold = (label, p) => { if (!p) return esc(label); const i = label.toLowerCase().indexOf(p.toLowerCase()); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + p.length)) + '</b>' + esc(label.slice(i + p.length)); };
+  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}"><span class="l">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
+    + `<div class="hint">${AC.ctx.kind === 'word' ? 'Tab accept · ↑↓ choose · Esc close' : '↵ or Tab accept · ↑↓ choose · Esc close'}</div>`;
+  acEl.classList.add('open');
+  const H = acEl.offsetHeight, W = acEl.offsetWidth;
+  let top = r.bottom + 4, left = r.left - 6;
+  if (top + H > innerHeight - 8) top = r.top - H - 4;
+  if (left + W > innerWidth - 8) left = innerWidth - W - 8;
+  acEl.style.top = top + 'px'; acEl.style.left = Math.max(8, left) + 'px';
+  acEl.querySelector('.on')?.scrollIntoView({block:'nearest'});
+}
+function acAccept(i){
+  if (!AC) return; const it = AC.items[i ?? AC.sel], ctx = AC.ctx; acClose();
+  const s = ta.selectionStart, a = s - ctx.p.length;
+  acSuppress = true;
+  ta.setSelectionRange(a, s);
+  if (ctx.kind === 'env') {
+    insert(it.ins);
+    let p = ta.selectionStart; if (ta.value[p] === '}') ta.setSelectionRange(p + 1, p + 1); else insert('}');
+    const ls = lineStart(a), ind = (/^\s*/.exec(ta.value.slice(ls, a)) || [''])[0];
+    let body = ENVBODY[it.ins] ?? '#';
+    let opt = ''; const om = /^(\[[^\]]*\]|\{[^}\n]*\})/.exec(body); if (om && !/^\\/.test(body)) { opt = om[1]; body = body.slice(om[1].length).replace(/^\n/, ''); }
+    const lines = body.split('\n').map(x => ind + '  ' + x).join('\n');
+    const text = opt + '\n' + lines + '\n' + ind + '\\end{' + it.ins + '}';
+    const hp = text.indexOf('#'), clean = text.replace('#', ''); const base = ta.selectionStart;
+    insert(clean); const cp = base + (hp >= 0 ? hp : 0); ta.setSelectionRange(cp, cp);
+  } else {
+    let ins = it.ins; const caret = ins.indexOf('#'); ins = ins.replace('#', '');
+    const braced = ['cite', 'ref', 'tex', 'img', 'end', 'pkg'].includes(ctx.kind);
+    if (braced && ta.value[s] !== '}' && ta.value[s] !== ',') ins += '}';
+    insert(ins);
+    if (caret >= 0) { const p = a + caret; ta.setSelectionRange(p, p); }
+    else if (braced && ta.value[ta.selectionStart] === '}') { const p = ta.selectionStart + 1; ta.setSelectionRange(p, p); }
+    else if (ctx.kind === 'word' && !/^[ \n.,;:!?)}\]]/.test(ta.value[ta.selectionStart] || ' ')) {}
+  }
+  acSuppress = false;
+  markCur();
+  if (ctx.kind === 'cmd' && /^begin\{/.test(it.ins)) { acPend = true; schedulePaint(); }
+}
+acEl.addEventListener('mousedown', e => { e.preventDefault(); const d = e.target.closest('[data-i]'); if (d) acAccept(+d.dataset.i); });
+ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) acClose(); }, 120));
+ta.addEventListener('click', acClose);
+eds.addEventListener('scroll', () => { if (AC) acRender(); }, {passive:true});
+
+/* ============ files & buffers ============ */
+let saveT, compT;
+function setDirty(){ const b = st.bufs[st.cur]; if (b) { b.dirty = b.text !== b.saved; } renderTabs(); $('#saved').textContent = b?.dirty ? 'Unsaved…' : 'Saved'; }
+function scheduleSave(){ clearTimeout(saveT); saveT = setTimeout(async () => { await flushSave(); if (S.auto) scheduleCompile(); }, 250); }
+function scheduleCompile(){ clearTimeout(compT); compT = setTimeout(() => compile(), Math.max(0, S.delay - 250)); }
+async function flushSave(){
+  clearTimeout(saveT);
+  for (const [rel, b] of Object.entries(st.bufs)) {
+    if (b.kind === 'text' && b.text !== b.saved) {
+      const t = b.text;
+      try { await D.fs.writeFile(join(st.dir, rel), t, 'utf8'); b.saved = t; b.dirty = false; }
+      catch(e) { toast('Could not save ' + rel + ': ' + e.message); }
+    }
+  }
+  renderTabs(); const b = st.bufs[st.cur]; $('#saved').textContent = b?.kind === 'text' ? (b.dirty ? 'Unsaved…' : 'Saved') : '';
+}
+async function readTree(rel = '', depth = 0){
+  let ents = [];
+  try { ents = await D.fs.readdir(join(st.dir, rel)); } catch(e) { return []; }
+  const out = [];
+  for (const e of ents) {
+    if (e.name.startsWith('.')) continue;
+    if (!rel && e.name === 'build' && !S.showBuild) continue;
+    if (!e.isDirectory && HIDE.test(e.name) && !(rel.startsWith('build'))) continue;
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory) out.push({name:e.name, rel:r, dir:true, kids: depth < 6 ? await readTree(r, depth + 1) : []});
+    else out.push({name:e.name, rel:r, dir:false});
+  }
+  out.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, {numeric:true}));
+  return out;
+}
+const ICON = {
+  dir:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+  ren:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+};
+const ic = (k, cls = '') => `<svg class="ic fi ${cls}" viewBox="0 0 24 24">${ICON[k]}</svg>`;
+function renderTree(){
+  const rows = (list, depth) => list.map(n => {
+    const e = extOf(n.name), isOpen = st.exp.has(n.rel);
+    const pad = 6 + depth * 14;
+    if (n.dir) return `<div class="row${st.sel === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" data-dir="1" style="padding-left:${pad}px"><span class="car">${isOpen ? '▾' : '▸'}</span>${ic('dir')}<span class="nm">${esc(n.name)}</span><span class="acts"><button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>` + (isOpen ? rows(n.kids, depth + 1) : '');
+    const kind = e === 'tex' ? 'tex' : e === 'bib' ? 'bib' : IMG[e] ? 'img' : '';
+    return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
+  }).join('');
+  $('#tree').innerHTML = st.proj ? rows(st.tree, 0) || '<div class="dz">Empty project</div>' : '<div class="dz">Open or create a project</div>';
+}
+async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); }
+$('#tree').addEventListener('click', async e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const rel = row.dataset.rel, a = e.target.closest('[data-a]')?.dataset.a;
+  if (a === 'del') return delPath(rel, !!row.dataset.dir);
+  if (a === 'ren') return renamePath(rel);
+  if (a === 'main') { st.main = rel; await saveProjCfg(); renderTree(); toast(rel + ' is now the main document'); st.fmtKey = ''; compile(); return; }
+  if (row.dataset.dir) { st.exp.has(rel) ? st.exp.delete(rel) : st.exp.add(rel); st.sel = rel; renderTree(); }
+  else { st.sel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''; openFile(rel); }
+});
+async function openFile(rel){
+  await flushSave();
+  const prev = st.bufs[st.cur];
+  if (prev && prev.kind === 'text') { prev.scroll = eds.scrollTop; prev.selA = ta.selectionStart; prev.selB = ta.selectionEnd; }
+  let b = st.bufs[rel];
+  if (!b) {
+    const e = extOf(rel), p = join(st.dir, rel);
+    try {
+      if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'); b = {kind:'text', text:t, saved:t}; }
+      else if (IMG[e]) { const d = await D.fs.readFile(p, 'base64'); b = {kind:'image', src:`data:${IMG[e]};base64,${d}`}; }
+      else if (e === 'pdf') b = {kind:'pdf'};
+      else b = {kind:'binary'};
+    } catch(err) { toast('Cannot open ' + rel + ': ' + err.message); return; }
+    st.bufs[rel] = b;
+  }
+  if (!st.open.includes(rel)) st.open.push(rel);
+  st.cur = rel; showBuf(); renderTabs(); renderTree();
+}
+function showBuf(){
+  const b = st.bufs[st.cur], v = $('#viewer');
+  $('#fpath').textContent = st.cur ? st.proj + ' / ' + st.cur : '—';
+  if (!b || b.kind === 'text') {
+    eds.style.display = ''; v.style.display = 'none'; $('#fwdBtn').style.display = '';
+    ta.value = b ? b.text : ''; ta.disabled = !b; paint();
+    if (b) { eds.scrollTop = b.scroll || 0; ta.focus({preventScroll:true}); ta.setSelectionRange(b.selA || 0, b.selB || 0); markCur(); }
+    $('#saved').textContent = b ? (b.dirty ? 'Unsaved…' : 'Saved') : '';
+  } else {
+    eds.style.display = 'none'; v.style.display = 'flex'; $('#fwdBtn').style.display = 'none'; $('#saved').textContent = '';
+    if (b.kind === 'image') { v.innerHTML = ''; const im = new Image(); im.src = b.src; im.alt = st.cur; v.appendChild(im); }
+    else v.innerHTML = `<div class="msg">${b.kind === 'pdf' ? 'PDF files are used as figures. ' : ''}<b>${esc(st.cur)}</b> is not a text file and can't be edited here.<br><br><button class="btn" id="openExt">Open in default app</button></div>`;
+    $('#openExt')?.addEventListener('click', () => D.shell.openPath(join(st.dir, st.cur)).catch(e => toast(e.message)));
+  }
+  outline();
+}
+function renderTabs(){
+  const t = $('#tabs');
+  t.innerHTML = st.open.map(r => { const b = st.bufs[r]; return `<div class="tab${r === st.cur ? ' on' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  $('#findBtn').onclick = findOpen;
+}
+$('#tabs').addEventListener('click', async e => {
+  const tab = e.target.closest('.tab'); if (!tab) return; const rel = tab.dataset.rel;
+  if (e.target.closest('[data-x]')) {
+    await flushSave(); st.open = st.open.filter(r => r !== rel); delete st.bufs[rel];
+    if (st.cur === rel) { st.cur = null; if (st.open.length) return openFile(st.open[st.open.length - 1]); showBuf(); }
+    renderTabs(); renderTree(); return;
+  }
+  openFile(rel);
+});
+
+/* file ops */
+async function newEntry(dir){
+  const base = st.sel || '';
+  const name = await ask(dir ? 'New folder' : 'New file', base ? `Inside “${base}”` : 'In the project root', dir ? 'figures' : 'chapters/new-section.tex');
+  if (!name) return;
+  const rel = join(base, name.replace(/^\/+/, ''));
+  try {
+    if (dir) await D.fs.mkdir(join(st.dir, rel), {recursive:true});
+    else {
+      const p = join(st.dir, rel);
+      if (await D.fs.exists(p)) return toast('That file already exists');
+      await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive:true});
+      await D.fs.writeFile(p, extOf(rel) === 'tex' ? `% ${rel}\n\n` : '', 'utf8');
+    }
+    rel.split('/').slice(0, -1).reduce((a, s) => { const r = join(a, s); st.exp.add(r); return r; }, '');
+    if (dir) st.exp.add(rel);
+    await refreshTree(); if (!dir) openFile(rel);
+  } catch(e) { toast(e.message); }
+}
+async function renamePath(rel){
+  const name = await ask('Rename', rel, rel.split('/').pop(), rel.split('/').pop()); if (!name || name === rel.split('/').pop()) return;
+  const to = join(rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '', name);
+  try {
+    if (await D.fs.exists(join(st.dir, to))) return toast('A file with that name exists');
+    await flushSave(); await D.fs.rename(join(st.dir, rel), join(st.dir, to));
+    for (const k of Object.keys(st.bufs)) if (k === rel || k.startsWith(rel + '/')) { const nk = to + k.slice(rel.length); st.bufs[nk] = st.bufs[k]; delete st.bufs[k]; }
+    st.open = st.open.map(k => (k === rel || k.startsWith(rel + '/')) ? to + k.slice(rel.length) : k);
+    if (st.cur && (st.cur === rel || st.cur.startsWith(rel + '/'))) st.cur = to + st.cur.slice(rel.length);
+    if (st.main === rel) { st.main = to; await saveProjCfg(); }
+    await refreshTree(); renderTabs(); showBuf();
+  } catch(e) { toast(e.message); }
+}
+async function delPath(rel, isDir){
+  if (rel === st.main) return toast('This is the main document — set another main file first.');
+  const ok = await confirmDlg('Move to Trash?', `“${rel}”${isDir ? ' and everything inside it' : ''} will be moved to the Trash. You can restore it from there.`, 'Move to Trash');
+  if (!ok) return;
+  try {
+    await D.shell.trashItem(join(st.dir, rel));
+    for (const k of Object.keys(st.bufs)) if (k === rel || k.startsWith(rel + '/')) delete st.bufs[k];
+    st.open = st.open.filter(k => !(k === rel || k.startsWith(rel + '/')));
+    if (st.cur && !st.bufs[st.cur]) st.cur = st.open[0] || null;
+    await refreshTree(); renderTabs(); showBuf();
+  } catch(e) { toast('Could not move to Trash: ' + e.message); }
+}
+async function importFiles(files, dirRel){
+  if (!st.proj) return;
+  const base = dirRel ?? (st.sel || '');
+  for (const f of files) {
+    try { const buf = new Uint8Array(await f.arrayBuffer()); const p = join(st.dir, base, f.name); await D.fs.mkdir(join(st.dir, base), {recursive:true}); await D.fs.writeFile(p, buf); }
+    catch(e) { toast('Upload failed: ' + e.message); }
+  }
+  if (base) st.exp.add(base);
+  await refreshTree(); toast(files.length + ' file' + (files.length > 1 ? 's' : '') + ' added' + (base ? ' to ' + base : ''));
+}
+$('#nfBtn').onclick = () => st.proj && newEntry(false);
+$('#ndBtn').onclick = () => st.proj && newEntry(true);
+$('#upBtn').onclick = () => st.proj && $('#upIn').click();
+$('#upIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+$('#rvBtn').onclick = () => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(e => toast(e.message));
+$('#rfBtn').onclick = refreshTree;
+const side = $('#side');
+side.addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); e.target.closest('.row[data-dir]')?.classList.add('drop'); });
+side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); });
+side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
+
+/* ============ compile ============ */
+function setStatus(cls, txt){ const s = $('#status'); s.className = cls; $('#stxt').textContent = txt; }
+const mainDir = () => st.main.includes('/') ? st.main.slice(0, st.main.lastIndexOf('/')) : '';
+const mainBase = () => st.main.split('/').pop();
+const jobOf = () => mainBase().replace(/\.tex$/, '');
+const cwdDir = () => join(st.dir, mainDir());
+const buildDir = () => join(cwdDir(), 'build');
+const logPath = () => join(buildDir(), jobOf() + '.log');
+const pdfPath = () => join(buildDir(), jobOf() + '.pdf');
+const bpath = ext => join(buildDir(), jobOf() + ext);
+const engFlags = '-interaction=nonstopmode -file-line-error -synctex=1 -output-directory=build';
+async function ensureBuildDirs(){
+  await D.fs.mkdir(buildDir(), {recursive:true}).catch(() => {});
+  const md = mainDir();
+  const walk = async list => { for (const n of list) if (n.dir) {
+    if (n.name === 'build' && (n.rel === 'build' || n.rel === md + '/build')) continue;
+    let r = n.rel; if (md) { if (!r.startsWith(md + '/')) { await walk(n.kids); continue; } r = r.slice(md.length + 1); }
+    await D.fs.mkdir(join(buildDir(), r), {recursive:true}).catch(() => {}); await walk(n.kids);
+  } };
+  await walk(st.tree);
+}
+async function fmtState(){
+  // Precompiled preamble (mylatexformat) — pdflatex only; rebuilt whenever the preamble changes.
+  if (S.engine !== 'pdflatex' || st.fmtFail) return null;
+  let mainTxt = '';
+  try { mainTxt = await D.fs.readFile(join(st.dir, st.main), 'utf8'); } catch(e) { return null; }
+  mainTxt = mainTxt.replace(/(^|[^\\])%.*$/gm, '$1');
+  const cut = mainTxt.search(/\\csname endofdump\\endcsname|\\endofdump|\\begin\{document\}/);
+  if (cut < 0) return null;
+  const pre = mainTxt.slice(0, cut);
+  let extra = '';
+  const ins = [...pre.matchAll(/\\(?:input|include)\{([^}]+)\}/g)].map(m => m[1].endsWith('.tex') ? m[1] : m[1] + '.tex');
+  for (const f of ins) { try { extra += await D.fs.readFile(join(cwdDir(), f), 'utf8'); } catch(e) {} }
+  for (const n of st.tree) if (!n.dir && /\.(sty|cls)$/.test(n.name)) { try { extra += (await D.fs.stat(join(st.dir, n.rel))).mtimeMs; } catch(e) {} }
+  const key = hash(pre + '\u0000' + extra + S.engine + st.main);
+  return key === st.fmtBad ? null : key;
+}
+async function buildFmt(key, onData){
+  const t0 = performance.now();
+  setStatus('run', 'Precompiling preamble…');
+  const fmt = join(buildDir(), 'cortex-fmt.fmt');
+  await D.fs.rm(fmt, {force:true}).catch(() => {});
+  const cmd = `${S.engine} -ini -interaction=nonstopmode -output-directory=build -jobname=cortex-fmt "&${S.engine}" mylatexformat.ltx ${q(mainBase())}`;
+  onData('$ ' + cmd + '\n');
+  const r = await sh(cmd, cwdDir(), onData, 240000);
+  let flog = ''; try { flog = await D.fs.readFile(join(buildDir(), 'cortex-fmt.log'), 'utf8'); } catch(e) {}
+  const ok = r.code === 0 && !/^! /m.test(flog) && await D.fs.exists(fmt);
+  if (!ok) {
+    // A format with errors in it is still written by TeX — never use it.
+    await D.fs.rm(fmt, {force:true}).catch(() => {});
+    if (/mylatexformat\.ltx' not found|can't find file `mylatexformat|I can't find file.*mylatexformat/i.test(flog + r.out)) { st.fmtFail = true; onData('\n[cortex] "mylatexformat" is not installed — compiling without a precompiled preamble.\n'); }
+    else { st.fmtBad = key; onData('\n[cortex] The preamble could not be precompiled — compiling normally. (Errors in the preamble show up in the log below.)\n'); }
+    return false;
+  }
+  await D.fs.writeFile(join(buildDir(), '.cortex-fmtkey'), key, 'utf8');
+  onData(`\n[cortex] Preamble precompiled in ${((performance.now() - t0) / 1000).toFixed(1)} s\n`);
+  return true;
+}
+async function readLog(){ try { return await D.fs.readFile(logPath(), 'utf8'); } catch(e) { return ''; } }
+async function readTxt(p){ try { return await D.fs.readFile(p, 'utf8'); } catch(e) { return ''; } }
+async function auxHash(){ let s = ''; for (const e of ['.aux', '.toc', '.lof', '.lot', '.out', '.nav', '.snm', '.bbl']) s += e + (await readTxt(bpath(e))); return hash(s); }
+
+async function compile(clean = false){
+  if (!st.proj || !D) return;
+  await flushSave();
+  if (st.compiling) { st.pending = true; return; }
+  st.compiling = true; st.pending = false;
+  const t0 = performance.now();
+  let raw = '';
+  const onData = c => { raw += c; if ($('#log').classList.contains('open') && $('#raw').style.display === 'block') $('#raw').textContent = raw.slice(-200000); };
+  setStatus('run', 'Compiling…');
+  try {
+    if (clean) {
+      try { await D.shell.trashItem(buildDir()); } catch(e) { try { for (const e2 of await D.fs.readdir(buildDir())) if (!e2.isDirectory) await D.fs.rm(join(buildDir(), e2.name), {force:true}); } catch(e3) {} }
+      st.fmtFail = false; st.fmtBad = ''; st.bcfDone = '';
+    }
+    await ensureBuildDirs();
+    const cwd = cwdDir();
+    if (S.mode === 'latexmk') {
+      const fl = {pdflatex:'-pdf', xelatex:'-xelatex', lualatex:'-lualatex'}[S.engine];
+      const cmd = `latexmk ${fl} -f -interaction=nonstopmode -file-line-error -synctex=1 -outdir=build ${q(mainBase())}`;
+      onData('$ ' + cmd + '\n');
+      await sh(cmd, cwd, onData);
+    } else {
+      // FAST: precompiled preamble + one pass; more passes only while aux files keep changing (like latexmk).
+      let fmtArg = '';
+      const key = await fmtState();
+      if (key) {
+        const have = await readTxt(join(buildDir(), '.cortex-fmtkey'));
+        const exists = await D.fs.exists(join(buildDir(), 'cortex-fmt.fmt'));
+        let ok = have === key && exists;
+        if (!ok) ok = await buildFmt(key, onData);
+        if (ok) fmtArg = isWin() ? '-fmt=build/cortex-fmt' : '-fmt=./build/cortex-fmt';
+        setStatus('run', 'Compiling…');
+      }
+      const pass = async () => { const cmd = `${S.engine} ${fmtArg} ${engFlags} ${q(mainBase())}`; onData('$ ' + cmd + '\n'); return sh(cmd, cwd, onData); };
+      let h0 = await auxHash();
+      await pass();
+      let log = await readLog();
+      if (fmtArg && /can't find the format file|Fatal format file error|I can't find the format|format file.*(made by different|wrong)/i.test(log + raw)) {
+        st.fmtFail = true; fmtArg = ''; onData('\n[cortex] Format file not usable — falling back.\n'); h0 = await auxHash(); await pass(); log = await readLog();
+      }
+      await showPdf(); // first proof is visible right away
+      for (let extra = 0; extra < 4 && !st.pending; extra++) {
+        const bcf = await readTxt(bpath('.bcf'));
+        const bcfH = bcf ? hash(bcf) : '';
+        const bbl = await D.fs.exists(bpath('.bbl'));
+        const needBiber = !!bcf && (bcfH !== st.bcfDone || !bbl || /Please \(re\)run Biber/.test(log));
+        const aux = await readTxt(bpath('.aux'));
+        const bibdata = !bcf && /\\bibdata\{/.test(aux);
+        const bibH = bibdata ? hash((aux.match(/\\(citation|bibdata|bibstyle)\{[^}]*\}/g) || []).join()) : '';
+        const needBibtex = bibdata && bibH !== st.bibtexDone;
+        const h1 = await auxHash();
+        if (!needBiber && !needBibtex && h1 === h0) break;
+        if (needBiber) { setStatus('run', 'Bibliography (biber)…'); const c = `biber --output-directory=build ${q(jobOf())}`; onData('\n$ ' + c + '\n'); await sh(c, cwd, onData); st.bcfDone = bcfH; }
+        if (needBibtex) { setStatus('run', 'Bibliography (bibtex)…'); const c = isWin() ? `set "BIBINPUTS=..;%BIBINPUTS%" & bibtex ${q(jobOf())}` : `BIBINPUTS=..: bibtex ${q(jobOf())}`; onData('\n$ ' + c + '\n'); await sh(c, buildDir(), onData); st.bibtexDone = bibH; }
+        if (st.pending) break;
+        setStatus('run', 'Updating references…');
+        h0 = await auxHash();
+        await pass(); log = await readLog();
+        await showPdf();
+      }
+    }
+    const log = await readLog();
+    st.lastLog = raw + '\n\n===== ' + jobOf() + '.log =====\n' + log;
+    parseLog(log, raw);
+    await showPdf();
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    const ne = st.issues.filter(i => i.type === 'error').length, nw = st.issues.filter(i => i.type === 'warning').length;
+    const pdfOk = await D.fs.exists(pdfPath());
+    if (!pdfOk) setStatus('err', 'No PDF produced');
+    else if (ne) setStatus('err', `${ne} error${ne > 1 ? 's' : ''} · ${sec} s`);
+    else if (nw) setStatus('warn', `Compiled · ${sec} s · ${nw} warning${nw > 1 ? 's' : ''}`);
+    else setStatus('ok', `Compiled in ${sec} s`);
+    if (!pdfOk && !st.toolsOk) checkTools(true);
+  } catch(e) {
+    setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message);
+  } finally {
+    st.compiling = false;
+    renderIssues();
+    if (st.pending) { st.pending = false; setTimeout(() => compile(), 30); }
+  }
+}
+function relFile(f){
+  if (!f) return null;
+  f = f.replace(/\\/g, '/').replace(/\/\.\//g, '/');
+  const d = st.dir.replace(/\\/g, '/');
+  if (f.startsWith(d + '/')) return f.slice(d.length + 1);
+  if (/^([A-Za-z]:)?\//.test(f)) return f;
+  return join(mainDir(), f.replace(/^\.\//, ''));
+}
+function parseLog(log, raw){
+  const out = [], seen = new Set();
+  const L = log.split(/\r?\n/);
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]; let m;
+    if ((m = /^(.+?\.(?:tex|sty|cls|bib|bbl|ltx)):(\d+): (.*)$/.exec(l))) {
+      let msg = m[3]; let ctx = [];
+      for (let k = i + 1; k < Math.min(L.length, i + 6); k++) { if (/^l\.\d+/.test(L[k])) { ctx.push(L[k], L[k+1] || ''); break; } }
+      const key = m[1] + m[2] + msg; if (seen.has(key)) continue; seen.add(key);
+      out.push({type:'error', file:relFile(m[1]), line:+m[2], msg, ctx:ctx.join('\n')});
+    } else if ((m = /^! (.*)$/.exec(l))) {
+      const blk = L.slice(i, i + 12).join('\n'); const lm = /l\.(\d+)/.exec(blk);
+      const key = m[1]; if ([...seen].some(s => s.endsWith(key))) continue; seen.add('!' + key);
+      out.push({type:'error', file:null, line:lm ? +lm[1] : null, msg:m[1]});
+    } else if ((m = /^(?:LaTeX|Package (\S+)|Class (\S+)) Warning: (.*)$/.exec(l))) {
+      let msg = m[3]; let k = i + 1;
+      while (k < L.length && k < i + 6 && L[k].trim() && /^\(\S+\)\s/.test(L[k])) { msg += ' ' + L[k].replace(/^\(\S+\)\s*/, '').trim(); k++; }
+      const lm = /on input line (\d+)/.exec(msg);
+      out.push({type:'warning', file:null, line:lm ? +lm[1] : null, msg:((m[1] || m[2]) ? (m[1] || m[2]) + ': ' : '') + msg});
+    } else if ((m = /^(Overfull|Underfull) \\[hv]box.*?(?:lines (\d+)--\d+|line (\d+))?\s*$/.exec(l))) {
+      out.push({type:'box', file:null, line:+(m[2] || m[3]) || null, msg:l.trim()});
+    }
+  }
+  if (!log && raw && /not found|command not found|is not recognized/i.test(raw)) out.push({type:'error', file:null, line:null, msg:'The TeX program could not be started. Check Settings → TeX installation.', ctx:raw.slice(-600)});
+  st.issues = out;
+  st.lineErr = {};
+  for (const it of out) { if (!it.line) continue; const f = it.file || st.main; (st.lineErr[f] ||= {}); if (it.type === 'error' || !st.lineErr[f][it.line]) st.lineErr[f][it.line] = it.type === 'box' ? 'warning' : it.type; }
+  schedulePaint();
+}
+function renderIssues(){
+  const ne = st.issues.filter(i => i.type === 'error').length, nw = st.issues.filter(i => i.type === 'warning').length;
+  $('#lb').innerHTML = ne ? `<span class="badge">${ne}</span>` : nw ? `<span class="badge w">${nw}</span>` : '';
+  const order = {error:0, warning:1, box:2};
+  const list = [...st.issues].sort((a, b) => order[a.type] - order[b.type]);
+  $('#issues').innerHTML = list.length ? list.map(it => `<div class="iss ${it.type}" data-i="${st.issues.indexOf(it)}"><span class="tg">${it.type === 'box' ? 'Box' : it.type}</span><div><div class="t">${esc(it.msg)}</div><div class="loc">${esc(it.file || st.main)}${it.line ? ' · line ' + it.line : ''}</div>${it.ctx ? `<pre>${esc(it.ctx)}</pre>` : ''}</div></div>`).join('') : '<div class="iss"><div class="t" style="color:var(--mut)">No errors or warnings. Clean build.</div></div>';
+  $('#raw').textContent = (st.lastLog || '').slice(-300000);
+}
+$('#issues').addEventListener('click', async e => {
+  const d = e.target.closest('[data-i]'); if (!d) return; const it = st.issues[+d.dataset.i];
+  const f = it.file && (await D.fs.exists(join(st.dir, it.file))) ? it.file : st.main;
+  if (st.cur !== f) await openFile(f);
+  if (it.line) gotoLine(it.line);
+});
+function toggleLog(force){ const l = $('#log'); const o = force ?? !l.classList.contains('open'); l.classList.toggle('open', o); if (o) renderIssues(); }
+$('#logBtn').onclick = () => toggleLog(); $('#logX').onclick = () => toggleLog(false);
+document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x === b)); const raw = b.dataset.lt === 'raw'; $('#raw').style.display = raw ? 'block' : 'none'; $('#issues').style.display = raw ? 'none' : 'block'; if (raw) $('#raw').scrollTop = 1e9; });
+
+/* ============ PDF ============ */
+const pages = $('#pages');
+async function showPdf(force = false){
+  if (!window.pdfjsLib) { $('#banner').innerHTML = 'The PDF viewer library could not load. Your PDF is at <b>build/' + esc(jobOf()) + '.pdf</b>.'; $('#banner').classList.add('open'); return; }
+  const p = pdfPath(); let stt;
+  try { stt = await D.fs.stat(p); } catch(e) { return; }
+  if (!force && stt.mtimeMs === st.pdfM && st.pdf) return;
+  st.pdfM = stt.mtimeMs;
+  let u8;
+  try { const b64 = await D.fs.readFile(p, 'base64'); const bin = atob(b64); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); }
+  catch(e) { return; }
+  try {
+    const doc = await pdfjsLib.getDocument({data:u8, isEvalSupported:false}).promise;
+    const old = st.pdf; st.pdf = doc; await renderPdf(); old?.destroy?.();
+  } catch(e) { /* partially written pdf; next compile will retry */ }
+}
+async function renderPdf(){
+  const doc = st.pdf; if (!doc) return;
+  const tok = ++st.renderTok;
+  $('#pempty')?.remove();
+  const p1 = await doc.getPage(1); const vp1 = p1.getViewport({scale:1});
+  const avail = Math.max(200, pages.clientWidth - 36);
+  const scale = st.scale === 'fit' ? avail / vp1.width : st.scale;
+  $('#zl').textContent = Math.round(scale * 100) + '%';
+  const sameScale = Math.abs(scale - st.curScale) < 1e-6;
+  const oldTop = pages.scrollTop, oldH = pages.scrollHeight || 1;
+  const wrap = document.createElement('div'); wrap.className = 'pages';
+  const dims = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const pg = i === 1 ? p1 : await doc.getPage(i); if (tok !== st.renderTok) return;
+    const vp = pg.getViewport({scale});
+    const d = document.createElement('div'); d.className = 'page'; d.dataset.p = i; d.style.width = vp.width + 'px'; d.style.height = vp.height + 'px';
+    wrap.appendChild(d); dims.push({pg, vp, d});
+  }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const draw = async ({pg, vp, d}) => {
+    const c = document.createElement('canvas'); c.width = Math.floor(vp.width * dpr); c.height = Math.floor(vp.height * dpr);
+    await pg.render({canvasContext:c.getContext('2d'), viewport:vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise;
+    d.appendChild(c);
+  };
+  // render the pages around the current view first, then swap in (no flicker), then the rest
+  const curP = Math.max(1, +(document.elementFromPoint(pages.getBoundingClientRect().left + pages.clientWidth / 2, pages.getBoundingClientRect().top + 60)?.closest('.page')?.dataset.p || 1));
+  const first = dims.slice(Math.max(0, curP - 2), curP + 2);
+  for (const x of first) { await draw(x); if (tok !== st.renderTok) return; }
+  pages.replaceChildren(wrap);
+  pages.scrollTop = sameScale ? oldTop : oldTop / oldH * pages.scrollHeight;
+  st.curScale = scale; updatePg();
+  for (const x of dims) { if (first.includes(x)) continue; await draw(x); if (tok !== st.renderTok) return; }
+}
+function updatePg(){
+  if (!st.pdf) return; const top = pages.scrollTop + pages.clientHeight / 3; let n = 1;
+  for (const d of pages.querySelectorAll('.page')) { if (d.offsetTop <= top) n = +d.dataset.p; else break; }
+  $('#pgl').textContent = `Page ${n} / ${st.pdf.numPages}`;
+}
+pages.addEventListener('scroll', updatePg, {passive:true});
+const zoom = f => { const cur = st.scale === 'fit' ? st.curScale : st.scale; st.scale = Math.max(.3, Math.min(4, cur * f)); renderPdf(); };
+$('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = () => { st.scale = 'fit'; renderPdf(); };
+pages.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.08 : 1 / 1.08); } }, {passive:false});
+let roT; const ro = new ResizeObserver(() => { if (st.scale === 'fit' && st.pdf) { clearTimeout(roT); roT = setTimeout(renderPdf, 150); } }); ro.observe(pages);
+$('#extBtn').onclick = () => st.proj && D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet'));
+
+/* SyncTeX */
+pages.addEventListener('dblclick', e => inverseSearch(e.target.closest('.page'), e.clientX, e.clientY));
+async function inverseSearch(pd, cx, cy){
+  if (!pd || !st.proj) return;
+  const r = pd.getBoundingClientRect(); const x = (cx - r.left) / st.curScale, y = (cy - r.top) / st.curScale;
+  const res = await sh(`synctex edit -o ${q(pd.dataset.p + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':' + pdfPath())}`, cwdDir(), null, 15000);
+  const im = /Input:(.*)/.exec(res.out), lm = /Line:(-?\d+)/.exec(res.out);
+  if (!im || !lm) return toast('SyncTeX found no source position here');
+  let f = relFile(im[1].trim());
+  if (!/\.\w+$/.test(f)) f += '.tex';
+  if (!(await D.fs.exists(join(st.dir, f)))) return toast('Source: ' + f);
+  if (st.cur !== f) await openFile(f);
+  gotoLine(Math.max(1, +lm[1]));
+}
+async function forwardSearch(){
+  if (!st.proj || !st.cur || st.bufs[st.cur]?.kind !== 'text') return;
+  const ln = lineOf(ta.selectionStart);
+  const tryIt = async f => sh(`synctex view -i ${q(ln + ':1:' + f)} -o ${q(pdfPath())}`, cwdDir(), null, 15000);
+  let res = await tryIt(join(st.dir, st.cur));
+  const relC = mainDir() && st.cur.startsWith(mainDir() + '/') ? st.cur.slice(mainDir().length + 1) : st.cur;
+  if (!/Page:/.test(res.out)) res = await tryIt(relC);
+  if (!/Page:/.test(res.out)) res = await tryIt('./' + relC);
+  const pm = /Page:(\d+)/.exec(res.out), ym = /\ny:([\d.]+)/.exec(res.out);
+  if (!pm) return toast('SyncTeX found no PDF position (compile first)');
+  const pd = pages.querySelector(`.page[data-p="${pm[1]}"]`); if (!pd) return;
+  const y = ym ? +ym[1] * st.curScale : 0;
+  pages.scrollTop = pd.offsetTop + y - pages.clientHeight / 3;
+  const mk = document.createElement('div'); mk.className = 'mark'; mk.style.top = (y - 16) + 'px'; pd.appendChild(mk); setTimeout(() => mk.remove(), 1700);
+}
+$('#fwdBtn').onclick = forwardSearch;
+
+/* ============ projects ============ */
+const LANG = {
+  en:{babel:'english', by:'Submitted by', sup:'Supervisor', intro:'Introduction', meth:'Methods', res:'Results', concl:'Conclusion', date:'\\today'},
+  de:{babel:'ngerman', by:'vorgelegt von', sup:'Betreuer', intro:'Einleitung', meth:'Methoden', res:'Ergebnisse', concl:'Fazit', date:'\\today'}
+};
+const texEsc = s => String(s || '').replace(/\\/g, '\\textbackslash{}').replace(/([&%$#_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}');
+function templates(o){
+  const L = LANG[o.lang]; const T = texEsc;
+  const beamer = o.type === 'beamer';
+  const cls = {article:'article', report:'report', thesis:'report', beamer:'beamer'}[o.type];
+  const secCmd = o.type === 'article' ? 'section' : 'chapter';
+  const folder = o.type === 'article' ? 'sections' : 'chapters';
+  const preamble = String.raw`% =====================================================================
+%  preamble.tex — packages & settings
+%  Everything in this file is PRECOMPILED by Cortex's fast mode.
+%  Edit freely: the precompiled preamble is rebuilt automatically.
+% =====================================================================
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[${L.babel}]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+` + (beamer ? String.raw`\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+` : String.raw`\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+`) + String.raw`\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[backend=biber,style=${o.bibstyle}]{biblatex}
+\addbibresource{references.bib}
+
+% ---- Document metadata (used by titlepage.tex) ----
+\newcommand{\DocTitle}{${T(o.title) || 'Title'}}
+\newcommand{\DocSubtitle}{${T(o.subtitle)}}
+\newcommand{\DocAuthor}{${T(o.author) || 'Author'}}
+\newcommand{\DocInstitution}{${T(o.inst)}}
+\newcommand{\DocSupervisor}{${T(o.sup)}}
+\newcommand{\DocDate}{${o.date ? T(o.date) : L.date}}
+\title{\DocTitle}
+\subtitle{\DocSubtitle}
+\author{\DocAuthor}
+\date{\DocDate}
+`.replace(beamer ? /^$/ : /\\subtitle\{\\DocSubtitle\}\n/, beamer ? '' : '');
+  const titlepage = beamer ? String.raw`% titlepage.tex — title slide
+\institute{\DocInstitution}
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+` : String.raw`% titlepage.tex — cover page
+\begin{titlepage}
+  \centering
+  {\large\scshape \DocInstitution\par}
+  \vspace{3.5cm}
+  \rule{\linewidth}{0.6pt}\par\vspace{0.7cm}
+  {\Huge\bfseries \DocTitle\par}
+  \vspace{0.5cm}
+  {\Large \DocSubtitle\par}
+  \vspace{0.5cm}
+  \rule{\linewidth}{0.6pt}\par
+  \vfill
+  {\large ${L.by}\par}
+  \vspace{0.2cm}
+  {\Large \DocAuthor\par}
+  \vspace{1.2cm}
+` + (o.sup ? String.raw`  {${L.sup}: \DocSupervisor\par}
+  \vspace{0.6cm}
+` : '') + String.raw`  {\DocDate\par}
+\end{titlepage}
+`;
+  const head = String.raw`% =====================================================================
+%  main.tex — ${T(o.title) || o.name}
+%  Compiled by Cortex. Everything above the endofdump line is precompiled.
+% =====================================================================
+\documentclass[11pt${beamer ? ',aspectratio=169' : ',a4paper'}]{${cls}}
+\input{preamble}
+\csname endofdump\endcsname
+% ---- packages that must NOT be precompiled go below this line ----
+` + (beamer ? '' : String.raw`\usepackage[hidelinks]{hyperref}
+`) + String.raw`\hypersetup{pdftitle={\DocTitle},pdfauthor={\DocAuthor}}
+
+\begin{document}
+`;
+  let main, files = {};
+  if (beamer) {
+    main = head + String.raw`
+\input{titlepage}
+
+\begin{frame}{${L.intro}}
+  \begin{itemize}
+    \item First point
+    \item Second point with a citation \cite{einstein1905}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{${L.meth}}
+  \begin{equation}
+    E = mc^2
+  \end{equation}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \printbibliography[heading=none]
+\end{frame}
+
+\end{document}
+`;
+  } else {
+    const parts = o.type === 'article' ? [['introduction', L.intro]] : [['introduction', L.intro], ['methods', L.meth], ['results', L.res], ['conclusion', L.concl]];
+    main = head + String.raw`
+\input{titlepage}
+
+\tableofcontents
+\clearpage
+
+` + parts.map(p => `\\input{${folder}/${p[0]}}`).join('\n') + String.raw`
+
+\printbibliography[heading=bibintoc]
+
+\end{document}
+`;
+    parts.forEach(([f, t], i) => {
+      files[`${folder}/${f}.tex`] = `\\${secCmd}{${t}}\n\\label{${secCmd === 'chapter' ? 'chap' : 'sec'}:${f}}\n\n` + (i === 0 ? String.raw`Write here. Cite like this \cite{einstein1905} or \cite{knuth1984}.
+
+Inline math $a^2 + b^2 = c^2$ and a numbered equation:
+\begin{equation}
+  D = \frac{E}{m} \quad \text{in } \si{\gray}
+  \label{eq:dose}
+\end{equation}
+` : '% ...\n');
+    });
+  }
+  files['main.tex'] = main;
+  files['preamble.tex'] = preamble;
+  files['titlepage.tex'] = titlepage;
+  files['references.bib'] = String.raw`% references.bib — bibliography database (biblatex + biber)
+@article{einstein1905,
+  author  = {Einstein, Albert},
+  title   = {Zur Elektrodynamik bewegter K{\"o}rper},
+  journal = {Annalen der Physik},
+  volume  = {322},
+  number  = {10},
+  pages   = {891--921},
+  year    = {1905},
+  doi     = {10.1002/andp.19053221004}
+}
+
+@book{knuth1984,
+  author    = {Knuth, Donald E.},
+  title     = {The {\TeX}book},
+  publisher = {Addison-Wesley},
+  year      = {1984}
+}
+`;
+  files['.gitignore'] = 'build/\n';
+  files['.cortex.json'] = JSON.stringify({main:'main.tex', created:new Date().toISOString(), type:o.type, lang:o.lang}, null, 2);
+  files['figures/.keep'] = '';
+  return files;
+}
+async function saveProjCfg(){
+  st.cfg = Object.assign({}, st.cfg || {}, {main:st.main});
+  try { await D.fs.writeFile(join(st.dir, '.cortex.json'), JSON.stringify(st.cfg, null, 2), 'utf8'); } catch(e) {}
+}
+const baseName = p => p.replace(/\/+$/, '').split('/').pop();
+const parentOf = p => { const t = p.replace(/\/+$/, ''); const i = t.lastIndexOf('/'); if (i <= 0) return '/'; const r = t.slice(0, i); return /^[A-Za-z]:$/.test(r) ? r + '/' : r; };
+const tilde = p => HOME && p.startsWith(HOME) ? '~' + p.slice(HOME.length) : p;
+function addRecent(path){
+  S.recent = [{path, name:baseName(path), t:Date.now()}, ...(S.recent || []).filter(r => r.path !== path)].slice(0, 30);
+  S.last = path; saveS();
+}
+async function findMain(dir){
+  for (const cf of ['.cortex.json', '.galley.json']) { try { const c = JSON.parse(await D.fs.readFile(join(dir, cf), 'utf8')); if (c.main && await D.fs.exists(join(dir, c.main))) return {main:c.main, cfg:c}; } catch(e) {} }
+  if (await D.fs.exists(join(dir, 'main.tex'))) return {main:'main.tex', cfg:{}};
+  const scan = async (rel) => {
+    const ents = await D.fs.readdir(join(dir, rel)).catch(() => []);
+    for (const e of ents) if (!e.isDirectory && /\.tex$/i.test(e.name)) {
+      const t = await D.fs.readFile(join(dir, rel, e.name), 'utf8').catch(() => '');
+      if (/^[^%\n]*\\documentclass/m.test(t)) return join(rel, e.name);
+    }
+    return null;
+  };
+  let m = await scan(''); if (m) return {main:m, cfg:{}};
+  for (const e of await D.fs.readdir(dir).catch(() => [])) if (e.isDirectory && !e.name.startsWith('.') && e.name !== 'build') { m = await scan(e.name); if (m) return {main:m, cfg:{}}; }
+  return null;
+}
+async function openProject(path){
+  path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!(await D.fs.exists(path))) { toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
+  const fm = await findMain(path);
+  if (!fm) { toast('No LaTeX document (\\documentclass) found in that folder'); return; }
+  await flushSave();
+  st.proj = baseName(path); st.dir = path; st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = '';
+  st.issues = []; st.lineErr = {}; st.pdf?.destroy?.(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = ''; st.scale = 'fit';
+  st.main = fm.main; st.cfg = fm.cfg;
+  pages.innerHTML = '<div class="empty" id="pempty"><div>Compiling…</div></div>';
+  $('#projName').textContent = st.proj; $('#projBtn').title = tilde(path) + '  (⌘O)';
+  addRecent(path);
+  await refreshTree(); renderIssues(); setStatus('', 'Ready');
+  if (st.main.includes('/')) st.exp.add(mainDir());
+  ['sections', 'chapters'].forEach(f => st.tree.some(n => n.rel === f) && st.exp.add(f));
+  renderTree();
+  await openFile(st.main);
+  scanProject();
+  compile();
+}
+
+/* ============ dialogs ============ */
+const ov = $('#ov'), ov2 = $('#ov2');
+function modal(html, wide){ ov.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov.classList.add('open'); return ov.firstChild; }
+function closeModal(){ ov.classList.remove('open'); ov.innerHTML = ''; }
+function modal2(html, wide){ ov2.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov2.classList.add('open'); return ov2.firstChild; }
+function closeModal2(){ ov2.classList.remove('open'); ov2.innerHTML = ''; }
+ov.addEventListener('mousedown', e => { if (e.target === ov && st.proj) closeModal(); });
+ov2.addEventListener('mousedown', e => { if (e.target === ov2) closeModal2(); });
+function ask(title, sub, ph, val = ''){
+  return new Promise(res => {
+    const d = modal2(`<h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div><div class="bd"><div class="fld"><input id="askI" placeholder="${esc(ph)}" value="${esc(val)}" spellcheck="false"></div></div><div class="ft"><button class="btn" id="askC">Cancel</button><button class="btn pri" id="askO">OK</button></div>`);
+    const i = d.querySelector('#askI'); i.focus(); i.select();
+    const done = v => { closeModal2(); res(v); };
+    d.querySelector('#askC').onclick = () => done(null); d.querySelector('#askO').onclick = () => done(i.value.trim() || null);
+    i.onkeydown = e => { if (e.key === 'Enter') done(i.value.trim() || null); if (e.key === 'Escape') done(null); };
+  });
+}
+function confirmDlg(title, msg, okTxt){
+  return new Promise(res => {
+    const d = modal2(`<h2>${esc(title)}</h2><div class="bd" style="color:var(--mut)">${esc(msg)}</div><div class="ft"><button class="btn" id="cC">Cancel</button><button class="btn pri" id="cO">${esc(okTxt)}</button></div>`);
+    d.querySelector('#cO').focus();
+    d.querySelector('#cC').onclick = () => { closeModal2(); res(false); }; d.querySelector('#cO').onclick = () => { closeModal2(); res(true); };
+  });
+}
+
+/* folder browser (no native dialog in the app runtime, so Cortex brings its own) */
+function folderPicker({title, start, mode}){
+  return new Promise(async res => {
+    let cur = abs(start || S.lastLoc || S.root || '~').replace(/\\/g, '/');
+    if (!(await D.fs.exists(cur))) cur = HOME;
+    const places = [['Home', HOME], ['Desktop', HOME + '/Desktop'], ['Documents', HOME + '/Documents'], ['Downloads', HOME + '/Downloads'], ['Cortex default', abs(S.root)]];
+    for (const r of (S.recent || []).slice(0, 6)) { const p = parentOf(r.path); if (!places.some(x => x[1] === p)) places.push([baseName(p) || p, p]); }
+    const okPlaces = []; for (const p of places) if (await D.fs.exists(p[1]).catch(() => false)) okPlaces.push(p);
+    const d = modal2(`<h2>${esc(title)}</h2><div class="sub">${mode === 'open' ? 'Go to the folder of an existing LaTeX project and open it.' : 'Choose the folder the new project folder will be created in.'}</div>
+      <div class="bd" style="padding-bottom:6px">
+        <div class="places">${okPlaces.map(p => `<button class="btn ghost" data-go="${esc(p[1])}">${esc(p[0])}</button>`).join('')}</div>
+        <div class="crumbs" id="fpCr"></div>
+        <div class="flist" id="fpL"></div>
+        <div class="sub" id="fpInfo" style="padding:6px 2px 0"></div>
+      </div>
+      <div class="ft"><button class="btn" id="fpNew" style="margin-right:auto">+ New folder</button><button class="btn" id="fpC">Cancel</button><button class="btn pri" id="fpO">${mode === 'open' ? 'Open project' : 'Choose this folder'}</button></div>`, true);
+    let texHere = [];
+    const draw = async () => {
+      const parts = cur.split('/').filter(Boolean); const isWinRoot = /^[A-Za-z]:/.test(cur);
+      let acc = isWinRoot ? '' : '';
+      d.querySelector('#fpCr').innerHTML = (isWinRoot ? '' : `<button data-go="/">/</button>`) + parts.map((p, i) => { acc = isWinRoot && i === 0 ? p + '/' : (acc.endsWith('/') ? acc : acc + '/') + p; return `<button data-go="${esc(acc)}">${esc(p)}</button>`; }).join('<span>›</span>');
+      const ents = await D.fs.readdir(cur).catch(() => []);
+      const dirs = ents.filter(e => e.isDirectory && !e.name.startsWith('.') && !/^(build|node_modules|\$RECYCLE\.BIN)$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
+      texHere = ents.filter(e => !e.isDirectory && /\.tex$/i.test(e.name)).map(e => e.name);
+      d.querySelector('#fpL').innerHTML = (cur !== '/' && !/^[A-Za-z]:\/?$/.test(cur) ? `<div class="frow" data-go="${esc(parentOf(cur))}"><span class="car">↰</span><span>..</span></div>` : '')
+        + dirs.map(e => `<div class="frow" data-go="${esc(join(cur, e.name))}"><svg class="ic" viewBox="0 0 24 24">${ICON.dir}</svg><span>${esc(e.name)}</span></div>`).join('')
+        + (mode === 'open' ? texHere.map(n => `<div class="frow file"><svg class="ic fi tex" viewBox="0 0 24 24">${ICON.file}</svg><span>${esc(n)}</span></div>`).join('') : '')
+        || '<div class="frow file">Empty folder</div>';
+      d.querySelector('#fpInfo').textContent = mode === 'open'
+        ? (texHere.length ? `LaTeX files here: ${texHere.slice(0, 4).join(', ')}${texHere.length > 4 ? ' …' : ''}` : 'No .tex files directly in this folder (subfolders are searched one level deep).')
+        : 'New project will be created in: ' + tilde(cur);
+    };
+    d.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { cur = g.dataset.go; draw(); } });
+    d.querySelector('#fpC').onclick = () => { closeModal2(); res(null); };
+    d.querySelector('#fpO').onclick = () => { closeModal2(); res(cur); };
+    d.querySelector('#fpNew').onclick = async () => {
+      const n = prompt2 ? await prompt2('New folder', 'In ' + tilde(cur), 'e.g. Dosimetrie') : null;
+      if (n) { try { await D.fs.mkdir(join(cur, n.replace(/[\\/:*?"<>|]/g, '')), {recursive:true}); cur = join(cur, n.replace(/[\\/:*?"<>|]/g, '')); } catch(x) { toast(x.message); } }
+      draw();
+    };
+    // inline prompt inside the picker (keeps the picker open)
+    var prompt2 = (t, s, ph) => new Promise(r2 => {
+      const box = document.createElement('div'); box.className = 'inl';
+      box.innerHTML = `<input placeholder="${esc(ph)}" spellcheck="false"><button class="btn pri">Create</button><button class="btn">✕</button>`;
+      d.querySelector('.bd').prepend(box); const i = box.querySelector('input'); i.focus();
+      const done = v => { box.remove(); r2(v); };
+      box.querySelector('.pri').onclick = () => done(i.value.trim() || null); box.querySelectorAll('.btn')[1].onclick = () => done(null);
+      i.onkeydown = e => { if (e.key === 'Enter') done(i.value.trim() || null); if (e.key === 'Escape') done(null); };
+    });
+    draw();
+  });
+}
+
+async function projectsDlg(){
+  const rec = [];
+  for (const r of (S.recent || [])) rec.push({...r, ok:await D.fs.exists(r.path).catch(() => false)});
+  const defDir = abs(S.root);
+  for (const e of await D.fs.readdir(defDir).catch(() => [])) if (e.isDirectory && !e.name.startsWith('.')) { const p = join(defDir, e.name); if (!rec.some(r => r.path === p)) rec.push({path:p, name:e.name, t:0, ok:true}); }
+  const fmt = t => t ? new Date(t).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}) : '';
+  const d = modal(`<h2>Projects</h2><div class="sub">Projects live wherever you put them — e.g. in your module folders. Recently opened projects are listed here.</div>
+  <div class="bd"><input class="search" id="pq" placeholder="Search projects" spellcheck="false"><div class="plist" id="pl"></div></div>
+  <div class="ft">${st.proj ? '<button class="btn" id="pC" style="margin-right:auto">Close</button>' : ''}<button class="btn" id="pO">Open existing project…</button><button class="btn pri" id="pN">+ New project</button></div>`, true);
+  const draw = () => {
+    const qq = d.querySelector('#pq').value.toLowerCase(); const f = rec.filter(p => (p.name + p.path).toLowerCase().includes(qq));
+    d.querySelector('#pl').innerHTML = f.length ? f.map(p => `<div class="prow${p.ok ? '' : ' gone'}" data-p="${esc(p.path)}"><svg class="ic" viewBox="0 0 24 24">${ICON.dir}</svg><span class="pn">${esc(p.name)}<small>${esc(tilde(parentOf(p.path)))}</small></span><span class="pd">${p.ok ? esc(fmt(p.t)) : 'folder missing'}</span><span class="acts">${p.ok ? `<button class="ib" data-pa="rv" title="Show in folder"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : ''}<button class="ib" data-pa="rm" title="Remove from this list (files stay)">✕</button></span></div>`).join('')
+      : `<div style="color:var(--mut);padding:24px 10px;text-align:center">${rec.length ? 'No match.' : 'No projects yet. Create one, or open an existing LaTeX folder.'}</div>`;
+  };
+  draw(); d.querySelector('#pq').oninput = draw; d.querySelector('#pq').focus();
+  d.querySelector('#pl').onclick = async e => {
+    const row = e.target.closest('.prow'); if (!row) return; const p = row.dataset.p; const a = e.target.closest('[data-pa]')?.dataset.pa;
+    if (a === 'rv') return D.shell.showItemInFolder(p).catch(() => {});
+    if (a === 'rm') { S.recent = (S.recent || []).filter(r => r.path !== p); saveS(); const i = rec.findIndex(r => r.path === p); if (i >= 0) rec.splice(i, 1); return draw(); }
+    if (row.classList.contains('gone')) return toast('That folder no longer exists');
+    closeModal(); openProject(p);
+  };
+  d.querySelector('#pC')?.addEventListener('click', closeModal);
+  d.querySelector('#pO').onclick = async () => { const p = await folderPicker({title:'Open existing project', start:st.dir ? parentOf(st.dir) : (S.lastLoc || HOME), mode:'open'}); if (p) { closeModal(); openProject(p); } };
+  d.querySelector('#pN').onclick = newProjectDlg;
+}
+function newProjectDlg(){
+  let loc = abs(S.lastLoc || S.root);
+  const d = modal(`<h2>New project</h2><div class="sub">Creates a project folder at the location you choose.</div><div class="bd">
+  <div class="fld"><label>Template</label><div class="seg" id="tpl">
+    <label><input type="radio" name="tp" value="none"><span>No template</span></label>
+    <label><input type="radio" name="tp" value="cortex" checked><span>Cortex template</span></label>
+    <label class="dis" title="Coming soon — we'll set this up together later"><input type="radio" name="tp" value="mine" disabled><span>My template <em>TODO</em></span></label>
+  </div><span class="hint" id="tplHint"></span></div>
+  <div class="grid2">
+    <div class="fld"><label>Project name (folder)</label><input id="nN" placeholder="e.g. Versuch-3-Dosimetrie" spellcheck="false"></div>
+    <div class="fld"><label>Location</label><div class="locrow"><input id="nLoc" value="${esc(tilde(loc))}" spellcheck="false"><button class="btn" id="nBr">Browse…</button></div></div>
+  </div>
+  <div class="hint" id="nPath" style="margin:-6px 0 12px"></div>
+  <div id="gOnly">
+  <div class="types">
+    <label><input type="radio" name="ty" value="article" checked><b>Article</b>Sections, short reports</label>
+    <label><input type="radio" name="ty" value="report"><b>Report</b>Chapters, lab reports</label>
+    <label><input type="radio" name="ty" value="thesis"><b>Thesis</b>Chapters, two-sided</label>
+    <label><input type="radio" name="ty" value="beamer"><b>Slides</b>Beamer, 16:9</label>
+  </div>
+  <div class="grid2">
+    <div class="fld"><label>Title</label><input id="nT"></div>
+    <div class="fld"><label>Subtitle</label><input id="nS"></div>
+    <div class="fld"><label>Author</label><input id="nA"></div>
+    <div class="fld"><label>Institution</label><input id="nI"></div>
+    <div class="fld"><label>Supervisor</label><input id="nU" placeholder="optional"></div>
+    <div class="fld"><label>Date</label><input id="nD" placeholder="empty = today"></div>
+    <div class="fld"><label>Document language</label><select id="nL"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+    <div class="fld"><label>Citation style</label><select id="nB"><option value="numeric-comp">Numeric [1–3]</option><option value="ieee">IEEE</option><option value="authoryear">Author–year</option><option value="alphabetic">Alphabetic</option></select></div>
+  </div></div>
+  <div class="grid2" id="nOnly" style="display:none"><div class="fld"><label>Document language</label><select id="nL2"><option value="de">Deutsch</option><option value="en">English</option></select></div></div>
+  </div>
+  <div class="ft"><button class="btn" id="nC">Back</button><button class="btn pri" id="nO">Create project</button></div>`, true);
+  try { const last = JSON.parse(localStorage.getItem('cortex-np') || localStorage.getItem('galley-np') || '{}'); if (last.author) d.querySelector('#nA').value = last.author; if (last.inst) d.querySelector('#nI').value = last.inst; if (last.lang) { d.querySelector('#nL').value = last.lang; d.querySelector('#nL2').value = last.lang; } } catch(e) {}
+  const tplSel = () => d.querySelector('input[name=tp]:checked').value;
+  const upd = () => {
+    const t = tplSel();
+    d.querySelector('#gOnly').style.display = t === 'cortex' ? '' : 'none';
+    d.querySelector('#nOnly').style.display = t === 'none' ? '' : 'none';
+    d.querySelector('#tplHint').textContent = t === 'cortex' ? 'main.tex, preamble.tex, titlepage.tex (cover page), references.bib, chapter files and a figures folder.' : 'Just an empty main.tex with \\documentclass — you write everything yourself.';
+    const nm = (d.querySelector('#nN').value.trim() || '…').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-');
+    d.querySelector('#nPath').textContent = 'Will be created at: ' + tilde(join(abs(d.querySelector('#nLoc').value.trim() || loc), nm));
+  };
+  d.querySelectorAll('input[name=tp]').forEach(r => r.onchange = upd);
+  d.querySelector('#nN').oninput = upd; d.querySelector('#nLoc').oninput = upd; upd();
+  d.querySelector('#nN').focus();
+  d.querySelector('#nBr').onclick = async () => { const p = await folderPicker({title:'Choose location', start:abs(d.querySelector('#nLoc').value.trim() || loc), mode:'pick'}); if (p) { d.querySelector('#nLoc').value = tilde(p); upd(); } };
+  d.querySelector('#nC').onclick = projectsDlg;
+  d.querySelector('#nO').onclick = async () => {
+    const t = tplSel();
+    const raw = d.querySelector('#nN').value.trim() || d.querySelector('#nT').value.trim();
+    const name = raw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-').replace(/^\.+/, '');
+    if (!name) { d.querySelector('#nN').focus(); return toast('Give the project a name'); }
+    const parent = abs(d.querySelector('#nLoc').value.trim() || loc).replace(/\\/g, '/').replace(/\/+$/, '');
+    if (!(await D.fs.exists(parent))) { const mk = await confirmDlg('Create location?', `The folder ${tilde(parent)} doesn't exist yet. Create it?`, 'Create'); if (!mk) return; await D.fs.mkdir(parent, {recursive:true}).catch(e => toast(e.message)); }
+    const dir = join(parent, name);
+    if (await D.fs.exists(dir)) return toast('A folder with that name already exists there');
+    const lang = t === 'none' ? d.querySelector('#nL2').value : d.querySelector('#nL').value;
+    let files;
+    if (t === 'none') {
+      files = {'main.tex': String.raw`\documentclass[11pt,a4paper]{article}
+
+\begin{document}
+
+\end{document}
+`, '.cortex.json': JSON.stringify({main:'main.tex', created:new Date().toISOString(), template:'none', lang}, null, 2)};
+    } else {
+      const o = {name, type:d.querySelector('input[name=ty]:checked').value, title:d.querySelector('#nT').value.trim() || raw, subtitle:d.querySelector('#nS').value.trim(), author:d.querySelector('#nA').value.trim(), inst:d.querySelector('#nI').value.trim(), sup:d.querySelector('#nU').value.trim(), date:d.querySelector('#nD').value.trim(), lang, bibstyle:d.querySelector('#nB').value};
+      files = templates(o);
+      if (o.type === 'thesis') files['main.tex'] = files['main.tex'].replace('[11pt,a4paper]', '[11pt,a4paper,twoside,openright]');
+    }
+    try { localStorage.setItem('cortex-np', JSON.stringify({author:d.querySelector('#nA').value.trim(), inst:d.querySelector('#nI').value.trim(), lang})); } catch(e) {}
+    try {
+      for (const [rel, txt] of Object.entries(files)) { const p = join(dir, rel); await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive:true}); await D.fs.writeFile(p, txt, 'utf8'); }
+      S.lastLoc = parent; saveS();
+      closeModal(); await openProject(dir);
+    } catch(e) { toast('Could not create project: ' + e.message); }
+  };
+}
+async function settingsDlg(){
+  const ck = (id, on, label, hint) => `<label class="tog" style="margin:0 0 10px;color:var(--ink)"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}${hint ? `<span class="hint" style="margin-left:4px">— ${hint}</span>` : ''}</label>`;
+  const d = modal(`<h2>Settings</h2><div class="bd">
+  <h3>Editor</h3>
+  ${ck('sAc', S.ac, 'LaTeX autocomplete', 'commands, environments, \\ref, \\cite, files')}
+  ${ck('sWd', S.words, 'Word suggestions while typing', 'from the dictionary and your project')}
+  ${ck('sAk', S.autocorrect, 'Autocorrect', 'fixes typos on space/punctuation; ⌫ right after undoes it')}
+  ${ck('sNo', S.nouns, 'Capitalise German nouns', 'strahlung → Strahlung')}
+  ${ck('sSp', S.spell, 'Underline unknown words', '')}
+  <div class="grid2">
+    <div class="fld"><label>Dictionary language</label><select id="sDl"><option value="auto">Automatic (from document)</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
+    <div class="fld"><label>Your own words</label><div><button class="btn" id="sDict">My dictionary… (${UD.size})</button></div></div>
+  </div>
+  <h3>Compiling</h3>
+  <div class="grid2">
+    <div class="fld"><label>Compile mode</label><select id="sM"><option value="fast">Fast — precompiled preamble, smart passes</option><option value="latexmk">latexmk — full, classic</option></select></div>
+    <div class="fld"><label>Engine</label><select id="sE"><option value="pdflatex">pdfLaTeX (fastest)</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></div>
+    <div class="fld"><label>Auto-compile delay: <span id="sDv">${S.delay}</span> ms</label><input type="range" id="sD" min="200" max="3000" step="100" value="${S.delay}"></div>
+    <div class="fld"><label>TeX bin folder (optional)</label><input id="sB" value="${esc(S.texbin)}" placeholder="${isWin() ? 'C:\\texlive\\2026\\bin\\windows' : '/Library/TeX/texbin'}" spellcheck="false"></div>
+  </div>
+  ${ck('sV', S.showBuild, 'Show build folder in file tree', '')}
+  <h3>Projects</h3>
+  <div class="fld"><label>Default location for new projects</label><input id="sR" value="${esc(S.root)}" spellcheck="false"><span class="hint">You can pick any other folder when creating a project. App data (settings, dictionary) is kept in ~/Cortex.</span></div>
+  <div class="fld"><label>TeX installation</label><div><button class="btn" id="sT">Check installation</button></div><div class="tools" id="sTo">Fast mode needs pdflatex + the mylatexformat package (part of TeX Live / MacTeX; MiKTeX installs it on demand). Bibliographies need biber; SyncTeX needs synctex.</div></div>
+  </div><div class="ft"><button class="btn" id="sC">Cancel</button><button class="btn pri" id="sO">Save</button></div>`, true);
+  d.querySelector('#sM').value = S.mode; d.querySelector('#sE').value = S.engine; d.querySelector('#sDl').value = S.dictLang;
+  d.querySelector('#sD').oninput = e => d.querySelector('#sDv').textContent = e.target.value;
+  d.querySelector('#sT').onclick = async () => { S.texbin = d.querySelector('#sB').value.trim(); d.querySelector('#sTo').textContent = 'Checking…'; d.querySelector('#sTo').textContent = await checkTools(); };
+  d.querySelector('#sDict').onclick = dictDlg;
+  d.querySelector('#sC').onclick = closeModal;
+  d.querySelector('#sO').onclick = async () => {
+    Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
+      ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value});
+    st.fmtFail = false; st.fmtBad = ''; await saveS(); closeModal();
+    updateLangChip(); KC.clear(); schedulePaint();
+    if (st.proj) { await refreshTree(); scanProject(); compile(); }
+  };
+}
+function dictDlg(){
+  const d = modal2(`<h2>My dictionary</h2><div class="sub">Words here are never underlined or autocorrected and are offered as suggestions. Stored in ~/Cortex/dictionary.txt.</div>
+  <div class="bd"><div class="locrow" style="margin-bottom:10px"><input id="dI" placeholder="Add a word, e.g. Dosimetrie or Bestrahlungsplanung" spellcheck="false"><button class="btn pri" id="dA">Add</button></div>
+  <input class="search" id="dQ" placeholder="Search" spellcheck="false"><div class="dwords" id="dL"></div></div>
+  <div class="ft"><button class="btn pri" id="dC">Done</button></div>`);
+  const draw = () => { const qq = d.querySelector('#dQ').value.toLowerCase(); const w = [...UD].filter(x => x.includes(qq)).sort();
+    d.querySelector('#dL').innerHTML = w.length ? w.map(x => `<span class="chip">${esc(x)}<button data-w="${esc(x)}" title="Remove">✕</button></span>`).join('') : '<span class="hint">No words yet.</span>'; };
+  const add = async () => { const v = d.querySelector('#dI').value.trim(); if (!v) return; for (const w of v.split(/[\s,;]+/).filter(Boolean)) await addUserWord(w); d.querySelector('#dI').value = ''; draw(); d.querySelector('#dI').focus(); };
+  d.querySelector('#dA').onclick = add; d.querySelector('#dI').onkeydown = e => { if (e.key === 'Enter') add(); };
+  d.querySelector('#dQ').oninput = draw;
+  d.querySelector('#dL').onclick = async e => { const b = e.target.closest('[data-w]'); if (!b) return; UD.delete(b.dataset.w); await saveUserDict(); draw(); };
+  d.querySelector('#dC').onclick = () => { closeModal2(); const sb = document.querySelector('#sDict'); if (sb) sb.textContent = `My dictionary… (${UD.size})`; };
+  draw(); d.querySelector('#dI').focus();
+}
+async function checkTools(silent){
+  const cmds = ['pdflatex --version', 'kpsewhich mylatexformat.ltx', 'biber --version', 'latexmk -v', isWin() ? 'synctex help' : 'synctex help 2>&1'];
+  let out = '';
+  for (const c of cmds) {
+    const r = await sh(c, HOME || undefined, null, 20000);
+    const first = (r.out.split(/\r?\n/).find(l => l.trim()) || '').slice(0, 90);
+    const ok = r.code === 0 || (/synctex/.test(c) && /synctex/i.test(r.out));
+    out += (ok ? '✓ ' : '✗ ') + c.split(' ')[0] + (c.startsWith('kpsewhich') ? ' (mylatexformat)' : '') + '  ' + (ok ? first : 'not found') + '\n';
+  }
+  st.toolsOk = /^✓ pdflatex/m.test(out);
+  if (!st.toolsOk) {
+    const b = $('#banner');
+    b.innerHTML = `<b>No TeX installation found.</b>&nbsp;Install ${isWin() ? 'MiKTeX or TeX Live' : 'MacTeX'} (or set the TeX bin folder in Settings), then recompile.`;
+    b.classList.add('open');
+  } else $('#banner').classList.remove('open');
+  return out;
+}
+
+/* ============ top bar & keys ============ */
+$('#projBtn').onclick = () => D?.fs && projectsDlg();
+$('#setBtn').onclick = () => D?.fs && settingsDlg();
+$('#compileBtn').onclick = () => compile();
+$('#cleanBtn').onclick = () => compile(true);
+$('#autoT').checked = S.auto;
+$('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) compile(); };
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
+  const k = e.key.toLowerCase();
+  const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
+  if (k === 'b' && e.shiftKey) return;
+  if (menuKeys.includes(k) && !(k === 'n' && !e.shiftKey)) { /* handled by the app menu */ if (k !== 'n') e.preventDefault(); return; }
+  if (k === 's' || k === 'enter') { e.preventDefault(); compile(); }
+  else if (k === 'f') { e.preventDefault(); findOpen(); }
+  else if (k === 'o') { e.preventDefault(); projectsDlg(); }
+  else if (k === 'l') { e.preventDefault(); toggleLog(); }
+  else if (k === 'n' && e.shiftKey) { e.preventDefault(); newProjectDlg(); }
+  else if (k === 'j' && e.shiftKey) { e.preventDefault(); forwardSearch(); }
+  else if (k === 'b') { e.preventDefault(); toggleSide(); }
+});
+
+/* resizable panes */
+const wrapEl = $('#wrap');
+const applyCols = () => { wrapEl.style.setProperty('--sw', S.sw + 'px'); wrapEl.style.setProperty('--pw', S.pw + '%'); wrapEl.classList.toggle('noside', !!S.sideHidden); $('#sideBtn')?.classList.toggle('on', !S.sideHidden); };
+function toggleSide(force){
+  S.sideHidden = force ?? !S.sideHidden; applyCols(); saveS();
+  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; if (AC) acRender(); }, 60);
+}
+applyCols();
+document.querySelectorAll('.gut').forEach(g => g.addEventListener('pointerdown', e => {
+  e.preventDefault(); g.classList.add('drag'); g.setPointerCapture(e.pointerId);
+  const mv = ev => { const W = wrapEl.clientWidth; if (g.dataset.g === 's') S.sw = Math.max(160, Math.min(480, ev.clientX)); else S.pw = Math.max(20, Math.min(75, (W - ev.clientX) / W * 100)); applyCols(); };
+  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveS(); ta.style.height = hl.offsetHeight + 'px'; };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+}));
+new ResizeObserver(() => { ta.style.height = hl.offsetHeight + 'px'; }).observe(hl);
+$('#sideBtn').onclick = () => toggleSide();
+$('#hideSide').onclick = () => toggleSide(true);
+
+/* ============ context menus (replace the app window's default menu) ============ */
+const sep = {type:'separator'};
+const revealLabel = () => PLAT === 'win32' ? 'Show in Explorer' : PLAT === 'darwin' ? 'Show in Finder' : 'Show in file manager';
+const copyText = t => navigator.clipboard.writeText(t).then(() => toast('Copied')).catch(() => toast('Copy not allowed here — select the text and press Ctrl+C'));
+async function duplicatePath(rel){
+  const m = /^(.*?)(\.[^./]+)?$/.exec(rel); let n = 1, to;
+  do { to = `${m[1]}-copy${n > 1 ? n : ''}${m[2] || ''}`; n++; } while (await D.fs.exists(join(st.dir, to)));
+  try { await D.fs.copyFile(join(st.dir, rel), join(st.dir, to)); await refreshTree(); toast('Created ' + to); } catch(e) { toast(e.message); }
+}
+function insertRef(rel){
+  if (!st.cur || st.bufs[st.cur]?.kind !== 'text') return toast('Open a .tex file first');
+  const md = mainDir(); let r = md && rel.startsWith(md + '/') ? rel.slice(md.length + 1) : rel;
+  if (/\.tex$/i.test(r)) insertAtCaret('\\input{' + r.replace(/\.tex$/i, '') + '}');
+  else { if (r.startsWith('figures/')) r = r.slice(8); insertAtCaret('\\includegraphics[width=0.8\\linewidth]{' + r + '}'); }
+}
+function closeTabs(keep){
+  st.open.filter(r => r !== keep).forEach(r => delete st.bufs[r]);
+  st.open = keep ? [keep] : []; st.cur = keep || null;
+  if (keep) openFile(keep); else { showBuf(); renderTabs(); renderTree(); }
+}
+function generalMenu(){
+  return [
+    {label:'Recompile', click:() => compile()},
+    {label:'Recompile from scratch', click:() => compile(true)},
+    sep,
+    {label:'Projects…', click:() => projectsDlg()},
+    {label:'New project…', click:() => newProjectDlg()},
+    sep,
+    {label:S.sideHidden ? 'Show file sidebar' : 'Hide file sidebar', click:() => toggleSide()},
+    {label:$('#log').classList.contains('open') ? 'Hide logs' : 'Show logs', click:() => toggleLog()},
+    {label:'My dictionary…', click:() => dictDlg()},
+    {label:'Settings…', click:() => settingsDlg()}
+  ];
+}
+function menuFor(t, e){
+  const row = t.closest('#tree .row');
+  if (row) {
+    const rel = row.dataset.rel, isDir = !!row.dataset.dir, ext = extOf(rel);
+    if (isDir) return [
+      {label:'New file here…', click:() => { st.sel = rel; newEntry(false); }},
+      {label:'New folder here…', click:() => { st.sel = rel; newEntry(true); }},
+      sep,
+      {label:'Rename…', click:() => renamePath(rel)},
+      {label:'Move to Trash', click:() => delPath(rel, true)},
+      sep,
+      {label:'Copy path', click:() => copyText(rel)},
+      {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
+    ];
+    return [
+      {label:'Open', click:() => openFile(rel)},
+      ...(ext === 'tex' && rel !== st.main ? [{label:'Set as main document', click:async () => { st.main = rel; await saveProjCfg(); renderTree(); toast(rel + ' is now the main document'); compile(); }}] : []),
+      ...((ext === 'tex' && rel !== st.main) || IMG[ext] || ext === 'pdf' || ext === 'eps' ? [{label:ext === 'tex' ? 'Insert \\input{…} at cursor' : 'Insert \\includegraphics{…} at cursor', click:() => insertRef(rel)}] : []),
+      sep,
+      {label:'Rename…', click:() => renamePath(rel)},
+      {label:'Duplicate', click:() => duplicatePath(rel)},
+      {label:'Move to Trash', enabled:rel !== st.main, click:() => delPath(rel, false)},
+      sep,
+      {label:'Copy path', click:() => copyText(rel)},
+      {label:'Open with default app', click:() => D.shell.openPath(join(st.dir, rel)).catch(x => toast(x.message))},
+      {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
+    ];
+  }
+  if (t.closest('#side')) {
+    if (t.closest('#outline')) { const o = t.closest('[data-ln]'); return [ ...(o ? [{label:'Go to section', click:() => gotoLine(+o.dataset.ln)}, sep] : []), {label:'Hide file sidebar', click:() => toggleSide(true)} ]; }
+    if (!st.proj) return generalMenu();
+    return [
+      {label:'New file…', click:() => { st.sel = ''; newEntry(false); }},
+      {label:'New folder…', click:() => { st.sel = ''; newEntry(true); }},
+      {label:'Refresh', click:() => refreshTree()},
+      sep,
+      {label:revealLabel() + ' (project)', click:() => D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})},
+      {label:S.showBuild ? 'Hide build folder' : 'Show build folder', click:() => { S.showBuild = !S.showBuild; saveS(); refreshTree(); }},
+      sep,
+      {label:'Hide file sidebar', click:() => toggleSide(true)}
+    ];
+  }
+  const tab = t.closest('#tabs .tab');
+  if (tab) { const rel = tab.dataset.rel; return [
+    {label:'Close', click:() => tab.querySelector('[data-x]').click()},
+    {label:'Close others', click:() => closeTabs(rel)},
+    {label:'Close all', click:() => closeTabs(null)},
+    sep,
+    {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); if (S.sideHidden) toggleSide(false); renderTree(); }},
+    {label:'Copy path', click:() => copyText(rel)},
+    {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
+  ]; }
+  if (t.closest('#raw')) return [{role:'copy'}, {role:'selectAll'}, sep, {label:'Copy whole log', click:() => copyText(st.lastLog || '')}];
+  const iss = t.closest('#issues [data-i]');
+  if (iss) { const it = st.issues[+iss.dataset.i]; return [
+    {label:'Go to line', click:() => iss.click()},
+    {label:'Copy message', click:() => copyText(it.msg + (it.line ? ` (${it.file || st.main}:${it.line})` : ''))},
+    sep, {label:'Recompile', click:() => compile()}
+  ]; }
+  if (t.closest('#pv')) {
+    const pd = t.closest('.page');
+    return [
+      ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
+      {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:() => { st.scale = 'fit'; renderPdf(); }},
+      sep,
+      {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'))},
+      {label:'Show PDF in folder', enabled:!!st.pdf, click:() => D.shell.showItemInFolder(pdfPath()).catch(() => {})},
+      sep,
+      {label:'Recompile', click:() => compile()},
+      {label:'Recompile from scratch', click:() => compile(true)},
+      {label:$('#log').classList.contains('open') ? 'Hide logs' : 'Show logs', click:() => toggleLog()}
+    ];
+  }
+  if (t.closest('#edpane') && !st.cur) return generalMenu();
+  return generalMenu();
+}
+document.addEventListener('contextmenu', e => {
+  if (!D?.Menu) return;
+  const t = e.target;
+  if (t === ta) return;                                              // editor has its own menu
+  if (t.matches('input, select, textarea') ) return;               // text fields keep the system menu (it has Paste)
+  if (t.closest('#gate')) return;
+  e.preventDefault();
+  if (t.closest('#ov, #ov2, #ac')) return;                          // no menu over dialogs
+  const items = menuFor(t, e);
+  if (items && items.length) D.Menu.popup(items).catch(() => {});
+});
+
+/* ============ boot ============ */
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#3567d6'); g.addColorStop(1, '#162f73');
+  x.fillStyle = g; x.beginPath(); x.roundRect(8, 8, 240, 240, 58); x.fill();
+  const hi = x.createLinearGradient(0, 8, 0, 120); hi.addColorStop(0, 'rgba(255,255,255,.18)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = hi; x.beginPath(); x.roundRect(8, 8, 240, 120, [58, 58, 0, 0]); x.fill();
+  x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 34; x.lineCap = 'round';
+  x.beginPath(); x.arc(122, 134, 76, 0.25 * Math.PI, 1.75 * Math.PI); x.stroke();
+  x.strokeStyle = '#ffffff'; x.beginPath(); x.arc(122, 128, 76, 0.25 * Math.PI, 1.75 * Math.PI); x.stroke();
+  x.fillStyle = '#5fe0c8'; x.beginPath(); x.arc(186, 128, 17, 0, 2 * Math.PI); x.fill();
+  return c.toDataURL('image/png');
+}
+function gate(html){ $('#gatec').innerHTML = html; $('#gate').classList.add('open'); }
+async function boot(){
+  let tries = 0; while (!window.claude?.use && tries < 60) { await sleep(100); tries++; }
+  try { D = window.claude?.use ? await window.claude.use('desktop') : null; } catch(e) { D = null; }
+  if (!D?.fs) {
+    let state = 'unavailable'; try { state = await D?.install?.state(); } catch(e) {}
+    gate(`<h1>Cortex — LaTeX, compiled live</h1><p>An Overleaf-style editor that runs on your computer: projects are local folders, compiling uses your own TeX installation and refreshes the PDF as you type.</p>
+      <ul><li>File tree, editor with LaTeX highlighting, live PDF proof</li><li>Fast mode: precompiled preamble + smart passes</li><li>New projects with preamble, title page and bibliography</li><li>SyncTeX: double-click PDF ↔ source</li></ul>
+      ${state === 'available' ? '<button class="btn pri" id="inst">Install as app</button>' : state === 'installed' ? '<p><b>Cortex is installed.</b> Open it from your Applications / Start menu.</p>' : '<p>This app runs only as an installed desktop app. Open this artifact in the Claude desktop app and choose <b>Install as app</b>.</p>'}`);
+    $('#inst')?.addEventListener('click', async () => { const r = await D.install.request().catch(() => 'failed'); if (r === 'cancelled') toast('Installation cancelled'); });
+    return;
+  }
+  try { PLAT = await D.os.platform(); } catch(e) {}
+  if (PLAT === 'darwin') document.body.classList.add('mac');
+  try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
+  D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
+  const perm = await D.permissions.state('full-access').catch(() => 'unavailable');
+  if (perm === 'granted') return start();
+  if (perm === 'unavailable') return gate('<h1>File access unavailable</h1><p>Cortex needs access to your files to keep projects in local folders and to run your TeX installation, but full access is not available in this window. Try reopening the app.</p>');
+  gate(`<h1>Allow Cortex to use your files</h1><p>Cortex stores projects as folders on this computer and runs <b>pdflatex / biber</b> to compile them. That needs full access, which the next dialog asks for.</p>
+    <button class="btn pri" id="grant">${perm === 'denied' ? 'Open permissions' : 'Continue'}</button>`);
+  $('#grant').onclick = async () => {
+    try {
+      if (perm === 'denied') await D.permissions.manage(); else await D.permissions.request(['full-access']);
+      if ((await D.permissions.state('full-access')) === 'granted') { $('#gate').classList.remove('open'); start(); } else toast('Cortex can’t work without file access.');
+    } catch(e) { toast(e.message); }
+  };
+}
+async function start(){
+  $('#gate').classList.remove('open');
+  try { HOME = (await D.os.homedir()).replace(/\\/g, '/'); } catch(e) { HOME = '~'; }
+  // one-time migration: old ~/Galley data folder -> ~/Cortex
+  try {
+    if (!(await D.fs.exists(HOME + '/Cortex')) && (await D.fs.exists(HOME + '/Galley'))) { await D.fs.rename(HOME + '/Galley', HOME + '/Cortex'); toast('Moved ~/Galley to ~/Cortex'); }
+  } catch(e) {}
+  try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); applyCols(); $('#autoT').checked = S.auto; } catch(e) {}
+  try { if (S.root.startsWith('~/Galley') && (await D.fs.exists(HOME + '/Cortex/Projects'))) { S.root = '~/Cortex' + S.root.slice(8); saveS(); } } catch(e) {}
+  const fixP = p => typeof p === 'string' ? p.replace(new RegExp('^(' + HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|~)/Galley(?=/|$)'), '$1/Cortex') : p;
+  S.last = fixP(S.last); S.lastLoc = fixP(S.lastLoc); S.recent = (S.recent || []).map(r => ({...r, path:fixP(r.path)}));
+  if (PLAT === 'darwin') {
+    D.Menu.setApplicationMenu([
+      {label:'File', submenu:[
+        {label:'New Project…', accelerator:'CmdOrCtrl+Shift+N', click:() => newProjectDlg()},
+        {label:'Projects…', accelerator:'CmdOrCtrl+O', click:() => projectsDlg()},
+        {label:'Open Existing Project Folder…', click:async () => { const p = await folderPicker({title:'Open existing project', mode:'open'}); if (p) { closeModal(); openProject(p); } }},
+        {label:'My Dictionary…', click:() => dictDlg()},
+        {type:'separator'},
+        {label:'Save & Compile', accelerator:'CmdOrCtrl+S', click:() => compile()},
+        {label:'Recompile', accelerator:'CmdOrCtrl+Enter', click:() => compile()},
+        {label:'Recompile from Scratch', click:() => compile(true)},
+        {type:'separator'},
+        {label:'Show Project in Finder', click:() => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(() => {})}
+      ]},
+      {role:'editMenu'},
+      {label:'View', submenu:[
+        {label:'Toggle File Sidebar', accelerator:'CmdOrCtrl+B', click:() => toggleSide()},
+        {label:'Toggle Logs', accelerator:'CmdOrCtrl+L', click:() => toggleLog()},
+        {label:'Show Line in PDF', click:() => forwardSearch()},
+        {label:'Zoom PDF to Fit', click:() => { st.scale = 'fit'; renderPdf(); }}
+      ]}
+    ]).then(() => { menuOK = true; }).catch(() => {});
+  }
+  renderTree(); renderTabs();
+  await loadUserDict();
+  updateLangChip();
+  checkTools(true);
+  loadDict(S.dictLang === 'auto' ? 'de' : S.dictLang);
+  // migrate: older versions stored only the folder name inside the default location
+  if (S.last && !/^([A-Za-z]:)?\//.test(S.last) && !S.last.startsWith('~')) S.last = join(abs(S.root), S.last);
+  if (S.last && await D.fs.exists(abs(S.last)).catch(() => false)) openProject(S.last); else projectsDlg();
+}
+renderTree(); renderTabs(); paint();
+boot();
+}
+</script>
+</body>
+</html>
