@@ -267,3 +267,5 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - Ablage-Felder beim Verschieben räumen sich jetzt auch ohne `dragend` auf (1.1.1).
 
 - **Import (1.2.0):** `analyzeProject()` erkennt Hauptdatei (Magic Comment `% !TEX root`, sonst Ranking: documentclass+begin{document}, Anzahl \input, Name main/thesis …, Standalone-Grafiken abgewertet, 2 Ordnerebenen) und Compiler (Magic Comment > VS-Code-Rezept > .latexmkrc > fontspec/unicode-math → XeLaTeX, Lua-Pakete → LuaLaTeX). Compiler gilt jetzt pro Projekt (`.cortex.json` → `engine`, `ENG()`), Einstellungen haben „Default compiler“ und „Compiler für dieses Projekt“. Overleaf-.zip wird mit Windows-`tar.exe` entpackt. VS-Code-Ordner werden an Ort und Stelle geöffnet; nur `.cortex.json` und `build/` kommen dazu.
+
+- **Build-Prüfung (1.2.0 nachgebessert):** Der erste 1.2.0-Installer war abgeschnitten (253 KB) und startete nicht. `npm run dist` prüft jetzt mit `scripts/verify-dist.js`, dass Installer und portable .exe der aktuellen Version vollständig sind (> 50 MB), und bricht sonst ab; erst danach räumt `clean-dist.js` alte Versionen weg.

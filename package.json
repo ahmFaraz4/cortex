@@ -18,7 +18,7 @@
     "artifact": "node scripts/make-artifact.js",
     "prestart": "node scripts/vendor.js",
     "postinstall": "node node_modules/electron/install.js && node node_modules/node-pty/scripts/post-install.js",
-    "postdist": "node scripts/clean-dist.js"
+    "postdist": "node scripts/verify-dist.js && node scripts/clean-dist.js"
   },
   "build": {
     "appId": "de.faraz.cortex",

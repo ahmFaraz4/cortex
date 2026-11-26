@@ -2,6 +2,17 @@
 
 Ein LaTeX-Editor wie Overleaf, der komplett auf deinem Rechner läuft: Projekte sind normale Ordner, kompiliert wird mit deinem TeX Live, das PDF aktualisiert sich beim Tippen.
 
+## ⬇ Download
+
+**[Neueste Version herunterladen](https://github.com/ahmFaraz4/cortex/releases/latest)** – dort unter „Assets“:
+
+| Datei | Wofür |
+|---|---|
+| `Cortex-Setup-x.y.z.exe` | Installer: Startmenü + Desktop-Verknüpfung, startet schneller |
+| `Cortex-x.y.z-portable.exe` | Einzelne Datei ohne Installation, einfach doppelklicken |
+
+Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub erlaubt im Repository nur Dateien bis 100 MB, die App hat ~120 MB. Deshalb kommen fertige Versionen immer unter **Releases**.
+
 - Editor mit LaTeX-Hervorhebung, Autovervollständigung (`\cite`, `\ref`, Befehle, Umgebungen), Rechtschreibung (Deutsch/Englisch) und Autokorrektur
 - Live-PDF mit SyncTeX (Doppelklick im PDF springt zur Quelle, „Show in PDF“ umgekehrt)
 - **Schnelles Kompilieren:** vorkompilierte Präambel, schnelle Dateisuche ohne TeX-Live-Datenbank und weitere Läufe nur bei Bedarf (Biber, Querverweise). Ein Lauf eines 10-seitigen Berichts dauert ca. 1 s.
