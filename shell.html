@@ -43,6 +43,7 @@ const emb = t => { try { return t.frame.contentWindow.__cortexEmbed; } catch(e) 
 const fdoc = t => { try { return t.frame.contentDocument; } catch(e) { return null; } };
 
 /* ---- the tab strip, drawn into the visible project's toolbar ---- */
+const seenTabs = new Set();
 const stripHtml = () => tabs.map(t => `<div class="pt${t.id === active ? ' on' : ''}${sel.has(t.id) && sel.size > 1 ? ' sel' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.dir || 'New tab')}${tabs.length > 1 ? ' — Ctrl+click another tab, then right-click → Side by side' : ''}"><span class="dot ${esc(t.status || '')}"></span><span class="nm">${esc(t.name || 'New project')}</span><button class="x" data-x="1" title="Close (Ctrl+W)">✕</button></div>`).join('')
   + '<button class="ib ptplus" data-plus="1" title="Open another project (Ctrl+T)"><svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></button>';
 function render(){
@@ -51,7 +52,7 @@ function render(){
     const d = fdoc(t), box = d?.getElementById('ptabs'); if (!box) continue;
     const show = t.id === host;
     d.body.classList.toggle('strip', show);
-    if (show) { const h = stripHtml(); if (box._h !== h) { box.innerHTML = h; box._h = h; } bindStrip(box); } else if (box.childElementCount) { box.innerHTML = ''; box._h = ''; }
+    if (show) { const h = stripHtml(); if (box._h !== h) { box.innerHTML = h; box._h = h; box.querySelectorAll('.pt').forEach(el => { if (!seenTabs.has(el.dataset.id)) { el.classList.add('new'); seenTabs.add(el.dataset.id); } }); } bindStrip(box); } else if (box.childElementCount) { box.innerHTML = ''; box._h = ''; }
   }
 }
 function bindStrip(box){

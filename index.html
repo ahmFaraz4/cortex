@@ -32,7 +32,8 @@ body.embed .brand{display:none}
 #ptabs{display:none;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;padding:3px 2px;min-width:0}
 #ptabs::-webkit-scrollbar{display:none}
 body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
-.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;animation:popIn .3s var(--spring);transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
+.pt.new{animation:popIn .3s var(--spring)}
+.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
 .pt:hover{background:var(--hov);color:var(--ink);transform:translateY(-1px)}
 .pt.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh1),0 0 0 1px var(--line2)}
 .pt.sel{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent)}
@@ -110,7 +111,8 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 /* editor */
 #edpane{background:var(--edbg)}
 #tabs{display:flex;align-items:center;gap:4px;padding:6px 8px 0;overflow-x:auto;min-height:40px;background:var(--side);border-bottom:1px solid var(--line)}
-.tab{display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;animation:slideUp .25s var(--spring);transition:background .15s,color .15s}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;transition:background .15s,color .15s}
+.tab.new{animation:slideUp .25s var(--spring)}
 .tab:hover{background:var(--hov);color:var(--ink)}
 .tab.on{background:var(--edbg);color:var(--ink);font-weight:600}
 .tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
@@ -648,6 +650,10 @@ document.addEventListener('selectionchange', () => { if (document.activeElement 
 
 ta.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
+  // snippets: ii + Tab → $…$ (inline math)
+  if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart === ta.selectionEnd && /(^|[^A-Za-z\\])ii$/.test(ta.value.slice(Math.max(0, ta.selectionStart - 3), ta.selectionStart))) {
+    e.preventDefault(); acClose(); const s0 = ta.selectionStart; ta.setSelectionRange(s0 - 2, s0); insert('$$'); ta.setSelectionRange(s0 - 1, s0 - 1); return;
+  }
   if (AC) {
     if (e.key === 'ArrowDown') { e.preventDefault(); AC.sel = (AC.sel + 1) % AC.items.length; acRender(); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); AC.sel = (AC.sel - 1 + AC.items.length) % AC.items.length; acRender(); return; }
@@ -695,6 +701,22 @@ ta.addEventListener('keydown', e => {
     if (im && im[2] === '' ) { e.preventDefault(); ta.setSelectionRange(ls, s); insert(''); return; }
     e.preventDefault(); insert('\n' + ind + (im ? '\\item ' : '')); return;
   }
+  // auto-close ( [ $ — only where it helps: before a space, line end or closing character
+  const freeAfter = !v[s] || /[\s)\]}$.,;:!?]/.test(v[s]);
+  if (!mod && !e.altKey && (e.key === '(' || e.key === '[')) {
+    const close = e.key === '(' ? ')' : ']';
+    if (s !== en) { e.preventDefault(); insert(e.key + v.slice(s, en) + close); return; }
+    if (v[s - 1] === '\\' && v[s - 2] !== '\\') { e.preventDefault(); insert(e.key + '  \\' + close); ta.setSelectionRange(s + 2, s + 2); return; }   // \( … \)  \[ … \]
+    if (freeAfter) { e.preventDefault(); insert(e.key + close); ta.setSelectionRange(s + 1, s + 1); return; }
+  }
+  if (!mod && (e.key === ')' || e.key === ']') && s === en && v[s] === e.key) { e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return; }
+  if (!mod && !e.altKey && e.key === '$' && v[s - 1] !== '\\') {
+    if (s !== en) { e.preventDefault(); insert('$' + v.slice(s, en) + '$'); return; }
+    if (v[s] === '$' && v[s - 1] === '$' && v[s - 2] !== '$') { e.preventDefault(); insert('$$'); ta.setSelectionRange(s + 1, s + 1); return; }   // $|$ + $ → $$|$$
+    if (v[s] === '$') { e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return; }                                                              // step over the closing $
+    if (freeAfter) { e.preventDefault(); insert('$$'); ta.setSelectionRange(s + 1, s + 1); return; }
+  }
+  if (e.key === 'Backspace' && s === en && s > 0 && ((v[s - 1] === '(' && v[s] === ')') || (v[s - 1] === '[' && v[s] === ']') || (v[s - 1] === '$' && v[s] === '$' && v[s - 2] !== '\\'))) { e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); insert(''); return; }
   if (e.key === '{' && !mod) {
     e.preventDefault();
     if (s !== en) { const t = v.slice(s, en); insert('{' + t + '}'); } else { insert('{}'); ta.setSelectionRange(s + 1, s + 1); }
@@ -1075,7 +1097,7 @@ function acContext(){
   if ((m = /\\(?:input|include|subfile)\{([^}]*)$/.exec(pre))) return {kind:'tex', p:m[1]};
   if ((m = /\\includegraphics(?:\[[^\]]*\])?\{([^}]*)$/.exec(pre))) return {kind:'img', p:m[1]};
   if ((m = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{(?:[^}]*,)?([^},]*)$/.exec(pre))) return {kind:'pkg', p:m[1]};
-  if ((m = /\\([A-Za-z@]*\*?)$/.exec(pre))) return (m[1] || acForce) ? {kind:'cmd', p:m[1]} : null;
+  if ((m = /\\([A-Za-z@]*\*?)$/.exec(pre))) { const before = pre.slice(0, pre.length - m[0].length); return /(^|[^\\])(\\\\)*$/.test(before) ? {kind:'cmd', p:m[1]} : null; }   // right after "\" already; not after "\\"
   if (!S.words) return null;
   if (new RegExp(`[${WCH}]`).test(v[s] || '')) return null;
   if (skipCtx(pre)) return null;
@@ -1105,11 +1127,13 @@ function acItems(ctx){
   switch (ctx.kind) {
     case 'cmd': {
       const seen = new Set(); const out = [];
-      const add = (n, s, d) => { if (seen.has(n) || !n.toLowerCase().startsWith(lp) || n === p) return; seen.add(n); out.push({label:'\\' + n, ins:n + s, d, u:USEDCMDS.get(n) || 0}); };
+      // prefix matches first, then commands that contain the typed letters (\page → \newpage, \clearpage)
+      const add = (n, s, d) => { const ln = n.toLowerCase(); if (seen.has(n) || n === p || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return; seen.add(n); out.push({label:'\\' + n, ins:n + s, d, u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp)}); };
       NEWCMDS.forEach(c => add(c.name, '{#}' + '{}'.repeat(Math.max(0, c.n - 1)).slice(0, c.n ? undefined : 0).replace(/^/, c.n ? '' : '').slice(c.n ? 0 : 3), 'your command'));
       CMDS.forEach(c => add(c.n, c.s, c.d));
       [...USEDCMDS.entries()].sort((a, b) => b[1] - a[1]).forEach(([n]) => add(n, '', 'in project'));
-      return out.sort((a, b) => (b.n === p) - (a.n === p) || (b.u > 2) - (a.u > 2) || (b.label.slice(1).startsWith(p)) - (a.label.slice(1).startsWith(p)) || a.label.length - b.label.length).slice(0, 10);
+      if (!p) return out.sort((a, b) => b.u - a.u).slice(0, 10);   // just "\": what you use most, then the common commands
+      return out.sort((a, b) => b.pre - a.pre || (b.u > 2) - (a.u > 2) || (b.label.slice(1).startsWith(p)) - (a.label.slice(1).startsWith(p)) || a.label.length - b.label.length).slice(0, 10);
     }
     case 'env': return ENVS.filter(e => e.startsWith(lp) && e !== lp).slice(0, 10).map(e => ({label:e, ins:e, d:'environment'}));
     case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
@@ -1313,7 +1337,8 @@ function renderTabs(){
   if (typeof dragPane !== 'undefined' && dragPane) { tabsLater = true; return; }   // never remove the element being dragged
   const t = $('#tabs');
   const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
-  t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  const known = renderTabs.known || (renderTabs.known = new Set());
+  t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
   $('#findBtn').onclick = findOpen;
 }
 $('#tabs').addEventListener('click', async e => {
@@ -2947,7 +2972,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
