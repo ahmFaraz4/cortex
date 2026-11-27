@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
 const SRC = path.join(__dirname, '..', '..', 'Vorlagen'), DST = path.join(__dirname, '..', 'vorlagen');
 if (!fs.existsSync(SRC)) { console.error('Not found:', SRC); process.exit(1); }
 fs.rmSync(DST, {recursive:true, force:true});
-const skip = p => /(^|[\\/])(original|_entwurf-logo|__pycache__)([\\/]|$)/.test(p);
+const skip = p => /(^|[\\/])(original|_entwurf-logo|__pycache__|Unterschrift\.\w+)([\\/]|$)/.test(p);
 for (const name of fs.readdirSync(SRC)) {
   const s = path.join(SRC, name);
   if (skip(name)) continue;
