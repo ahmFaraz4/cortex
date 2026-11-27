@@ -63,15 +63,21 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 
 
 /* layout: panes on one seamless surface; columns are built by layout() */
-#wrap{position:absolute;top:46px;bottom:0;left:0;right:0;display:grid;grid-template-rows:minmax(0,1fr);background:var(--panel)}
-.pane{display:flex;flex-direction:column;overflow:hidden;position:relative;grid-row:1;background:var(--panel)}
+#wrap{position:absolute;top:46px;bottom:0;left:0;right:0;display:flex;background:var(--panel)}
+.split{display:flex;min-width:0;min-height:0;overflow:hidden}
+.split.s-row{flex-direction:row}.split.s-col{flex-direction:column}
+.pane{display:flex;flex-direction:column;overflow:hidden;position:relative;background:var(--panel);min-width:0;min-height:0}
 .pane.gone{display:none}
 .pane.enter{animation:paneIn .35s var(--spring)}
-.gut{position:relative;cursor:col-resize;grid-row:1;background:var(--panel);z-index:3}
+.gut{position:relative;cursor:col-resize;background:var(--panel);z-index:3;flex:0 0 9px}
+.gut.h{cursor:row-resize}
 .gut::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line);transition:background .2s,width .2s,left .2s}
 .gut::after{content:"";position:absolute;top:50%;left:50%;width:4px;height:36px;margin:-18px 0 0 -2px;border-radius:3px;background:var(--acc);opacity:0;transition:opacity .2s,transform .3s var(--spring);transform:scaleY(.4)}
 .gut:hover::after,.gut.drag::after{opacity:.9;transform:none}
 .gut:hover::before,.gut.drag::before{background:color-mix(in srgb,var(--acc) 50%,transparent)}
+.gut.h::before{top:50%;bottom:auto;left:0;right:0;width:auto;height:1px}
+.gut.h::after{width:36px;height:4px;margin:-2px 0 0 -18px;transform:scaleX(.4)}
+.gut.h:hover::after,.gut.h.drag::after{transform:none}
 /* pane header (drag handle for moving panes) */
 .phd{display:flex;align-items:center;gap:2px;padding:9px 8px 6px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;min-height:38px}
 .phd b{flex:1;font-weight:700;display:flex;align-items:center;gap:7px}
@@ -81,10 +87,20 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .grip::before{content:"";width:8px;height:12px;flex:none;opacity:.55;background:radial-gradient(circle,currentColor 1.1px,transparent 1.3px) 0 0/4px 4px}
 /* drop targets while a pane is dragged */
 .dropov{position:absolute;inset:0;z-index:30;display:none;pointer-events:auto}
-body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
-.dropov.three{grid-template-columns:1fr 1.2fr 1fr}
-.dropov div{margin:10px;border-radius:14px;border:2px dashed transparent;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:transparent;transition:all .18s var(--ease)}
-.dropov div.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);box-shadow:inset 0 0 30px color-mix(in srgb,var(--acc) 16%,transparent)}
+body.panedrag .dropov{display:block}
+/* drop zones like in VS Code: edges place the pane beside / above / below, the middle of the editor takes the PDF as a tab */
+.dropov [data-z]{position:absolute}
+.dropov [data-z=left]{left:0;top:0;bottom:0;width:28%}
+.dropov [data-z=right]{right:0;top:0;bottom:0;width:28%}
+.dropov [data-z=top]{left:28%;right:28%;top:0;height:50%}
+.dropov [data-z=bottom]{left:28%;right:28%;bottom:0;height:50%}
+.dropov [data-z=tab]{display:none;left:28%;right:28%;top:30%;bottom:30%}
+.dropov.three [data-z=top],.dropov.three [data-z=bottom]{height:30%}
+.dropov.three [data-z=tab]{display:block}
+.dropov .dprev{position:absolute;inset:0;margin:8px;pointer-events:none;border-radius:14px;border:2px dashed var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 30px color-mix(in srgb,var(--acc) 16%,transparent);display:flex;align-items:center;justify-content:center;color:var(--acc);font:600 12.5px var(--ui);font-style:normal;opacity:0;transition:all .18s var(--ease)}
+.dropov[data-hl] .dprev{opacity:1}
+.dropov[data-hl=left] .dprev{right:50%}.dropov[data-hl=right] .dprev{left:50%}
+.dropov[data-hl=top] .dprev{bottom:50%}.dropov[data-hl=bottom] .dprev{top:50%}
 
 /* sidebar */
 #side{background:var(--side)}
@@ -153,8 +169,9 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 #caret{position:absolute;z-index:3;width:2px;margin-left:-1px;background:var(--acc);border-radius:1px;pointer-events:none;display:none;animation:caretBlink 1.06s steps(1) infinite}
 #caret.on{display:block}
 @keyframes caretBlink{0%{opacity:1}50%{opacity:0}}
-.k{color:var(--t-cmd)}.k.s{font-weight:700;color:var(--t-sec)}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
+.k{color:var(--t-cmd)}.k.s{font-weight:700;color:var(--t-sec)}.k.be{color:var(--t-env);font-weight:600}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
 .m{color:var(--t-math)}.md{color:var(--t-math);font-weight:700}.b{color:var(--t-br)}.a{color:var(--t-arg)}
+.h{color:var(--t-head);font-weight:700}.o{color:var(--t-opt)}.sp{color:var(--t-sp);font-weight:600}
 #viewer{flex:1;display:none;overflow:auto;align-items:center;justify-content:center;padding:24px;background:var(--proof)}
 #viewer img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:var(--sh2);background:#fff}
 #viewer .msg{color:var(--mut);text-align:center;max-width:360px}
@@ -188,6 +205,22 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 #pfind.nomatch input{border-color:var(--err)}
 #pfcnt{font-size:12px;color:var(--mut);min-width:60px}
 #pages{flex:1;position:relative;overflow:hidden}
+/* reference PDFs as tabs in the PDF pane */
+#xpages{flex:1;position:relative;overflow:hidden;display:none}
+.xhost{position:absolute;inset:0}
+#pvtabs{display:none;gap:3px;padding:4px 6px;border-bottom:1px solid var(--line);background:var(--side);overflow-x:auto;align-items:center;flex:none}
+#pvtabs.on{display:flex}
+#pvtabs::-webkit-scrollbar{height:6px}
+.ptb{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 9px;border-radius:8px;font-size:12px;color:var(--mut);cursor:pointer;white-space:nowrap;max-width:230px;flex:none;transition:background .15s,color .15s}
+.ptb span{overflow:hidden;text-overflow:ellipsis}
+.ptb:hover{background:var(--hov);color:var(--ink)}
+.ptb.on{background:var(--sel);color:var(--ink);font-weight:600}
+.ptb .x{font-weight:400;opacity:.55;border-radius:5px;padding:0 4px;font-size:11px}
+.ptb .x:hover{opacity:1;background:var(--hov)}
+.ptb .dotp{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.ptb .dotp.new{background:var(--warn);box-shadow:0 0 7px var(--warn)}
+.ptb.ref .dotp{background:var(--mut);border-radius:2px}
+#pv.filedrop #pages,#pv.filedrop #xpages{outline:2px dashed var(--acc);outline-offset:-8px}
 .pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
 .pdfViewer{padding:14px 0 30px}
 .pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);background-clip:padding-box;overflow:hidden}
@@ -390,6 +423,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 
 <div id="wrap">
   <aside id="side" class="pane" data-pane="side">
+    <div class="dropov" data-for="side"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
     <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="side" title="Drag to move the file panel">Files</span><span id="sideProj" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></b>
       <button class="ib" id="hideSide" title="Hide sidebar (Ctrl+B)"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <button class="ib" id="nfBtn" title="New file"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
@@ -416,7 +450,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
     <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><div id="caret"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
     <div id="viewer"></div>
     <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
-    <div class="dropov three" data-for="ed"><div data-z="left">Place left</div><div data-z="tab">Open as tab here</div><div data-z="right">Place right</div></div>
+    <div class="dropov three" data-for="ed"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
   <section id="pv" class="pane" data-pane="pv">
     <div id="pvbar">
@@ -425,21 +459,24 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
       <button class="btn ghost" id="zfit" style="min-height:26px;padding:2px 9px">Fit width</button>
       <span class="pg" id="pgl"></span>
       <span class="sp"></span>
+      <button class="ib" id="ptAdd" title="Open another PDF here to read next to yours — switch with the tabs"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v5h5v4M18 15v6M15 18h6"/></svg></button>
       <button class="ib" id="pfBtn" title="Search in the PDF (Ctrl+F while the PDF is active)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="btn ghost" id="logBtn" style="min-height:26px;padding:2px 9px" title="Logs & issues (Ctrl+L)">Logs<span id="lb"></span></button>
       <button class="ib" id="popBtn" title="Open the PDF in its own window (e.g. for a second screen)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M9 3h10a2 2 0 0 1 2 2v10"/></svg></button>
       <button class="ib" id="dlBtn" title="Download PDF (save a copy)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
       <button class="ib" id="extBtn" title="Open PDF in default viewer"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
     </div>
+    <div id="pvtabs"></div>
     <div id="pfind"><input id="pfq" placeholder="Search in PDF" spellcheck="false"><span id="pfcnt"></span>
       <button class="ib" id="pfprev" title="Previous (Shift+Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="ib" id="pfnext" title="Next (Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span><button class="ib" id="pfx" title="Close (Esc)">✕</button></div>
     <div id="banner"></div>
     <div id="pages"><div class="empty" id="pempty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.3"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div>The PDF appears here after the first compile.</div><div style="font-size:12px">Double-click the PDF to jump to the source line.</div></div></div>
+    <div id="xpages"></div>
     <div id="log">
       <div id="logtabs"><button class="btn ghost on" data-lt="issues">Issues</button><button class="btn ghost" data-lt="raw">Raw log</button><span class="sp"></span><button class="btn ghost" id="logFix" style="display:none"><span class="cplogo">✳</span>Fix with Claude</button><button class="ib" id="logX">✕</button></div>
       <div id="issues"></div><pre id="raw"></pre>
     </div>
-    <div class="dropov" data-for="pv"><div data-z="left">Place left</div><div data-z="right">Place right</div></div>
+    <div class="dropov" data-for="pv"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
   <section id="claude" class="pane gone" data-pane="cl">
     <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="cl" title="Drag to move the Claude panel"><span class="cplogo">✳</span>Claude</span></b>
@@ -461,7 +498,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
       </div>
       <input type="file" id="cpImgIn" multiple hidden>
     </div>
-    <div class="dropov" data-for="cl"><div data-z="left">Place left</div><div data-z="right">Place right</div></div>
+    <div class="dropov" data-for="cl"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
 </div>
 
@@ -550,11 +587,29 @@ const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs
 /* ============ editor ============ */
 const ta = $('#ta'), hl = $('#hl'), eds = $('#edscroll');
 let paintQ = false, curLine = -1;
+// Syntax colouring of one line. Plain prose keeps the normal text colour; everything that is LaTeX gets its own
+// colour: commands, \section & co. (+ the heading text), \begin/\end + environment name, [options], arguments
+// that name things (labels, refs, files, keys), math, braces, special characters (& ~ \\ #) and comments.
+// The DOM text must stay identical to the line (the caret is placed by character offsets).
+const RAWARGS = /^\\(label|ref|eqref|autoref|cref|Cref|pageref|nameref|vref|[a-zA-Z]*cite[a-zA-Z]*|input|include|subfile|includegraphics|usepackage|RequirePackage|documentclass|url|href|bibliography|bibliographystyle|addbibresource|graphicspath|hypersetup|si|SI|num|unit|qty|ang|usetheme|usecolortheme|definecolor|color|textcolor|lstinputlisting|setlength|setcounter|newcommand|renewcommand|providecommand|DeclareMathOperator|newenvironment|renewenvironment|pagestyle|thispagestyle|pagenumbering|newpage|clearpage|lstset|geometry|captionsetup|setlist)\*?$/;
+const SECCMD = /^\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph|title|frametitle|framesubtitle)\*?$/;
 function hiLine(l, m, cc = -1){
-  let o = '', i = 0, buf = '';
-  const flush = () => { if (buf) { o += m ? `<span class="m">${esc(buf)}</span>` : spellWrap(buf, i - buf.length, cc); buf = ''; } };
+  let o = '', i = 0, buf = '', bd = 0, headAt = 0, wantHead = false;
+  const kv = !m && /^\s*[A-Za-z@][\w@-]*\s?=/.test(l);   // key=value line inside a multi-line \hypersetup{…} / \lstset{…}: code, not prose
+  const flush = () => { if (!buf) return; const t = m ? `<span class="m">${esc(buf)}</span>` : kv ? `<span class="o">${esc(buf)}</span>` : spellWrap(buf, i - buf.length, cc); o += headAt && !m ? `<span class="h">${t}</span>` : t; buf = ''; };
+  const kw = s => esc(s).replace(/\\[A-Za-z@]+\*?/g, x => `<span class="k">${x}</span>`);
+  // [ … ] starting at j → {h, e}; key=value lists and lengths in the option colour, commands inside stay blue
+  const opt = j => {
+    if (l[j] !== '[') return null; let d = 0, e = j;
+    for (; e < l.length; e++) { if (l[e] === '[') d++; else if (l[e] === ']') { d--; if (!d) break; } }
+    if (e >= l.length) return null;
+    return {h:`<span class="b">[</span><span class="o">${kw(l.slice(j + 1, e))}</span><span class="b">]</span>`, e:e + 1};
+  };
+  // { … } starting at j with balanced braces → end index (exclusive) or -1
+  const grp = j => { if (l[j] !== '{') return -1; let d = 0, e = j; for (; e < l.length; e++) { if (l[e] === '\\') { e++; continue; } if (l[e] === '{') d++; else if (l[e] === '}') { d--; if (!d) return e + 1; } } return -1; };
   while (i < l.length) {
     const c = l[i];
+    if (wantHead && c !== '{' && c !== ' ') wantHead = false;
     if (c === '%') { flush(); o += `<span class="c">${esc(l.slice(i))}</span>`; i = l.length; break; }
     if (c === '\\') {
       const n = l[i+1] || '';
@@ -563,20 +618,38 @@ function hiLine(l, m, cc = -1){
       let j = i + 1;
       if (/[A-Za-z@]/.test(n)) { while (j < l.length && /[A-Za-z@]/.test(l[j])) j++; if (l[j] === '*') j++; } else j = Math.min(i + 2, l.length);
       const name = l.slice(i, j); flush();
+      if (name === '\\\\') { o += `<span class="sp">\\\\</span>`; i = j; const op = !m && opt(j); if (op) { o += op.h; i = op.e; } continue; }   // line break \\[2mm]
       if ((name === '\\begin' || name === '\\end') && l[j] === '{') {
         const k = l.indexOf('}', j);
-        if (k > 0) { o += `<span class="k">${name}</span><span class="b">{</span><span class="e">${esc(l.slice(j+1, k))}</span><span class="b">}</span>`; i = k + 1; continue; }
+        if (k > 0) {
+          o += `<span class="k be">${name}</span><span class="b">{</span><span class="e">${esc(l.slice(j+1, k))}</span><span class="b">}</span>`; i = k + 1;
+          const op = name === '\\begin' && opt(i); if (op) { o += op.h; i = op.e; }   // \begin{figure}[htbp]
+          continue;
+        }
       }
-      if (/^\\(label|ref|eqref|autoref|cref|Cref|pageref|nameref|vref|[a-zA-Z]*cite[a-zA-Z]*|input|include|subfile|includegraphics|usepackage|RequirePackage|documentclass|url|href|bibliography|bibliographystyle|addbibresource|graphicspath|hypersetup|si|SI|num|unit|qty|ang|usetheme|usecolortheme|definecolor|color|textcolor|lstinputlisting|setlength|setcounter)\*?$/.test(name)) {
-        let k = j; while (l[k] === '[') { const e2 = l.indexOf(']', k); if (e2 < 0) break; k = e2 + 1; }
-        if (l[k] === '{') { let dd = 0, e2 = k; for (; e2 < l.length; e2++) { if (l[e2] === '{') dd++; else if (l[e2] === '}') { dd--; if (!dd) break; } }
-          if (e2 < l.length) { o += `<span class="k">${esc(name)}</span><span class="a">${esc(l.slice(j, e2 + 1))}</span>`; i = e2 + 1; continue; } }
+      if (RAWARGS.test(name)) {
+        o += `<span class="k">${esc(name)}</span>`; i = j;
+        for (let guard = 0; guard < 4; guard++) {
+          const op = opt(i); if (op) { o += op.h; i = op.e; continue; }
+          const e2 = grp(i); if (e2 > 0) { o += `<span class="b">{</span><span class="a">${kw(l.slice(i + 1, e2 - 1))}</span><span class="b">}</span>`; i = e2; continue; }
+          break;
+        }
+        continue;
       }
-      const sec = /^\\(part|chapter|section|subsection|subsubsection|paragraph)\*?$/.test(name);
-      o += `<span class="k${sec ? ' s' : ''}">${esc(name)}</span>`; i = j; continue;
+      if (SECCMD.test(name)) {
+        o += `<span class="k s">${esc(name)}</span>`; i = j;
+        const op = opt(i); if (op) { o += op.h; i = op.e; }
+        wantHead = true; continue;                       // the {heading} that follows gets the heading colour
+      }
+      o += `<span class="k">${esc(name)}</span>`; i = j;
+      if (!m && /^\\[A-Za-z@]+\*?$/.test(name) && !/^\\(left|right|big|Big|bigg|Bigg)/.test(name)) { const op = opt(i); if (op) { o += op.h; i = op.e; } }   // \item[…] \hspace … options
+      continue;
     }
     if (c === '$') { flush(); const dd = l[i+1] === '$'; o += `<span class="md">${dd ? '$$' : '$'}</span>`; m = !m; i += dd ? 2 : 1; continue; }
-    if (c === '{' || c === '}') { flush(); o += `<span class="b">${c}</span>`; i++; continue; }
+    if (c === '{') { flush(); bd++; if (wantHead) { headAt = bd; wantHead = false; } o += `<span class="b">{</span>`; i++; continue; }
+    if (c === '}') { flush(); if (headAt === bd) headAt = 0; bd = Math.max(0, bd - 1); o += `<span class="b">}</span>`; i++; continue; }
+    if (c === '&' || c === '~' || c === '#') { flush(); o += `<span class="sp">${esc(c)}</span>`; i++; continue; }
+    if (m && (c === '^' || c === '_')) { flush(); o += `<span class="md">${c}</span>`; i++; continue; }
     buf += c; i++;
   }
   flush();
@@ -2107,13 +2180,14 @@ const pages = $('#pages');
 let PDFV = null;
 function pdfView(){
   if (!PDFV && window.CortexPdf && window.pdfjsViewer && window.pdfjsLib) PDFV = new CortexPdf(pages, {
-    onPage:(n, t) => { $('#pgl').textContent = t ? `${n} / ${t}` : ''; },
-    onScale:s => { $('#zl').textContent = Math.round(s * 100) + '%'; },
-    onFind:(m, state) => { const qq = $('#pfq').value; $('#pfcnt').textContent = !qq ? '' : m?.total ? `${m.current} / ${m.total}` : (state === 1 ? 'No match' : '…'); $('#pfind').classList.toggle('nomatch', !!qq && state === 1); },
+    onPage:(n, t) => { if (PT.cur === 'main') $('#pgl').textContent = t ? `${n} / ${t}` : ''; },
+    onScale:s => { if (PT.cur === 'main') $('#zl').textContent = Math.round(s * 100) + '%'; },
+    onFind:(m, state) => { if (PT.cur === 'main') pfUI(m, state); },
     onDblClick:(p, x, y) => inverseSearchAt(p, x, y)
   });
   return PDFV;
 }
+function pfUI(m, state){ const qq = $('#pfq').value; $('#pfcnt').textContent = !qq ? '' : m?.total ? `${m.current} / ${m.total}` : (state === 1 ? 'No match' : '…'); $('#pfind').classList.toggle('nomatch', !!qq && state === 1); }
 function pdfEmpty(html){
   PDFV?.clear(); st.pdf = null; st.pdfM = 0;
   let e = $('#pempty'); if (!e) { e = document.createElement('div'); e.className = 'empty'; e.id = 'pempty'; pages.appendChild(e); }
@@ -2136,11 +2210,88 @@ async function showPdf(force = false){
   const u8 = await readBytes(p); if (!u8) return;
   await PDFV.load(u8);
   if (PDFV.doc) { st.pdf = PDFV.doc; $('#pempty')?.remove(); }
+  if (PT.cur !== 'main') { PT.fresh = true; ptRender(); }   // a new build while you read another PDF: the tab gets a dot
 }
-const zoom = f => pdfView()?.zoom(f);
-const fitWidth = () => pdfView()?.fit();
+/* ---- reference PDFs: any other PDF opens as a tab in the PDF pane; your own PDF stays the first tab ---- */
+const xpages = $('#xpages');
+const PT = {list:[], cur:'main', fresh:false, n:0};          // list: {id, path, name, u8?, host, v}
+const ptGet = id => PT.list.find(t => t.id === id);
+const curPV = () => PT.cur === 'main' ? pdfView() : ptGet(PT.cur)?.v || null;
+function ptRender(){
+  const bar = $('#pvtabs'), main = PT.cur === 'main';
+  bar.classList.toggle('on', PT.list.length > 0);
+  bar.innerHTML = `<span class="ptb${main ? ' on' : ''}" data-pt="main" title="The PDF of this project (built from your LaTeX)"><i class="dotp${PT.fresh && !main ? ' new' : ''}"></i><span>${esc(st.proj || 'Project')}</span></span>`
+    + PT.list.map(t => `<span class="ptb ref${PT.cur === t.id ? ' on' : ''}" data-pt="${t.id}" title="${esc(t.path ? tilde(t.path) : t.name)}"><i class="dotp"></i><span>${esc(t.name.replace(/\.pdf$/i, ''))}</span><b class="x" data-ptx="${t.id}" title="Close">✕</b></span>`).join('');
+  $('#pages').style.display = main ? '' : 'none'; xpages.style.display = main ? 'none' : 'block';
+  PT.list.forEach(t => { if (t.host) t.host.style.display = t.id === PT.cur ? '' : 'none'; });
+  for (const id of ['dlBtn', 'popBtn']) { const b = $('#' + id); if (b) b.style.display = main ? '' : 'none'; }
+  const v = curPV();
+  $('#pgl').textContent = v?.numPages ? `${v.page} / ${v.numPages}` : '';
+  $('#zl').textContent = v?.doc ? Math.round(v.scale * 100) + '%' : 'Fit';
+}
+async function ptEnsure(t){
+  if (t.v) return;
+  t.host = document.createElement('div'); t.host.className = 'xhost'; xpages.appendChild(t.host);
+  t.v = new CortexPdf(t.host, {
+    onPage:(n, tt) => { if (PT.cur === t.id) $('#pgl').textContent = tt ? `${n} / ${tt}` : ''; },
+    onScale:s => { if (PT.cur === t.id) $('#zl').textContent = Math.round(s * 100) + '%'; },
+    onFind:(m, state) => { if (PT.cur === t.id) pfUI(m, state); }
+  });
+  const u8 = t.u8 || (t.path ? await readBytes(t.path) : null); t.u8 = null;
+  if (!u8) { toast('Could not read ' + t.name); ptClose(t.id); return; }
+  await t.v.load(u8);
+  if (!t.v.doc) { toast(t.name + ' could not be opened as a PDF'); ptClose(t.id); return; }
+  if (t.page > 1) t.v.showPos?.(t.page, 0);
+  if (PT.cur === t.id) ptRender();
+}
+async function ptSwitch(id){
+  if (id !== 'main' && !ptGet(id)) id = 'main';
+  if ($('#pfind').classList.contains('open')) pfindClose();
+  PT.cur = id; if (id === 'main') PT.fresh = false;
+  ptRender();
+  if (id !== 'main') await ptEnsure(ptGet(id));
+  else if (st.pdf && !st.pdfWin) setTimeout(() => PDFV?.fit && PDFV.scaleValue === 'page-width' && PDFV.fit(), 30);
+  if (LAY().dock && !st.pdfTab) showPdfTab(true);
+}
+async function ptOpen(path, u8, name){
+  if (!st.proj) return toast('Open a project first');
+  if (path) { const have = PT.list.find(t => t.path === path); if (have) return ptSwitch(have.id); }
+  const t = {id:'x' + (++PT.n), path:path || '', name:name || baseName(path || 'document.pdf'), u8:u8 || null, host:null, v:null};
+  PT.list.push(t); ptSave(); return ptSwitch(t.id);
+}
+function ptClose(id){
+  const t = ptGet(id); if (!t) return;
+  try { t.v?.clear(); } catch(e) {} t.host?.remove();
+  PT.list = PT.list.filter(x => x !== t); ptSave();
+  if (PT.cur === id) ptSwitch('main'); else ptRender();
+}
+function ptSave(){ if (!st.dir) return; S.pdfRefs = S.pdfRefs || {}; const l = PT.list.filter(t => t.path).map(t => ({path:t.path, name:t.name, page:t.v?.page || t.page || 1})); if (l.length) S.pdfRefs[st.dir] = l; else delete S.pdfRefs[st.dir]; saveS(); }
+function ptReset(){ for (const t of PT.list) { try { t.v?.clear(); } catch(e) {} t.host?.remove(); } PT.list = []; PT.cur = 'main'; PT.fresh = false; ptRender(); }
+function ptRestore(){ ptReset(); for (const r of (S.pdfRefs || {})[st.dir] || []) PT.list.push({id:'x' + (++PT.n), path:r.path, name:r.name || baseName(r.path), page:r.page || 1, host:null, v:null}); ptRender(); }
+async function ptPick(){
+  if (!st.proj) return toast('Open a project first');
+  if (D.dialog?.openFiles) { const ps = await D.dialog.openFiles({title:'Open a PDF to read', multi:true}).catch(() => []); for (const p of ps) await ptOpen(p); return; }
+  toast('Drop a PDF file onto this pane to open it');
+}
+$('#ptAdd').onclick = ptPick;
+$('#pvtabs').addEventListener('click', e => { const x = e.target.closest('[data-ptx]'); if (x) { e.stopPropagation(); ptClose(x.dataset.ptx); return; } const t = e.target.closest('[data-pt]'); if (t) ptSwitch(t.dataset.pt); });
+$('#pvtabs').addEventListener('auxclick', e => { const t = e.target.closest('[data-pt]'); if (e.button === 1 && t && t.dataset.pt !== 'main') ptClose(t.dataset.pt); });
+// keep the reading position of reference PDFs
+setInterval(() => { if (PT.list.some(t => t.v?.doc)) { const k = JSON.stringify(PT.list.map(t => t.v?.page || t.page)); if (k !== PT.lastPages) { PT.lastPages = k; PT.list.forEach(t => { if (t.v?.doc) t.page = t.v.page; }); ptSave(); } } }, 5000);
+// drop PDF files onto the PDF pane → open them as tabs
+pvEl0().addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files') || dragPane) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; pvEl0().classList.add('filedrop'); });
+pvEl0().addEventListener('dragleave', e => { if (!pvEl0().contains(e.relatedTarget)) pvEl0().classList.remove('filedrop'); });
+pvEl0().addEventListener('drop', async e => {
+  pvEl0().classList.remove('filedrop');
+  const fs2 = [...(e.dataTransfer?.files || [])].filter(f => /\.pdf$/i.test(f.name)); if (!fs2.length) return;
+  e.preventDefault(); e.stopPropagation();
+  for (const f of fs2) { const p = D.files?.pathFor?.(f) || ''; if (p) await ptOpen(p); else await ptOpen('', new Uint8Array(await f.arrayBuffer()), f.name); }
+});
+function pvEl0(){ return document.getElementById('pv'); }
+const zoom = f => curPV()?.zoom(f);
+const fitWidth = () => curPV()?.fit();
 $('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = fitWidth;
-$('#extBtn').onclick = () => st.proj && D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet'));
+$('#extBtn').onclick = () => { if (!st.proj) return; const t = ptGet(PT.cur); if (t?.path) return D.shell.openPath(t.path).catch(() => {}); D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet')); };
 // Download PDF: save a copy of the compiled PDF (named after the project) wherever you like
 async function downloadPdf(){
   if (!st.proj) return;
@@ -2155,11 +2306,11 @@ async function downloadPdf(){
 }
 $('#dlBtn').onclick = downloadPdf;
 /* search inside the PDF */
-function pfindOpen(){ const f = $('#pfind'); f.classList.add('open'); const s = getSelection()?.toString().trim(); if (s && !s.includes('\n') && pages.contains(getSelection().anchorNode)) $('#pfq').value = s; $('#pfq').focus(); $('#pfq').select(); if ($('#pfq').value) PDFV?.find($('#pfq').value, false, true); }
-function pfindClose(){ $('#pfind').classList.remove('open', 'nomatch'); PDFV?.closeFind(); $('#pfcnt').textContent = ''; }
-let pfT; $('#pfq').addEventListener('input', () => { clearTimeout(pfT); pfT = setTimeout(() => PDFV?.find($('#pfq').value, false, true), 120); });
-$('#pfq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); PDFV?.find($('#pfq').value, e.shiftKey); } if (e.key === 'Escape') pfindClose(); });
-$('#pfnext').onclick = () => PDFV?.find($('#pfq').value, false); $('#pfprev').onclick = () => PDFV?.find($('#pfq').value, true);
+function pfindOpen(){ const f = $('#pfind'); f.classList.add('open'); const s = getSelection()?.toString().trim(); if (s && !s.includes('\n') && $('#pv').contains(getSelection().anchorNode)) $('#pfq').value = s; $('#pfq').focus(); $('#pfq').select(); if ($('#pfq').value) curPV()?.find($('#pfq').value, false, true); }
+function pfindClose(){ $('#pfind').classList.remove('open', 'nomatch'); curPV()?.closeFind(); $('#pfcnt').textContent = ''; }
+let pfT; $('#pfq').addEventListener('input', () => { clearTimeout(pfT); pfT = setTimeout(() => curPV()?.find($('#pfq').value, false, true), 120); });
+$('#pfq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); curPV()?.find($('#pfq').value, e.shiftKey); } if (e.key === 'Escape') pfindClose(); });
+$('#pfnext').onclick = () => curPV()?.find($('#pfq').value, false); $('#pfprev').onclick = () => curPV()?.find($('#pfq').value, true);
 $('#pfx').onclick = pfindClose; $('#pfBtn').onclick = () => $('#pfind').classList.contains('open') ? pfindClose() : pfindOpen();
 
 /* SyncTeX */
@@ -2190,6 +2341,7 @@ async function forwardSearch(){
   const pm = /Page:(\d+)/.exec(res.out), ym = /\ny:([\d.]+)/.exec(res.out);
   if (!pm) return toast('SyncTeX found no PDF position (compile first)');
   if (st.pdfWin) return panelSend({type:'show', page:+pm[1], y:ym ? +ym[1] : 0});
+  if (PT.cur !== 'main') await ptSwitch('main');
   if (LAY().dock && !st.pdfTab) showPdfTab(true);
   PDFV?.showPos(+pm[1], ym ? +ym[1] : 0);
 }
@@ -2396,7 +2548,7 @@ function resetProjectState(){
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
   st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = ''; st.tree = [];
-  st.issues = []; st.lineErr = {}; PDFV?.clear(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = '';
+  st.issues = []; st.lineErr = {}; PDFV?.clear(); ptReset(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = '';
   st.kpse = undefined; st.kpseMiss = new Set(); st.buildDirs = ''; st.lastFatal = false; st.lastLog = ''; st.fmtKey = '';
 }
 async function closeProject(){
@@ -2430,6 +2582,7 @@ async function openProject(path){
   st.proj = baseName(path); st.dir = path;
   st.main = fm.main; st.cfg = fm.cfg;
   pdfEmpty('<div class="spinner"></div><div>Compiling…</div>');
+  ptRestore();
   $('#projName').textContent = st.proj; $('#projBtn').title = tilde(path) + '  (⌘O)';
   if (!EMBED) D.window?.setTitle?.(st.proj + ' — Cortex')?.catch?.(() => {});
   layout(); tellShell();
@@ -2791,74 +2944,136 @@ document.addEventListener('keydown', e => {
 /* ============ layout: per-project pane sizes & positions, movable panes, PDF as tab or in its own window ============ */
 const wrapEl = $('#wrap'), edpane = $('#edpane'), pvEl = $('#pv');
 const PANE = {side:$('#side'), ed:edpane, pv:pvEl, cl:$('#claude')};
-const LAYDEF = () => ({sw:240, pw:42, cw:360, sideHidden:false, order:['side', 'ed', 'pv', 'cl'], dock:false});
-// every project keeps its own layout (S.layouts[folder]); nothing carries over to other open projects
+// The layout is a tree of splits, like in VS Code: {d:'row'|'col', k:[children], s:[sizes]} with the panes
+// 'side' 'ed' 'pv' 'cl' as leaves. A size is a weight (number, shares the free space) or {px:n} (fixed width
+// or height, used for the file panel and Claude so they keep their size when the window changes).
+const LAYDEF = () => ({sideHidden:false, dock:false, tree:{d:'row', k:['side', 'ed', 'pv', 'cl'], s:[{px:240}, 58, 42, {px:360}]}});
+const PANES = ['side', 'ed', 'pv', 'cl'];
+const isSplit = n => n && typeof n === 'object' && Array.isArray(n.k);
+function treeLeaves(n, out = []){ if (isSplit(n)) n.k.forEach(c => treeLeaves(c, out)); else if (n) out.push(n); return out; }
+function treeFind(n, p, parent = null, i = -1){ if (n === p) return {parent, i}; if (isSplit(n)) for (let j = 0; j < n.k.length; j++) { const r = treeFind(n.k[j], p, n, j); if (r) return r; } return null; }
+function treeRemove(L, p){
+  const f = treeFind(L.tree, p); if (!f) return null;
+  if (!f.parent) { L.tree = null; return null; }
+  const size = f.parent.s[f.i]; f.parent.k.splice(f.i, 1); f.parent.s.splice(f.i, 1);
+  if (f.parent.k.length === 1) {                         // a split with one child left collapses into that child
+    const only = f.parent.k[0], g = treeFind(L.tree, f.parent);
+    if (!g.parent) L.tree = isSplit(only) ? only : {d:'row', k:[only], s:[1]};
+    else g.parent.k[g.i] = only;                          // it keeps the slot size of the split it replaces
+  }
+  return size;
+}
+// put pane p next to pane t: where = left | right | top | bottom
+function treeInsert(L, t, p, where){
+  const dir = where === 'left' || where === 'right' ? 'row' : 'col', before = where === 'left' || where === 'top';
+  const fixedFor = q => dir === 'row' && (q === 'side' || q === 'cl') ? {px:q === 'side' ? 240 : 360} : null;
+  if (!L.tree) { L.tree = {d:'row', k:[p], s:[1]}; return; }
+  const f = treeFind(L.tree, t); if (!f) { L.tree.k.push(p); L.tree.s.push(fixedFor(p) || 1); return; }
+  if (!f.parent) { L.tree = {d:dir, k:before ? [p, t] : [t, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]}; return; }
+  const par = f.parent, cur = par.s[f.i];
+  if (par.d === dir) {                                    // same direction: becomes a sibling, sharing t's space
+    let mine = fixedFor(p);
+    if (!mine) { if (typeof cur === 'number') { par.s[f.i] = cur / 2; mine = cur / 2; } else mine = 1; }
+    par.k.splice(before ? f.i : f.i + 1, 0, p); par.s.splice(before ? f.i : f.i + 1, 0, mine);
+  } else {                                                // other direction: t's slot is split in two
+    par.k[f.i] = {d:dir, k:before ? [p, t] : [t, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]};
+  }
+}
+// older settings had a flat order + widths: turn them into a tree once
 function LAY(){
   S.layouts = S.layouts || {};
   const k = (st.dir || '_') + (st.split ? '|split' : '');     // side-by-side view keeps its own sizes; the normal layout stays untouched
   if (!S.layouts[k]) S.layouts[k] = LAYDEF();
   const L = S.layouts[k];
-  for (const [a, b] of Object.entries(LAYDEF())) if (L[a] === undefined) L[a] = b;
-  for (const p of ['side', 'ed', 'pv', 'cl']) if (!L.order.includes(p)) L.order.push(p);
+  if (L.sideHidden === undefined) L.sideHidden = false;
+  if (L.dock === undefined) L.dock = false;
+  if (!isSplit(L.tree)) {
+    const order = (L.order || PANES).filter(p => PANES.includes(p)); for (const p of PANES) if (!order.includes(p)) order.push(p);
+    const sz = {side:{px:L.sw || 240}, ed:100 - (L.pw || 42), pv:L.pw || 42, cl:{px:L.cw || 360}};
+    L.tree = {d:'row', k:order, s:order.map(p => sz[p])};
+  }
+  const have = treeLeaves(L.tree);
+  for (const p of PANES) if (!have.includes(p)) { L.tree.k.push(p); L.tree.s.push(p === 'side' ? {px:240} : p === 'cl' ? {px:360} : 40); }
   return L;
 }
 const dockOn = () => !!((LAY().dock || st.split) && !st.pdfWin);
 let saveLayT; const saveLay = () => { clearTimeout(saveLayT); saveLayT = setTimeout(saveS, 400); };
+const paneVisible = (p, dock, L) => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true;
+let GUTS = [];
+const BOX = new Map();          // split path → its container (reused, so nothing is moved needlessly: scroll positions stay)
+function flexOf(el, size, d, forceFlex){
+  if (!forceFlex && size && typeof size === 'object' && size.px) { el.style.flex = `0 0 ${Math.round(size.px)}px`; el.style.minWidth = el.style.minHeight = ''; }
+  else { el.style.flex = `${typeof size === 'number' && size > 0 ? size : 1} 1 0px`; el.style.minWidth = d === 'row' ? '200px' : '0'; el.style.minHeight = d === 'col' ? '110px' : '0'; }
+}
 function layout(anim){
-  const L = LAY();
-  const dock = dockOn();
-  if (dock) { if (pvEl.parentNode !== edpane) edpane.insertBefore(pvEl, $('#find')); pvEl.classList.add('docked'); }
-  else { if (pvEl.parentNode !== wrapEl) wrapEl.appendChild(pvEl); pvEl.classList.remove('docked'); if (st.pdfTab) st.pdfTab = false; }
+  const L = LAY(), dock = dockOn();
+  if (dock) { if (pvEl.parentNode !== edpane) edpane.insertBefore(pvEl, $('#find')); pvEl.classList.add('docked'); pvEl.style.flex = ''; pvEl.style.minWidth = pvEl.style.minHeight = ''; }
+  else { pvEl.classList.remove('docked'); if (st.pdfTab) st.pdfTab = false; if (pvEl.parentNode === edpane) wrapEl.appendChild(pvEl); }
   edpane.classList.toggle('showpdf', dock && st.pdfTab);
-  const vis = L.order.filter(p => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true);
-  wrapEl.querySelectorAll(':scope>.gut').forEach(g => g.remove());
-  const cols = [];
-  for (const p of ['side', 'ed', 'pv', 'cl']) {
-    const el = PANE[p]; if (p === 'pv' && dock) { el.style.gridColumn = ''; el.classList.remove('gone'); continue; }
-    const was = !el.classList.contains('gone');
-    el.classList.toggle('gone', !vis.includes(p));
-    if (anim && !was && vis.includes(p)) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  const vis = PANES.filter(p => paneVisible(p, dock, L) && !(p === 'pv' && dock));
+  const hadFocus = document.activeElement, used = new Set();
+  GUTS = [];
+  const build = (n, path) => {
+    if (!isSplit(n)) return vis.includes(n) ? PANE[n] : null;
+    const kids = []; n.k.forEach((c, i) => { const e = build(c, path + '.' + i); if (e) kids.push({e, i}); });
+    if (!kids.length) return null;
+    if (kids.length === 1) return kids[0].e;
+    let box = BOX.get(path); if (!box) { box = document.createElement('div'); box._guts = []; BOX.set(path, box); }
+    box.className = 'split s-' + n.d; used.add(path);
+    const anyFlex = kids.some(x => !(n.s[x.i] && typeof n.s[x.i] === 'object')), want = [];
+    kids.forEach((x, j) => {
+      if (j) { let g = box._guts[j]; if (!g) { g = box._guts[j] = document.createElement('div'); } g.className = 'gut' + (n.d === 'col' ? ' h' : ''); want.push(g); GUTS.push({g, n, a:kids[j - 1], b:x}); }
+      want.push(x.e); x.e._flex = () => flexOf(x.e, n.s[x.i], n.d, !anyFlex && j === kids.length - 1); x.e._flex();
+    });
+    for (let q = 0; q < want.length; q++) if (box.children[q] !== want[q]) box.insertBefore(want[q], box.children[q] || null);
+    while (box.children.length > want.length) { const x = box.lastElementChild; if (x.classList.contains('pane')) wrapEl.appendChild(x); else x.remove(); }
+    return box;
+  };
+  const root = build(L.tree, 'r');
+  for (const [k, box] of BOX) if (!used.has(k)) { [...box.children].forEach(x => { if (x.classList.contains('pane')) wrapEl.appendChild(x); }); box.remove(); BOX.delete(k); }
+  for (const p of PANES) {
+    if (p === 'pv' && dock) { PANE[p].classList.remove('gone'); continue; }
+    const el = PANE[p], was = !el.classList.contains('gone'), on = vis.includes(p);
+    el.classList.toggle('gone', !on);
+    if (!on) { el.style.flex = ''; if (el.parentNode !== wrapEl) wrapEl.appendChild(el); }
+    if (anim && !was && on) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   }
-  vis.forEach((p, i) => {
-    if (i) { const g = document.createElement('div'); g.className = 'gut'; g.dataset.l = vis[i - 1]; g.dataset.r = p; g.style.gridColumn = cols.length + 1; wrapEl.appendChild(g); cols.push('9px'); }
-    PANE[p].style.gridColumn = cols.length + 1;
-    cols.push(colOf(p, L));
-  });
-  curVis = vis;
-  wrapEl.style.gridTemplateColumns = cols.join(' ');
+  if (root) {
+    if (root.parentNode !== wrapEl) wrapEl.insertBefore(root, wrapEl.firstChild);
+    root.style.flex = '1 1 0px'; root.style.minWidth = root.style.minHeight = '0';
+    [...wrapEl.children].forEach(x => { if (x !== root && x.classList.contains('split')) x.remove(); });
+  }
+  if (hadFocus && hadFocus !== document.activeElement && document.contains(hadFocus)) hadFocus.focus?.({preventScroll:true});
   $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
   $('#claudeBtn')?.classList.toggle('on', CP.open);
   renderTabs();
-  setTimeout(() => { ta.style.height = hl.offsetHeight + 'px'; if (AC) acRender(); cpFit(); }, 60);
+  setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); }, 60);
 }
-// column widths only — used while a divider is dragged (rebuilding the dividers would drop the one being held)
-let curVis = [];
-const colOf = (p, L) => p === 'side' ? L.sw + 'px' : p === 'pv' ? `minmax(260px,${L.pw}%)` : p === 'cl' ? L.cw + 'px' : 'minmax(280px,1fr)';
-function layoutCols(){ const L = LAY(); wrapEl.style.gridTemplateColumns = curVis.map((p, i) => (i ? '9px ' : '') + colOf(p, L)).join(' '); }
 function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; layout(true); saveLay(); }
 function resetLayout(){
-  S.layouts = S.layouts || {}; delete S.layouts[st.dir || '_'];
+  S.layouts = S.layouts || {}; delete S.layouts[(st.dir || '_') + (st.split ? '|split' : '')];
   layout(true); saveS(); toast('Panels reset to their normal size and position');
 }
+// dragging a divider: fixed panes change their px size, two flexible neighbours trade weight
 wrapEl.addEventListener('pointerdown', e => {
-  const g = e.target.closest('.gut'); if (!g || g.parentNode !== wrapEl) return;
+  const g = e.target.closest('.gut'); const G = g && GUTS.find(x => x.g === g); if (!G) return;
   e.preventDefault(); g.classList.add('drag'); g.setPointerCapture(e.pointerId);
-  const l = g.dataset.l, r = g.dataset.r;
-  const target = l === 'ed' ? r : r === 'ed' ? l : (l === 'side' ? l : r);      // the editor always takes the rest
-  const left = target === l, el = PANE[target], L = LAY();
+  const {n, a, b} = G, row = n.d === 'row';
+  const ra = a.e.getBoundingClientRect(), rb = b.e.getBoundingClientRect();
+  const sa = n.s[a.i], sb = n.s[b.i], fa = sa && typeof sa === 'object', fb = sb && typeof sb === 'object';
+  const start = row ? ra.left : ra.top, end = row ? rb.right : rb.bottom, MIN = row ? 170 : 90;
   const mv = ev => {
-    const rc = el.getBoundingClientRect(), W = wrapEl.clientWidth;
-    const w = left ? ev.clientX - rc.left : rc.right - ev.clientX;
-    if (target === 'side') L.sw = Math.round(Math.max(170, Math.min(520, w)));
-    else if (target === 'cl') L.cw = Math.round(Math.max(300, Math.min(W * .6, w)));
-    else L.pw = +Math.max(18, Math.min(75, w / W * 100)).toFixed(1);
-    layoutCols();
+    const pos = Math.max(start + MIN, Math.min(end - MIN, row ? ev.clientX : ev.clientY));
+    if (fa) sa.px = Math.round(pos - start - 4);
+    else if (fb) sb.px = Math.round(end - pos - 4);
+    else { const tot = (+sa || 1) + (+sb || 1), share = (pos - start) / (end - start); n.s[a.i] = +(tot * share).toFixed(3); n.s[b.i] = +(tot * (1 - share)).toFixed(3); }
+    a.e._flex?.(); b.e._flex?.();
   };
-  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('lostpointercapture', up); saveLay(); ta.style.height = hl.offsetHeight + 'px'; cpFit(); };
+  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('lostpointercapture', up); saveLay(); cpFit(); drawSel(); };
   g.addEventListener('lostpointercapture', up);
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
-new ResizeObserver(() => { ta.style.height = hl.offsetHeight + 'px'; }).observe(hl);
+
 $('#sideBtn').onclick = () => toggleSide();
 $('#hideSide').onclick = () => toggleSide(true);
 $('#layBtn').onclick = resetLayout;
@@ -2875,16 +3090,16 @@ document.addEventListener('dragstart', e => {
   dragPane = h.dataset.paneDrag;
   e.dataTransfer.setData('text/x-cortex-pane', dragPane); e.dataTransfer.effectAllowed = 'move';
   document.body.classList.add('panedrag');
-  document.querySelectorAll('.dropov').forEach(o => { const f = o.dataset.for; o.style.display = (f === dragPane || PANE[f].classList.contains('gone') || (f === 'pv' && dockOn())) ? 'none' : ''; o.querySelector('[data-z=tab]')?.style.setProperty('display', dragPane === 'pv' ? '' : 'none'); o.classList.toggle('three', f === 'ed' && dragPane === 'pv'); });
+  document.querySelectorAll('.dropov').forEach(o => { const f = o.dataset.for; o.style.display = (f === dragPane || PANE[f].classList.contains('gone') || (f === 'pv' && dockOn())) ? 'none' : ''; o.classList.toggle('three', f === 'ed' && dragPane === 'pv'); delete o.dataset.hl; });
 });
 document.addEventListener('dragover', e => {
-  if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]');
-  document.querySelectorAll('.dropov .on').forEach(x => x !== z && x.classList.remove('on'));
-  if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; z.classList.add('on'); }
+  if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]'), ov = z?.closest('.dropov');
+  document.querySelectorAll('.dropov[data-hl]').forEach(x => x !== ov && delete x.dataset.hl);
+  if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (ov.dataset.hl !== z.dataset.z) { ov.dataset.hl = z.dataset.z; ov.querySelector('.dprev').textContent = {left:'Place left', right:'Place right', top:'Place above', bottom:'Place below', tab:'Open as tab here'}[z.dataset.z]; } }
 });
 // the drag source can vanish mid-drag (the tab strip is redrawn), then the browser never sends "dragend":
 // clean up on drop, on the next mouse move without a pressed button, on Esc and when the window loses focus
-function endPaneDrag(){ dragPane = null; document.body.classList.remove('panedrag'); document.querySelectorAll('.dropov .on').forEach(x => x.classList.remove('on')); if (tabsLater) { tabsLater = false; renderTabs(); } }
+function endPaneDrag(){ dragPane = null; document.body.classList.remove('panedrag'); document.querySelectorAll('.dropov[data-hl]').forEach(x => delete x.dataset.hl); if (tabsLater) { tabsLater = false; renderTabs(); } }
 document.addEventListener('pointermove', e => { if (!e.buttons && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
 document.addEventListener('mousemove', e => { if (!e.buttons && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('panedrag')) endPaneDrag(); }, true);
@@ -2896,8 +3111,8 @@ document.addEventListener('drop', e => {
   const L = LAY();
   if (where === 'tab') { setDock(true); return; }
   if (p === 'pv' && dockOn()) L.dock = false;
-  L.order = L.order.filter(x => x !== p); const i = L.order.indexOf(target);
-  L.order.splice(where === 'left' ? i : i + 1, 0, p);
+  if (p === target) return;
+  treeRemove(L, p); treeInsert(L, target, p, where);
   layout(true); saveLay();
 });
 document.addEventListener('dragend', e => {
@@ -3073,6 +3288,9 @@ function menuFor(t, e){
     return [
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
       {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
+      sep,
+      {label:'Open another PDF…', click:ptPick},
+      ...(PT.cur !== 'main' ? [{label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(PT.cur)}] : []),
       sep,
       {label:'Download PDF…', enabled:!!st.pdf, click:downloadPdf},
       {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'))},

@@ -143,6 +143,12 @@ h('dialog:openDirectory', async (e, o = {}) => {
   return r.canceled ? null : r.filePaths[0].replace(/\\/g, '/');
 });
 
+// open files (e.g. other PDFs to read next to your own)
+h('dialog:openFiles', async (e, o = {}) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) || win, {title:o.title || 'Open', defaultPath:o.defaultPath ? ex(o.defaultPath) : app.getPath('documents'), filters:o.filters || [{name:'PDF', extensions:['pdf']}], properties:['openFile', ...(o.multi ? ['multiSelections'] : [])]});
+  return r.canceled ? [] : r.filePaths.map(p => p.replace(/\\/g, '/'));
+});
+
 // "Download PDF": native save dialog (starts in Downloads), then copies the built PDF there
 h('dialog:saveCopy', async (e, src, o = {}) => {
   const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender) || win, {title:o.title || 'Save as', defaultPath:path.join(app.getPath('downloads'), path.basename(String(o.name || path.basename(ex(src))))), filters:o.filters || [{name:'PDF', extensions:['pdf']}]});

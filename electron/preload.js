@@ -1,7 +1,7 @@
 // Cortex – preload bridge. Exposes window.claude.use('desktop') with the same API shape the Claude
 // artifact runtime provides, so index.html runs unchanged in both places. Extra native features are
 // marked with `native: true` (folder dialog, paste, clipboard images, terminal for the Claude panel).
-const {contextBridge, ipcRenderer} = require('electron');
+const {contextBridge, ipcRenderer, webUtils} = require('electron');
 const call = async (ch, ...a) => { const r = await ipcRenderer.invoke(ch, ...a); if (r?.err) { const e = new Error(r.err.message); e.code = r.err.code; throw e; } return r?.v; };
 
 // child processes: events come back over one channel
@@ -60,7 +60,8 @@ const desktop = {
   childProcess:{spawn},
   shell:{openPath:p => call('shell:openPath', p), showItemInFolder:p => call('shell:showItemInFolder', p), trashItem:p => call('shell:trashItem', p), openExternal:u => call('shell:openExternal', u)},
   clipboard:{writeText:t => call('clipboard:writeText', t), readText:() => call('clipboard:readText'), readImage:() => call('clipboard:readImage'), readFiles:() => call('clipboard:readFiles')},
-  dialog:{openDirectory:o => call('dialog:openDirectory', o), saveCopy:(src, o) => call('dialog:saveCopy', src, o)},
+  dialog:{openDirectory:o => call('dialog:openDirectory', o), saveCopy:(src, o) => call('dialog:saveCopy', src, o), openFiles:o => call('dialog:openFiles', o)},
+  files:{pathFor:f => { try { return webUtils.getPathForFile(f).replace(/\\/g, '/'); } catch(e) { return ''; } }},
   Menu:{
     popup:async tpl => { if (clicks.size > 500) clicks = new Map(); return call('menu:popup', strip(tpl)); },
     setApplicationMenu:async () => {}

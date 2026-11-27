@@ -13,7 +13,8 @@ const STYLES = {
 };
 // editor token colours per scheme: [dark, light]; edbg = own editor background (optional)
 const EDITOR = {
-  cortex:   {label:'Cortex (calm)',  d:{cmd:'#8fb1d4', env:'#c4a3c8', com:'#7a7d83', math:'#d3b47e', br:'#979aa0', sec:'#ececea', arg:'#a9c3a4'}, l:{cmd:'#3d6894', env:'#8a4f8c', com:'#8b8e93', math:'#9a6a1f', br:'#6f7277', sec:'#1f2124', arg:'#4f7a4a'}},
+  cortex:   {label:'Cortex',          d:{cmd:'#7cb2ea', env:'#c79bf2', com:'#6c7178', math:'#56cfc9', br:'#7f848b', sec:'#ef86c4', head:'#f3d27e', arg:'#8fd49c', opt:'#eba468', sp:'#f08585'}, l:{cmd:'#2a66ad', env:'#7b3fc0', com:'#8b8e93', math:'#0c7d7a', br:'#7a7d82', sec:'#b3307f', head:'#8a5800', arg:'#2c7c42', opt:'#b65a0f', sp:'#c23b32'}},
+  calm:     {label:'Calm (soft)',     d:{cmd:'#8fb1d4', env:'#c4a3c8', com:'#7a7d83', math:'#d3b47e', br:'#979aa0', sec:'#e0a3c8', head:'#ece3c4', arg:'#a9c3a4', opt:'#d6b08f', sp:'#d79a9a'}, l:{cmd:'#3d6894', env:'#8a4f8c', com:'#8b8e93', math:'#9a6a1f', br:'#6f7277', sec:'#9a3f78', head:'#6b5310', arg:'#4f7a4a', opt:'#9a5f2f', sp:'#a8443d'}},
   github:   {label:'GitHub',          d:{cmd:'#ff7b72', env:'#d2a8ff', com:'#8b949e', math:'#79c0ff', br:'#8b949e', sec:'#f0f6fc', arg:'#a5d6ff'}, l:{cmd:'#cf222e', env:'#8250df', com:'#6e7781', math:'#0550ae', br:'#57606a', sec:'#1f2328', arg:'#0a3069'}},
   dracula:  {label:'Dracula',         d:{cmd:'#ff79c6', env:'#50fa7b', com:'#6272a4', math:'#bd93f9', br:'#a7abc9', sec:'#f1fa8c', arg:'#8be9fd', edbg:'#282a36'}, l:{cmd:'#c4318f', env:'#1f8f3a', com:'#7a83b0', math:'#7c4dcc', br:'#6b6f8c', sec:'#8a6d00', arg:'#0e7f99'}},
   monokai:  {label:'Monokai',         d:{cmd:'#f92672', env:'#a6e22e', com:'#88846f', math:'#ae81ff', br:'#cfcfc2', sec:'#fd971f', arg:'#e6db74', edbg:'#272822'}, l:{cmd:'#d0105a', env:'#5c8a00', com:'#8f8a74', math:'#7a4fd6', br:'#6d6d64', sec:'#c46a00', arg:'#8a7a00'}},
@@ -33,7 +34,9 @@ function apply(S, root = document.documentElement, editor = false){
   root.dataset.ui = ui; root.dataset.theme = dark ? 'dark' : 'light';
   if (editor) {
     const sc = EDITOR[S.edScheme] || EDITOR.cortex, t = dark ? sc.d : sc.l;
-    for (const k of ['cmd', 'env', 'com', 'math', 'br', 'sec', 'arg']) root.style.setProperty('--t-' + k, t[k]);
+    // newer tokens fall back to related ones for schemes that do not define them
+    const fb = {head:t.sec, opt:t.math, sp:t.cmd};
+    for (const k of ['cmd', 'env', 'com', 'math', 'br', 'sec', 'arg', 'head', 'opt', 'sp']) root.style.setProperty('--t-' + k, t[k] || fb[k]);
     if (t.edbg) root.style.setProperty('--edbg', t.edbg); else root.style.removeProperty('--edbg');
     root.style.setProperty('--edfs', (S.edFont || 13.5) + 'px');
   }
