@@ -60,7 +60,7 @@ const desktop = {
   childProcess:{spawn},
   shell:{openPath:p => call('shell:openPath', p), showItemInFolder:p => call('shell:showItemInFolder', p), trashItem:p => call('shell:trashItem', p), openExternal:u => call('shell:openExternal', u)},
   clipboard:{writeText:t => call('clipboard:writeText', t), readText:() => call('clipboard:readText'), readImage:() => call('clipboard:readImage'), readFiles:() => call('clipboard:readFiles')},
-  dialog:{openDirectory:o => call('dialog:openDirectory', o)},
+  dialog:{openDirectory:o => call('dialog:openDirectory', o), saveCopy:(src, o) => call('dialog:saveCopy', src, o)},
   Menu:{
     popup:async tpl => { if (clicks.size > 500) clicks = new Map(); return call('menu:popup', strip(tpl)); },
     setApplicationMenu:async () => {}

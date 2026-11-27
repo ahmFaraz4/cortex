@@ -126,26 +126,33 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
 #edscroll{flex:1;overflow:auto;position:relative}
 .code{position:relative;min-height:100%;font:var(--edfs)/1.6 var(--mono);tab-size:2;font-variant-ligatures:none}
 #hl,#ta,#fhl{margin:0;padding:12px 20px 40vh 60px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
-#hl{position:relative;z-index:1;pointer-events:none;user-select:none;counter-reset:ln;color:var(--ink)}
-#hl .ln{position:relative;min-height:1.6em}
-#hl .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:-60px;width:42px;text-align:right;color:var(--mut);opacity:.5;font-size:.88em}
-#hl .ln.cur{background:var(--cur);margin-left:-60px;padding-left:60px;margin-right:-20px;padding-right:20px}
+#hl{position:relative;z-index:1;cursor:text;counter-reset:ln;color:var(--ink)}
+/* wrapped lines hang at the indentation of their first line (--ind = leading whitespace in ch) */
+#hl .ln,#fhl .ln{position:relative;min-height:1.6em;padding-left:calc(var(--ind,0) * 1ch);text-indent:calc(var(--ind,0) * -1ch)}
+#hl .ln::before{text-indent:0;counter-increment:ln;content:counter(ln);position:absolute;left:-60px;width:42px;text-align:right;color:var(--mut);opacity:.5;font-size:.88em}
+#hl .ln.cur{background:var(--cur);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
 #hl .ln.cur::before{left:0;opacity:1;color:var(--acc)}
 #hl .ln.err::before{color:var(--err);opacity:1;font-weight:700}
-#hl .ln.err{background:color-mix(in srgb,var(--err) 11%,transparent);margin-left:-60px;padding-left:60px;margin-right:-20px;padding-right:20px}
+#hl .ln.err{background:color-mix(in srgb,var(--err) 11%,transparent);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
 #hl .ln.err::before{left:0}
 #hl .ln.wrn::before{color:var(--warn);opacity:1}
 /* search hits: bright marks drawn BEHIND the text so it stays readable */
 #fhl{position:absolute;inset:0 0 auto 0;z-index:0;color:transparent;pointer-events:none;display:none}
 #fhl.on{display:block}
-#fhl .ln{min-height:1.6em}
 #fhl mark{color:transparent;background:#ffd60a;opacity:.55;border-radius:3px;box-shadow:0 0 0 1.5px #ffd60a}
 #fhl mark.cur{background:#ff9f0a;opacity:.95;box-shadow:0 0 0 2px #ff9f0a,0 0 14px #ff9f0a;animation:hitPop .35s var(--spring)}
 :root[data-theme=light] #fhl mark{opacity:.5}
 :root[data-theme=light] #fhl mark.cur{opacity:.7}
 @keyframes hitPop{from{transform:scale(1.35)}to{transform:none}}
-#ta{position:absolute;inset:0 0 auto 0;z-index:2;width:100%;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--acc);user-select:text}
-#ta::selection{background:color-mix(in srgb,var(--acc) 32%,transparent);color:transparent}
+/* the textarea only takes the keyboard input; caret and selection are drawn on #hl (so wrapped lines can hang).
+   It sits on the caret's row (height one line) so the IME window and the browser's own scrolling land there. */
+#ta{position:absolute;top:0;left:0;z-index:0;width:100%;height:1.6em;padding:0 20px 0 60px;white-space:pre;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;opacity:0}
+#ta::selection{background:transparent;color:transparent}
+#hl::selection,#hl *::selection{background:transparent}
+::highlight(tasel){background-color:color-mix(in srgb,var(--acc) 32%,transparent)}
+#caret{position:absolute;z-index:3;width:2px;margin-left:-1px;background:var(--acc);border-radius:1px;pointer-events:none;display:none;animation:caretBlink 1.06s steps(1) infinite}
+#caret.on{display:block}
+@keyframes caretBlink{0%{opacity:1}50%{opacity:0}}
 .k{color:var(--t-cmd)}.k.s{font-weight:700;color:var(--t-sec)}.e{color:var(--t-env)}.c{color:var(--t-com);font-style:italic}
 .m{color:var(--t-math)}.md{color:var(--t-math);font-weight:700}.b{color:var(--t-br)}.a{color:var(--t-arg)}
 #viewer{flex:1;display:none;overflow:auto;align-items:center;justify-content:center;padding:24px;background:var(--proof)}
@@ -406,7 +413,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
       <button class="btn" id="frep">Replace</button><button class="btn" id="fall">All</button>
       <button class="ib" id="fclose" title="Close (Esc)">✕</button>
     </div>
-    <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft"></textarea></div></div>
+    <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><div id="caret"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
     <div id="viewer"></div>
     <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
     <div class="dropov three" data-for="ed"><div data-z="left">Place left</div><div data-z="tab">Open as tab here</div><div data-z="right">Place right</div></div>
@@ -421,6 +428,7 @@ body.panedrag .dropov{display:grid;grid-template-columns:1fr 1fr}
       <button class="ib" id="pfBtn" title="Search in the PDF (Ctrl+F while the PDF is active)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="btn ghost" id="logBtn" style="min-height:26px;padding:2px 9px" title="Logs & issues (Ctrl+L)">Logs<span id="lb"></span></button>
       <button class="ib" id="popBtn" title="Open the PDF in its own window (e.g. for a second screen)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M9 3h10a2 2 0 0 1 2 2v10"/></svg></button>
+      <button class="ib" id="dlBtn" title="Download PDF (save a copy)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
       <button class="ib" id="extBtn" title="Open PDF in default viewer"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
     </div>
     <div id="pfind"><input id="pfq" placeholder="Search in PDF" spellcheck="false"><span id="pfcnt"></span>
@@ -601,25 +609,160 @@ function paint(){
   for (let i = nOld - s - 1; i >= p; i--) kids[i].remove();
   if (nNew - s > p) {
     const frag = document.createDocumentFragment();
-    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; frag.appendChild(d); }
+    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; const n = indOf(lines[i]); if (n) d.style.setProperty('--ind', n); frag.appendChild(d); }
     hl.insertBefore(frag, ref);
   }
   hlKeys = keys;
-  ta.style.height = hl.offsetHeight + 'px';
   hl.querySelector('.ln.cur')?.classList.remove('cur');
   curLine = -1; markCur();
+  if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
   if ($('#find').classList.contains('open')) scheduleFhl();
 }
 const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFrame(paint); } };
+// width of a line's leading whitespace in characters (tab-size 2); wrapped rows of that line hang there
+function indOf(l){ let n = 0; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === ' ') n++; else if (c === '\t') n += 2 - n % 2; else return Math.min(n, 40); } return 0; }
 function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
 function markCur(){
   const pos = ta.selectionStart, v = ta.value;
   const ln = lineOf(pos), col = pos - v.lastIndexOf('\n', pos - 1);
   $('#pos').textContent = `Ln ${ln}, Col ${col}`;
   if (ln !== curLine) { hl.children[curLine-1]?.classList.remove('cur'); hl.children[ln-1]?.classList.add('cur'); curLine = ln; }
+  drawSel();
   spellHint();
 }
+/* ---- caret & selection, drawn on #hl (the textarea is invisible and only takes keystrokes) ---- */
+const caretEl = $('#caret'), codeEl = hl.parentNode;
+let revealPend = false, goalX = null, mouseSel = null;
+const lineH = () => parseFloat(getComputedStyle(hl).lineHeight) || 22;
+// (line index, column) → DOM boundary point inside the line's div
+function hlPoint(li, col){
+  const div = hl.children[li]; if (!div) return null;
+  const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let node, last = null, rem = col;
+  while ((node = w.nextNode())) { if (node.nodeValue === '​') { if (!last) last = node; continue; } const len = node.nodeValue.length; if (rem <= len) return {node, off:rem}; rem -= len; last = node; }
+  return last ? {node:last, off:last.nodeValue === '​' ? 0 : last.nodeValue.length} : {node:div, off:0};
+}
+function posToLC(pos){ const v = ta.value; let li = 0, ls = 0; for (let i = v.indexOf('\n'); i >= 0 && i < pos; i = v.indexOf('\n', i + 1)) { li++; ls = i + 1; } return [li, pos - ls]; }
+function lineStartOf(li){ const v = ta.value; let p = 0; for (let i = 0; i < li; i++) { const n = v.indexOf('\n', p); if (n < 0) return v.length; p = n + 1; } return p; }
+// box of the character at column col of line li (null if none)
+function charBox(li, col){
+  const a = hlPoint(li, col), b = hlPoint(li, col + 1); if (!a || !b) return null;
+  const r = document.createRange();
+  if (a.node.nodeType !== 3 || a.off >= a.node.nodeValue.length) { if (b.node.nodeType !== 3 || !b.off) return null; r.setStart(b.node, b.off - 1); } else r.setStart(a.node, a.off);
+  r.setEnd(b.node, b.off); const rc = r.getClientRects(); return rc[0] && rc[0].height ? rc : null;
+}
+// screen rectangle of the caret at pos: the left edge of the character at pos (so a caret on a wrapped row
+// sits at the start of the next row, not at the end of the previous one)
+function rectAt(pos){
+  const v = ta.value, [li, col] = posToLC(pos), div = hl.children[li]; if (!div) return null;
+  let le = v.indexOf('\n', pos); if (le < 0) le = v.length; const lineLen = le - (pos - col);
+  try {
+    if (col < lineLen) { const rc = charBox(li, col); if (rc) return {left:rc[0].left, top:rc[0].top, bottom:rc[0].bottom, height:rc[0].height}; }
+    if (col > 0) { const rc = charBox(li, col - 1); if (rc) { const b = rc[rc.length - 1]; return {left:b.right, top:b.top, bottom:b.bottom, height:b.height}; } }
+  } catch(e) {}
+  const b = div.getBoundingClientRect(), cs = getComputedStyle(div), h = lineH();
+  return {left:b.left + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.textIndent) || 0), top:b.top, bottom:b.top + h, height:h};
+}
+const caretPos = () => ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd;
+function drawSel(){
+  if (!caretEl || !hl.children.length) return;
+  const a = ta.selectionStart, b = ta.selectionEnd, focused = document.activeElement === ta;
+  if (window.CSS && CSS.highlights && window.Highlight) {
+    if (a !== b) { try { const [la, ca] = posToLC(a), [lb, cb] = posToLC(b), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); CSS.highlights.set('tasel', new Highlight(r)); } catch(e) { CSS.highlights.delete('tasel'); } }
+    else CSS.highlights.delete('tasel');
+  }
+  const rc = rectAt(caretPos()); if (!rc) { caretEl.classList.remove('on'); return; }
+  const base = codeEl.getBoundingClientRect(), top = rc.top - base.top;
+  caretEl.style.left = (rc.left - base.left) + 'px'; caretEl.style.top = top + 'px'; caretEl.style.height = rc.height + 'px';
+  caretEl.classList.toggle('on', focused && a === b);
+  caretEl.style.animation = 'none'; void caretEl.offsetWidth; caretEl.style.animation = '';   // restart blinking: solid while typing
+  ta.style.top = Math.max(0, top) + 'px';   // keep the hidden textarea on the caret's row
+}
+function revealCaret(){
+  const rc = rectAt(caretPos()); if (!rc) return;
+  const v = eds.getBoundingClientRect(), m = 8;
+  if (rc.top < v.top + m) eds.scrollTop -= v.top + m - rc.top;
+  else if (rc.bottom > v.bottom - m) eds.scrollTop += rc.bottom - (v.bottom - m);
+}
+// screen point → text position (the line under y, then the row under y, then the character edge nearest to x)
+function posAt(x, y){
+  const kids = hl.children, n = kids.length; if (!n) return 0;
+  if (y < kids[0].getBoundingClientRect().top) return 0;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (kids[mid].getBoundingClientRect().top <= y) lo = mid; else hi = mid - 1; }
+  const li = lo, div = kids[li], db = div.getBoundingClientRect();
+  if (y > db.bottom && li === n - 1) return ta.value.length;
+  const v = ta.value, ls = lineStartOf(li); let le = v.indexOf('\n', ls); if (le < 0) le = v.length;
+  if (le === ls) return ls;
+  const H = lineH(), yy = Math.min(Math.max(y, db.top + 1), db.bottom - 1);
+  let best = -1, bestD = Infinity, rowTop = null, lastRowEnd = 0, lastRowTop = -Infinity;
+  const r = document.createRange(), w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let node, col = 0, done = false;
+  while (!done && (node = w.nextNode())) {
+    const t = node.nodeValue; if (t === '​') continue;
+    for (let k = 0; k < t.length; k++, col++) {
+      r.setStart(node, k); r.setEnd(node, k + 1); const b = r.getClientRects()[0]; if (!b) continue;
+      if (b.top > lastRowTop + 1) lastRowTop = b.top;
+      if (yy < b.top || yy >= b.top + Math.max(b.height, H)) { if (rowTop !== null) { done = true; break; } continue; }
+      rowTop = b.top;
+      const dl = Math.abs(x - b.left), dr = Math.abs(x - b.right);
+      if (dl < bestD) { bestD = dl; best = col; }
+      if (dr < bestD) { bestD = dr; best = col + 1; }
+    }
+  }
+  if (best < 0) best = le - ls;
+  return ls + Math.min(best, le - ls);
+}
+function setSel(anchor, focus){ ta.focus({preventScroll:true}); if (focus >= anchor) ta.setSelectionRange(anchor, focus, 'forward'); else ta.setSelectionRange(focus, anchor, 'backward'); markCur(); revealCaret(); }
+const selAnchor = () => ta.selectionDirection === 'backward' ? ta.selectionEnd : ta.selectionStart;
+// ↑ ↓ PageUp PageDown Home End follow the wrapped rows on screen
+function moveVert(dir, shift, page){
+  const f = caretPos(), rc = rectAt(f); if (!rc) return;
+  if (goalX === null) goalX = rc.left;
+  const dy = page ? Math.max(lineH(), eds.clientHeight - lineH() * 2) : rc.height;
+  let top = rc.top;
+  if (page) { eds.scrollTop += dir * dy; const r2 = rectAt(f); if (r2) top = r2.top; }   // the page scrolls along
+  let p = posAt(goalX, top + rc.height / 2 + dir * dy);
+  if (dir < 0 && p === f) p = 0; else if (dir > 0 && p === f) p = ta.value.length;
+  const g = goalX; setSel(shift ? selAnchor() : p, p); goalX = g;
+}
+function moveRowEdge(end, shift){
+  const f = caretPos(), rc = rectAt(f); if (!rc) return;
+  const y = rc.top + rc.height / 2; let p = posAt(end ? 1e6 : -1e6, y);
+  const ls = lineStart(f), v = ta.value; let le = v.indexOf('\n', f); if (le < 0) le = v.length;
+  if (!end) { const fn = ls + /^[ \t]*/.exec(v.slice(ls, Math.min(le, ls + 200)))[0].length; if (p <= fn) p = f === fn ? ls : fn; }
+  else { if (p < le && p > f + 1 && v[p - 1] === ' ') p--; if (p === f && f < le) p = le; }
+  setSel(shift ? selAnchor() : p, p);
+}
+const WORDC = /[A-Za-z0-9_@ÄÖÜäöüßéèàáóúñç]/;
+codeEl.addEventListener('mousedown', e => {
+  if (e.target === ta || !hl.children.length || st.bufs[st.cur]?.kind !== 'text') return;
+  if (e.button !== 0 && e.button !== 2) return;
+  const p = posAt(e.clientX, e.clientY);
+  acClose(); goalX = null;
+  if (e.button === 2) { ta.focus({preventScroll:true}); if (p < ta.selectionStart || p > ta.selectionEnd || ta.selectionStart === ta.selectionEnd) { ta.setSelectionRange(p, p); markCur(); } return; }
+  e.preventDefault();
+  const v = ta.value;
+  const wordL = q => { let a = q; while (a > 0 && WORDC.test(v[a - 1])) a--; if (v[a - 1] === '\\') a--; return a; };
+  const wordR = q => { let b = q; while (b < v.length && WORDC.test(v[b])) b++; return b; };
+  if (e.detail === 2) { let a = wordL(p), b = wordR(v[p] === '\\' ? p + 1 : p); if (a === b && b < v.length) b++; setSel(a, b); mouseSel = {a, b, unit:'word'}; }
+  else if (e.detail >= 3) { const a = lineStart(p); let b = v.indexOf('\n', p); b = b < 0 ? v.length : b + 1; setSel(a, b); mouseSel = {a, b, unit:'line'}; }
+  else { const anc = e.shiftKey ? selAnchor() : p; setSel(anc, p); mouseSel = {a:anc, b:anc, unit:'char'}; }
+  const move = ev => {
+    if (!mouseSel) return;
+    const vr = eds.getBoundingClientRect();
+    if (ev.clientY < vr.top) eds.scrollTop -= Math.min(40, vr.top - ev.clientY); else if (ev.clientY > vr.bottom) eds.scrollTop += Math.min(40, ev.clientY - vr.bottom);
+    const q = posAt(ev.clientX, Math.min(Math.max(ev.clientY, vr.top + 2), vr.bottom - 2));
+    const M = mouseSel;
+    if (M.unit === 'char') setSel(M.a, q);
+    else if (q < M.a) setSel(M.b, M.unit === 'line' ? lineStart(q) : wordL(q));
+    else { let b = q; if (M.unit === 'word') b = wordR(q); else { b = v.indexOf('\n', q); b = b < 0 ? v.length : b + 1; } setSel(M.a, Math.max(M.b, b)); }
+  };
+  const up = () => { mouseSel = null; removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+});
+ta.addEventListener('focus', () => drawSel());
+ta.addEventListener('blur', () => caretEl.classList.remove('on'));
+if (window.ResizeObserver) new ResizeObserver(() => drawSel()).observe(eds);
 function insert(s){
   ta.focus();
   if (!document.execCommand('insertText', false, s)) { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); onInput(); }
@@ -642,12 +785,12 @@ function selectRange(a, b){
 }
 function onInput(){
   const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
-  b.text = ta.value; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
+  b.text = ta.value; revealPend = true; goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
 }
 let outlineT; const scheduleOutline = () => { clearTimeout(outlineT); outlineT = setTimeout(outline, 300); };
 ta.addEventListener('input', onInput);
 ['keyup','click','select'].forEach(e => ta.addEventListener(e, markCur));
-document.addEventListener('selectionchange', () => { if (document.activeElement === ta) markCur(); });
+document.addEventListener('selectionchange', () => { if (document.activeElement === ta) { markCur(); if (!mouseSel) revealCaret(); } });
 
 ta.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
@@ -659,11 +802,16 @@ ta.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); AC.sel = (AC.sel + 1) % AC.items.length; acRender(); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); AC.sel = (AC.sel - 1 + AC.items.length) % AC.items.length; acRender(); return; }
     if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); acAccept(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !mod && AC.ctx.kind !== 'word') { e.preventDefault(); acAccept(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !mod && AC.ctx.kind !== 'word' && !AC.items[AC.sel]?.exact) { e.preventDefault(); acAccept(); return; }
     if (e.key === 'Escape') { e.preventDefault(); acClose(); return; }
     if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter'].includes(e.key)) acClose();
   }
   if (mod && e.code === 'Space') { e.preventDefault(); acForce = true; acUpdate(); return; }
+  // vertical movement and Home/End follow the rows on screen (the hidden textarea itself does not wrap)
+  if (!e.altKey && !mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveVert(e.key === 'ArrowUp' ? -1 : 1, e.shiftKey, false); return; }
+  if (!e.altKey && !mod && (e.key === 'PageUp' || e.key === 'PageDown')) { e.preventDefault(); moveVert(e.key === 'PageUp' ? -1 : 1, e.shiftKey, true); return; }
+  if (!e.altKey && !mod && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); moveRowEdge(e.key === 'End', e.shiftKey); return; }
+  if (!['Shift', 'Alt', 'Meta', 'Control', 'CapsLock'].includes(e.key)) goalX = null;
   if (lastAC && e.key === 'Backspace' && ta.selectionStart === ta.selectionEnd && ta.selectionStart === lastAC.end + 1) {
     e.preventDefault(); const L = lastAC; lastAC = null;
     acSuppress = true; ta.setSelectionRange(L.start, L.end); insert(L.orig); const p = L.start + L.orig.length + 1; ta.setSelectionRange(p, p); acSuppress = false;
@@ -763,8 +911,8 @@ function suggestions(w){
   for (const c of edits1(lw, al)) { const r = DICT.rank.get(c); if (r !== undefined) sc.set(c, Math.min(sc.get(c) ?? 1e9, r)); else if (DICT.stems.has(c) || PW.get(c)?.n >= 2) sc.set(c, Math.min(sc.get(c) ?? 1e9, 60000 + c.length)); }
   return [...sc.entries()].sort((x, y) => x[1] - y[1]).slice(0, 5).map(([c]) => { let o = DICT.cased.get(c) || PW.get(c)?.w || c; if (/^[A-ZÄÖÜ]/.test(w)) o = o[0].toUpperCase() + o.slice(1); return o; });
 }
-ta.addEventListener('contextmenu', e => {
-  if (!D?.Menu) return;
+codeEl.addEventListener('contextmenu', e => {
+  if (!D?.Menu || st.bufs[st.cur]?.kind !== 'text') return;
   e.preventDefault(); e.stopPropagation(); acClose();
   const hasSel = ta.selectionStart !== ta.selectionEnd;
   const items = [];
@@ -846,7 +994,7 @@ function fhlPaint(){
   for (const line of v.split('\n')) {
     const ll = line.toLowerCase(); let o = '', i = 0, j;
     while (n < 20000 && (j = ll.indexOf(lq, i)) >= 0) { o += esc(line.slice(i, j)) + `<mark${pos + j === curIdx ? ' class="cur"' : ''}>${esc(line.slice(j, j + qq.length))}</mark>`; i = j + qq.length; n++; }
-    o += esc(line.slice(i)); out.push('<div class="ln">' + (o || '&#8203;') + '</div>'); pos += line.length + 1;
+    o += esc(line.slice(i)); const ind = indOf(line); out.push('<div class="ln"' + (ind ? ` style="--ind:${ind}"` : '') + '>' + (o || '&#8203;') + '</div>'); pos += line.length + 1;
   }
   f.innerHTML = out.join(''); f.classList.add('on');
   $('#find').classList.toggle('nomatch', n === 0);
@@ -1275,21 +1423,22 @@ function acItems(ctx){
       // smart: inside a formula math commands come first and text structure is hidden; your own commands are always on top
       const math = inMath(ctx.at), seen = new Set(), out = [];
       const add = (n, s, d, own) => {
-        const ln = n.toLowerCase(); if (seen.has(n) || n === p || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return;
+        const ln = n.toLowerCase(), exact = n === p; if (seen.has(n) || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return;
         const isMath = own ? own.math : MATHONLY.has(n);
+        if (exact && !s && !(!math && isMath && !own)) return;   // nothing left to complete
         if (math && !own && TEXTONLY.test(n)) return;
-        seen.add(n); out.push({label:'\\' + n, ins:n + s, d:own ? (d ? 'yours: ' + d : 'your command') : (!math && isMath ? (d ? d + '  → $…$' : '→ $…$') : d), u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp), own:!!own, fit:math ? (isMath ? 1 : 0) : (isMath ? 0 : 1), wrap:!math && isMath && !own});
+        seen.add(n); out.push({label:'\\' + n, ins:n + s, d:own ? (d ? 'yours: ' + d : 'your command') : (!math && isMath ? (d ? d + '  → $…$' : '→ $…$') : d), u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp), own:!!own, fit:math ? (isMath ? 1 : 0) : (isMath ? 0 : 1), wrap:!math && isMath && !own, exact});
       };
       NEWCMDS.forEach(c => add(c.name, c.n ? '{#}' + '{}'.repeat(c.n - 1) : '', c.d, c));
       CMDS.forEach(c => add(c.n, c.s, c.d)); MATHX.forEach(c => add(c.n, c.s, c.d));
       [...USEDCMDS.entries()].sort((a, b) => b[1] - a[1]).forEach(([n]) => add(n, '', 'in project'));
       if (!p) return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.u - a.u).slice(0, 12);
-      return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
+      return out.sort((a, b) => !!b.exact - !!a.exact || b.own - a.own || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
     }
     case 'acro': return pref(ACROS).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:c.d}));
     case 'arg': return argItems(ctx);
     case 'env': { const math = inMath(ctx.at), ME = /^(aligned|gathered|cases|dcases|pmatrix|bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|split|subarray)\*?$/;
-      return ENVS.filter(e => e.startsWith(lp) && e !== lp).sort((a, b) => math ? ME.test(b) - ME.test(a) : 0).slice(0, 10).map(e => ({label:e, ins:e, d:ME.test(e) ? 'math environment' : 'environment'})); }
+      return ENVS.filter(e => e.startsWith(lp) || e.startsWith(p)).sort((a, b) => (b === p) - (a === p) || (math ? ME.test(b) - ME.test(a) : 0)).slice(0, 10).map(e => ({label:e, ins:e, d:ME.test(e) ? 'math environment' : 'environment', exact:e === p})); }
     case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
     case 'cite': return pref(CITES).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
     case 'ref': {
@@ -1302,7 +1451,7 @@ function acItems(ctx){
     }
     case 'tex': return TEXFILES.filter(f => f.toLowerCase().includes(lp) && f !== st.main.replace(/\.tex$/, '')).slice(0, 10).map(f => ({label:f, ins:f, d:'file'}));
     case 'img': return IMGFILES.filter(f => f.toLowerCase().includes(lp)).slice(0, 10).map(f => ({label:f, ins:f, d:'figure'}));
-    case 'pkg': return PKGS.filter(x => x.startsWith(lp) && x !== lp).slice(0, 10).map(x => ({label:x, ins:x, d:'package'}));
+    case 'pkg': return PKGS.filter(x => x.startsWith(lp)).sort((a, b) => (b === lp) - (a === lp)).slice(0, 10).map(x => ({label:x, ins:x, d:'package', exact:x === lp}));
     case 'word': return DICT.ready || PW.size ? wordItems(p) : [];
   }
   return [];
@@ -1370,7 +1519,6 @@ function acAccept(i){
 }
 acEl.addEventListener('mousedown', e => { e.preventDefault(); const d = e.target.closest('[data-i]'); if (d) acAccept(+d.dataset.i); });
 ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) acClose(); }, 120));
-ta.addEventListener('click', acClose);
 eds.addEventListener('scroll', () => { if (AC) acRender(); }, {passive:true});
 
 /* ============ files & buffers ============ */
@@ -1993,6 +2141,19 @@ const zoom = f => pdfView()?.zoom(f);
 const fitWidth = () => pdfView()?.fit();
 $('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = fitWidth;
 $('#extBtn').onclick = () => st.proj && D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet'));
+// Download PDF: save a copy of the compiled PDF (named after the project) wherever you like
+async function downloadPdf(){
+  if (!st.proj) return;
+  const src = pdfPath();
+  if (!(await D.fs.exists(src).catch(() => false))) return toast('No PDF yet — compile first');
+  const name = (String(st.proj) || jobOf() || 'document').replace(/[\\/:*?"<>|]+/g, '_') + '.pdf';
+  try {
+    if (D.dialog?.saveCopy) { const out = await D.dialog.saveCopy(src, {title:'Download PDF', name}); if (out) { toast('PDF saved: ' + out.split('/').pop()); D.shell.showItemInFolder?.(out); } return; }
+    let dst = join(HOME + '/Downloads', name), n = 2; while (await D.fs.exists(dst)) dst = join(HOME + '/Downloads', name.replace(/\.pdf$/, ` (${n++}).pdf`));
+    await D.fs.copyFile(src, dst); toast('PDF saved to Downloads'); D.shell.showItemInFolder?.(dst);
+  } catch(e) { toast('Could not save the PDF: ' + (e.message || e)); }
+}
+$('#dlBtn').onclick = downloadPdf;
 /* search inside the PDF */
 function pfindOpen(){ const f = $('#pfind'); f.classList.add('open'); const s = getSelection()?.toString().trim(); if (s && !s.includes('\n') && pages.contains(getSelection().anchorNode)) $('#pfq').value = s; $('#pfq').focus(); $('#pfq').select(); if ($('#pfq').value) PDFV?.find($('#pfq').value, false, true); }
 function pfindClose(){ $('#pfind').classList.remove('open', 'nomatch'); PDFV?.closeFind(); $('#pfcnt').textContent = ''; }
@@ -2913,6 +3074,7 @@ function menuFor(t, e){
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
       {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
       sep,
+      {label:'Download PDF…', enabled:!!st.pdf, click:downloadPdf},
       {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'))},
       {label:'Show PDF in folder', enabled:!!st.pdf, click:() => D.shell.showItemInFolder(pdfPath()).catch(() => {})},
       sep,

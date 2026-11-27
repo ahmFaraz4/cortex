@@ -143,6 +143,14 @@ h('dialog:openDirectory', async (e, o = {}) => {
   return r.canceled ? null : r.filePaths[0].replace(/\\/g, '/');
 });
 
+// "Download PDF": native save dialog (starts in Downloads), then copies the built PDF there
+h('dialog:saveCopy', async (e, src, o = {}) => {
+  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender) || win, {title:o.title || 'Save as', defaultPath:path.join(app.getPath('downloads'), path.basename(String(o.name || path.basename(ex(src))))), filters:o.filters || [{name:'PDF', extensions:['pdf']}]});
+  if (r.canceled || !r.filePath) return null;
+  await fsp.copyFile(ex(src), r.filePath);
+  return r.filePath.replace(/\\/g, '/');
+});
+
 h('window:setTitle', (e, t) => BrowserWindow.fromWebContents(e.sender)?.setTitle(String(t)));
 h('window:print', () => new Promise(r => win.webContents.print({}, ok => r(ok))));
 h('window:toggleDevTools', e => BrowserWindow.fromWebContents(e.sender)?.webContents.toggleDevTools());
