@@ -4076,7 +4076,7 @@ async function olReload(files){
       continue;
     }
     if (b.kind === 'text') {
-      try { const t = await D.fs.readFile(join(st.dir, rel), 'utf8'); if (t !== b.text) { b.text = b.saved = t; b.dirty = false; if (st.cur === rel) { const s0 = ta.selectionStart; ta.value = t; paint(); ta.setSelectionRange(Math.min(s0, t.length), Math.min(s0, t.length)); } } } catch(e) {}
+      try { const t = await D.fs.readFile(join(st.dir, rel), 'utf8'); if (t !== b.text) { b.text = b.saved = t; b.dirty = false; if (st.cur === rel) { const s0 = ta.selectionStart, top = eds.scrollTop; ta.value = t; paint(); ta.setSelectionRange(Math.min(s0, t.length), Math.min(s0, t.length)); eds.scrollTop = top; requestAnimationFrame(() => { eds.scrollTop = top; }); } } } catch(e) {}
     } else { delete st.bufs[rel]; if (st.cur === rel) await openFile(rel); }
   }
   await refreshTree(); renderTabs();
