@@ -272,6 +272,7 @@ body.panedrag .dropov{display:block}
 #cpMsg{margin:4px 10px 6px;padding:10px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 13%,var(--panel));border-radius:12px;user-select:text;line-height:1.6;animation:slideDown .25s}
 #cpMsg code{font:12px var(--mono);background:var(--field);padding:1px 6px;border-radius:5px}
 #cpChat{flex:1;overflow:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px;user-select:text;scroll-behavior:smooth}
+#cpChat>*{flex-shrink:0}   /* long chats scroll; cards (overflow:hidden) must never be squeezed to a line */
 #cpTerm{flex:1;min-height:0;padding:4px 0 0 8px;display:none}
 #claude.term #cpTerm{display:block}#claude.term #cpChat,#claude.term #cpIn{display:none}
 .cpwelcome{margin:auto;text-align:center;color:var(--mut);max-width:290px;font-size:13px;line-height:1.55;animation:fadeIn .5s}
