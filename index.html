@@ -41,7 +41,7 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .pt .dot{width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.6;flex:none;transition:background .3s}
 .pt .dot.run{background:var(--acc);opacity:1;animation:pulse 1s infinite}.pt .dot.ok{background:var(--ok);opacity:1}.pt .dot.err{background:var(--err);opacity:1}.pt .dot.warn{background:var(--warn);opacity:1}
 .pt .x{border:0;background:transparent;color:var(--mut);border-radius:7px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s,background .15s;padding:0}
-.pt:hover .x,.pt.on .x{opacity:1}
+.pt .x{opacity:.45}.pt:hover .x,.pt.on .x{opacity:1}
 .pt .x:hover{background:var(--hov);color:var(--ink)}
 .pt.dragover{box-shadow:inset 3px 0 0 var(--acc)}
 .ptplus{flex:none}
@@ -55,8 +55,18 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 #status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;transition:background .3s,box-shadow .3s}
 #status.run .dot{background:var(--acc);animation:pulse 1s infinite;box-shadow:0 0 10px var(--acc)}
 #status.ok .dot{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 70%,transparent)}#status.err .dot{background:var(--err);box-shadow:0 0 8px var(--err)}#status.warn .dot{background:var(--warn)}
-#olBtn{position:relative;gap:6px}#olBtn.busy svg{animation:olspin 1s linear infinite}#olBtn.warn{color:var(--warn)}
-#olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}#olBtn.warn #olBadge{background:var(--warn)}
+.olgrp{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:11px;background:var(--raise);overflow:hidden;height:34px;flex:none}
+.olgrp button{border:0;background:transparent;color:var(--ink);display:flex;align-items:center;transition:background .15s}.olgrp button:hover{background:var(--hov)}
+.olmain{gap:8px;padding:0 10px 0 9px;position:relative}.olmore{padding:0 6px;border-left:1px solid var(--line)!important;color:var(--mut)!important}
+.oltx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}.oltx b{font-size:12px;font-weight:600}.oltx small{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.olgrp.ok .olmain>svg{color:var(--ok)}.olgrp.pend .olmain>svg{color:var(--acc)}.olgrp.warn .olmain>svg,.olgrp.warn .oltx small{color:var(--warn)}
+#olBtn.busy svg{animation:olspin 1s linear infinite}
+#olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}.olgrp.warn #olBadge{background:var(--warn)}
+@media (max-width:1100px){.oltx small{display:none}}@media (max-width:900px){.oltx{display:none}}
+.olpop{position:fixed;z-index:60;width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh3);padding:14px;font-size:12.5px;animation:popIn .2s var(--spring)}
+.oph{display:flex;gap:10px;align-items:center;margin-bottom:10px}.opdot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}.opdot.pend{background:var(--acc)}.opdot.warn{background:var(--warn)}
+.olpop dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0 0 12px}.olpop dt{color:var(--mut)}.olpop dd{margin:0;overflow-wrap:anywhere}.olpop .mono{font:11.5px var(--mono)}
+.opb{display:flex;gap:6px;flex-wrap:wrap}.opb .btn{min-height:28px;padding:3px 10px;font-size:12px}
 @keyframes olspin{to{transform:rotate(360deg)}}
 .olrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}.olrow.done{opacity:.7}
 .olf{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.olb{display:flex;gap:6px;flex-wrap:wrap}.olb .btn{min-height:28px;padding:3px 10px;font-size:12px}
@@ -402,6 +412,12 @@ body.panedrag .dropov{display:block}
 .dlg h2{margin:0;font-size:19px;padding:20px 22px 4px;letter-spacing:-.02em}
 .dlg .sub{padding:0 22px 8px;color:var(--mut);font-size:12.5px}
 .dlg .bd{padding:8px 22px 16px;overflow:auto}
+.dlg.settabs .bd{display:grid;grid-template-columns:180px 1fr;gap:0;padding:0;overflow:hidden;height:min(620px,72vh);flex:none}
+.stnav{display:flex;flex-direction:column;gap:2px;padding:10px 8px;border-right:1px solid var(--line);background:var(--side);overflow:auto}
+.stnav button{display:flex;align-items:center;gap:9px;border:0;background:transparent;border-radius:9px;padding:8px 10px;text-align:left;font-size:13px;color:var(--mut)}
+.stnav button:hover{background:var(--hov);color:var(--ink)}.stnav button.on{background:var(--sel);color:var(--ink);font-weight:600}
+.stnav .si{width:18px;text-align:center;opacity:.8}
+.stbody{padding:4px 22px 16px;overflow:auto}.stbody section>h3:first-child{margin-top:12px}
 .dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 16px}
 .dlg h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:18px 0 10px;font-weight:700}
 .dlg h3:first-child{margin-top:4px}
@@ -489,7 +505,7 @@ body.panedrag .dropov{display:block}
     <button class="btn pri" id="compileBtn" title="Recompile (Ctrl+Enter / Ctrl+S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="lbl">Recompile</span></button>
     <button class="btn ghost" id="cleanBtn" title="Remove the build files and compile from scratch">Clean</button>
   </div>
-  <button class="btn ghost" id="olBtn" style="display:none" title="Sync with Overleaf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="lbl">Overleaf</span><b id="olBadge"></b></button>
+  <div id="olGrp" class="olgrp" style="display:none"><button class="olmain" id="olBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="oltx"><b>Overleaf</b><small id="olSub"></small></span><b id="olBadge"></b></button><button class="olmore" id="olMore" title="Overleaf project info"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
   <button class="btn ghost" id="claudeBtn" title="Claude (Ctrl+J)" style="display:none"><span class="cplogo">✳</span><span class="lbl">Claude</span></button>
   <span class="tbsep"></span>
@@ -1340,6 +1356,8 @@ async function scanProject(){
       continue;
     }
     for (const m of t.matchAll(/\\label\{([^}]+)\}/g)) LABELS.push({key:m[1], d:f});
+    // labels given as an option: \begin{lstlisting}[label=lst:x], \lstinputlisting[label={lst:y}]{…}, minted, tcolorbox …
+    for (const m of t.matchAll(/\[[^\]\n]*?\blabel\s*=\s*\{?\s*([^,\]}\s]+)\s*\}?\s*[,\]]/g)) if (!LABELS.some(l => l.key === m[1])) LABELS.push({key:m[1], d:f});
     // your own commands — every common way to define one, in .tex, .sty and .cls files
     const code = t.replace(/(^|[^\\])%.*$/gm, '$1'), addCmd = (name, n, body, math) => { if (!NEWCMDS.some(c => c.name === name)) NEWCMDS.push({name, n, math:math || /\\math|\\frac|\\operatorname|[_^]|\\left|\\ensuremath/.test(body || ''), d:(b => { b = b.trim(); while (b.endsWith('}') && (b.match(/}/g) || []).length > (b.match(/{/g) || []).length) b = b.slice(0, -1); return b.slice(0, 40); })(body || ''), file:f}); };
     for (const m of code.matchAll(/\\(?:re|provide)?newcommand\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*(?:\[(\d)\])?(?:\[[^\]]*\])?\s*\{([^\n]*)/g)) addCmd(m[1], +(m[2] || 0), m[3]);
@@ -1348,6 +1366,7 @@ async function scanProject(){
     for (const m of code.matchAll(/\\(?:g|e|x)?def\s*\\([A-Za-z@]+)((?:#\d)*)\s*\{([^\n]*)/g)) addCmd(m[1], (m[2].match(/#/g) || []).length, m[3]);
     for (const m of code.matchAll(/\\DeclareMathOperator\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*\{([^}]*)\}/g)) addCmd(m[1], 0, m[2], true);
     for (const m of code.matchAll(/\\DeclarePairedDelimiter\s*\{?\s*\\([A-Za-z@]+)\s*\}?/g)) addCmd(m[1], 1, '', true);
+    for (const m of code.matchAll(/\\let\s*\\([A-Za-z@]+)\s*=?\s*(\\[A-Za-z@]+)/g)) addCmd(m[1], 0, m[2]);
     for (const m of code.matchAll(/\\(?:definecolor|colorlet)\{([^}]+)\}/g)) if (!USERCOLORS.includes(m[1])) USERCOLORS.push(m[1]);
     for (const m of code.matchAll(/\\newcounter\{([^}]+)\}/g)) if (!USERCOUNTERS.includes(m[1])) USERCOUNTERS.push(m[1]);
     // abbreviations / glossary: acronym, glossaries, acro packages
@@ -1577,7 +1596,7 @@ function acItems(ctx){
       const add = (n, s, d, own) => {
         const ln = n.toLowerCase(), exact = n === p; if (seen.has(n) || !(ln.startsWith(lp) || lp.length >= 2 && ln.includes(lp))) return;
         const isMath = own ? own.math : MATHONLY.has(n);
-        if (exact && !s && !(!math && isMath && !own)) return;   // nothing left to complete
+        if (exact && !s && !own && !(!math && isMath) && !CMDS.some(c => c.n !== n && c.n.toLowerCase().startsWith(ln))) return;   // nothing left to complete and nothing longer to offer
         if (math && !own && TEXTONLY.test(n)) return;
         seen.add(n); out.push({label:'\\' + n, ins:n + s, d:own ? (d ? 'yours: ' + d : 'your command') : (!math && isMath ? (d ? d + '  → $…$' : '→ $…$') : d), u:USEDCMDS.get(n) || 0, pre:ln.startsWith(lp), own:!!own, fit:math ? (isMath ? 1 : 0) : (isMath ? 0 : 1), wrap:!math && isMath && !own, exact});
       };
@@ -1585,7 +1604,8 @@ function acItems(ctx){
       CMDS.forEach(c => add(c.n, c.s, c.d)); MATHX.forEach(c => add(c.n, c.s, c.d));
       [...USEDCMDS.entries()].sort((a, b) => b[1] - a[1]).forEach(([n]) => add(n, '', 'in project'));
       if (!p) return out.sort((a, b) => b.own - a.own || b.fit - a.fit || b.u - a.u).slice(0, 12);
-      return out.sort((a, b) => !!b.exact - !!a.exact || b.own - a.own || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
+      // exactly typed first (Tab keeps what you typed), then your own commands — the ones you use most on top
+      return out.sort((a, b) => !!b.exact - !!a.exact || b.own - a.own || (a.own && b.own ? b.pre - a.pre || b.u - a.u : 0) || b.fit - a.fit || b.pre - a.pre || (b.u > 2) - (a.u > 2) || a.label.length - b.label.length).slice(0, 12);
     }
     case 'acro': return pref(ACROS).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:c.d}));
     case 'arg': return argItems(ctx);
@@ -1596,9 +1616,9 @@ function acItems(ctx){
     case 'ref': {
       // labels that fit: \eqref → eq:, “Abbildung/Figure \ref” → fig:, “Tabelle” → tab:, “Kapitel/Abschnitt” → sec:/chap:
       const w = (ctx.before || '').slice(-40).toLowerCase();
-      let want = ctx.cmd === 'eqref' ? /^(eq|eqn|equation|gl)[:.-]/ : /(abb|abbildung|bild|figure|fig)\.?\s*~?$/.test(w) ? /^(fig|abb)[:.-]/ : /(tab|tabelle|table)\.?\s*~?$/.test(w) ? /^(tab|tbl)[:.-]/ : /(gl|gleichung|eq|equation|formel)\.?\s*~?$/.test(w) ? /^(eq|eqn|gl)[:.-]/ : /(kap|kapitel|abschnitt|section|chapter|sec)\.?\s*~?$/.test(w) ? /^(sec|chap|ch|kap)[:.-]/ : /(listing|code)\s*~?$/.test(w) ? /^(lst|code)[:.-]/ : null;
+      let want = ctx.cmd === 'eqref' ? /^(eq|eqn|equation|gl)[:.-]/ : /(abb|abbildung|bild|figure|fig)\.?\s*~?$/.test(w) ? /^(fig|abb)[:.-]/ : /(tab|tabelle|table)\.?\s*~?$/.test(w) ? /^(tab|tbl)[:.-]/ : /(listing|code|quelltext|lst)\.?\s*~?$/.test(w) ? /^(lst|code|listing)[:.-]/ : /(gl|gleichung|eq|equation|formel)\.?\s*~?$/.test(w) ? /^(eq|eqn|gl)[:.-]/ : /(kap|kapitel|abschnitt|section|chapter|sec)\.?\s*~?$/.test(w) ? /^(sec|chap|ch|kap)[:.-]/ : /(listing|code)\s*~?$/.test(w) ? /^(lst|code)[:.-]/ : null;
       const kind = k => (/^([a-z]+)[:.-]/i.exec(k) || [])[1] || '';
-      const names = {fig:'figure', abb:'figure', tab:'table', eq:'equation', sec:'section', chap:'chapter', lst:'listing', app:'appendix'};
+      const names = {fig:'figure', abb:'figure', tab:'table', eq:'equation', sec:'section', chap:'chapter', lst:'listing', code:'listing', listing:'listing', app:'appendix'};
       return pref(LABELS).sort((a, b) => want ? want.test(b.key) - want.test(a.key) : 0).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:(names[kind(c.key)] || kind(c.key) || 'label') + ' · ' + c.d}));
     }
     case 'tex': return TEXFILES.filter(f => f.toLowerCase().includes(lp) && f !== st.main.replace(/\.tex$/, '')).slice(0, 10).map(f => ({label:f, ins:f, d:'file'}));
@@ -1699,12 +1719,83 @@ function lineUnfinished(){
   return false;
 }
 window.cortexFlush = () => flushSave();
+/* ---- external changes (Claude, Overleaf, other editors) are merged into open buffers, never overwritten ----
+   b.saved is the text Cortex last read/wrote (the common base). When the file on disk differs from it, the changes
+   on disk and the unsaved changes in the editor are combined line by line (three-way merge). Where both touched the
+   same lines, the version on disk wins and the editor's lines are copied to the clipboard, so nothing is lost. */
+function lineHunks(a, b){
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let s = 0; while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+  const A = a.slice(p, a.length - s), B = b.slice(p, b.length - s);
+  if (!A.length && !B.length) return [];
+  if (A.length * B.length > 2.5e6 || !A.length || !B.length) return [{s:p, e:p + A.length, lines:B}];
+  const n = A.length, m = B.length, L = new Uint16Array((n + 1) * (m + 1)), W = m + 1;     // LCS table (from the end)
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * W + j] = A[i] === B[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  const out = []; let i = 0, j = 0, cur = null;
+  const flush = () => { if (cur) { out.push(cur); cur = null; } };
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { flush(); i++; j++; }
+    else if (j < m && (i >= n || L[i * W + j + 1] >= L[(i + 1) * W + j])) { cur = cur || {s:p + i, e:p + i, lines:[]}; cur.lines.push(B[j++]); }
+    else { cur = cur || {s:p + i, e:p + i, lines:[]}; i++; cur.e = p + i; }
+  }
+  flush(); return out;
+}
+function merge3(base, mine, theirs){
+  if (mine === base) return {text:theirs, lost:''};
+  if (theirs === base || theirs === mine) return {text:mine, lost:''};
+  const O = base.split('\n'), hm = lineHunks(O, mine.split('\n')).map(h => ({...h, side:'m'})), ht = lineHunks(O, theirs.split('\n')).map(h => ({...h, side:'t'}));
+  const all = [...hm, ...ht].sort((x, y) => x.s - y.s || x.e - y.e);
+  const out = []; let pos = 0, lost = [];
+  const apply = (hs, gs, ge) => { const r = []; let k = gs; for (const h of hs) { r.push(...O.slice(k, h.s), ...h.lines); k = h.e; } r.push(...O.slice(k, ge)); return r; };
+  for (let g = 0; g < all.length;) {
+    let gs = all[g].s, ge = all[g].e, k = g + 1;
+    while (k < all.length && (all[k].s < ge || (all[k].s === ge && (all[k].s === all[k].e || ge === gs)) || all[k].s === gs)) { ge = Math.max(ge, all[k].e); k++; }
+    const grp = all.slice(g, k), M = grp.filter(h => h.side === 'm'), T = grp.filter(h => h.side === 't');
+    out.push(...O.slice(pos, gs));
+    if (!M.length) out.push(...apply(T, gs, ge)); else if (!T.length) out.push(...apply(M, gs, ge));
+    else if (grp.every(h => h.s === h.e)) out.push(...T.flatMap(h => h.lines), ...M.flatMap(h => h.lines));    // both only inserted here: keep both
+    else { const rm = apply(M, gs, ge), rt = apply(T, gs, ge); out.push(...rt); if (rm.join('\n') !== rt.join('\n')) lost.push(rm.join('\n')); }
+    pos = ge; g = k;
+  }
+  out.push(...O.slice(pos));
+  return {text:out.join('\n'), lost:lost.join('\n…\n')};
+}
+// put new text into a buffer; keeps caret and scroll position when it is the open file
+function setBufText(rel, b, text){
+  if (b.text === text) return;
+  const old = b.text; b.text = text;
+  if (st.cur !== rel) return;
+  const top = eds.scrollTop, a0 = ta.selectionStart, a1 = ta.selectionEnd;
+  let p = 0; while (p < old.length && p < text.length && old[p] === text[p]) p++;
+  let s = 0; while (s < old.length - p && s < text.length - p && old[old.length - 1 - s] === text[text.length - 1 - s]) s++;
+  const map = c => c <= p ? c : c >= old.length - s ? c + text.length - old.length : Math.min(c, text.length - s);
+  ta.value = text; paint(); ta.setSelectionRange(map(a0), map(a1)); eds.scrollTop = top; requestAnimationFrame(() => { eds.scrollTop = top; });
+}
+// the file on disk changed since Cortex last saw it: merge it into the buffer
+function mergeDisk(rel, b, disk, who){
+  if (disk === b.saved) return false;
+  const r = merge3(b.saved, b.text, disk);
+  b.saved = disk; setBufText(rel, b, r.text); b.dirty = b.text !== b.saved;
+  if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
+  return true;
+}
+async function checkDisk(rel, who){
+  const b = st.bufs[rel]; if (b?.kind !== 'text') return false;
+  let disk; try { disk = await D.fs.readFile(join(st.dir, rel), 'utf8'); } catch(e) { return false; }
+  const ch = mergeDisk(rel, b, disk, who);
+  if (ch) { renderTabs(); if (b.dirty) scheduleSave(); }
+  return ch;
+}
+async function checkAllDisk(who){ let any = false; for (const rel of Object.keys(st.bufs)) if (await checkDisk(rel, who)) any = true; return any; }
 async function flushSave(){
   clearTimeout(saveT);
   for (const [rel, b] of Object.entries(st.bufs)) {
     if (b.kind === 'text' && b.text !== b.saved) {
+      // never overwrite changes made on disk meanwhile (Claude, Overleaf sync, other editors): merge them first
+      try { const disk = await D.fs.readFile(join(st.dir, rel), 'utf8'); mergeDisk(rel, b, disk, CC.busy ? 'Claude' : null); } catch(e) {}
+      if (b.text === b.saved) { b.dirty = false; continue; }
       const t = b.text;
-      try { await D.fs.writeFile(join(st.dir, rel), t, 'utf8'); b.saved = t; b.dirty = false; }
+      try { await D.fs.writeFile(join(st.dir, rel), t, 'utf8'); b.saved = t; b.dirty = b.text !== t; }
       catch(e) { toast('Could not save ' + rel + ': ' + e.message); }
     }
   }
@@ -2404,9 +2495,9 @@ async function downloadPdf(){
   if (!(await D.fs.exists(src).catch(() => false))) return toast('No PDF yet — compile first');
   const name = (String(st.proj) || jobOf() || 'document').replace(/[\\/:*?"<>|]+/g, '_') + '.pdf';
   try {
-    if (D.dialog?.saveCopy) { const out = await D.dialog.saveCopy(src, {title:'Download PDF', name}); if (out) { toast('PDF saved: ' + out.split('/').pop()); D.shell.showItemInFolder?.(out); } return; }
+    if (D.dialog?.saveCopy) { const out = await D.dialog.saveCopy(src, {title:'Download PDF', name}); if (out) toast('PDF saved: ' + out.split('/').pop()); return; }
     let dst = join(HOME + '/Downloads', name), n = 2; while (await D.fs.exists(dst)) dst = join(HOME + '/Downloads', name.replace(/\.pdf$/, ` (${n++}).pdf`));
-    await D.fs.copyFile(src, dst); toast('PDF saved to Downloads'); D.shell.showItemInFolder?.(dst);
+    await D.fs.copyFile(src, dst); toast('PDF saved to Downloads');
   } catch(e) { toast('Could not save the PDF: ' + (e.message || e)); }
 }
 $('#dlBtn').onclick = downloadPdf;
@@ -2683,6 +2774,7 @@ function resetProjectState(){
 }
 async function closeProject(){
   if (!st.proj) return;
+  if (!(await confirmClose())) return;
   await flushSave();
   closePdfWindow();
   resetProjectState();
@@ -2973,6 +3065,24 @@ function updListen(){
     if (first && u.state === 'ready' && was !== 'ready' && !document.querySelector('#sUp')) toast(`Cortex ${u.version} is ready — restart in Settings → Updates`);
   });
 }
+// Settings: every <h3> section becomes a tab in a vertical list on the left (the last tab is remembered)
+function settingsTabs(d){
+  const bd = d.querySelector('.bd'), kids = [...bd.children], panes = [];
+  for (const el of kids) { if (el.tagName === 'H3') panes.push({name:el.textContent, els:[]}); else if (panes.length) panes.at(-1).els.push(el); }
+  if (panes.length < 2) return;
+  const icons = {Appearance:'◐', Editor:'✎', Compiling:'⟳', Overleaf:'⇅', Updates:'↓', Projects:'▤'};
+  bd.innerHTML = ''; d.classList.add('settabs');
+  const nav = document.createElement('nav'); nav.className = 'stnav'; bd.appendChild(nav);
+  const body = document.createElement('div'); body.className = 'stbody'; bd.appendChild(body);
+  panes.forEach((p, i) => {
+    const sec = document.createElement('section'); sec.dataset.i = i;
+    sec.innerHTML = `<h3>${esc(p.name)}</h3>`; p.els.forEach(e => sec.appendChild(e)); body.appendChild(sec);
+    nav.insertAdjacentHTML('beforeend', `<button data-i="${i}"><span class="si">${icons[p.name] || '•'}</span>${esc(p.name)}</button>`);
+  });
+  const show = i => { settingsTabs.last = i; nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); body.querySelectorAll('section').forEach(s => s.hidden = +s.dataset.i !== i); body.scrollTop = 0; };
+  nav.onclick = e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); };
+  show(Math.min(settingsTabs.last || 0, panes.length - 1));
+}
 async function settingsDlg(){
   const ck = (id, on, label, hint) => `<label class="tog" style="margin:0 0 10px;color:var(--ink)"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}${hint ? `<span class="hint" style="margin-left:4px">— ${hint}</span>` : ''}</label>`;
   const snap = {theme:S.theme, uiDark:S.uiDark, uiLight:S.uiLight, edScheme:S.edScheme, edFont:S.edFont};
@@ -3017,7 +3127,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   <h3>Projects</h3>
   <div class="fld"><label>Default location for new projects</label><input id="sR" value="${esc(S.root)}" spellcheck="false"><span class="hint">You can pick any other folder when creating a project. App data (settings, dictionary) is kept in ~/Cortex.</span></div>
   <div class="fld"><label>TeX installation</label><div><button class="btn" id="sT">Check installation</button></div><div class="tools" id="sTo">Fast mode needs pdflatex + the mylatexformat package (part of TeX Live / MacTeX; MiKTeX installs it on demand). Bibliographies need biber; SyncTeX needs synctex.</div></div>
-  </div><div class="ft"><button class="btn" id="sC">Cancel</button><button class="btn pri" id="sO">Save</button></div>`, true);
+  </div><div class="ft"><button class="btn" id="sC">Cancel</button><button class="btn pri" id="sO">Save</button></div>`, 'xwide');
+  settingsTabs(d);
   d.querySelector('#sM').value = S.mode; d.querySelector('#sE').value = S.engine; d.querySelector('#sDl').value = S.dictLang;
   if (d.querySelector('#sPE')) d.querySelector('#sPE').value = st.cfg?.engine || '';
   // appearance changes apply live (all open project tabs); Cancel puts them back
@@ -3086,10 +3197,12 @@ $('#compileBtn').onclick = () => compile();
 $('#cleanBtn').onclick = () => compile(true);
 $('#autoT').checked = S.auto;
 $('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) compile(); };
+document.addEventListener('keyup', e => { if (EMBED && (e.key === 'Control' || e.key === 'Meta')) SHELL.keyup?.(e.key); });
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
-  if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || e.key === 'Tab' || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey}); return; }
+  if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }         // Ctrl+Shift+Tab: tabs of the pane you work in
+  if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || e.key === 'Tab' || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); return; }
   if (e.key.toLowerCase() === 'f' && !e.shiftKey && (lastPane === 'pv' || st.pdfTab)) { e.preventDefault(); pfindOpen(); return; }
   const k = e.key.toLowerCase();
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
@@ -3314,6 +3427,10 @@ function openChan(){
     if (st.dir !== dir) return;
     if (m.type === 'ready') { panelSend({type:'reload', path:pdfPath()}); panelSend({type:'theme'}); }
     else if (m.type === 'closed' || m.type === 'dock') { if (!st.pdfWin) return; st.pdfWin = false; if (m.type === 'dock') LAY().dock = false; layout(true); await showPdf(true); }
+    else if (m.type === 'download') downloadPdf();
+    else if (m.type === 'recompile') compile();
+    else if (m.type === 'logs') { D.window.focusMain?.().catch(() => {}); if (!$('#log').classList.contains('open')) toggleLog(); }
+    else if (m.type === 'ext') D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'));
     else if (m.type === 'synctex') { await inverseSearchAt(m.page, m.x, m.y, m.hint); D.window.focusMain?.().catch(() => {}); }
   };
 }
@@ -3334,7 +3451,44 @@ function applyTheme(){
 
 /* ============ embedded in the Cortex shell (project tabs) ============ */
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
+// Ctrl+Shift+Tab: next tab inside the pane you are working in — PDF tabs when the PDF is active, else the editor's files
+function innerTabCycle(){
+  if (lastPane === 'pv' && PT.list.length) { const ids = ['main', ...PT.list.map(t => t.id)]; return ptSwitch(ids[(ids.indexOf(PT.cur) + 1) % ids.length]); }
+  const list = [...(dockOn() ? ['__pdf'] : []), ...st.open]; if (list.length < 2) return;
+  const cur = st.pdfTab ? '__pdf' : st.cur, next = list[(list.indexOf(cur) + 1) % list.length];
+  if (next === '__pdf') return showPdfTab(true);
+  if (st.pdfTab) showPdfTab(false);
+  openFile(next);
+}
+// before a project closes: Overleaf projects with changes that are not on Overleaf yet ask first
+function closePending(){
+  const s = OLS.status; if (!st.proj || !s?.linked) return false;
+  return !!(s.merging || s.localChanges + s.unpushedCommits > 0 || Object.values(st.bufs).some(b => b.kind === 'text' && b.text !== b.saved));
+}
+async function confirmClose(){
+  if (!st.proj) return true;
+  await flushSave();
+  if (!olOn()) return true;
+  await olRefresh();
+  const s = OLS.status; if (!s?.linked) return true;
+  const n = s.localChanges + s.unpushedCommits;
+  if (!n && !s.merging) return true;
+  return new Promise(res => {
+    const d = modal2(`<h2>Close “${esc(st.proj)}”?</h2><div class="bd">
+      <p style="margin:0 0 10px;line-height:1.55">${s.merging ? 'The last sync with Overleaf is not finished — some files still collide with your colleagues’ changes.' : `You have <b>${s.localChanges || s.unpushedCommits} change${(s.localChanges || s.unpushedCommits) > 1 ? 's' : ''}</b> that ${(s.localChanges || s.unpushedCommits) > 1 ? 'are' : 'is'} not on Overleaf yet. Your colleagues won’t see ${(s.localChanges || s.unpushedCommits) > 1 ? 'them' : 'it'} until you sync.`}</p>
+      <p class="hint" style="margin:0">Nothing is lost if you close now: everything stays on this computer and is uploaded the next time you sync.</p></div>
+      <div class="ft"><button class="btn" id="ccC" style="margin-right:auto">Cancel</button><button class="btn" id="ccX">Close without syncing</button>${s.merging ? '<button class="btn pri" id="ccR">Resolve now</button>' : '<button class="btn pri" id="ccS">Sync &amp; close</button>'}</div>`);
+    d.querySelector('#ccC').onclick = () => { closeModal2(); res(false); };
+    d.querySelector('#ccX').onclick = () => { closeModal2(); res(true); };
+    d.querySelector('#ccR')?.addEventListener('click', () => { closeModal2(); res(false); olConflictDlg(); });
+    d.querySelector('#ccS')?.addEventListener('click', async () => {
+      closeModal2(); await olSync(); const s2 = OLS.status;
+      res(!!s2 && !s2.merging && !s2.lastError && !(s2.localChanges + s2.unpushedCommits));
+    });
+  });
+}
 window.__cortexEmbed = {
+  closePending:() => closePending(), confirmClose:() => confirmClose(),
   setSplit(on, pos){ st.split = !!on; st.splitPos = on ? pos || 'left' : ''; st.pdfTab = false; if (!on) setTreeOwner(null); else if (pos === 'left') setTreeOwner(null); layout(true); if (!on) setTimeout(() => { if (st.pdf) PDFV?.fit(); }, 300); },
   // side-by-side: the left project shows ONE file tree for whichever project is being edited
   setTreeOwner:o => setTreeOwner(o), renderTree:() => renderTree(),
@@ -3349,6 +3503,7 @@ window.__cortexEmbed = {
   openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg()
 };
 if (EMBED) document.body.classList.add('embed');
+window.addEventListener('focus', () => { if (st.proj && D?.fs) checkAllDisk(); });
 if (EMBED) { document.addEventListener('pointerdown', () => SHELL.focused?.(TAB), true); window.addEventListener('focus', () => SHELL.focused?.(TAB)); }
 
 /* ============ context menus (replace the app window's default menu) ============ */
@@ -3682,12 +3837,10 @@ async function toolDone(id, content, isErr){
   if (isErr || T.name === 'Bash' || T.name === 'PowerShell') T.el.querySelector('.out').textContent = txt.slice(0, 4000);
   if (CC.hist) return;
   // Claude changed a file: show the new text in the editor and recompile
-  if (!isErr && /^(Edit|MultiEdit|Write)$/.test(T.name) && T.inp?.file_path) {
-    const rel = relOf(T.inp.file_path), b = st.bufs[rel];
-    if (b?.kind === 'text') {
-      try { const t = await D.fs.readFile(join(st.dir, rel), 'utf8'); if (b.text === b.saved) { b.text = b.saved = t; if (st.cur === rel) { const s0 = ta.selectionStart, top = eds.scrollTop; ta.value = t; paint(); ta.setSelectionRange(Math.min(s0, t.length), Math.min(s0, t.length)); eds.scrollTop = top; } } } catch(e) {}
-    }
-    refreshTree(); clearTimeout(CC.compT); CC.compT = setTimeout(() => compile(), 700);
+  // edits merge live into the open buffers, even while you type in the same file (nothing is overwritten)
+  if (!isErr && (/^(Edit|MultiEdit|Write|NotebookEdit)$/.test(T.name) || T.name === 'Bash' || T.name === 'PowerShell')) {
+    const changed = await checkAllDisk('Claude');
+    if (/^(Edit|MultiEdit|Write)$/.test(T.name) || changed) { refreshTree(); clearTimeout(CC.compT); CC.compT = setTimeout(() => compile(), 700); }
   }
 }
 function thinkStart(){
@@ -4072,21 +4225,47 @@ const cpStart = () => CP.termMode ? termStart() : cpReady();
    is uploaded. Conflicts are never resolved automatically — the dialog below lets the user choose per file. */
 const OLS = {status:null, busy:false};
 const olOn = () => !!D?.overleaf;
+const olAgo = t => { if (!t) return 'never'; const s = (Date.now() - t) / 1000; return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
+function olState(s){
+  if (s.merging) return {cls:'warn', sub:'Conflicts to resolve', badge:'!'};
+  if (s.lastError) return {cls:'warn', sub:'Last sync failed — retry', badge:'!'};
+  const n = s.localChanges + s.unpushedCommits;
+  if (n) return {cls:'pend', sub:`${s.localChanges || s.unpushedCommits} change${(s.localChanges || s.unpushedCommits) > 1 ? 's' : ''} to upload`, badge:String(s.localChanges || s.unpushedCommits)};
+  return {cls:'ok', sub:'Up to date · ' + olAgo(s.lastSync), badge:''};
+}
 async function olRefresh(){
-  const b = $('#olBtn'); if (!b) return;
-  if (!olOn() || !st.proj) { b.style.display = 'none'; OLS.status = null; return; }
+  const g = $('#olGrp'); if (!g) return;
+  if (!olOn() || !st.proj) { g.style.display = 'none'; OLS.status = null; return; }
   const dir = st.dir, s = await D.overleaf.status(dir).catch(() => null);
   if (dir !== st.dir) return;
   OLS.status = s;
-  if (!s?.linked) { b.style.display = 'none'; return; }
-  b.style.display = '';
-  const pend = s.localChanges + s.unpushedCommits;
-  $('#olBadge').textContent = s.merging ? '!' : pend ? String(s.localChanges || '↑') : '';
-  b.classList.toggle('warn', !!(s.merging || s.lastError));
-  b.title = s.merging ? 'Overleaf: some files collide with your colleagues’ changes — click to resolve'
-    : `Sync with Overleaf (download colleagues’ changes, upload yours)\nLast sync: ${s.lastSync ? new Date(s.lastSync).toLocaleString() : 'never'}`
-      + (s.localChanges ? `\n${s.localChanges} changed file(s) not synced yet` : '') + (s.unpushedCommits ? `\n${s.unpushedCommits} saved change set(s) not uploaded yet` : '')
-      + (s.lastError ? `\nLast attempt failed — click to try again` : '');
+  if (!s?.linked) { g.style.display = 'none'; return; }
+  g.style.display = '';
+  const x = olState(s);
+  g.className = 'olgrp ' + x.cls;
+  $('#olSub').textContent = OLS.busy ? 'Syncing…' : x.sub; $('#olBadge').textContent = x.badge;
+  $('#olBtn').title = s.merging ? 'Some files collide with your colleagues’ changes — click to resolve' : 'Sync now: download your colleagues’ changes from Overleaf and upload yours';
+  if ($('#olPop')) olInfo(true);
+}
+// info card under the ▾ next to the button: which Overleaf project, state, quick actions
+function olInfo(redraw){
+  let p = $('#olPop');
+  if (p && !redraw) { p.remove(); return; }
+  const s = OLS.status; if (!s?.linked) return;
+  if (!p) { p = document.createElement('div'); p.id = 'olPop'; p.className = 'olpop'; document.body.appendChild(p); }
+  const r = $('#olGrp').getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  const x = olState(s), url = 'https://www.overleaf.com/project/' + s.projectId;
+  p.innerHTML = `<div class="oph"><span class="opdot ${x.cls}"></span><div><b>${esc(st.proj)}</b><div class="hint">Overleaf project · ${esc(s.projectId || '')}</div></div></div>
+    <dl><dt>Status</dt><dd>${esc(x.sub)}</dd>
+    <dt>Last sync</dt><dd>${s.lastSync ? esc(new Date(s.lastSync).toLocaleString()) : 'never'}</dd>
+    <dt>Not uploaded</dt><dd>${s.localChanges} changed file${s.localChanges === 1 ? '' : 's'}${s.unpushedCommits ? ` + ${s.unpushedCommits} saved change set${s.unpushedCommits > 1 ? 's' : ''}` : ''}</dd>
+    ${s.lastError ? `<dt>Last error</dt><dd style="color:var(--err)">${esc(s.lastError.code)} · ${esc(olAgo(s.lastError.at))}</dd>` : ''}
+    <dt>Folder</dt><dd class="mono">${esc(tilde(st.dir))}</dd></dl>
+    <div class="opb"><button class="btn pri" data-o="sync">${s.merging ? 'Resolve conflicts' : 'Sync now'}</button><button class="btn" data-o="web">Open in Overleaf</button><button class="btn ghost" data-o="dir">Show folder</button></div>
+    <div class="hint" style="margin-top:8px">Sync downloads your colleagues’ changes and uploads yours. Nothing is overwritten — collisions are shown to you.</div>`;
+  p.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; p.remove();
+    if (o === 'sync') olSync(); else if (o === 'web') D.shell.openExternal(url).catch(() => {}); else D.shell.openPath(st.dir).catch(() => {}); };
+  if (!redraw) setTimeout(() => document.addEventListener('mousedown', function off(e){ const q = $('#olPop'); if (!q) return document.removeEventListener('mousedown', off, true); if (!q.contains(e.target) && !e.target.closest('#olMore')) { q.remove(); document.removeEventListener('mousedown', off, true); } }, true), 0);
 }
 // reload buffers whose files were changed on disk by the sync (they were saved right before, so nothing is lost)
 async function olReload(files){
@@ -4108,7 +4287,7 @@ async function olSync(cont){
   if (!olOn() || !st.proj || OLS.busy) return;
   if (!cont && OLS.status?.merging) return olConflictDlg();
   if (!(await D.overleaf.tokenState().catch(() => ({}))).saved) return olTokenDlg(() => olSync(cont));
-  const b = $('#olBtn'); OLS.busy = true; b.classList.add('busy'); b.disabled = true;
+  const b = $('#olBtn'); OLS.busy = true; b.classList.add('busy'); b.disabled = true; $('#olSub').textContent = 'Syncing…';
   ta.readOnly = true;                                                  // no typing while files may change underneath
   setStatus('run', 'Syncing with Overleaf…');
   try {
@@ -4256,6 +4435,7 @@ async function olSettings(d){
   draw();
 }
 $('#olBtn').onclick = () => olSync();
+$('#olMore').onclick = () => olInfo();
 setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
 
 /* ============ boot ============ */

@@ -27,7 +27,17 @@ class CortexPdf {
   constructor(host, o = {}){
     this.host = host; this.o = o; this.doc = null; this.scaleValue = 'page-width'; this.query = ''; this.layers = [this.mkLayer(), this.mkLayer()];
     this.active = null; this.loading = Promise.resolve();
-    host.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, {passive:false});
+    // Ctrl+wheel and touchpad pinch (Chromium reports a pinch as wheel + ctrlKey with small deltas): zoom towards the cursor;
+    // pinch steps are collected per frame so the PDF follows the fingers smoothly
+    let acc = 1, at = null, raf = 0;
+    host.addEventListener('wheel', e => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50;
+      acc *= notch ? (e.deltaY < 0 ? 1.1 : 1 / 1.1) : Math.exp(-e.deltaY * 0.01);
+      at = [e.clientX, e.clientY];
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; const f = acc; acc = 1; this.zoomAt(f, at[0], at[1]); });
+    }, {passive:false});
     let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (typeof this.scaleValue === 'string') this.layers.forEach(L => { if (L.doc) L.viewer.currentScaleValue = this.scaleValue; }); }, 120); }).observe(host);
   }
   mkLayer(){
@@ -86,6 +96,22 @@ class CortexPdf {
   clear(){ for (const L of this.layers) { if (L.doc) { const d = L.doc; L.doc = null; try { L.viewer.setDocument(null); } catch(e) {} d.destroy(); } L.container.style.visibility = 'hidden'; } this.active = null; this.doc = null; }
   setScale(v){ this.scaleValue = v; for (const L of this.layers) if (L.doc) { if (typeof v === 'string') L.viewer.currentScaleValue = v; else L.viewer.currentScale = v; } }
   zoom(f){ const cur = this.scale; this.setScale(Math.max(.25, Math.min(5, +(cur * f).toFixed(3)))); }
+  // zoom keeping the point under the mouse / between the fingers where it is (touchpad pinch, Ctrl+wheel)
+  zoomAt(f, cx, cy){
+    const c = this.container; if (!c) return this.zoom(f);
+    const cur = this.scale, next = Math.max(.25, Math.min(5, +(cur * f).toFixed(4))); if (next === cur) return;
+    // remember the spot as a fraction of the page under the cursor (page gaps do not scale, so the container is not enough)
+    const at = document.elementFromPoint(cx, cy)?.closest?.('.page'), pg = at && c.contains(at) ? at : null;
+    const r = c.getBoundingClientRect(), ox = cx - r.left, oy = cy - r.top;
+    const pr = pg?.getBoundingClientRect(), fx = pr ? (cx - pr.left) / pr.width : 0, fy = pr ? (cy - pr.top) / pr.height : 0;
+    const px = (c.scrollLeft + ox) / cur, py = (c.scrollTop + oy) / cur;
+    this.setScale(next);
+    const put = () => {
+      if (pg?.isConnected) { const q = pg.getBoundingClientRect(); c.scrollLeft += q.left + fx * q.width - cx; c.scrollTop += q.top + fy * q.height - cy; }
+      else { c.scrollLeft = px * next - ox; c.scrollTop = py * next - oy; }
+    };
+    put(); requestAnimationFrame(put);
+  }
   fit(){ this.setScale('page-width'); }
   fitPage(){ this.setScale('page-fit'); }
   // search: highlights all matches, jumps to the next / previous one

@@ -22,6 +22,8 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 - **Claude Code integriert** (Strg+J), wie die VS-Code-Erweiterung: jeder Chat ist eine eigene Claude-Code-Session, frühere Chats (auch aus Terminal/VS Code) über den Titel oben fortsetzen; Modell, Effort und Modus (Ask before edits / Edit automatically / Plan mode / Full access) unter dem Eingabefeld; Freigabe-Karten für Befehle und Änderungen (Allow / Always allow / Deny), Rückfragen und Pläne direkt im Chat, Denken sichtbar, Stopp mit Esc, `/`-Befehle und `@`-Dateien; Bilder/Texte/Dateien per Strg+V oder Drag & Drop; „Fix error“; Terminal-Modus per >_
 - **PDFs aus der Dateiliste** öffnen im Editor (wie Bilder); viele Tabs scrollen waagerecht statt sich zu überlappen
 - **Updates** direkt in der App (Einstellungen → Updates)
+- **Claude und du gleichzeitig in derselben Datei:** Änderungen von Claude (oder anderen Programmen) werden live in den offenen Editor eingearbeitet, auch während du tippst. Nichts wird beim Speichern überschrieben; nur wenn beide exakt dieselbe Zeile ändern, gilt Claudes Version und deine Zeile liegt in der Zwischenablage
+- **Strg+Tab** wie Alt+Tab in Windows: Strg halten, mit Tab durch die Projekte, loslassen öffnet. **Strg+Shift+Tab** wechselt die Tabs im Editor bzw. im PDF-Bereich
 - **Mehrere Projekte** als Tabs in der Werkzeugleiste (+), Strg+Klick auf zwei Tabs → Rechtsklick → nebeneinander
 - **Bereiche verschiebbar:** an der Überschrift ziehen (Dateien, PDF, Claude); PDF auf den Editor = Tab, aus dem Fenster gezogen = eigenes Fenster (zweiter Bildschirm). Größen gelten pro Projekt, Symbol neben den Einstellungen setzt zurück
 - **PDF-Viewer** mit markierbarem Text, Suche (Strg+F im PDF) und klickbaren Verweisen

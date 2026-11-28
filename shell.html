@@ -10,6 +10,13 @@
 /* Cortex shell: holds one editor (iframe) per open project. It has no bar of its own — the project tabs are
    drawn into the toolbar of the visible project (in side-by-side view into the left one). */
 #frames{position:absolute;inset:0;background:var(--bg)}
+#swov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.28);backdrop-filter:blur(2px)}
+.swbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:8px;min-width:340px;max-width:min(560px,90vw);display:flex;flex-direction:column;gap:2px}
+.swit{display:grid;grid-template-columns:12px 1fr;column-gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--ink)}
+.swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc)}
+.swit b{font-size:13.5px;font-weight:600}.swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swit .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.6}.swit .dot.ok{background:var(--ok);opacity:1}.swit .dot.err{background:var(--err);opacity:1}.swit .dot.run{background:var(--acc);opacity:1}
+.swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #frames iframe{position:absolute;top:0;bottom:0;border:0;width:100%;height:100%;background:var(--panel);visibility:hidden;opacity:0;transition:opacity .22s var(--ease)}
 #frames iframe.vis{visibility:visible;opacity:1}
 #sgut{position:absolute;top:0;bottom:0;width:9px;margin-left:-4.5px;cursor:col-resize;display:none;z-index:5}
@@ -113,14 +120,17 @@ function newTab(proj, opts = {}){
 }
 function activate(id, keepSplit){
   const t = byId(id); if (!t) return;
+  mru = [id, ...mru.filter(x => x !== id)];
   if (split && !split.includes(id) && !keepSplit) setSplit(null);
   active = id; sel = new Set([id]);
   render(); layoutFrames(); remember();
   setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30);
   document.title = (t.name ? t.name + ' — ' : '') + 'Cortex';
 }
-async function closeTab(id){
+async function closeTab(id, confirmed){
   const t = byId(id); if (!t) return;
+  // Overleaf projects with changes that are not uploaded yet: ask first (in the tab itself, so it is shown)
+  if (!confirmed && emb(t)?.closePending?.()) { if (active !== id) activate(id); if (!(await emb(t).confirmClose().catch(() => true))) return; }
   try { await emb(t)?.flush(); emb(t)?.closePanels(); } catch(e) {}
   if (split?.includes(id)) setSplit(null);
   const i = tabs.indexOf(t); tabs.splice(i, 1); t.frame.remove(); sel.delete(id);
@@ -146,9 +156,25 @@ function treeOwner(){
   emb(host)?.setTreeOwner(active === split[0] ? null : emb(byId(active)));
 }
 function focused(id){ if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
+/* Ctrl+Tab like Alt+Tab in Windows: while Ctrl is held, a list of the open projects shows (most recently used
+   first); every further Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
+let mru = [], sw = null;
+function swRender(){
+  let o = $('#swov'); if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
+  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${esc(t?.name || 'New project')}</b><small>${esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open</div>`;
+}
+function swEnd(commit){
+  if (!sw) return; const id = sw.list[sw.i]; sw = null; $('#swov')?.remove();
+  if (commit && id && id !== active) activate(id);
+}
 function key(k){
   const i = tabs.findIndex(t => t.id === active);
-  if (k.key === 'Tab') return activate(tabs[(i + (k.shift ? -1 : 1) + tabs.length) % tabs.length].id);
+  if (k.key === 'Tab') {
+    if (k.repeat) return;
+    if (tabs.length < 2) return;
+    if (!sw) { const list = [...mru.filter(id => byId(id)), ...tabs.map(t => t.id)].filter((id, j, a) => a.indexOf(id) === j); list.splice(list.indexOf(active), 1); list.unshift(active); sw = {list, i:0}; }
+    sw.i = (sw.i + (k.shift ? -1 : 1) + sw.list.length) % sw.list.length; swRender(); return;
+  }
   if (/^[1-9]$/.test(k.key)) { const t = tabs[k.key === '9' ? tabs.length - 1 : +k.key - 1]; if (t) activate(t.id); return; }
   if (k.key.toLowerCase() === 't') return newTab(null);
   if (k.key.toLowerCase() === 'w') return closeTab(active);
@@ -158,6 +184,7 @@ function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.apply
 // API for the project tabs (index.html reaches it as parent.CortexShell)
 window.CortexShell = {
   S, save, applyTheme, key,
+  keyup(k){ if (k === 'Control' || k === 'Meta') swEnd(true); },
   tabCount:() => tabs.length,
   tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
   closeTab, activate:id => activate(id),
@@ -165,6 +192,20 @@ window.CortexShell = {
   newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
   treeChanged(id){ if (split && id === active && id !== split[0]) emb(byId(split[0]))?.renderTree(); }
 };
+
+document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') swEnd(true); });
+window.addEventListener('blur', () => swEnd(false));
+// closing the window: Overleaf projects with changes that are not on Overleaf yet ask first
+let closingOK = false;
+window.addEventListener('beforeunload', e => {
+  if (closingOK || !tabs.some(t => emb(t)?.closePending?.())) return;
+  e.preventDefault(); e.returnValue = false;
+  (async () => {
+    try { for (const t of [...tabs]) if (emb(t)?.closePending?.()) { activate(t.id); await new Promise(r => setTimeout(r, 120)); if (!(await emb(t).confirmClose())) return; } }
+    catch(x) {}
+    closingOK = true; window.close();
+  })();
+});
 
 (async () => {
   for (let i = 0; i < 60 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 50));
