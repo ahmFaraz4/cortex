@@ -285,3 +285,11 @@ Faraz hat vor dem Schlafen gesagt: bei Unklarheiten selbst sinnvoll entscheiden 
 - **Bewusst nicht drin:** bestehendes lokales Projekt nachträglich mit Overleaf verbinden (verschiedene Historien) – stattdessen aus Overleaf klonen. Mehrere Branches (Overleaf kennt nur einen).
 - **Tests:** `tests/overleaf.test.js` (node:test, 24 Fälle, offline). End-to-End in der App mit `CORTEX_OVERLEAF_BASE=file:///…` (nur Entwicklungsmodus) geprüft: Klonen, Sync-Knopf, Konfliktdialog, Neustart mit offenem Konflikt, Auflösen, Hochladen.
 
+## Offen: Overleaf-Kommentare + Live-Abgleich (Plan, noch nicht gebaut)
+
+- Git-Bridge überträgt **keine Kommentare**; Overleaf warnt, dass Git-Pushes Kommentare/Track-Changes verlieren oder verschieben können (v. a. bei Umbenennen/Verschieben). Bis dahin: Dateien mit Kommentaren nicht in Cortex umbenennen.
+- Gewünscht (28.11.2026): Kommentare des Kollegen in Cortex sehen, ohne ständig Sync zu klicken. Netzwerk ist dafür okay, nur Kompilieren muss lokal bleiben.
+- Plan: Cortex verbindet sich wie ein Browser-Tab mit Overleafs (inoffiziellem) Echtzeit-Protokoll (socket.io joinDoc/applyOtUpdate, REST /project/<id>/threads), wie die VS-Code-Erweiterung „Overleaf Workshop“. Login in einem Electron-Fenster (unterstützt Hochschul-SSO), Session-Cookie mit safeStorage verschlüsselt.
+- Schritte: (1) Kommentare lesen und im Editor markieren + Seitenleiste, (2) Live-Abgleich des Textes per OT (Kommentare bleiben dann korrekt verankert), offline puffern und beim Verbinden nachziehen, (3) antworten/erledigen. Git-Sync bleibt als Backup/Fallback.
+- Risiko: inoffizielle Schnittstelle kann sich ändern → defensiv bauen, bei Fehlern auf Git-Sync zurückfallen.
+
