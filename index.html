@@ -163,8 +163,8 @@ body.panedrag .dropov{display:block}
 .edpdf{position:absolute;inset:0}
 .edpdf .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 #edscroll{flex:1;overflow:auto;position:relative}
-.code{position:relative;min-height:100%;font:var(--edfs)/1.6 var(--mono);tab-size:2;font-variant-ligatures:none}
-#hl,#ta,#fhl{margin:0;padding:12px 20px 40vh 60px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
+.code{position:relative;min-height:100%;font:var(--edfs)/1.6 var(--mono);tab-size:var(--tabsz,4);font-variant-ligatures:none}
+#hl,#ta,#fhl{margin:0;padding:12px 20px 40vh 60px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:var(--tabsz,4)}
 #hl{position:relative;z-index:1;cursor:text;counter-reset:ln;color:var(--ink)}
 /* wrapped lines hang at the indentation of their first line (--ind = leading whitespace in ch) */
 #hl .ln,#fhl .ln{position:relative;min-height:1.6em;padding-left:calc(var(--ind,0) * 1ch);text-indent:calc(var(--ind,0) * -1ch)}
@@ -216,6 +216,7 @@ body.panedrag .dropov{display:block}
 /* pdf */
 #pv{background:var(--proof)}
 #pvbar{display:flex;align-items:center;gap:3px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--side);min-height:40px;flex-wrap:nowrap;overflow-x:auto}
+#pvbar>*{flex:none;white-space:nowrap}#pvbar .sp{flex:1 0 8px}#pvbar{scrollbar-width:thin}#pvbar::-webkit-scrollbar{height:4px}#pvbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 #pvbar .z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 #pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
 #pvbar .grip{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin-right:4px}
@@ -620,7 +621,7 @@ let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
 const EMBED = window.parent !== window && !!window.parent.CortexShell;
 const SHELL = EMBED ? window.parent.CortexShell : null;
 const TAB = new URLSearchParams(location.search).get('tab') || '';
-const SDEF = {root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto', theme:'dark', uiDark:'slate', uiLight:'stone', edScheme:'cortex', edFont:13.5, layouts:{}, cpMode:'acceptEdits'};
+const SDEF = {root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto', theme:'dark', uiDark:'slate', uiLight:'stone', edScheme:'cortex', edFont:13.5, layouts:{}, cpMode:'acceptEdits', tabSize:4};
 // inside the shell all project tabs share ONE settings object (no tab overwrites another tab's changes)
 const S = EMBED && SHELL.S ? SHELL.S : Object.assign({...SDEF}, loadLS());
 for (const [k, v] of Object.entries(SDEF)) if (S[k] === undefined) S[k] = v;
@@ -788,8 +789,10 @@ function paint(){
   if ($('#find').classList.contains('open')) scheduleFhl();
 }
 const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFrame(paint); } };
-// width of a line's leading whitespace in characters (tab-size 2); wrapped rows of that line hang there
-function indOf(l){ let n = 0; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === ' ') n++; else if (c === '\t') n += 2 - n % 2; else return Math.min(n, 40); } return 0; }
+// indentation: S.tabSize spaces per level (4 like VS Code by default, 2 selectable in Settings → Editor)
+const IND = () => ' '.repeat(S.tabSize === 2 ? 2 : 4);
+// width of a line's leading whitespace in characters (tabs count as one indent level); wrapped rows of that line hang there
+function indOf(l){ const T = IND().length; let n = 0; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === ' ') n++; else if (c === '\t') n += T - n % T; else return Math.min(n, 40); } return 0; }
 function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
 function markCur(){
   const pos = ta.selectionStart, v = ta.value;
@@ -962,6 +965,7 @@ document.addEventListener('selectionchange', () => { if (document.activeElement 
 
 ta.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
+  if (e.key === 'Tab' && mod) return;                              // Ctrl+Tab / Ctrl+Shift+Tab switch tabs (document handler), never indent
   // snippets: ii + Tab → $…$ (inline math)
   if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart === ta.selectionEnd && /(^|[^A-Za-z\\])ii$/.test(ta.value.slice(Math.max(0, ta.selectionStart - 3), ta.selectionStart))) {
     e.preventDefault(); acClose(); const s0 = ta.selectionStart; ta.setSelectionRange(s0 - 2, s0); insert('$$'); ta.setSelectionRange(s0 - 1, s0 - 1); return;
@@ -993,9 +997,9 @@ ta.addEventListener('keydown', e => {
     if (s !== en && v.slice(s, en).includes('\n') || e.shiftKey) {
       const a = lineStart(s), bEnd = en;
       const block = v.slice(a, bEnd);
-      const out = e.shiftKey ? block.replace(/^( {1,2}|\t)/gm, '') : block.replace(/^/gm, '  ');
+      const out = e.shiftKey ? block.replace(new RegExp('^( {1,' + IND().length + '}|\\t)', 'gm'), '') : block.replace(/^/gm, IND());
       ta.setSelectionRange(a, bEnd); insert(out); ta.setSelectionRange(a, a + out.length);
-    } else insert('  ');
+    } else insert(IND());
     return;
   }
   if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) {
@@ -1009,7 +1013,7 @@ ta.addEventListener('keydown', e => {
       if (closes <= opens) {
         e.preventDefault();
         const item = /^(itemize|enumerate|description)$/.test(bm[1]) ? '\\item ' : '';
-        const mid = '\n' + ind + '  ' + item;
+        const mid = '\n' + ind + IND() + item;
         insert(mid + '\n' + ind + '\\end{' + bm[1] + '}');
         const p = s + mid.length; ta.setSelectionRange(p, p); return;
       }
@@ -1062,7 +1066,7 @@ function insertEnv(name){
   let body = ENVBODY[name] ?? '#', opt = '';
   const om = /^(\[[^\]]*\]|\{[^}\n]*\})/.exec(body); if (om && !/^\\/.test(body)) { opt = om[1]; body = body.slice(om[1].length).replace(/^\n/, ''); }
   const lead = before.trim() ? '\n' + ind : '';
-  const text = lead + '\\begin{' + name + '}' + opt + '\n' + body.split('\n').map(x => ind + '  ' + x).join('\n') + '\n' + ind + '\\end{' + name + '}';
+  const text = lead + '\\begin{' + name + '}' + opt + '\n' + body.split('\n').map(x => ind + IND() + x).join('\n') + '\n' + ind + '\\end{' + name + '}';
   const hp = text.indexOf('#'); acSuppress = true; insert(text.replace('#', '')); acSuppress = false;
   const p = s + (hp >= 0 ? hp : text.length); ta.setSelectionRange(p, p); markCur();
 }
@@ -1670,7 +1674,7 @@ function acAccept(i){
     const ls = lineStart(a), ind = (/^\s*/.exec(ta.value.slice(ls, a)) || [''])[0];
     let body = ENVBODY[it.ins] ?? '#';
     let opt = ''; const om = /^(\[[^\]]*\]|\{[^}\n]*\})/.exec(body); if (om && !/^\\/.test(body)) { opt = om[1]; body = body.slice(om[1].length).replace(/^\n/, ''); }
-    const lines = body.split('\n').map(x => ind + '  ' + x).join('\n');
+    const lines = body.split('\n').map(x => ind + IND() + x).join('\n');
     const text = opt + '\n' + lines + '\n' + ind + '\\end{' + it.ins + '}';
     const hp = text.indexOf('#'), clean = text.replace('#', ''); const base = ta.selectionStart;
     insert(clean); const cp = base + (hp >= 0 ? hp : 0); ta.setSelectionRange(cp, cp);
@@ -2487,6 +2491,8 @@ function pvEl0(){ return document.getElementById('pv'); }
 const zoom = f => curPV()?.zoom(f);
 const fitWidth = () => curPV()?.fit();
 $('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = fitWidth;
+// toolbar too narrow: it scrolls sideways (mouse wheel too) instead of squeezing the buttons into each other
+$('#pvbar').addEventListener('wheel', e => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
 $('#extBtn').onclick = () => { if (!st.proj) return; const t = ptGet(PT.cur); if (t?.path) return D.shell.openPath(t.path).catch(() => {}); D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet')); };
 // Download PDF: save a copy of the compiled PDF (named after the project) wherever you like
 async function downloadPdf(){
@@ -3110,6 +3116,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   <div class="grid2">
     <div class="fld"><label>Dictionary language</label><select id="sDl"><option value="auto">Automatic (from document)</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
     <div class="fld"><label>Your own words</label><div><button class="btn" id="sDict">My dictionary… (${UD.size})</button></div></div>
+    <div class="fld"><label for="sTs">Indent width (Tab key)</label><select id="sTs"><option value="4"${S.tabSize === 2 ? '' : ' selected'}>4 spaces (like VS Code)</option><option value="2"${S.tabSize === 2 ? ' selected' : ''}>2 spaces</option></select></div>
   </div>
   <h3>Compiling</h3>
   <div class="grid2">
@@ -3151,7 +3158,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   d.querySelector('#sC').onclick = () => { Object.assign(S, snap); applyAll(); closeModal(); };
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
-      ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value});
+      ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value, tabSize:+d.querySelector('#sTs').value === 2 ? 2 : 4});
+    applyTheme();
     const pe = d.querySelector('#sPE'); if (pe && st.proj && (st.cfg?.engine || '') !== pe.value) { st.cfg = Object.assign({}, st.cfg || {}); if (pe.value) st.cfg.engine = pe.value; else delete st.cfg.engine; await saveProjCfg(); st.fmtKey = ''; }
     st.fmtFail = false; st.fmtBad = ''; await saveS(); closeModal();
     updateLangChip(); KC.clear(); schedulePaint();
@@ -3445,6 +3453,7 @@ $('#popBtn').onclick = () => openPdfWindow();
 /* ============ appearance ============ */
 function applyTheme(){
   CortexTheme.apply(S, document.documentElement, true);
+  document.documentElement.style.setProperty('--tabsz', S.tabSize === 2 ? 2 : 4);
   if (CP.term) CP.term.options.theme = cpTheme();
   panelSend({type:'theme'});
 }

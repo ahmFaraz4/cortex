@@ -13,8 +13,9 @@
 <script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
 <style>
 /* the PDF of one project in its own window (e.g. on a second screen) */
-#bar{height:44px;display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--bar);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
+#bar{height:44px;display:flex;align-items:center;gap:4px;padding:0 10px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;background:var(--bar);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
 #bar b{font-size:12.5px;margin-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+#bar>*{flex:none;white-space:nowrap}#bar .sp{flex:1 0 8px}#bar::-webkit-scrollbar{height:4px}#bar::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 .z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .pg{font-size:12px;color:var(--mut);padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
 #find{display:none;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--side);animation:slideDown .22s}
@@ -82,6 +83,8 @@ $('#q').onkeydown = e => { if (e.key === 'Enter') V.find($('#q').value, e.shiftK
 $('#nx').onclick = () => V.find($('#q').value, false); $('#pv').onclick = () => V.find($('#q').value, true);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); fopen(); } if (e.key === 'F12') D?.window?.toggleDevTools?.(); });
 for (const [id, type] of [['dl', 'download'], ['rc', 'recompile'], ['lg', 'logs'], ['ext', 'ext']]) $('#' + id).onclick = () => ch.postMessage({type});
+// toolbar too narrow: it scrolls sideways (mouse wheel too) instead of squeezing the buttons into each other
+$('#bar').addEventListener('wheel', e => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
 $('#back').onclick = () => { ch.postMessage({type:'dock'}); docked = true; window.close(); };
 let docked = false;
 window.addEventListener('pagehide', () => { if (!docked) ch.postMessage({type:'closed'}); });
