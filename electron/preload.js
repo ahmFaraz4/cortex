@@ -2,7 +2,7 @@
 // artifact runtime provides, so index.html runs unchanged in both places. Extra native features are
 // marked with `native: true` (folder dialog, paste, clipboard images, terminal for the Claude panel).
 const {contextBridge, ipcRenderer, webUtils} = require('electron');
-const call = async (ch, ...a) => { const r = await ipcRenderer.invoke(ch, ...a); if (r?.err) { const e = new Error(r.err.message); e.code = r.err.code; throw e; } return r?.v; };
+const call = async (ch, ...a) => { const r = await ipcRenderer.invoke(ch, ...a); if (r?.err) { const e = new Error(r.err.message); e.code = r.err.code; e.detail = r.err.detail || ''; throw e; } return r?.v; };
 
 // child processes: events come back over one channel
 const procL = new Map();
@@ -73,6 +73,11 @@ const desktop = {
     write:(id, d) => call('pty:write', id, d), resize:(id, c, r) => call('pty:resize', id, c, r), kill:id => call('pty:kill', id)
   },
   claude:{find:() => call('claude:find'), online:() => call('net:online'), sessions:cwd => call('claude:sessions', cwd), transcript:(cwd, id) => call('claude:transcript', cwd, id)},
+  overleaf:{
+    tokenState:() => call('ol:tokenState'), setToken:t => call('ol:tokenSet', t), clearToken:() => call('ol:tokenClear'), hasGit:() => call('ol:git'),
+    parse:r => call('ol:parse', r), clone:(r, d) => call('ol:clone', r, d), status:d => call('ol:status', d), sync:d => call('ol:sync', d),
+    resolve:(d, f, c) => call('ol:resolve', d, f, c), abort:d => call('ol:abort', d), versions:(d, f) => call('ol:versions', d, f)
+  },
   updates:{check:() => call('upd:check'), download:() => call('upd:download'), install:() => call('upd:install'), state:() => call('upd:state'), on:f => { ipcRenderer.on('upd:event', (e, s) => f(s)); }}
 };
 

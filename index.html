@@ -55,6 +55,13 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 #status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;transition:background .3s,box-shadow .3s}
 #status.run .dot{background:var(--acc);animation:pulse 1s infinite;box-shadow:0 0 10px var(--acc)}
 #status.ok .dot{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 70%,transparent)}#status.err .dot{background:var(--err);box-shadow:0 0 8px var(--err)}#status.warn .dot{background:var(--warn)}
+#olBtn{position:relative;gap:6px}#olBtn.busy svg{animation:olspin 1s linear infinite}#olBtn.warn{color:var(--warn)}
+#olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}#olBtn.warn #olBadge{background:var(--warn)}
+@keyframes olspin{to{transform:rotate(360deg)}}
+.olrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}.olrow.done{opacity:.7}
+.olf{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.olb{display:flex;gap:6px;flex-wrap:wrap}.olb .btn{min-height:28px;padding:3px 10px;font-size:12px}
+.olcmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.olcmp .diff{max-height:60vh;overflow:auto;margin-top:6px}
+.oldet{white-space:pre-wrap;font:11.5px/1.5 var(--mono);background:var(--field);padding:8px 10px;border-radius:8px;max-height:200px;overflow:auto;user-select:text}
 #status.err{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--ink)}
 .tbsep{width:1px;height:20px;background:var(--line2);margin:0 2px}
 /* narrow windows / side-by-side view: icons only */
@@ -481,6 +488,7 @@ body.panedrag .dropov{display:block}
     <button class="btn pri" id="compileBtn" title="Recompile (Ctrl+Enter / Ctrl+S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="lbl">Recompile</span></button>
     <button class="btn ghost" id="cleanBtn" title="Remove the build files and compile from scratch">Clean</button>
   </div>
+  <button class="btn ghost" id="olBtn" style="display:none" title="Sync with Overleaf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="lbl">Overleaf</span><b id="olBadge"></b></button>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
   <button class="btn ghost" id="claudeBtn" title="Claude (Ctrl+J)" style="display:none"><span class="cplogo">✳</span><span class="lbl">Claude</span></button>
   <span class="tbsep"></span>
@@ -2086,6 +2094,7 @@ const isFatal = log => /Fatal error occurred|no output PDF file produced|\(job a
 
 async function compile(clean = false){
   if (!st.proj || !D) return;
+  if (typeof OLS !== 'undefined' && OLS.status?.merging) { setStatus('err', 'Overleaf: resolve conflicts first'); return; }
   await flushSave();
   if (st.compiling) { st.pending = true; return; }
   st.compiling = true; st.pending = false;
@@ -2591,11 +2600,13 @@ async function importDlg(){
   <div class="bd"><div class="grid2" style="gap:12px">
     <button class="stc" id="imFolder" style="text-align:left"><b>📁 Project folder</b><small>e.g. a VS Code / TeXstudio project. Opened where it is — VS Code keeps working with it.</small></button>
     <button class="stc" id="imZip" style="text-align:left"><b>🗜 Overleaf .zip</b><small>Overleaf → Menu → Download → Source. Unpacked into a new folder you choose.</small></button>
+    <button class="stc" id="imOl" style="text-align:left;grid-column:1/-1"><b>🔄 Overleaf project, kept in sync</b><small>Work locally in Cortex, exchange changes with colleagues on Overleaf at the click of a button (Overleaf Git integration).</small></button>
   </div><input type="file" id="imZipIn" accept=".zip" hidden></div>
   <div class="ft"><button class="btn" id="imC">Back</button></div>`, true);
   d.querySelector('#imC').onclick = projectsDlg;
   d.querySelector('#imFolder').onclick = async () => { const p = await folderPicker({title:'Choose the project folder', start:S.lastLoc || HOME, mode:'open'}); if (p) importReview(p.replace(/\\/g, '/'), false); };
   d.querySelector('#imZip').onclick = () => d.querySelector('#imZipIn').click();
+  d.querySelector('#imOl').onclick = () => olCloneDlg();
   d.querySelector('#imZipIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const parent = await folderPicker({title:'Where should the project folder be created?', start:abs(S.lastLoc || S.root), mode:'pick'}); if (!parent) return;
@@ -2688,8 +2699,10 @@ async function openProject(path){
   renderTree();
   await openFile(st.main);
   scanProject();
+  await olRefresh();
   compile();
   if (CP.open) cpStart();
+  if (OLS.status?.merging) olConflictDlg();
 }
 
 /* ============ dialogs ============ */
@@ -2973,6 +2986,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
     <div class="fld"><label>TeX bin folder (optional)</label><input id="sB" value="${esc(S.texbin)}" placeholder="${isWin() ? 'C:\\texlive\\2026\\bin\\windows' : '/Library/TeX/texbin'}" spellcheck="false"></div>
   </div>
   ${ck('sV', S.showBuild, 'Show build folder in file tree', '')}
+  <h3>Overleaf</h3>
+  <div class="fld"><label>Git token</label><div class="locrow" style="align-items:center"><span class="hint" id="sOls" style="flex:1"></span><button class="btn" id="sOlSet">Enter token…</button><button class="btn ghost" id="sOlDel">Remove</button></div><span class="hint">Needed to sync projects with Overleaf (Overleaf → Account settings → Git integration). Stored encrypted with your Windows account, never in project files. Cortex only goes online for this when you click the Overleaf button.</span></div>
   <h3>Updates</h3>
   <div class="fld"><label>Cortex <b id="sUv" style="color:var(--ink)"></b></label><div class="locrow" style="align-items:center"><button class="btn" id="sUp">Check for updates</button><span class="hint" id="sUs"></span></div><div class="upbar" id="sUbar"><i id="sUb"></i></div><span class="hint">Updates come from the Cortex releases on GitHub. Only the changed parts are downloaded, and Cortex only restarts when you click “Restart &amp; update”. Projects and settings are kept.</span></div>
   <h3>Projects</h3>
@@ -2997,6 +3012,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   d.querySelector('#sT').onclick = async () => { S.texbin = d.querySelector('#sB').value.trim(); d.querySelector('#sTo').textContent = 'Checking…'; d.querySelector('#sTo').textContent = await checkTools(); };
   d.querySelector('#sDict').onclick = dictDlg;
   updUI(d);
+  olSettings(d);
   d.querySelector('#sC').onclick = () => { Object.assign(S, snap); applyAll(); closeModal(); };
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
@@ -4025,6 +4041,198 @@ function termStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = nul
 function termSend(text, submit){ if (!CP.id) return false; D.pty.write(CP.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : '')); return true; }
 function cpStop(){ termStop(); ccStop(); }
 const cpStart = () => CP.termMode ? termStart() : cpReady();
+
+/* ============ Overleaf sync (Git bridge) ============
+   The work happens in electron/overleaf.js (main process). Cortex stays offline until the user clicks the Overleaf
+   button: then all open files are saved, local changes are committed, colleagues' changes are merged and the result
+   is uploaded. Conflicts are never resolved automatically — the dialog below lets the user choose per file. */
+const OLS = {status:null, busy:false};
+const olOn = () => !!D?.overleaf;
+async function olRefresh(){
+  const b = $('#olBtn'); if (!b) return;
+  if (!olOn() || !st.proj) { b.style.display = 'none'; OLS.status = null; return; }
+  const dir = st.dir, s = await D.overleaf.status(dir).catch(() => null);
+  if (dir !== st.dir) return;
+  OLS.status = s;
+  if (!s?.linked) { b.style.display = 'none'; return; }
+  b.style.display = '';
+  const pend = s.localChanges + s.unpushedCommits;
+  $('#olBadge').textContent = s.merging ? '!' : pend ? String(s.localChanges || '↑') : '';
+  b.classList.toggle('warn', !!(s.merging || s.lastError));
+  b.title = s.merging ? 'Overleaf: some files collide with your colleagues’ changes — click to resolve'
+    : `Sync with Overleaf (download colleagues’ changes, upload yours)\nLast sync: ${s.lastSync ? new Date(s.lastSync).toLocaleString() : 'never'}`
+      + (s.localChanges ? `\n${s.localChanges} changed file(s) not synced yet` : '') + (s.unpushedCommits ? `\n${s.unpushedCommits} saved change set(s) not uploaded yet` : '')
+      + (s.lastError ? `\nLast attempt failed — click to try again` : '');
+}
+// reload buffers whose files were changed on disk by the sync (they were saved right before, so nothing is lost)
+async function olReload(files){
+  const all = files === true;
+  for (const rel of all ? Object.keys(st.bufs) : files) {
+    const b = st.bufs[rel]; if (!b) continue;
+    if (!(await D.fs.exists(join(st.dir, rel)).catch(() => true))) {                 // deleted by a colleague
+      st.open = st.open.filter(r => r !== rel); delete st.bufs[rel];
+      if (st.cur === rel) { st.cur = null; if (st.open.length) await openFile(st.open[st.open.length - 1]); else showBuf(); }
+      continue;
+    }
+    if (b.kind === 'text') {
+      try { const t = await D.fs.readFile(join(st.dir, rel), 'utf8'); if (t !== b.text) { b.text = b.saved = t; b.dirty = false; if (st.cur === rel) { const s0 = ta.selectionStart; ta.value = t; paint(); ta.setSelectionRange(Math.min(s0, t.length), Math.min(s0, t.length)); } } } catch(e) {}
+    } else { delete st.bufs[rel]; if (st.cur === rel) await openFile(rel); }
+  }
+  await refreshTree(); renderTabs();
+}
+async function olSync(cont){
+  if (!olOn() || !st.proj || OLS.busy) return;
+  if (!cont && OLS.status?.merging) return olConflictDlg();
+  if (!(await D.overleaf.tokenState().catch(() => ({}))).saved) return olTokenDlg(() => olSync(cont));
+  const b = $('#olBtn'); OLS.busy = true; b.classList.add('busy'); b.disabled = true;
+  ta.readOnly = true;                                                  // no typing while files may change underneath
+  setStatus('run', 'Syncing with Overleaf…');
+  try {
+    await flushSave();
+    const r = await D.overleaf.sync(st.dir);
+    if (r.state === 'conflict') {
+      OLS.status = {...(OLS.status || {}), merging:true, conflicts:r.conflicts};    // blocks compiling right away
+      await olReload(r.conflicts.map(c => c.path).concat(Object.keys(st.bufs)));
+      setStatus('err', 'Overleaf: resolve conflicts');
+      olConflictDlg(r.conflicts);
+    } else {
+      await olReload(r.changed);
+      const parts = [];
+      if (r.changed.length) parts.push(`${r.changed.length} file${r.changed.length > 1 ? 's' : ''} updated from Overleaf`);
+      if (r.pushed) parts.push('your changes uploaded');
+      toast(parts.length ? 'Overleaf: ' + parts.join(', ') : 'Overleaf: everything is up to date');
+      setStatus('ok', 'Synced with Overleaf');
+      if (r.changed.length) compile();
+    }
+  } catch(e) { setStatus('err', 'Overleaf sync failed'); olError(e, () => olSync(cont)); }
+  finally { OLS.busy = false; b.classList.remove('busy'); b.disabled = false; ta.readOnly = false; olRefresh(); }
+}
+function olError(e, retry){
+  const tokenIssue = e.code === 'auth' || e.code === 'notoken';
+  const d = modal2(`<h2>Overleaf sync did not work</h2><div class="bd">
+    <p style="margin:0 0 10px;line-height:1.55">${esc(e.message)}</p>
+    <p class="hint" style="margin:0 0 10px">Your files in Cortex are unchanged and nothing was deleted.</p>
+    ${e.detail ? `<details><summary class="hint" style="cursor:pointer">Technical details</summary><pre class="oldet">${esc(e.detail)}</pre></details>` : ''}</div>
+    <div class="ft">${tokenIssue ? '<button class="btn" id="olTk" style="margin-right:auto">Enter new token…</button>' : ''}<button class="btn" id="olX">Close</button>${retry ? '<button class="btn pri" id="olR">Try again</button>' : ''}</div>`);
+  d.querySelector('#olX').onclick = closeModal2;
+  d.querySelector('#olR')?.addEventListener('click', () => { closeModal2(); retry(); });
+  d.querySelector('#olTk')?.addEventListener('click', () => olTokenDlg(retry));
+}
+function olTokenDlg(then){
+  const d = modal2(`<h2>Overleaf Git token</h2><div class="bd">
+    <p style="margin:0 0 10px;line-height:1.55">Cortex syncs with Overleaf through Overleaf’s Git integration. Create a token in Overleaf under <b>Account settings → Git integration → Generate token</b> and paste it here.</p>
+    <div class="fld"><input id="olTok" type="password" placeholder="olp_…" spellcheck="false" autocomplete="off"></div>
+    <span class="hint">The token is stored encrypted with your Windows account (never in settings or project files) and is only sent to Overleaf when you sync.</span>
+    <div class="hint" id="olTe" style="color:var(--err);margin-top:8px"></div></div>
+    <div class="ft"><button class="btn" id="olOpen" style="margin-right:auto">Open Overleaf settings</button><button class="btn" id="olC">Cancel</button><button class="btn pri" id="olS">Save</button></div>`);
+  const inp = d.querySelector('#olTok'); inp.focus();
+  d.querySelector('#olOpen').onclick = () => D.shell.openExternal('https://www.overleaf.com/user/settings').catch(() => {});
+  d.querySelector('#olC').onclick = closeModal2;
+  const save = async () => {
+    try { await D.overleaf.setToken(inp.value); closeModal2(); toast('Overleaf token saved'); then?.(); }
+    catch(e) { d.querySelector('#olTe').textContent = e.message; }
+  };
+  d.querySelector('#olS').onclick = save;
+  inp.onkeydown = e => { if (e.key === 'Enter') save(); };
+}
+// Import → "Overleaf (sync)": clone the project into a new folder
+async function olCloneDlg(){
+  if (!olOn()) return toast('Overleaf sync is available in the Cortex Windows app');
+  if (!(await D.overleaf.hasGit().catch(() => false))) return olError({message:'Git is not installed. Overleaf sync needs Git for Windows (https://git-scm.com/download/win). Install it, restart Cortex and try again.'});
+  let parent = abs(S.lastLoc || S.root);
+  const d = modal(`<h2>Sync a project with Overleaf</h2><div class="sub">Cortex keeps a copy of the Overleaf project on this computer. Work offline as usual; the <b>Overleaf</b> button in the toolbar exchanges changes with your colleagues. Needs Overleaf’s Git integration (Premium / institutional plan).</div>
+  <div class="bd">
+    <div class="fld"><label for="olRef">Overleaf project link</label><input id="olRef" placeholder="https://www.overleaf.com/project/…" spellcheck="false"><span class="hint">Open the project in the browser and copy the address, or use Menu → Git in Overleaf.</span></div>
+    <div class="grid2">
+      <div class="fld"><label for="olName">Folder name</label><input id="olName" spellcheck="false"></div>
+      <div class="fld"><label>Location</label><div class="locrow"><input id="olLoc" value="${esc(tilde(parent))}" readonly><button class="btn" id="olPick">Choose…</button></div></div>
+    </div>
+    <div class="hint" id="olMsg" style="min-height:18px"></div>
+  </div>
+  <div class="ft"><button class="btn" id="olB" style="margin-right:auto">Back</button><button class="btn pri" id="olGo">Download project</button></div>`, true);
+  const ref = d.querySelector('#olRef'), name = d.querySelector('#olName'), msg = d.querySelector('#olMsg');
+  ref.focus();
+  ref.oninput = async () => { try { const id = await D.overleaf.parse(ref.value); msg.textContent = ''; if (!name.dataset.touched) name.value = 'Overleaf-' + id.slice(-6); } catch(e) { msg.textContent = ref.value.trim() ? e.message : ''; msg.style.color = 'var(--err)'; } };
+  name.oninput = () => { name.dataset.touched = 1; };
+  d.querySelector('#olB').onclick = importDlg;
+  d.querySelector('#olPick').onclick = async () => { const p = await folderPicker({title:'Where should the project folder be created?', start:parent, mode:'pick'}); if (p) { parent = p.replace(/\\/g, '/'); d.querySelector('#olLoc').value = tilde(parent); } };
+  const go = async () => {
+    let id; try { id = await D.overleaf.parse(ref.value); } catch(e) { msg.textContent = e.message; msg.style.color = 'var(--err)'; return ref.focus(); }
+    const nm = name.value.replace(/[\\/:*?"<>|]/g, '').trim() || 'Overleaf-' + id.slice(-6);
+    const dir = join(parent, nm);
+    if (!(await D.overleaf.tokenState().catch(() => ({}))).saved) return olTokenDlg(go);
+    const btn = d.querySelector('#olGo'); btn.disabled = true; btn.textContent = 'Downloading…'; msg.style.color = ''; msg.textContent = 'Connecting to Overleaf…';
+    try {
+      const r = await D.overleaf.clone(ref.value, dir);
+      S.lastLoc = parent; saveS();
+      importReview(r.dir.replace(/\\/g, '/'), true, 'Overleaf');
+    } catch(e) { btn.disabled = false; btn.textContent = 'Download project'; msg.textContent = ''; olError(e, go); }
+  };
+  d.querySelector('#olGo').onclick = go;
+  ref.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+const OL_KIND = {'both-changed':'changed by you and on Overleaf', 'deleted-on-overleaf':'deleted on Overleaf, changed by you', 'deleted-by-you':'deleted by you, changed on Overleaf'};
+async function olConflictDlg(list){
+  if (!list) { await olRefresh(); list = OLS.status?.conflicts || []; }
+  if (!OLS.status?.merging && !list.length) return;
+  const d = modal(`<h2>Your changes and Overleaf collide</h2><div class="sub">You and a colleague changed the same place. <b>Nothing has been overwritten</b> — choose for each file which version to keep. A backup of your version is kept in any case.</div>
+    <div class="bd"><div id="olRows"></div><div class="hint" id="olCm" style="margin-top:8px"></div></div>
+    <div class="ft"><button class="btn" id="olAb" style="margin-right:auto" title="Undo this sync: your files return to how they were before. Colleagues' changes stay on Overleaf.">Abort sync</button><button class="btn" id="olLater">Later</button><button class="btn pri" id="olCont">Finish sync</button></div>`, 'xwide');
+  const draw = () => {
+    d.querySelector('#olRows').innerHTML = list.map(c => `<div class="olrow${c.done ? ' done' : ''}" data-f="${esc(c.path)}"><div class="olf"><b>${esc(c.path)}</b><span class="hint">${c.done ? '✓ ' + esc(c.done) : esc(OL_KIND[c.kind] || '') + (c.binary ? ' · binary file' : '')}</span></div>
+      ${c.done ? '' : `<div class="olb"><button class="btn" data-c="mine">${c.mine ? 'Keep mine' : 'Keep deleted'}</button><button class="btn" data-c="theirs">${c.theirs ? 'Take Overleaf’s' : 'Accept deletion'}</button>
+      ${c.binary && c.mine && c.theirs ? '<button class="btn" data-c="both" title="Keep yours and save Overleaf’s as name.overleaf.ext">Keep both</button>' : ''}
+      ${!c.binary && c.mine && c.theirs ? '<button class="btn ghost" data-c="cmp">Compare</button><button class="btn ghost" data-c="edit" title="Open the file: the colliding places are marked with <<<<<<< ======= >>>>>>>">Edit myself</button><button class="btn ghost" data-c="manual">Mark as resolved</button>' : ''}</div>`}</div>`).join('');
+    const left = list.filter(c => !c.done).length;
+    d.querySelector('#olCont').disabled = left > 0;
+    d.querySelector('#olCm').textContent = left ? `${left} file${left > 1 ? 's' : ''} left to decide.` : 'All decided — click “Finish sync” to upload the result.';
+  };
+  draw();
+  d.querySelector('#olRows').onclick = async e => {
+    const btn = e.target.closest('[data-c]'); if (!btn) return;
+    const f = btn.closest('.olrow').dataset.f, c = list.find(x => x.path === f), ch = btn.dataset.c;
+    if (ch === 'edit') { closeModal(); await openFile(f); toast('Edit the marked places, save, then click the Overleaf button → Mark as resolved'); return; }
+    if (ch === 'cmp') return olCompare(f);
+    try {
+      await flushSave();
+      await D.overleaf.resolve(st.dir, f, ch);
+      c.done = {mine:'your version kept', theirs:'Overleaf’s version taken', both:'both kept (Overleaf’s as *.overleaf)', manual:'merged by you'}[ch];
+      await olReload([f, ...(ch === 'both' ? [] : [])]);
+      draw();
+    } catch(x) { toast(x.message); }
+  };
+  d.querySelector('#olLater').onclick = () => { closeModal(); olRefresh(); };
+  d.querySelector('#olAb').onclick = async () => {
+    try { await D.overleaf.abort(st.dir); closeModal(); await olReload(true); toast('Sync aborted — your files are as before. Colleagues’ changes stay on Overleaf.'); setStatus('', 'Ready'); compile(); }
+    catch(x) { olError(x); }
+    olRefresh();
+  };
+  d.querySelector('#olCont').onclick = () => { closeModal(); olSync(true); };
+}
+async function olCompare(f){
+  const v = await D.overleaf.versions(st.dir, f).catch(() => null); if (!v) return;
+  const A = (v.mine || '').split('\n'), B = (v.theirs || '').split('\n'), inA = new Set(A), inB = new Set(B);
+  const col = (lines, other, cls) => lines.map(l => `<div class="${other.has(l) ? '' : cls}">${esc(l) || ' '}</div>`).join('');
+  const d = modal2(`<h2>${esc(f)}</h2><div class="bd"><div class="olcmp"><div><b>Your version</b><div class="diff">${col(A, inB, 'dl')}</div></div><div><b>Overleaf’s version</b><div class="diff">${col(B, inA, 'da')}</div></div></div></div>
+    <div class="ft"><button class="btn pri" id="olCx">Close</button></div>`, true);
+  d.querySelector('#olCx').onclick = closeModal2;
+}
+// Settings → Overleaf
+async function olSettings(d){
+  const s = d.querySelector('#sOls'); if (!s) return;
+  if (!olOn()) { s.textContent = 'Available in the Cortex Windows app.'; d.querySelector('#sOlSet').disabled = true; d.querySelector('#sOlDel').style.display = 'none'; return; }
+  const draw = async () => {
+    const t = await D.overleaf.tokenState().catch(() => ({}));
+    s.textContent = t.saved ? '✓ Token saved (encrypted)' : 'No token saved'; s.style.color = t.saved ? 'var(--ok)' : '';
+    d.querySelector('#sOlSet').textContent = t.saved ? 'Replace token…' : 'Enter token…';
+    d.querySelector('#sOlDel').style.display = t.saved ? '' : 'none';
+  };
+  d.querySelector('#sOlSet').onclick = () => olTokenDlg(draw);
+  d.querySelector('#sOlDel').onclick = async () => { await D.overleaf.clearToken().catch(() => {}); toast('Overleaf token removed from this computer'); draw(); };
+  draw();
+}
+$('#olBtn').onclick = () => olSync();
+setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
 
 /* ============ boot ============ */
 function drawIcon(){

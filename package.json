@@ -1,7 +1,7 @@
 {
   "name": "cortex",
   "productName": "Cortex",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Cortex – LaTeX-Editor mit Live-PDF, läuft lokal mit TeX Live",
   "author": "Faraz Ahmad",
   "license": "UNLICENSED",
@@ -13,7 +13,7 @@
     "icon": "electron scripts/make-icon.js",
     "vorlagen": "node scripts/sync-vorlagen.js",
     "check": "node scripts/check.js",
-    "test": "node tests/test.js",
+    "test": "node tests/test.js && node --test tests/overleaf.test.js",
     "dist": "npm run vendor && electron-builder --win nsis portable --publish never",
     "artifact": "node scripts/make-artifact.js",
     "prestart": "node scripts/vendor.js",

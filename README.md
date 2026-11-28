@@ -17,7 +17,8 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 - Live-PDF mit SyncTeX (Doppelklick im PDF springt zur Quelle, „Show in PDF“ umgekehrt)
 - **Schnelles Kompilieren:** vorkompilierte Präambel, schnelle Dateisuche ohne TeX-Live-Datenbank und weitere Läufe nur bei Bedarf (Biber, Querverweise). Ein Lauf eines 10-seitigen Berichts dauert ca. 1 s.
 - Vorlagen mit Deckblatt-Feldern („My template“, „Cortex template“), anpassbar in `C:\Users\<du>\Cortex\Vorlagen`
-- **Offline:** Alles außer dem Claude-Panel läuft ohne Internet.
+- **Offline:** Alles außer dem Claude-Panel, den Updates und dem Overleaf-Sync (nur auf Knopfdruck) läuft ohne Internet.
+- **Overleaf-Sync:** Overleaf-Projekte lokal bearbeiten und Änderungen mit Kollegen austauschen (siehe [Mit Overleaf zusammenarbeiten](#mit-overleaf-zusammenarbeiten))
 - **Claude Code integriert** (Strg+J), wie die VS-Code-Erweiterung: jeder Chat ist eine eigene Claude-Code-Session, frühere Chats (auch aus Terminal/VS Code) über den Titel oben fortsetzen; Modell, Effort und Modus (Ask before edits / Edit automatically / Plan mode / Full access) unter dem Eingabefeld; Freigabe-Karten für Befehle und Änderungen (Allow / Always allow / Deny), Rückfragen und Pläne direkt im Chat, Denken sichtbar, Stopp mit Esc, `/`-Befehle und `@`-Dateien; Bilder/Texte/Dateien per Strg+V oder Drag & Drop; „Fix error“; Terminal-Modus per >_
 - **PDFs aus der Dateiliste** öffnen im Editor (wie Bilder); viele Tabs scrollen waagerecht statt sich zu überlappen
 - **Updates** direkt in der App (Einstellungen → Updates)
@@ -40,6 +41,28 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 Voraussetzung: TeX Live (oder MiKTeX) mit `pdflatex`, `biber` und `mylatexformat`.
 Alle Daten bleiben in `C:\Users\<du>\Cortex` (Einstellungen, eigenes Wörterbuch, Vorlagen, Projekte). Beim Deinstallieren wird davon nichts gelöscht.
 
+## Mit Overleaf zusammenarbeiten
+
+Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt dafür die **Git-Integration von Overleaf** (Premium bzw. Hochschullizenz).
+
+**Einrichten (einmal):**
+1. [Git für Windows](https://git-scm.com/download/win) installieren (falls noch nicht vorhanden).
+2. In Overleaf: **Account settings → Git integration → Generate token**. Den Token in Cortex unter **Einstellungen → Overleaf → Enter token…** einfügen.
+
+**Projekt holen:** Projekte → Import… → **„Overleaf project, kept in sync“** → Projektlink aus dem Browser einfügen (`https://www.overleaf.com/project/…`), Ordner wählen, „Download project“.
+
+**Arbeiten:** ganz normal offline. Der Knopf **Overleaf** in der Werkzeugleiste (Zahl = geänderte Dateien) synchronisiert: Cortex speichert alle Dateien, lädt die Änderungen der Kollegen herunter, führt sie mit deinen zusammen und lädt das Ergebnis hoch. Nur in diesem Moment geht Cortex online.
+
+**Wenn ihr dieselbe Stelle geändert habt:** Es wird nichts überschrieben. Ein Dialog zeigt die betroffenen Dateien; pro Datei „Keep mine“, „Take Overleaf’s“, „Compare“ oder „Edit myself“ (die Stellen sind mit `<<<<<<<` / `=======` / `>>>>>>>` markiert, danach „Mark as resolved“). Bei Bildern kann man beide behalten (`bild.overleaf.png`). „Abort sync“ stellt deinen Stand exakt wieder her; „Later“ schließt den Dialog (bis zur Entscheidung wird nicht kompiliert).
+
+**Sicherheit:**
+- Deine Änderungen werden vor jedem Abgleich als Git-Commit gesichert, zusätzlich zeigt eine Sicherungsmarke (`refs/cortex/backup/…`, die letzten 30) auf deinen Stand. Es gibt kein Überschreiben auf Overleaf (kein Force-Push) und kein Zurücksetzen lokaler Dateien.
+- Der Token liegt nur verschlüsselt (Windows-DPAPI) in `~/Cortex/.electron/overleaf-token.bin` – nicht in Einstellungen, Projektdateien, `.git/config` oder Logs. „Remove“ in den Einstellungen löscht ihn.
+- `build/` und `.cortex.json` werden nie zu Overleaf hochgeladen (lokal in `.git/info/exclude`, die `.gitignore` des Projekts bleibt unverändert).
+- Protokoll für Fehlersuche (ohne Token): `~/Cortex/.electron/overleaf.log`.
+
+**Häufige Meldungen:** *Token rejected* → neuen Token erzeugen. *Project not found* → Link prüfen bzw. ob das Projekt mit dir geteilt ist. *Cannot be reached* → offline, einfach später erneut. *A colleague changed the project at the same moment* → nochmal auf Overleaf klicken.
+
 ## Updates
 
 **Einstellungen → Updates → „Check for updates“.** Cortex fragt die neueste Version unter GitHub-Releases ab (zusätzlich einmal still kurz nach dem Start). Ist sie neuer, lädt „Download update“ nur die geänderten Teile des Installers (Blockmap); „Restart & update“ speichert offene Dateien, installiert und startet neu. Ist nichts neuer, wird nichts heruntergeladen und nichts neu gestartet. Projekte und Einstellungen in `C:\Users\<du>\Cortex` bleiben unberührt.
@@ -53,7 +76,7 @@ Alle Daten bleiben in `C:\Users\<du>\Cortex` (Einstellungen, eigenes Wörterbuch
 ```powershell
 npm install          # lädt Electron & Co. (einmalig)
 npm start            # App aus dem Quellcode starten (F12 = Entwicklerwerkzeuge)
-npm test             # Headless-Test mit echtem TeX Live
+npm test             # Headless-Test mit echtem TeX Live + Overleaf-Sync-Tests (offline, lokales Git)
 npm run dist         # Installer bauen → dist\Cortex-Setup-x.y.z.exe
 npm run vorlagen     # Vorlagen aus ..\Vorlagen in den Installer übernehmen
 npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\index.html)
@@ -69,11 +92,13 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `pdfwin.html` | PDF im eigenen Fenster |
 | `theme.css`, `uitheme.js` | UI-Stile und Editor-Farbschemata |
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
+| `electron/overleaf.js` | Overleaf-Sync (Git-Bridge): Klonen, Abgleich, Konflikte, Token-Speicher – ohne Electron testbar |
 | `electron/preload.js` | Brücke: stellt `claude.use("desktop")` mit derselben API wie im Artifact bereit |
 | `dict/` | Wörterbücher für Rechtschreibung und Autovervollständigung |
 | `vorlagen/` | Mitgelieferte Vorlagen (werden beim ersten Start nach `~/Cortex/Vorlagen` kopiert) |
 | `scripts/` | Hilfsskripte (Vendor-Dateien, Icon, Vorlagen, Artifact) |
 | `tests/test.js` | Headless-Test (jsdom + echtes TeX) |
+| `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
 | `HANDOFF.md` | Übergabe-Dokument mit allen Entscheidungen |
 
 ### Kurz erklärt: Git und GitHub

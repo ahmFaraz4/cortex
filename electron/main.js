@@ -1,7 +1,7 @@
 // Cortex – Electron main process.
 // The renderer (index.html) is the same app that runs as a Claude artifact. Everything it used to get from
 // claude.use("desktop") is provided here over IPC with the same API shape (see preload.js).
-const {app, BrowserWindow, ipcMain, Menu, shell, dialog, protocol, net, clipboard, nativeImage, session} = require('electron');
+const {app, BrowserWindow, ipcMain, Menu, shell, dialog, protocol, net, clipboard, nativeImage, session, safeStorage} = require('electron');
 const path = require('path'), fs = require('fs'), fsp = require('fs/promises'), os = require('os'), cp = require('child_process');
 const {pathToFileURL} = require('url');
 
@@ -99,7 +99,7 @@ app.whenReady().then(async () => {
 
 /* ---------------- IPC: the "desktop" API ---------------- */
 // errors are returned as values (not thrown) so expected misses like a missing .aux file don't spam the console
-const h = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { try { return {v:await fn(e, ...a)}; } catch(err) { return {err:{message:err?.message || String(err), code:err?.code}}; } });
+const h = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { try { return {v:await fn(e, ...a)}; } catch(err) { return {err:{message:err?.message || String(err), code:err?.code, detail:err?.detail}}; } });
 h('os:platform', () => process.platform);
 h('os:homedir', () => HOME);
 h('app:version', () => app.getVersion());
@@ -357,3 +357,25 @@ h('upd:install', async () => {
   setImmediate(() => { for (const t of terms.values()) killTerm(t); updater.quitAndInstall(true, true); });
   return true;
 });
+
+/* ---------------- Overleaf sync (Git bridge) – the only network use besides Claude and updates, and only on demand ---------------- */
+// see electron/overleaf.js; the token is kept encrypted with Windows DPAPI (safeStorage), never in settings or the project
+const OL = (() => {
+  const {createOverleaf, fileTokenStore} = require('./overleaf.js');
+  const tokens = fileTokenStore(path.join(DATA, '.electron', 'overleaf-token.bin'), safeStorage);
+  const logFile = path.join(DATA, '.electron', 'overleaf.log');
+  const log = line => { try { fs.appendFileSync(logFile, new Date().toISOString() + ' ' + line + '\n'); if (fs.statSync(logFile).size > 1e6) fs.renameSync(logFile, logFile + '.old'); } catch(e) {} };
+  // CORTEX_OVERLEAF_BASE: local stand-in for git.overleaf.com in end-to-end tests (development builds only)
+  return {api:createOverleaf({tokenStore:tokens, log, baseUrl:(DEV && process.env.CORTEX_OVERLEAF_BASE) || undefined}), tokens};
+})();
+h('ol:tokenState', async () => ({saved:await OL.tokens.has(), secure:OL.tokens.available()}));
+h('ol:tokenSet', (e, t) => OL.tokens.set(t));
+h('ol:tokenClear', () => OL.tokens.clear());
+h('ol:git', async () => !!(await OL.api.findGit()));
+h('ol:parse', (e, ref) => OL.api.parseProjectRef(ref));
+h('ol:clone', (e, ref, dir) => OL.api.clone({ref, dir:ex(dir)}));
+h('ol:status', (e, dir) => OL.api.status(ex(dir)));
+h('ol:sync', (e, dir) => OL.api.sync({dir:ex(dir)}));
+h('ol:resolve', (e, dir, file, choice) => OL.api.resolve({dir:ex(dir), file, choice}));
+h('ol:abort', (e, dir) => OL.api.abort({dir:ex(dir)}));
+h('ol:versions', (e, dir, file) => OL.api.versions({dir:ex(dir), file}));
