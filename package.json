@@ -1,7 +1,7 @@
 {
   "name": "cortex",
   "productName": "Cortex",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Cortex – LaTeX-Editor mit Live-PDF, läuft lokal mit TeX Live",
   "author": "Faraz Ahmad",
   "license": "UNLICENSED",
@@ -85,6 +85,14 @@
       "artifactName": "Cortex-Setup-${version}.${ext}"
     },
     "npmRebuild": false,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ahmFaraz4",
+        "repo": "cortex",
+        "private": true
+      }
+    ],
     "portable": {
       "artifactName": "Cortex-${version}-portable.${ext}"
     }
@@ -100,6 +108,7 @@
     "pdfjs-dist": "3.11.174"
   },
   "dependencies": {
+    "electron-updater": "^6.6.2",
     "node-pty": "^1.1.0"
   }
 }

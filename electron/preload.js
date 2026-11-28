@@ -72,7 +72,8 @@ const desktop = {
     spawn:async (o, onData, onExit) => { const id = await call('pty:spawn', o); ptyL.set(id, {data:[onData], exit:[onExit]}); return id; },
     write:(id, d) => call('pty:write', id, d), resize:(id, c, r) => call('pty:resize', id, c, r), kill:id => call('pty:kill', id)
   },
-  claude:{find:() => call('claude:find'), online:() => call('net:online')}
+  claude:{find:() => call('claude:find'), online:() => call('net:online'), sessions:cwd => call('claude:sessions', cwd), transcript:(cwd, id) => call('claude:transcript', cwd, id)},
+  updates:{check:() => call('upd:check'), download:() => call('upd:download'), install:() => call('upd:install'), state:() => call('upd:state'), on:f => { ipcRenderer.on('upd:event', (e, s) => f(s)); }}
 };
 
 contextBridge.exposeInMainWorld('claude', {use:async name => name === 'desktop' ? desktop : null});

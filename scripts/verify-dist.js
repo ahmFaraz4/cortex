@@ -11,4 +11,9 @@ for (const f of files) {
   console.log(`${ok ? 'ok ' : 'BAD'} ${f}  ${(size / 1048576).toFixed(1)} MB`);
   if (!ok) bad++;
 }
+// auto-update metadata: latest.yml must name this version, the blockmap allows differential downloads
+const yml = path.join(R, 'dist', 'latest.yml'), bm = path.join(R, 'dist', `Cortex-Setup-${ver}.exe.blockmap`);
+const ymlOk = fs.existsSync(yml) && fs.readFileSync(yml, 'utf8').split(String.fromCharCode(10)).some(l => l.trim() === 'version: ' + ver);
+console.log(`${ymlOk ? 'ok ' : 'BAD'} latest.yml (update info for ${ver})`); if (!ymlOk) bad++;
+console.log(`${fs.existsSync(bm) ? 'ok ' : 'BAD'} ${path.basename(bm)}`); if (!fs.existsSync(bm)) bad++;
 if (bad) { console.error('Build incomplete — do not publish. Run "npm run dist" again.'); process.exit(1); }

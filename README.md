@@ -18,7 +18,9 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 - **Schnelles Kompilieren:** vorkompilierte Präambel, schnelle Dateisuche ohne TeX-Live-Datenbank und weitere Läufe nur bei Bedarf (Biber, Querverweise). Ein Lauf eines 10-seitigen Berichts dauert ca. 1 s.
 - Vorlagen mit Deckblatt-Feldern („My template“, „Cortex template“), anpassbar in `C:\Users\<du>\Cortex\Vorlagen`
 - **Offline:** Alles außer dem Claude-Panel läuft ohne Internet.
-- **Claude-Chat:** grafisches Panel (Strg+J) mit Sprechblasen, Vorher/Nachher-Ansicht bei Änderungen, Bilder/Texte/Dateien per Strg+V oder Drag & Drop (ohne Zwischenspeichern), „Fix error“; Terminal-Modus per >_
+- **Claude Code integriert** (Strg+J), wie die VS-Code-Erweiterung: jeder Chat ist eine eigene Claude-Code-Session, frühere Chats (auch aus Terminal/VS Code) über den Titel oben fortsetzen; Modell, Effort und Modus (Ask before edits / Edit automatically / Plan mode / Full access) unter dem Eingabefeld; Freigabe-Karten für Befehle und Änderungen (Allow / Always allow / Deny), Rückfragen und Pläne direkt im Chat, Denken sichtbar, Stopp mit Esc, `/`-Befehle und `@`-Dateien; Bilder/Texte/Dateien per Strg+V oder Drag & Drop; „Fix error“; Terminal-Modus per >_
+- **PDFs aus der Dateiliste** öffnen im Editor (wie Bilder); viele Tabs scrollen waagerecht statt sich zu überlappen
+- **Updates** direkt in der App (Einstellungen → Updates)
 - **Mehrere Projekte** als Tabs in der Werkzeugleiste (+), Strg+Klick auf zwei Tabs → Rechtsklick → nebeneinander
 - **Bereiche verschiebbar:** an der Überschrift ziehen (Dateien, PDF, Claude); PDF auf den Editor = Tab, aus dem Fenster gezogen = eigenes Fenster (zweiter Bildschirm). Größen gelten pro Projekt, Symbol neben den Einstellungen setzt zurück
 - **PDF-Viewer** mit markierbarem Text, Suche (Strg+F im PDF) und klickbaren Verweisen
@@ -40,7 +42,11 @@ Alle Daten bleiben in `C:\Users\<du>\Cortex` (Einstellungen, eigenes Wörterbuch
 
 ## Updates
 
-Das Repository ist privat. Deshalb gibt es kein automatisches Update. Neue Version installieren: neuen Installer aus den Releases herunterladen und einfach drüber installieren. Einstellungen und Projekte bleiben erhalten.
+**Einstellungen → Updates → „Check for updates“.** Cortex fragt die neueste Version unter GitHub-Releases ab (zusätzlich einmal still kurz nach dem Start). Ist sie neuer, lädt „Download update“ nur die geänderten Teile des Installers (Blockmap); „Restart & update“ speichert offene Dateien, installiert und startet neu. Ist nichts neuer, wird nichts heruntergeladen und nichts neu gestartet. Projekte und Einstellungen in `C:\Users\<du>\Cortex` bleiben unberührt.
+
+- Das Repository ist privat, deshalb braucht Cortex einen GitHub-Zugang: einmal `gh auth login` (GitHub CLI) oder die Umgebungsvariable `GH_TOKEN`. Der Token wird nur für die Abfrage benutzt und nicht gespeichert.
+- Nur die installierte Version (Setup) aktualisiert sich selbst; die portable .exe muss neu heruntergeladen werden.
+- Versionen vor 1.4.0 haben noch keine Update-Funktion: 1.4.0 einmal von Hand drüber installieren, danach geht es in der App.
 
 ## Entwickeln
 
@@ -75,4 +81,4 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 - **Commit** = gespeicherter Zwischenstand mit Beschreibung. `git log --oneline` zeigt alle.
 - **Push** = Commits zu GitHub hochladen (`git push`).
 - **Release** = eine Version mit fertigem Installer zum Herunterladen. Neue Version: in `package.json` die `version` erhöhen, `npm run dist`, dann
-  `gh release create v1.0.1 dist\Cortex-Setup-1.0.1.exe --title "Cortex 1.0.1" --notes "Was ist neu"`.
+  `gh release create v1.4.1 dist\Cortex-Setup-1.4.1.exe dist\Cortex-Setup-1.4.1.exe.blockmap dist\latest.yml dist\Cortex-1.4.1-portable.exe --title "Cortex 1.4.1" --notes "Was ist neu"`. **`latest.yml` und die `.blockmap` müssen mit hochgeladen werden**, sonst finden installierte Apps das Update nicht (`npm run dist` prüft, dass beide da sind).

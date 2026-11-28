@@ -126,8 +126,10 @@ body.panedrag .dropov{display:block}
 
 /* editor */
 #edpane{background:var(--edbg)}
-#tabs{display:flex;align-items:center;gap:4px;padding:6px 8px 0;overflow-x:auto;min-height:40px;background:var(--side);border-bottom:1px solid var(--line)}
-.tab{display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;transition:background .15s,color .15s}
+#tabs{display:flex;align-items:center;gap:4px;padding:6px 0 0 8px;overflow-x:auto;overflow-y:hidden;min-height:40px;background:var(--side);border-bottom:1px solid var(--line);scrollbar-width:thin}
+#tabs::-webkit-scrollbar{height:3px}
+#tabs::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.tab{flex:0 0 auto;max-width:220px;display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;transition:background .15s,color .15s}
 .tab.new{animation:slideUp .25s var(--spring)}
 .tab:hover{background:var(--hov);color:var(--ink)}
 .tab.on{background:var(--edbg);color:var(--ink);font-weight:600}
@@ -137,8 +139,12 @@ body.panedrag .dropov{display:block}
 .tab:hover .x,.tab.on .x{opacity:1}
 .tab .x:hover{background:var(--hov);color:var(--ink)}
 .tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px var(--warn)}
-.tabsp{flex:1}
-.tabtools{display:flex;align-items:center;padding:0 2px 4px;gap:2px}
+.tab .tl{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tabsp{flex:1 0 8px}
+.tabtools{flex:none;display:flex;align-items:center;padding:0 6px 4px 6px;gap:2px;position:sticky;right:0;align-self:stretch;background:var(--side);box-shadow:-10px 0 10px -6px var(--side);z-index:2}
+#viewer.pdfmode{position:relative;padding:0}
+.edpdf{position:absolute;inset:0}
+.edpdf .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 #edscroll{flex:1;overflow:auto;position:relative}
 .code{position:relative;min-height:100%;font:var(--edfs)/1.6 var(--mono);tab-size:2;font-variant-ligatures:none}
 #hl,#ta,#fhl{margin:0;padding:12px 20px 40vh 60px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;letter-spacing:0;tab-size:2}
@@ -312,6 +318,67 @@ body.panedrag .dropov{display:block}
 #cpQ{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;padding:10px 12px 4px;font-size:13.5px;line-height:1.5;max-height:220px;min-height:44px;user-select:text}
 .cpbar{display:flex;align-items:center;gap:4px;padding:4px 6px 6px 8px}
 .cpbar .hint{font-size:11px;color:var(--mut);margin-left:4px}
+.upbar{height:4px;border-radius:3px;background:var(--field);overflow:hidden;margin:8px 0 6px;display:none}.upbar.on{display:block}.upbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.cpbar{flex-wrap:wrap;row-gap:4px}.cpbar .sp{flex:1}
+.cpsel{font-size:11.5px;border:1px solid transparent;background:transparent;border-radius:8px;padding:2px 4px;height:26px;color:var(--mut);max-width:150px;cursor:pointer;transition:background .15s,color .15s}
+.cpsel:hover,.cpsel:focus{background:var(--field);color:var(--ink);border-color:var(--line);outline:0}
+.cpttl{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;border-radius:8px;padding:3px 6px;max-width:190px;cursor:pointer}
+.cpttl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpttl .ic{width:13px;height:13px;flex:none;color:var(--mut)}
+.cpttl:hover{background:var(--hov)}
+#claude{position:relative}
+.cphist{position:absolute;top:40px;right:8px;left:8px;max-height:60%;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--sh2);z-index:30;overflow:hidden;animation:slideDown .18s}
+.cphist input{margin:8px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:6px 10px;font-size:12.5px;color:var(--ink);outline:0}
+.cphist .hl{overflow:auto;padding:0 6px 6px;display:flex;flex-direction:column;gap:1px}
+.cphist .hint{padding:10px;color:var(--mut);font-size:12px;text-align:center}
+.cphist button,.cprecent button{display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:7px 9px;border-radius:9px;font-size:12.5px;color:var(--ink);cursor:pointer}
+.cphist button span,.cprecent button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cphist button i,.cprecent button i{font-style:normal;font-size:11px;color:var(--mut);flex:none}
+.cphist button:hover,.cprecent button:hover{background:var(--hov)}
+.cphist button.on{background:var(--sel)}
+.cphist .hnew{color:var(--acc);font-weight:600}
+.cprecent{margin-top:16px;display:flex;flex-direction:column;gap:2px;text-align:left}
+.cprecent .rl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:0 9px 4px}
+.cprecent .more{color:var(--acc)}
+.perm{border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--panel);border-radius:12px;font-size:12.5px;overflow:hidden;animation:slideUp .3s var(--spring);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 10%,transparent)}
+.perm .ph{display:flex;align-items:center;gap:8px;padding:9px 11px}
+.perm .ph b{flex:none}
+.perm .ph .tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11.5px var(--mono);color:var(--mut)}
+.perm .pi{width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.perm .pbody{padding:0 11px 8px;max-height:260px;overflow:auto}
+.perm .pbody:empty{display:none}
+.perm .pb{display:flex;flex-wrap:wrap;gap:6px;padding:8px 11px 10px;border-top:1px solid var(--line)}
+.perm .pb .btn{min-height:28px;padding:3px 11px;font-size:12px}
+.perm .pdone{padding:7px 11px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line)}
+.perm.done{box-shadow:none;border-color:var(--line)}
+.perm.done.ok .pdone{color:var(--ok)}.perm.done.no .pdone{color:var(--err)}
+.perm.done .pi{background:var(--mut)}
+.perm .plan{padding:0 12px 6px;max-height:340px;overflow:auto}
+.aq{padding:0 11px 8px}
+.aq .qh{font-weight:600;margin-bottom:6px;color:var(--ink)}
+.aq .qh i{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin-right:6px}
+.aq .qo{display:flex;flex-direction:column;gap:4px}
+.aq .opt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--raise);border-radius:9px;padding:6px 10px;text-align:left;font-size:12.5px;color:var(--ink);cursor:pointer}
+.aq .opt span{font-size:11.5px;color:var(--mut)}
+.aq .opt:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.aq .opt.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--raise))}
+.aq input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:6px 10px;font-size:12.5px;color:var(--ink);outline:0}
+.think{font-size:12px;color:var(--mut)}
+.think>summary{list-style:none;display:flex;align-items:center;gap:7px;cursor:pointer;padding:2px 0}
+.think>summary::-webkit-details-marker{display:none}
+.think>summary .st{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:pulse 1s infinite}
+.think.done>summary .st{animation:none;opacity:.5}
+.think .tx{white-space:pre-wrap;font-style:italic;border-left:2px solid var(--line);padding:4px 0 4px 10px;margin:4px 0 0 3px;max-height:240px;overflow:auto;line-height:1.5}
+.tool pre.cmd,.perm pre.cmd{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--ink);white-space:pre-wrap}
+.cdesc{font-size:11.5px;color:var(--mut);margin-top:4px}
+#cpIn{position:relative}
+#cpPop{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);padding:4px;z-index:25}
+#cpPop.open{display:block}
+#cpPop .pi{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:8px;cursor:pointer;font-size:12.5px}
+#cpPop .pi b{font:500 12px var(--mono);color:var(--ink)}
+#cpPop .pi span{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cpPop .pi.on{background:var(--sel)}
+#cpPop .pi.dis{cursor:default;opacity:.6}
 #cpSend{width:32px;height:32px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 12px color-mix(in srgb,var(--acc) 40%,transparent);transition:transform .15s var(--spring),opacity .2s}
 #cpSend:hover{transform:scale(1.08)}#cpSend:active{transform:scale(.94)}
 #cpSend:disabled{opacity:.4;transform:none}
@@ -480,7 +547,7 @@ body.panedrag .dropov{display:block}
   </section>
   <section id="claude" class="pane gone" data-pane="cl">
     <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="cl" title="Drag to move the Claude panel"><span class="cplogo">✳</span>Claude</span></b>
-      <select id="cpMode" title="What Claude may do without asking"><option value="acceptEdits">Edit files</option><option value="plan">Read only</option><option value="bypassPermissions">Full access</option></select>
+      <button class="cpttl" id="cpHist" title="Chat history — continue an earlier chat"><span id="cpTitle">New chat</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <button class="ib" id="cpNew" title="New chat"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="ib" id="cpTermBtn" title="Switch to the Claude Code terminal"><svg class="ic" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 17h7"/></svg></button>
       <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
@@ -493,7 +560,10 @@ body.panedrag .dropov{display:block}
       <div class="cpbar">
         <button class="ib" id="cpImg" title="Attach files"><svg class="ic" viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></button>
         <button class="btn ghost" id="cpFix" style="min-height:26px;padding:2px 9px;font-size:12px" title="Send the current compile error to Claude">Fix error</button>
-        <span class="hint" id="cpHint"></span><span class="sp"></span>
+        <select id="cpMode" class="cpsel" title="What Claude may do without asking"><option value="default">Ask before edits</option><option value="acceptEdits">Edit automatically</option><option value="plan">Plan mode</option><option value="bypassPermissions">Full access</option></select>
+        <select id="cpModel" class="cpsel" title="Model"></select>
+        <select id="cpEffort" class="cpsel" title="Effort: how much Claude thinks"><option value="">Auto effort</option><option value="low">Low effort</option><option value="medium">Medium effort</option><option value="high">High effort</option><option value="xhigh">Extra-high effort</option><option value="max">Max effort</option></select>
+        <span class="sp"></span><span class="hint" id="cpHint"></span>
         <button id="cpSend" title="Send (Enter)" disabled><svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </div>
       <input type="file" id="cpImgIn" multiple hidden>
@@ -1619,6 +1689,7 @@ function lineUnfinished(){
   if (((t.replace(/\$\$/g, '').match(/\$/g) || []).length) % 2) return true;               // open inline math
   return false;
 }
+window.cortexFlush = () => flushSave();
 async function flushSave(){
   clearTimeout(saveT);
   for (const [rel, b] of Object.entries(st.bufs)) {
@@ -1710,11 +1781,31 @@ function showBuf(){
     $('#saved').textContent = b ? (b.dirty ? 'Unsaved…' : 'Saved') : '';
   } else {
     eds.style.display = 'none'; v.style.display = 'flex'; $('#fwdBtn').style.display = 'none'; $('#saved').textContent = '';
+    v.classList.toggle('pdfmode', b.kind === 'pdf');
     if (b.kind === 'image') { v.innerHTML = ''; const im = new Image(); im.src = b.src; im.alt = st.cur; v.appendChild(im); }
+    else if (b.kind === 'pdf' && window.CortexPdf && window.pdfjsViewer) showPdfBuf(b, st.cur, v);
     else v.innerHTML = `<div class="msg">${b.kind === 'pdf' ? 'PDF files are used as figures. ' : ''}<b>${esc(st.cur)}</b> is not a text file and can't be edited here.<br><br><button class="btn" id="openExt">Open in default app</button></div>`;
     $('#openExt')?.addEventListener('click', () => D.shell.openPath(join(st.dir, st.cur)).catch(e => toast(e.message)));
   }
   outline();
+}
+// a PDF from the file tree opens in the editor like an image (own pdf.js viewer per tab, kept while the tab is open)
+async function showPdfBuf(b, rel, v){
+  v.innerHTML = '';
+  // reopened tab: reload when the file changed on disk since it was shown (e.g. the build PDF after a compile)
+  const mt = (await D.fs.stat(join(st.dir, rel)).catch(() => null))?.mtimeMs || 0;
+  if (b.host && b.v?.doc && b.mtime === mt) { v.appendChild(b.host); return; }
+  b.mtime = mt;
+  b.host = document.createElement('div'); b.host.className = 'edpdf';
+  b.v = new CortexPdf(b.host, {});
+  v.appendChild(b.host);
+  const fail = why => { if (st.cur !== rel) return; b.host.innerHTML = `<div class="msg"><div><b>${esc(rel)}</b> ${why}<br><br><button class="btn" data-pdfre="1">Try again</button> <button class="btn ghost" data-pdfext="1">Open in default app</button></div></div>`;
+    b.host.querySelector('[data-pdfre]').onclick = () => { b.host = null; showPdfBuf(b, rel, v); };
+    b.host.querySelector('[data-pdfext]').onclick = () => D.shell.openPath(join(st.dir, rel)).catch(e => toast(e.message)); };
+  const u8 = await readBytes(join(st.dir, rel));
+  if (!u8) return fail('could not be read.');
+  await b.v.load(u8);
+  if (!b.v.doc) fail('could not be opened as a PDF (it may be damaged or still being written).');
 }
 let tabsLater = false;
 function renderTabs(){
@@ -1722,9 +1813,13 @@ function renderTabs(){
   const t = $('#tabs');
   const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
   const known = renderTabs.known || (renderTabs.known = new Set());
-  t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  t.innerHTML = pdfT + st.open.map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}"><span class="tl">${esc(r.split('/').pop())}</span>${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
   $('#findBtn').onclick = findOpen;
+  const on = t.querySelector('.tab.on'), tools = t.querySelector('.tabtools');   // keep the active tab in view, not under the sticky search button
+  if (on && tools) { const r = on.getBoundingClientRect(), b = t.getBoundingClientRect(), right = tools.getBoundingClientRect().left; if (r.right > right) t.scrollLeft += r.right - right + 8; else if (r.left < b.left) t.scrollLeft -= b.left - r.left + 8; }
 }
+// mouse wheel scrolls the tab row sideways when tabs do not fit
+$('#tabs').addEventListener('wheel', e => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
 $('#tabs').addEventListener('click', async e => {
   const tab = e.target.closest('.tab'); if (!tab) return; const rel = tab.dataset.rel;
   if (tab.dataset.pdf) { if (e.target.closest('[data-undock]')) setDock(false); else showPdfTab(true); return; }
@@ -2801,6 +2896,46 @@ async function newProjectDlg(){
     } catch(e) { btn.disabled = false; btn.textContent = 'Create project'; toast('Could not create project: ' + e.message); }
   };
 }
+/* updates (Settings → Updates); the work happens in the main process (electron-updater) */
+let UPDS = null;
+function updRender(d, u){
+  if (!d?.isConnected || !u) return;
+  const b = d.querySelector('#sUp'), t = d.querySelector('#sUs'), bar = d.querySelector('#sUbar');
+  d.querySelector('#sUv').textContent = u.current || '';
+  b.disabled = !!u.unsupported || u.state === 'checking' || u.state === 'downloading'; b.classList.toggle('pri', u.state === 'available' || u.state === 'ready');
+  bar.classList.toggle('on', u.state === 'downloading'); d.querySelector('#sUb').style.width = (u.percent || 0) + '%';
+  const T = {idle:['Check for updates', ''], checking:['Checking…', 'Looking for a new version on GitHub…'], latest:['Check again', '✓ Cortex is up to date.'],
+    available:['Download update', `Version ${u.version} is available.`], downloading:['Downloading…', `Downloading version ${u.version}: ${u.percent || 0} %`],
+    ready:['Restart & update', `Version ${u.version} is ready. Open files are saved before the restart.`], error:['Try again', u.error || 'The update failed.']}[u.state] || ['Check for updates', ''];
+  b.textContent = T[0]; t.textContent = u.unsupported || T[1]; t.style.color = u.state === 'error' ? 'var(--err)' : '';
+}
+async function updUI(d){
+  if (!D.updates) { d.querySelector('#sUs').textContent = 'Updates are only available in the Cortex Windows app.'; d.querySelector('#sUp').disabled = true; return; }
+  updRender(d, UPDS = await D.updates.state().catch(() => UPDS));
+  d.querySelector('#sUp').onclick = async () => {
+    const s0 = UPDS?.state;
+    if (s0 === 'available') return D.updates.download().catch(e => toast(e.message));
+    if (s0 === 'ready') return updInstall();
+    updRender(d, {...UPDS, state:'checking'}); UPDS = await D.updates.check().catch(e => ({...UPDS, state:'error', error:e.message})); updRender(d, UPDS);
+  };
+}
+async function updInstall(){
+  // save every open project tab first, then the main process quits, installs and starts the new version
+  const frames = EMBED ? [...window.parent.document.querySelectorAll('#frames iframe')].map(f => f.contentWindow) : [window];
+  for (const w of frames) { try { await w.cortexFlush?.(); } catch(e) {} }
+  await D.updates.install().catch(e => toast(e.message));
+}
+function updListen(){
+  if (!D.updates?.on) return;
+  D.updates.on(u => {
+    const was = UPDS?.state; UPDS = u;
+    updRender(document.querySelector('#sUp')?.closest('.dlg'), u);
+    // one toast for the whole window: only the first visible project tab shows it
+    const first = !EMBED || window.parent.document.querySelector('#frames iframe.vis') === window.frameElement;
+    if (first && u.state === 'available' && was !== 'available' && !document.querySelector('#sUp')) toast(`Cortex ${u.version} is available — Settings → Updates`);
+    if (first && u.state === 'ready' && was !== 'ready' && !document.querySelector('#sUp')) toast(`Cortex ${u.version} is ready — restart in Settings → Updates`);
+  });
+}
 async function settingsDlg(){
   const ck = (id, on, label, hint) => `<label class="tog" style="margin:0 0 10px;color:var(--ink)"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}${hint ? `<span class="hint" style="margin-left:4px">— ${hint}</span>` : ''}</label>`;
   const snap = {theme:S.theme, uiDark:S.uiDark, uiLight:S.uiLight, edScheme:S.edScheme, edFont:S.edFont};
@@ -2838,6 +2973,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
     <div class="fld"><label>TeX bin folder (optional)</label><input id="sB" value="${esc(S.texbin)}" placeholder="${isWin() ? 'C:\\texlive\\2026\\bin\\windows' : '/Library/TeX/texbin'}" spellcheck="false"></div>
   </div>
   ${ck('sV', S.showBuild, 'Show build folder in file tree', '')}
+  <h3>Updates</h3>
+  <div class="fld"><label>Cortex <b id="sUv" style="color:var(--ink)"></b></label><div class="locrow" style="align-items:center"><button class="btn" id="sUp">Check for updates</button><span class="hint" id="sUs"></span></div><div class="upbar" id="sUbar"><i id="sUb"></i></div><span class="hint">Updates come from the Cortex releases on GitHub. Only the changed parts are downloaded, and Cortex only restarts when you click “Restart &amp; update”. Projects and settings are kept.</span></div>
   <h3>Projects</h3>
   <div class="fld"><label>Default location for new projects</label><input id="sR" value="${esc(S.root)}" spellcheck="false"><span class="hint">You can pick any other folder when creating a project. App data (settings, dictionary) is kept in ~/Cortex.</span></div>
   <div class="fld"><label>TeX installation</label><div><button class="btn" id="sT">Check installation</button></div><div class="tools" id="sTo">Fast mode needs pdflatex + the mylatexformat package (part of TeX Live / MacTeX; MiKTeX installs it on demand). Bibliographies need biber; SyncTeX needs synctex.</div></div>
@@ -2859,6 +2996,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   d.querySelector('#sD').oninput = e => d.querySelector('#sDv').textContent = e.target.value;
   d.querySelector('#sT').onclick = async () => { S.texbin = d.querySelector('#sB').value.trim(); d.querySelector('#sTo').textContent = 'Checking…'; d.querySelector('#sTo').textContent = await checkTools(); };
   d.querySelector('#sDict').onclick = dictDlg;
+  updUI(d);
   d.querySelector('#sC').onclick = () => { Object.assign(S, snap); applyAll(); closeModal(); };
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
@@ -3317,14 +3455,22 @@ document.addEventListener('contextmenu', e => {
   if (items && items.length) popupMenu(items);
 });
 
-/* ============ Claude panel (Windows app): a real chat UI on top of Claude Code ============
-   Claude Code runs headless (`claude -p --input-format stream-json --output-format stream-json`) in the project
-   folder. Messages, pasted images, text and files go to it as content blocks straight from memory — nothing has to
-   be saved on disk first. Answers stream in as formatted text; file edits show as before/after diffs. The classic
-   terminal is one click away (>_ button). */
+/* ============ Claude panel (Windows app): Claude Code integrated like the VS Code extension ============
+   Claude Code runs headless in the project folder and talks the same SDK protocol the VS Code extension uses
+   (`claude -p --input-format stream-json --output-format stream-json --permission-prompt-tool stdio`):
+   - every chat is its own Claude Code session; earlier chats (also ones started in the terminal or VS Code)
+     are listed under the title and can be continued with their full history
+   - model, effort and permission mode are picked below the input (models come from Claude Code itself)
+   - when Claude wants to run a command or edit without permission, an approval card appears (Allow / always / Deny);
+     questions from Claude (AskUserQuestion) and plans (plan mode) are answered right in the chat
+   - thinking, tool calls with diffs, interrupts (Stop / Esc), /commands and @file mentions
+   Messages, pasted images, text and files go to it as content blocks straight from memory. */
 const CP = {open:false, id:null, term:null, fit:null, loaded:false, proj:null, claudePath:undefined, termMode:false};
 const cpEl = $('#claude'), cpBody = $('#cpTerm'), cpMsg = $('#cpMsg'), cpChat = $('#cpChat'), cpQ = $('#cpQ');
-const CC = {proc:null, sid:null, resume:null, busy:false, buf:'', err:'', atts:[], streamed:new Set(), live:null, liveText:'', tools:new Map(), typing:null, dir:''};
+const CC = {proc:null, sid:null, resume:null, busy:false, pending:0, buf:'', err:'', atts:[], streamed:new Set(), live:null, liveText:'', tools:new Map(), typing:null, dir:'',
+  ctl:new Map(), rid:0, blk:'', think:null, thinkText:'', title:'', commands:null, ctxTok:0, rate:null, restartAfter:false, hist:false};
+const CPMODELS0 = [{value:'default', displayName:'Default'}, {value:'opus', displayName:'Opus'}, {value:'sonnet', displayName:'Sonnet'}, {value:'haiku', displayName:'Haiku'}];
+const CPMODE_TXT = {default:'Claude asks before every edit and command', acceptEdits:'Claude edits files directly, asks before commands', plan:'Plan mode: Claude only reads and proposes a plan', bypassPermissions:'Full access: Claude edits and runs commands without asking'};
 function cpNote(html){ cpMsg.innerHTML = html; cpMsg.style.display = html ? '' : 'none'; }
 function cpTheme(){
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
@@ -3348,35 +3494,102 @@ async function cpReady(){
   if (!cpChat.children.length) cpWelcome();
   return true;
 }
+const cpAgo = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' d'; };
+async function cpSessions(){ if (!st.dir || !D.claude.sessions) return []; try { return await D.claude.sessions(st.dir); } catch(e) { return []; } }
 function cpWelcome(){
-  const last = (S.cpSessions || {})[st.dir];
-  cpChat.innerHTML = `<div class="cpwelcome"><div class="cplogo big">✳</div><b style="color:var(--ink)">Claude in ${esc(st.proj || 'your project')}</b><br>Ask anything about your document. Paste screenshots, text or files with Ctrl+V — Claude edits the files directly and the PDF updates.
-    <div class="sugg">${last ? '<button data-s="__resume">↻ Continue the last chat</button>' : ''}<button data-s="Fix all compile errors and warnings in this project.">Fix the compile errors</button><button data-s="Check spelling and grammar in the file I have open and fix mistakes directly.">Check spelling &amp; grammar</button><button data-s="Turn the table data I paste next into a nicely formatted LaTeX table (booktabs).">Make a LaTeX table from data</button></div></div>`;
+  cpChat.innerHTML = `<div class="cpwelcome"><div class="cplogo big">✳</div><b style="color:var(--ink)">Claude in ${esc(st.proj || 'your project')}</b><br>Ask anything about your document. Paste screenshots, text or files with Ctrl+V — Claude edits the files directly and the PDF updates. Type <b>/</b> for commands, <b>@</b> to mention a file.
+    <div class="sugg"><button data-s="Fix all compile errors and warnings in this project.">Fix the compile errors</button><button data-s="Check spelling and grammar in the file I have open and fix mistakes directly.">Check spelling &amp; grammar</button><button data-s="Turn the table data I paste next into a nicely formatted LaTeX table (booktabs).">Make a LaTeX table from data</button></div>
+    <div class="cprecent"></div></div>`;
+  cpSessions().then(list => {
+    const box = cpChat.querySelector('.cprecent'); if (!box || !list.length) return;
+    box.innerHTML = '<div class="rl">Continue a chat</div>' + list.slice(0, 4).map(s => `<button data-sid="${esc(s.id)}"><span>${esc(s.title)}</span><i>${cpAgo(s.mtime)}</i></button>`).join('')
+      + (list.length > 4 ? `<button data-hist="1" class="more">All ${list.length} chats…</button>` : '');
+  });
 }
 cpChat.addEventListener('click', e => {
+  const sb = e.target.closest('[data-sid]'); if (sb && sb.closest('.cprecent')) return cpOpenSession(sb.dataset.sid, sb.querySelector('span')?.textContent);
+  if (e.target.closest('[data-hist]')) return cpHistMenu();
   const b = e.target.closest('[data-s]'); if (!b) return;
-  if (b.dataset.s === '__resume') { CC.resume = (S.cpSessions || {})[st.dir]; cpChat.innerHTML = ''; cpAdd('note', 'Continuing the last chat — Claude remembers it.'); cpQ.focus(); return; }
   cpQ.value = b.dataset.s; cpGrow(); cpSubmit();
 });
+function cpSetTitle(t){ CC.title = t || ''; $('#cpTitle').textContent = CC.title || 'New chat'; $('#cpHist').title = (CC.title ? CC.title + '\n\n' : '') + 'Chat history — continue an earlier chat'; }
+async function cpHistMenu(){
+  let pop = cpEl.querySelector('.cphist'); if (pop) { pop.remove(); return; }
+  if (!st.proj) return;
+  pop = document.createElement('div'); pop.className = 'cphist'; pop.innerHTML = '<div class="hint">Loading…</div>'; cpEl.appendChild(pop);
+  const list = await cpSessions();
+  if (!pop.isConnected) return;
+  pop.innerHTML = `<input placeholder="Search chats…" spellcheck="false"><div class="hl"></div>`;
+  const draw = f => {
+    const rows = list.filter(s => !f || s.title.toLowerCase().includes(f));
+    pop.querySelector('.hl').innerHTML = `<button data-new="1" class="hnew">＋ New chat</button>` + (rows.map(s => `<button data-sid="${esc(s.id)}" class="${s.id === CC.sid || s.id === CC.resume ? 'on' : ''}"><span>${esc(s.title)}</span><i>${cpAgo(s.mtime)}</i></button>`).join('') || `<div class="hint">${list.length ? 'No match' : 'No earlier chats in this project'}</div>`);
+  };
+  draw(''); const inp = pop.querySelector('input'); inp.oninput = () => draw(inp.value.trim().toLowerCase()); inp.focus();
+  inp.onkeydown = e => { if (e.key === 'Escape') pop.remove(); if (e.key === 'Enter') pop.querySelector('.hl button[data-sid]')?.click(); };
+  pop.onclick = e => { const b = e.target.closest('button'); if (!b) return; pop.remove(); if (b.dataset.new) cpNewChat(); else cpOpenSession(b.dataset.sid, b.querySelector('span')?.textContent); };
+  const off = e => { if (!pop.isConnected) return document.removeEventListener('mousedown', off, true); if (!pop.contains(e.target) && !e.target.closest('#cpHist')) { pop.remove(); document.removeEventListener('mousedown', off, true); } };
+  setTimeout(() => document.addEventListener('mousedown', off, true), 0);
+}
+// continue an earlier session: show its history, the next message resumes it in Claude Code
+async function cpOpenSession(id, title){
+  if (!(await cpReady())) return;
+  if (CC.busy) return toast('Claude is still working — stop it first');
+  cpReset(false); cpChat.innerHTML = ''; CC.resume = id; cpSetTitle(title || 'Earlier chat');
+  const ents = await D.claude.transcript(st.dir, id).catch(() => []);
+  CC.hist = true;
+  try { for (const m of ents) cpEntry(m); } finally { CC.hist = false; }
+  cpAdd('note', 'Chat continued — Claude remembers everything above.');
+  cpChat.style.scrollBehavior = 'auto'; cpChat.scrollTop = cpChat.scrollHeight; cpChat.style.scrollBehavior = '';
+  cpQ.focus();
+}
+const CTX_RE = /\n*\[Cortex:[^\]]*\]\s*$/;
+function cpEntry(m){
+  const cs = typeof m.content === 'string' ? [{type:'text', text:m.content}] : (m.content || []);
+  if (m.type === 'user') {
+    for (const c of cs) if (c.type === 'tool_result') toolDone(c.tool_use_id, c.content, c.is_error);
+    const atts = [];
+    let txt = '';
+    for (const c of cs) {
+      if (c.type === 'image') atts.push({kind:'image', mime:c.source?.media_type, data:c.source?.data});
+      else if (c.type === 'document') atts.push({name:c.title || 'PDF'});
+      else if (c.type === 'text') { const f = /^<attached-file name="([^"]*)">/.exec(c.text); if (f) atts.push({name:f[1]}); else txt += (txt ? '\n' : '') + c.text; }
+    }
+    txt = txt.replace(CTX_RE, '').trim();
+    if (txt.startsWith('<') || (!txt && !atts.length)) return;             // slash-command echoes, system reminders
+    if (/^\[Request interrupted/.test(txt)) return cpAdd('note', 'Stopped');
+    userBubble(txt, atts);
+  } else {
+    for (const c of cs) {
+      if (c.type === 'text' && c.text?.trim()) cpAdd('bot', md(c.text));
+      else if (c.type === 'tool_use' && !CC.tools.has(c.id)) toolCard(c.id, c.name, c.input || {});
+    }
+  }
+}
+function cpNewChat(){ findClaude(true).then(() => { cpReset(true); cpReady(); cpQ.focus(); }); }
 function cpReset(clear = true){
-  ccStop(); CC.sid = null; CC.resume = null; CC.dir = st.dir; CC.atts = []; renderAtts(); CC.tools.clear(); CC.streamed.clear(); CC.live = null;
+  ccStop(); CC.sid = null; CC.resume = null; CC.dir = st.dir; CC.atts = []; renderAtts(); CC.tools.clear(); CC.streamed.clear(); CC.live = null; CC.think = null; CC.ctxTok = 0;
+  cpSetTitle(''); cpStats();
   if (clear || cpChat.children.length) { cpChat.innerHTML = ''; if (st.proj) cpWelcome(); }
 }
-function ccStop(){ if (CC.proc) { const p = CC.proc; CC.proc = null; p.kill().catch(() => {}); } setBusy(false); }
+function ccStop(){
+  if (CC.proc) { const p = CC.proc; CC.proc = null; p.kill().catch(() => {}); }
+  for (const c of CC.ctl.values()) c.rej(new Error('stopped')); CC.ctl.clear();
+  permCancelAll(); CC.pending = 0; setBusy(false);
+}
 function setBusy(b){
   CC.busy = b; const s = $('#cpSend');
-  s.classList.toggle('stop', b); s.title = b ? 'Stop' : 'Send (Enter)';
+  s.classList.toggle('stop', b); s.title = b ? 'Stop (Esc)' : 'Send (Enter)';
   s.innerHTML = b ? '<svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   updSend();
   if (b && !CC.typing) { CC.typing = document.createElement('div'); CC.typing.className = 'typing'; CC.typing.innerHTML = '<i></i><i></i><i></i>'; cpChat.appendChild(CC.typing); cpScroll(); }
   if (!b && CC.typing) { CC.typing.remove(); CC.typing = null; }
 }
 const updSend = () => { $('#cpSend').disabled = !CC.busy && !cpQ.value.trim() && !CC.atts.length; };
-const cpScroll = () => { const near = cpChat.scrollHeight - cpChat.scrollTop - cpChat.clientHeight < 160; if (near) cpChat.scrollTop = cpChat.scrollHeight; };
-function cpAdd(kind, html){
-  const d = document.createElement('div'); d.className = 'msg ' + kind; d.innerHTML = html;
-  if (CC.typing) cpChat.insertBefore(d, CC.typing); else cpChat.appendChild(d);
-  cpChat.querySelector('.cpwelcome')?.remove(); cpScroll(); return d;
+const cpScroll = () => { if (CC.hist) return; const near = cpChat.scrollHeight - cpChat.scrollTop - cpChat.clientHeight < 160; if (near) cpChat.scrollTop = cpChat.scrollHeight; };
+function cpInsert(el){ if (CC.typing) cpChat.insertBefore(el, CC.typing); else cpChat.appendChild(el); cpChat.querySelector('.cpwelcome')?.remove(); cpScroll(); return el; }
+function cpAdd(kind, html){ const d = document.createElement('div'); d.className = 'msg ' + kind; d.innerHTML = html; return cpInsert(d); }
+function userBubble(text, atts){
+  return cpAdd('user', esc(text) + (atts.length ? `<div class="atts">${atts.map(a => a.kind === 'image' && a.data ? `<img src="data:${a.mime};base64,${a.data}">` : `<span>${esc(a.name || 'file')}</span>`).join('')}</div>` : ''));
 }
 // small markdown renderer (code blocks, inline code, bold/italic, headings, lists, links)
 function md(src){
@@ -3401,27 +3614,33 @@ function md(src){
   return out;
 }
 const relOf = p => { const a = String(p || '').replace(/\\/g, '/'), d = st.dir + '/'; return a.toLowerCase().startsWith(d.toLowerCase()) ? a.slice(d.length) : a; };
-function toolCard(id, name, inp){
-  const t = document.createElement('details'); t.className = 'tool';
-  const label = {Read:'Read', Edit:'Edit', MultiEdit:'Edit', Write:'Write', Bash:'Run', Grep:'Search', Glob:'Find files', TodoWrite:'Plan', WebFetch:'Fetch', WebSearch:'Web search', Task:'Agent'}[name] || name;
-  const what = inp?.file_path ? relOf(inp.file_path) : inp?.command || inp?.pattern || inp?.url || inp?.query || inp?.description || '';
-  let body = '';
+const TOOL_LABEL = {Read:'Read', Edit:'Edit', MultiEdit:'Edit', Write:'Write', Bash:'Run', PowerShell:'Run', Grep:'Search', Glob:'Find files', TodoWrite:'Plan', WebFetch:'Fetch', WebSearch:'Web search', Task:'Agent', Agent:'Agent', NotebookEdit:'Edit notebook'};
+const toolWhat = inp => inp?.file_path ? relOf(inp.file_path) : inp?.command || inp?.pattern || inp?.url || inp?.query || inp?.description || inp?.prompt || '';
+function toolBody(name, inp){
   if (name === 'Edit' || name === 'MultiEdit') {
     const edits = name === 'Edit' ? [inp] : (inp.edits || []);
-    body = edits.map(x => `<div class="diff">${String(x.old_string || '').split('\n').map(l => `<div class="dl">- ${esc(l)}</div>`).join('')}${String(x.new_string || '').split('\n').map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`).join('<div style="height:6px"></div>');
-    t.open = true;
-  } else if (name === 'Write') body = `<div class="diff">${String(inp.content || '').split('\n').slice(0, 60).map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`;
-  else if (name === 'TodoWrite') body = `<pre>${esc((inp.todos || []).map(x => (x.status === 'completed' ? '✓ ' : x.status === 'in_progress' ? '› ' : '○ ') + x.content).join('\n'))}</pre>`;
-  else if (name !== 'Read') body = `<pre>${esc(JSON.stringify(inp, null, 2)).slice(0, 3000)}</pre>`;
-  t.innerHTML = `<summary><span class="st"></span><b>${esc(label)}</b><span class="tt">${esc(what)}</span></summary><div class="tb">${body}<pre class="out"></pre></div>`;
-  if (CC.typing) cpChat.insertBefore(t, CC.typing); else cpChat.appendChild(t);
-  CC.tools.set(id, {el:t, name, inp}); cpScroll();
+    return edits.map(x => `<div class="diff">${String(x.old_string || '').split('\n').map(l => `<div class="dl">- ${esc(l)}</div>`).join('')}${String(x.new_string || '').split('\n').map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`).join('<div style="height:6px"></div>');
+  }
+  if (name === 'Write') return `<div class="diff">${String(inp.content || '').split('\n').slice(0, 60).map(l => `<div class="da">+ ${esc(l)}</div>`).join('')}</div>`;
+  if (name === 'TodoWrite') return `<pre>${esc((inp.todos || []).map(x => (x.status === 'completed' ? '✓ ' : x.status === 'in_progress' ? '› ' : '○ ') + x.content).join('\n'))}</pre>`;
+  if (name === 'Bash' || name === 'PowerShell') return `<pre class="cmd">${esc(inp.command || '')}</pre>${inp.description ? `<div class="cdesc">${esc(inp.description)}</div>` : ''}`;
+  if (name === 'Read') return '';
+  return `<pre>${esc(JSON.stringify(inp, null, 2)).slice(0, 3000)}</pre>`;
+}
+function toolCard(id, name, inp){
+  const t = document.createElement('details'); t.className = 'tool';
+  const label = TOOL_LABEL[name] || name.replace(/^mcp__[^_]+__/, '');
+  t.innerHTML = `<summary><span class="st"></span><b>${esc(label)}</b><span class="tt">${esc(toolWhat(inp))}</span></summary><div class="tb">${toolBody(name, inp)}<pre class="out"></pre></div>`;
+  if (name === 'Edit' || name === 'MultiEdit') t.open = !CC.hist;
+  cpInsert(t);
+  CC.tools.set(id, {el:t, name, inp});
 }
 async function toolDone(id, content, isErr){
   const T = CC.tools.get(id); if (!T) return;
   T.el.classList.add(isErr ? 'fail' : 'done');
   const txt = Array.isArray(content) ? content.map(c => c.text || '').join('\n') : String(content ?? '');
-  if (isErr || T.name === 'Bash') T.el.querySelector('.out').textContent = txt.slice(0, 4000);
+  if (isErr || T.name === 'Bash' || T.name === 'PowerShell') T.el.querySelector('.out').textContent = txt.slice(0, 4000);
+  if (CC.hist) return;
   // Claude changed a file: show the new text in the editor and recompile
   if (!isErr && /^(Edit|MultiEdit|Write)$/.test(T.name) && T.inp?.file_path) {
     const rel = relOf(T.inp.file_path), b = st.bufs[rel];
@@ -3431,21 +3650,154 @@ async function toolDone(id, content, isErr){
     refreshTree(); clearTimeout(CC.compT); CC.compT = setTimeout(() => compile(), 700);
   }
 }
+function thinkStart(){
+  const d = document.createElement('details'); d.className = 'think';
+  d.innerHTML = '<summary><span class="st"></span><span class="tl">Thinking…</span></summary><div class="tx"></div>';
+  CC.think = d; CC.thinkText = ''; CC.thinkT0 = Date.now(); cpInsert(d);
+}
+function thinkEnd(){
+  const d = CC.think; if (!d) return; CC.think = null;
+  d.classList.add('done'); d.querySelector('.tl').textContent = `Thought for ${Math.max(1, Math.round((Date.now() - CC.thinkT0) / 1000))} s`;
+  if (!CC.thinkText.trim()) d.querySelector('.tx').remove();
+}
+/* control protocol (the same one the VS Code extension uses) */
+function ccCtl(request, ms = 8000){
+  if (!CC.proc) return Promise.reject(new Error('Claude is not running'));
+  const id = 'cx' + (++CC.rid), p = CC.proc;
+  return new Promise((res, rej) => {
+    CC.ctl.set(id, {res, rej});
+    p.write(JSON.stringify({type:'control_request', request_id:id, request}) + '\n').catch(e => { CC.ctl.delete(id); rej(e); });
+    setTimeout(() => { if (CC.ctl.delete(id)) rej(new Error('timeout')); }, ms);
+  });
+}
+const ccReply = (request_id, response) => CC.proc?.write(JSON.stringify({type:'control_response', response:{subtype:'success', request_id, response}}) + '\n').catch(() => {});
+const ccReplyErr = (request_id, error) => CC.proc?.write(JSON.stringify({type:'control_response', response:{subtype:'error', request_id, error}}) + '\n').catch(() => {});
+async function ccInterrupt(){
+  if (!CC.proc) return setBusy(false);
+  permCancelAll();
+  try { await ccCtl({subtype:'interrupt'}, 3000); } catch(e) { ccStop(); return; }
+  setTimeout(() => { if (CC.busy) { CC.pending = 0; setBusy(false); } }, 4000);
+}
+/* approvals */
+function sugText(sug){
+  const m = sug.find(x => x.type === 'setMode');
+  if (m) return m.mode === 'acceptEdits' ? 'Allow all edits this session' : m.mode === 'bypassPermissions' ? 'Allow everything this session' : 'Allow & switch mode';
+  const rules = sug.flatMap(x => x.rules || []);
+  if (rules.length) return 'Always allow ' + rules.map(r => r.ruleContent ? `${r.toolName}(${r.ruleContent.length > 28 ? r.ruleContent.slice(0, 27) + '…' : r.ruleContent})` : r.toolName).join(', ');
+  return 'Don’t ask again';
+}
+function permCard(rid, html){
+  const c = document.createElement('div'); c.className = 'perm'; c.dataset.rid = rid; c.innerHTML = html;
+  cpInsert(c); cpChat.scrollTop = cpChat.scrollHeight;
+  return c;
+}
+function permDone(card, label, ok){
+  if (!card || card.classList.contains('done')) return;
+  card.classList.add('done', ok ? 'ok' : 'no');
+  card.querySelectorAll('.pb, .qo input').forEach(x => x.remove());
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+  card.insertAdjacentHTML('beforeend', `<div class="pdone">${esc(label)}</div>`);
+}
+function permCancelAll(){ cpChat.querySelectorAll('.perm:not(.done)').forEach(c => permDone(c, 'Cancelled', false)); }
+function setModeUI(mode){ S.cpMode = mode; saveS(); $('#cpMode').value = mode; }
+function ccPermission(m){
+  const r = m.request || {}, rid = m.request_id;
+  if (r.subtype !== 'can_use_tool') return ccReplyErr(rid, 'Not supported by Cortex');
+  const name = r.tool_name, inp = r.input || {};
+  if (name === 'AskUserQuestion') return askCard(rid, inp);
+  if (name === 'ExitPlanMode') return planCard(rid, inp);
+  const sug = r.permission_suggestions || [];
+  const label = TOOL_LABEL[name] || r.display_name || name;
+  const card = permCard(rid, `<div class="ph"><span class="pi">!</span><b>Allow ${esc(label)}?</b><span class="tt">${esc(r.description && !/^(Bash|PowerShell)$/.test(name) ? r.description : toolWhat(inp))}</span></div>
+    <div class="pbody">${toolBody(name, inp)}</div>
+    <div class="pb"><button class="btn pri" data-a="y">Allow</button>${sug.length ? `<button class="btn" data-a="s">${esc(sugText(sug))}</button>` : ''}<button class="btn ghost" data-a="n">Deny</button></div>`);
+  card.onclick = e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a || card.classList.contains('done')) return;
+    if (a === 'n') {
+      const why = cpQ.value.trim();
+      ccReply(rid, {behavior:'deny', message:why ? 'The user denied this and said: ' + why : 'The user denied this action. Do not retry it; continue without it or ask what to do instead.'});
+      if (why) { cpQ.value = ''; cpGrow(); }
+      return permDone(card, why ? 'Denied: ' + why : 'Denied', false);
+    }
+    ccReply(rid, {behavior:'allow', updatedInput:inp, ...(a === 's' ? {updatedPermissions:sug} : {})});
+    if (a === 's') { const sm = sug.find(x => x.type === 'setMode'); if (sm) setModeUI(sm.mode); }
+    permDone(card, a === 's' ? sugText(sug) : 'Allowed', true);
+  };
+  card.querySelector('[data-a="y"]').focus({preventScroll:true});
+}
+function askCard(rid, inp){
+  const qs = inp.questions || [];
+  const card = permCard(rid, `<div class="ph"><span class="pi">?</span><b>Claude has ${qs.length > 1 ? 'questions' : 'a question'}</b></div>`
+    + qs.map((q, i) => `<div class="aq"><div class="qh">${q.header ? `<i>${esc(q.header)}</i>` : ''}${esc(q.question)}</div><div class="qo">${(q.options || []).map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}"><b>${esc(o.label)}</b>${o.description ? `<span>${esc(o.description)}</span>` : ''}</button>`).join('')}<input data-q="${i}" placeholder="Other answer…" spellcheck="false"></div></div>`).join('')
+    + `<div class="pb"><button class="btn pri" data-a="ok">Send answer</button><button class="btn ghost" data-a="n">Skip</button></div>`);
+  card.onclick = e => {
+    const o = e.target.closest('.opt');
+    if (o && !card.classList.contains('done')) { const q = qs[+o.dataset.q]; if (!q.multiSelect) card.querySelectorAll(`.opt[data-q="${o.dataset.q}"]`).forEach(x => x !== o && x.classList.remove('on')); o.classList.toggle('on'); return; }
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a || card.classList.contains('done')) return;
+    if (a === 'n') { ccReply(rid, {behavior:'deny', message:'The user skipped the question. Continue with your best judgment.'}); return permDone(card, 'Skipped', false); }
+    const answers = {};
+    qs.forEach((q, i) => {
+      const sel = [...card.querySelectorAll(`.opt.on[data-q="${i}"]`)].map(x => q.options[+x.dataset.o].label);
+      const other = card.querySelector(`input[data-q="${i}"]`).value.trim(); if (other) sel.push(other);
+      if (sel.length) answers[q.question] = sel.join(', ');
+    });
+    if (!Object.keys(answers).length) return toast('Pick an answer first');
+    ccReply(rid, {behavior:'allow', updatedInput:{...inp, answers}});
+    permDone(card, Object.values(answers).join(' · '), true);
+  };
+}
+function planCard(rid, inp){
+  const card = permCard(rid, `<div class="ph"><span class="pi">✓</span><b>Claude’s plan</b></div><div class="plan msg bot">${md(inp.plan || '')}</div>
+    <div class="pb"><button class="btn pri" data-a="auto">Start — edit automatically</button><button class="btn" data-a="ask">Start — ask before edits</button><button class="btn ghost" data-a="n">Keep planning</button></div>`);
+  card.onclick = e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a || card.classList.contains('done')) return;
+    if (a === 'n') {
+      const why = cpQ.value.trim(); if (why) { cpQ.value = ''; cpGrow(); }
+      ccReply(rid, {behavior:'deny', message:'The user wants to keep planning.' + (why ? ' Feedback: ' + why : ' Ask what to change.')});
+      return permDone(card, 'Keep planning' + (why ? ': ' + why : ''), false);
+    }
+    const mode = a === 'auto' ? 'acceptEdits' : 'default';
+    ccReply(rid, {behavior:'allow', updatedInput:inp, updatedPermissions:[{type:'setMode', mode, destination:'session'}]});
+    setModeUI(mode); permDone(card, a === 'auto' ? 'Approved — editing automatically' : 'Approved — asking before edits', true);
+  };
+}
+/* the event stream */
+function cpStats(){
+  const parts = [];
+  if (CC.ctxTok) parts.push(`${CC.ctxTok >= 1000 ? Math.round(CC.ctxTok / 1000) + 'k' : CC.ctxTok} context`);
+  const w = CC.rate?.unifiedWindows?.five_hour; if (w && typeof w.utilization === 'number') parts.push(`5h limit ${Math.round(w.utilization * 100)}%`);
+  $('#cpHint').textContent = parts.join(' · ');
+}
 function ccEvent(m){
-  if (m.type === 'system' && m.subtype === 'init') { CC.sid = m.session_id; S.cpSessions = {...(S.cpSessions || {}), [st.dir]:m.session_id}; saveS(); return; }
+  if (m.type === 'control_response') { const r = m.response || {}, p = CC.ctl.get(r.request_id); if (p) { CC.ctl.delete(r.request_id); r.subtype === 'error' ? p.rej(new Error(r.error || 'error')) : p.res(r.response || {}); } return; }
+  if (m.type === 'control_request') return ccPermission(m);
+  if (m.type === 'control_cancel_request') { const c = cpChat.querySelector(`.perm[data-rid="${CSS.escape(m.request_id || '')}"]`); permDone(c, 'Cancelled', false); return; }
+  if (m.type === 'rate_limit_event') { CC.rate = m.rate_limit_info; cpStats(); return; }
+  if (m.type === 'system' && m.subtype === 'init') { CC.sid = m.session_id; return; }
   if (m.type === 'stream_event') {
     const ev = m.event || {};
     if (ev.type === 'message_start') { CC.msgId = ev.message?.id; CC.live = null; }
-    else if (ev.type === 'content_block_start' && ev.content_block?.type === 'text') { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
-    else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
-      if (!CC.live) { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
-      CC.liveText += ev.delta.text;
-      if (!CC.rT) CC.rT = requestAnimationFrame(() => { CC.rT = 0; if (CC.live) { CC.live.innerHTML = md(CC.liveText); cpScroll(); } });
-    } else if (ev.type === 'content_block_stop') { if (CC.live) CC.live.innerHTML = md(CC.liveText); CC.live = null; }
+    else if (ev.type === 'content_block_start') {
+      CC.blk = ev.content_block?.type || '';
+      if (CC.blk === 'text') { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
+      else if (CC.blk === 'thinking') thinkStart();
+    } else if (ev.type === 'content_block_delta') {
+      if (ev.delta?.type === 'text_delta') {
+        if (!CC.live) { CC.live = cpAdd('bot', ''); CC.liveText = ''; CC.streamed.add(CC.msgId); }
+        CC.liveText += ev.delta.text;
+        if (!CC.rT) CC.rT = requestAnimationFrame(() => { CC.rT = 0; if (CC.live) { CC.live.innerHTML = md(CC.liveText); cpScroll(); } });
+      } else if (ev.delta?.type === 'thinking_delta' && CC.think) {
+        CC.thinkText += ev.delta.thinking || ''; CC.think.querySelector('.tx').textContent = CC.thinkText;
+      }
+    } else if (ev.type === 'content_block_stop') {
+      if (CC.blk === 'thinking') thinkEnd();
+      if (CC.live) CC.live.innerHTML = md(CC.liveText); CC.live = null; CC.blk = '';
+    }
     return;
   }
   if (m.type === 'assistant') {
-    const id = m.message?.id;
+    const id = m.message?.id, u = m.message?.usage;
+    if (u && !m.parent_tool_use_id) { CC.ctxTok = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0); cpStats(); }
     for (const c of m.message?.content || []) {
       if (c.type === 'text' && !CC.streamed.has(id) && c.text?.trim()) cpAdd('bot', md(c.text));
       else if (c.type === 'tool_use' && !CC.tools.has(c.id)) toolCard(c.id, c.name, c.input || {});
@@ -3454,24 +3806,37 @@ function ccEvent(m){
   }
   if (m.type === 'user') { for (const c of m.message?.content || []) if (c.type === 'tool_result') toolDone(c.tool_use_id, c.content, c.is_error); return; }
   if (m.type === 'result') {
-    setBusy(false);
+    thinkEnd(); permCancelAll();
+    CC.pending = Math.max(0, CC.pending - 1); if (!CC.pending) setBusy(false);
     if (m.is_error && m.subtype !== 'success') cpAdd('err', esc(m.result || m.subtype || 'Claude stopped with an error.'));
     const den = m.permission_denials || [];
-    if (den.length) cpAdd('note', `Claude needed permission for ${esc([...new Set(den.map(d => d.tool_name))].join(', '))}. Choose <b>Full access</b> above to allow it, then ask again.`);
-    S.cpSessions = {...(S.cpSessions || {}), [st.dir]:CC.sid}; saveS();
+    if (den.length && S.cpMode === 'plan') cpAdd('note', 'Plan mode: Claude did not change anything. Switch the mode below to let it edit.');
+    if (CC.restartAfter && !CC.pending) { CC.restartAfter = false; ccStop(); }
   }
 }
 async function ccEnsure(){
   if (CC.proc) return true;
   if (!(await cpReady())) return false;
-  const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', S.cpMode || 'acceptEdits'];
-  const res = CC.sid || CC.resume; if (res) args.push('--resume', res);
+  const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-prompt-tool', 'stdio', '--permission-mode', S.cpMode || 'acceptEdits'];
+  if (S.cpModel && S.cpModel !== 'default' && /^[\w.:\[\]-]+$/.test(S.cpModel)) args.push('--model', S.cpModel);
+  if (/^(low|medium|high|xhigh|max)$/.test(S.cpEffort || '')) args.push('--effort', S.cpEffort);
+  const res = CC.sid || CC.resume; if (res && /^[\w-]+$/.test(res)) args.push('--resume', res);
   CC.buf = ''; CC.err = ''; CC.dir = st.dir;
   const p = D.childProcess.spawn(q(CP.claudePath) + ' ' + args.join(' '), [], {cwd:st.dir, shell:true});
   CC.proc = p;
-  p.stdout.on('data', c => { CC.buf += c; let i; while ((i = CC.buf.indexOf('\n')) >= 0) { const line = CC.buf.slice(0, i).trim(); CC.buf = CC.buf.slice(i + 1); if (!line) continue; try { ccEvent(JSON.parse(line)); } catch(e) { /* not JSON */ } } });
+  p.stdout.on('data', c => { CC.buf += c; let i; while ((i = CC.buf.indexOf('\n')) >= 0) { const line = CC.buf.slice(0, i).trim(); CC.buf = CC.buf.slice(i + 1); if (!line) continue; let m; try { m = JSON.parse(line); } catch(e) { continue; } try { ccEvent(m); } catch(e) { console.error(e); } } });
   p.stderr.on('data', c => { CC.err = (CC.err + c).slice(-4000); });
-  p.on('close', code => { if (CC.proc !== p) return; CC.proc = null; if (CC.busy) { setBusy(false); cpAdd('err', 'Claude Code stopped' + (code ? ` (exit ${code})` : '') + (CC.err.trim() ? ':<br><code>' + esc(CC.err.trim().slice(-600)) + '</code>' : '.')); } });
+  p.on('close', code => {
+    if (CC.proc !== p) return; CC.proc = null;
+    for (const c of CC.ctl.values()) c.rej(new Error('Claude Code stopped')); CC.ctl.clear(); permCancelAll();
+    if (CC.busy) { CC.pending = 0; setBusy(false); cpAdd('err', 'Claude Code stopped' + (code ? ` (exit ${code})` : '') + (CC.err.trim() ? ':<br><code>' + esc(CC.err.trim().slice(-600)) + '</code>' : '.')); }
+  });
+  // handshake: Claude Code reports its models, slash commands and account
+  try {
+    const r = await ccCtl({subtype:'initialize'}, 30000);
+    if (r.models?.length) { S.cpModels = r.models.map(x => ({value:x.value, displayName:String(x.displayName || x.value).replace(/\s*\(recommended\)/i, ''), description:x.description || ''})); saveS(); cpModelsUI(); }
+    if (r.commands) CC.commands = r.commands.map(c => ({name:c.name, desc:c.description || '', hint:c.argumentHint || ''}));
+  } catch(e) { if (!CC.proc) return false; }
   return true;
 }
 // attachments: kept in memory (base64 / text) and sent as content blocks
@@ -3499,27 +3864,94 @@ cpQ.addEventListener('paste', async e => {
   if (!t) { const paths = await D.clipboard.readFiles?.().catch(() => []) || []; if (paths.length) { e.preventDefault(); for (const p of paths) await attachPath(p); return; } }
   if (t.length > 4000 || t.split('\n').length > 60) { e.preventDefault(); CC.atts.push({kind:'text', name:`Pasted text (${t.split('\n').length} lines)`, text:t}); renderAtts(); }
 });
+/* "/" commands and "@" file mentions */
+const cpPop = document.createElement('div'); cpPop.id = 'cpPop'; $('#cpIn').appendChild(cpPop);
+let POP = null;
+const projFiles = () => { const out = []; const walk = l => { for (const n of l || []) n.dir ? walk(n.kids) : out.push(n.rel); }; walk(st.tree); return out; };
+function popUpdate(){
+  const c = cpQ.selectionStart, before = cpQ.value.slice(0, c);
+  let m = /^\/([\w:.-]*)$/.exec(before), items = null, start = 0;
+  if (m) {
+    const f = m[1].toLowerCase(), seen = new Set();
+    const all = [{name:'clear', desc:'Start a new chat'}, {name:'compact', desc:'Summarize the chat so far to free up context'}, ...(CC.commands || [])].filter(x => !seen.has(x.name) && seen.add(x.name));
+    items = all.filter(x => x.name.toLowerCase().includes(f)).sort((a, b) => b.name.toLowerCase().startsWith(f) - a.name.toLowerCase().startsWith(f)).slice(0, 40).map(x => ({label:'/' + x.name, desc:x.desc, ins:'/' + x.name + ' '}));
+    if (!CC.commands) items.push({label:'More commands appear after the first message', desc:'', ins:null});
+  } else if ((m = /(^|\s)@([^\s@]*)$/.exec(before))) {
+    const f = m[2].toLowerCase(); start = c - m[2].length - 1;
+    items = projFiles().filter(r => r.toLowerCase().includes(f)).sort((a, b) => (b.split('/').pop().toLowerCase().startsWith(f) - a.split('/').pop().toLowerCase().startsWith(f)) || a.length - b.length).slice(0, 30).map(r => ({label:'@' + r, desc:'', ins:'@' + r + ' '}));
+  }
+  POP = items && items.length ? {items, i:0, start, end:c} : null;
+  popRender();
+}
+function popRender(){
+  cpPop.classList.toggle('open', !!POP);
+  if (!POP) { cpPop.innerHTML = ''; return; }
+  cpPop.innerHTML = POP.items.map((x, i) => `<div class="pi${i === POP.i ? ' on' : ''}${x.ins ? '' : ' dis'}" data-i="${i}"><b>${esc(x.label)}</b>${x.desc ? `<span>${esc(x.desc.length > 90 ? x.desc.slice(0, 89) + '…' : x.desc)}</span>` : ''}</div>`).join('');
+  cpPop.querySelector('.pi.on')?.scrollIntoView({block:'nearest'});
+}
+function popApply(i){
+  const x = POP?.items[i]; if (!x?.ins) return;
+  const v = cpQ.value; cpQ.value = v.slice(0, POP.start) + x.ins + v.slice(POP.end);
+  const pos = POP.start + x.ins.length; cpQ.setSelectionRange(pos, pos); POP = null; popRender(); cpGrow(); cpQ.focus();
+}
+cpPop.addEventListener('mousedown', e => { const it = e.target.closest('.pi'); if (it) { e.preventDefault(); popApply(+it.dataset.i); } });
+cpQ.addEventListener('blur', () => setTimeout(() => { POP = null; popRender(); }, 120));
 function cpGrow(){ cpQ.style.height = 'auto'; cpQ.style.height = Math.min(220, cpQ.scrollHeight) + 'px'; updSend(); }
-cpQ.addEventListener('input', cpGrow);
-cpQ.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); cpSubmit(); } });
-$('#cpSend').onclick = () => CC.busy ? ccStop() : cpSubmit();
+cpQ.addEventListener('input', () => { cpGrow(); popUpdate(); });
+cpQ.addEventListener('keydown', e => {
+  if (POP) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); POP.i = (POP.i + (e.key === 'ArrowDown' ? 1 : -1) + POP.items.length) % POP.items.length; popRender(); return; }
+    if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && POP.items[POP.i]?.ins) { e.preventDefault(); popApply(POP.i); return; }
+    if (e.key === 'Escape') { e.preventDefault(); POP = null; popRender(); return; }
+  }
+  if (e.key === 'Escape' && CC.busy) { e.preventDefault(); ccInterrupt(); return; }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); cpSubmit(); }
+});
+$('#cpSend').onclick = () => CC.busy && !cpQ.value.trim() && !CC.atts.length ? ccInterrupt() : cpSubmit();
 async function cpSubmit(extra){
-  const text = (extra ?? cpQ.value).trim(); if (CC.busy || (!text && !CC.atts.length)) return;
+  const text = (extra ?? cpQ.value).trim(); if (!text && !CC.atts.length) return;
+  if (text === '/clear' || text === '/new') { cpQ.value = ''; cpGrow(); return cpNewChat(); }
   if (!(await ccEnsure())) return;
   const atts = CC.atts; CC.atts = []; renderAtts();
   if (extra === undefined) { cpQ.value = ''; cpGrow(); }
-  cpAdd('user', esc(text) + (atts.length ? `<div class="atts">${atts.map(a => a.kind === 'image' ? `<img src="data:${a.mime};base64,${a.data}">` : `<span>${esc(a.name)}</span>`).join('')}</div>` : ''));
-  const ctx = st.cur ? `\n\n[Cortex: the user has ${st.cur} open in the editor${st.bufs[st.cur]?.kind === 'text' ? ', caret at line ' + lineOf(ta.selectionStart) : ''}. Main document: ${st.main}; build output goes to build/.]` : '';
+  userBubble(text, atts);
+  if (!CC.title) cpSetTitle(text.replace(/\s+/g, ' ').slice(0, 80) || atts[0]?.name || 'New chat');
+  const slash = /^\/[\w:.-]+/.test(text) && !atts.length;
+  const ctx = st.cur && !slash ? `\n\n[Cortex: the user has ${st.cur} open in the editor${st.bufs[st.cur]?.kind === 'text' ? ', caret at line ' + lineOf(ta.selectionStart) : ''}. Main document: ${st.main}; build output goes to build/.]` : '';
   const content = atts.map(a => a.kind === 'image' ? {type:'image', source:{type:'base64', media_type:a.mime, data:a.data}}
     : a.kind === 'pdf' ? {type:'document', source:{type:'base64', media_type:'application/pdf', data:a.data}, title:a.name}
     : {type:'text', text:`<attached-file name="${a.name}">\n${a.text}\n</attached-file>`});
   content.push({type:'text', text:(text || 'See the attachment.') + ctx});
-  CC.streamed.clear(); setBusy(true);
-  CC.proc.write(JSON.stringify({type:'user', message:{role:'user', content}}) + '\n').catch(e => { setBusy(false); cpAdd('err', esc(e.message)); });
+  CC.streamed.clear(); CC.pending++; setBusy(true);
+  CC.proc.write(JSON.stringify({type:'user', message:{role:'user', content}}) + '\n').catch(e => { CC.pending = 0; setBusy(false); cpAdd('err', esc(e.message)); });
 }
-$('#cpNew').onclick = async () => { await findClaude(true); cpReset(true); cpReady(); cpQ.focus(); };
-$('#cpMode').value = S.cpMode || 'acceptEdits';
-$('#cpMode').onchange = e => { S.cpMode = e.target.value; saveS(); if (CC.proc && !CC.busy) ccStop(); toast({acceptEdits:'Claude may edit files in this project', plan:'Claude only reads and suggests', bypassPermissions:'Claude may edit files and run commands'}[S.cpMode]); };
+/* model / effort / mode pickers */
+function cpModelsUI(){
+  const sel = $('#cpModel'), list = S.cpModels?.length ? S.cpModels : CPMODELS0;
+  sel.innerHTML = list.map(m => `<option value="${esc(m.value)}" title="${esc(m.description || '')}">${esc(m.displayName)}</option>`).join('');
+  sel.value = S.cpModel || 'default'; if (sel.selectedIndex < 0) sel.value = list[0].value;
+  $('#cpEffort').value = S.cpEffort || '';
+  $('#cpMode').value = S.cpMode || 'acceptEdits';
+}
+$('#cpModel').onchange = async e => {
+  S.cpModel = e.target.value; saveS();
+  const name = e.target.selectedOptions[0]?.textContent || S.cpModel;
+  if (CC.proc) { try { await ccCtl({subtype:'set_model', model:S.cpModel}); toast('Model: ' + name); } catch(x) { if (CC.busy) CC.restartAfter = true; else ccStop(); toast('Model: ' + name + ' (from the next message)'); } }
+  else toast('Model: ' + name);
+};
+$('#cpEffort').onchange = e => {
+  S.cpEffort = e.target.value; saveS();
+  if (CC.proc) { if (CC.busy) CC.restartAfter = true; else ccStop(); }               // effort is a start option: the chat continues with --resume
+  toast('Effort: ' + (e.target.selectedOptions[0]?.textContent || 'Auto') + (CC.busy ? ' (from the next message)' : ''));
+};
+$('#cpMode').onchange = async e => {
+  S.cpMode = e.target.value; saveS();
+  if (CC.proc) { try { await ccCtl({subtype:'set_permission_mode', mode:S.cpMode}); } catch(x) { if (CC.busy) CC.restartAfter = true; else ccStop(); } }
+  toast(CPMODE_TXT[S.cpMode] || S.cpMode);
+};
+$('#cpHist').onclick = () => cpHistMenu();
+cpModelsUI();
+$('#cpNew').onclick = () => cpNewChat();
 $('#cpImg').onclick = () => $('#cpImgIn').click();
 $('#cpImgIn').onchange = async e => { for (const f of e.target.files) await attachFile(f); e.target.value = ''; cpQ.focus(); };
 cpEl.addEventListener('dragover', e => { const t = e.dataTransfer?.types || []; if (t.includes('Files') || t.includes('text/x-cortex-file')) { e.preventDefault(); cpEl.classList.add('drop'); } });
@@ -3649,7 +4081,7 @@ async function start(){
   } catch(e) {}
   if (!EMBED) try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); } catch(e) {}
   for (const [k, v] of Object.entries(SDEF)) if (S[k] === undefined) S[k] = v;
-  $('#autoT').checked = S.auto; $('#cpMode').value = S.cpMode || 'acceptEdits';
+  $('#autoT').checked = S.auto; cpModelsUI();
   applyTheme(); CortexTheme.watch(S, applyTheme); layout();
   if (!S.cfgVer) { if (S.delay === 600) S.delay = 400; S.cfgVer = 2; saveS(); }   // old default 600 ms → 400 ms
   try { if (S.root.startsWith('~/Galley') && (await D.fs.exists(HOME + '/Cortex/Projects'))) { S.root = '~/Cortex' + S.root.slice(8); saveS(); } } catch(e) {}
@@ -3687,6 +4119,7 @@ async function start(){
   // migrate: older versions stored only the folder name inside the default location
   if (S.last && !/^([A-Za-z]:)?\//.test(S.last) && !S.last.startsWith('~')) S.last = join(abs(S.root), S.last);
   if (D.native) $('#claudeBtn').style.display = '';
+  updListen();
   const qp = new URLSearchParams(location.search);
   const want = EMBED ? qp.get('proj') : S.last;
   if (want && await D.fs.exists(abs(want)).catch(() => false)) { await openProject(want); if (S.claudeOpen) toggleClaude(true); }
