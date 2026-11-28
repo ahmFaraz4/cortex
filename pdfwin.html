@@ -57,7 +57,7 @@ const V = new CortexPdf($('#pages'), {
   onPage:(n, t) => { $('#pg').textContent = t ? `${n} / ${t}` : ''; },
   onScale:s => { $('#zl').textContent = Math.round(s * 100) + '%'; },
   onFind:(m, state) => { const q = $('#q').value; $('#cnt').textContent = !q ? '' : m?.total ? `${m.current} / ${m.total}` : (state === 1 ? 'No match' : '…'); },
-  onDblClick:(page, x, y) => ch.postMessage({type:'synctex', page, x, y})
+  onDblClick:(page, x, y, hint) => ch.postMessage({type:'synctex', page, x, y, hint})
 });
 async function load(){
   if (!D || !pdf) return;

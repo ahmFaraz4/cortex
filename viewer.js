@@ -5,6 +5,24 @@
 (function(){
 const once = (bus, ev, ms = 4000) => new Promise(res => { let t; const f = e => { clearTimeout(t); bus.off(ev, f); res(e); }; bus.on(ev, f); t = setTimeout(() => { bus.off(ev, f); res(null); }, ms); });
 
+// the word under the mouse in the text layer plus a few words around it (SyncTeX only knows the line;
+// the editor uses this to put the caret on the exact word)
+function wordAt(x, y){
+  try {
+    const rg = document.caretRangeFromPoint?.(x, y), node = rg?.startContainer;
+    if (!node || node.nodeType !== 3 || !node.parentElement?.closest('.textLayer')) return null;
+    const layer = node.parentElement.closest('.textLayer'), spans = [...layer.querySelectorAll('span')].filter(sp => !sp.children.length);
+    const me = spans.indexOf(node.parentElement); if (me < 0) return null;
+    let text = '', at = 0;
+    spans.slice(Math.max(0, me - 6), me + 7).forEach(sp => { if (sp === node.parentElement) at = text.length + rg.startOffset; text += sp.textContent + ' '; });
+    const isW = c => /[\p{L}\p{N}]/u.test(c || '');
+    let a = at, b = at; while (a > 0 && isW(text[a - 1])) a--; while (b < text.length && isW(text[b])) b++;
+    const word = text.slice(a, b); if (!word) return null;
+    const words = s => s.normalize('NFKC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return {word:word.normalize('NFKC'), before:words(text.slice(0, a)).slice(-4), after:words(text.slice(b)).slice(0, 4)};
+  } catch(e) { return null; }
+}
+
 class CortexPdf {
   constructor(host, o = {}){
     this.host = host; this.o = o; this.doc = null; this.scaleValue = 'page-width'; this.query = ''; this.layers = [this.mkLayer(), this.mkLayer()];
@@ -31,8 +49,9 @@ class CortexPdf {
       const pd = e.target.closest('.page'); if (!pd || !this.o.onDblClick) return;
       const pv2 = pv.getPageView(+pd.dataset.pageNumber - 1); if (!pv2) return;
       const r = pd.getBoundingClientRect(), s = pv2.viewport.scale;
+      const hint = wordAt(e.clientX, e.clientY);
       getSelection()?.removeAllRanges();
-      this.o.onDblClick(+pd.dataset.pageNumber, (e.clientX - r.left) / s, (e.clientY - r.top) / s);
+      this.o.onDblClick(+pd.dataset.pageNumber, (e.clientX - r.left) / s, (e.clientY - r.top) / s, hint);
     });
     return L;
   }

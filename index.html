@@ -2288,7 +2288,7 @@ function pdfView(){
     onPage:(n, t) => { if (PT.cur === 'main') $('#pgl').textContent = t ? `${n} / ${t}` : ''; },
     onScale:s => { if (PT.cur === 'main') $('#zl').textContent = Math.round(s * 100) + '%'; },
     onFind:(m, state) => { if (PT.cur === 'main') pfUI(m, state); },
-    onDblClick:(p, x, y) => inverseSearchAt(p, x, y)
+    onDblClick:(p, x, y, hint) => inverseSearchAt(p, x, y, hint)
   });
   return PDFV;
 }
@@ -2424,7 +2424,29 @@ function inverseSearch(pd, cx, cy){
   const r = pd.getBoundingClientRect(), s = pv.viewport.scale;
   inverseSearchAt(+pd.dataset.pageNumber, (cx - r.left) / s, (cy - r.top) / s);
 }
-async function inverseSearchAt(page, x, y){
+// SyncTeX gives the line (often the end of a paragraph); the word clicked in the PDF and its neighbours find the
+// exact spot in the lines around it. Returns {line, col} (1-based line, 0-based column) or null.
+function locateHint(text, line, hint){
+  if (!hint?.word) return null;
+  const lines = text.split('\n'), W = hint.word.replace(/-$/, ''), esc2 = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = s => s.normalize('NFKC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const re = new RegExp('(?<![\\p{L}\\p{N}])' + esc2(W), 'gu');
+  let best = null;
+  for (let d = 0; d <= 6; d++) for (const ln of d ? [line - d, line + d] : [line]) {
+    if (ln < 1 || ln > lines.length) continue;
+    const src = lines[ln - 1]; if (/^\s*%/.test(src)) continue;
+    for (const m of src.matchAll(re)) {
+      const pre = words(lines.slice(Math.max(0, ln - 3), ln - 1).join(' ') + ' ' + src.slice(0, m.index)).slice(-6);
+      const post = words(src.slice(m.index + W.length) + ' ' + lines.slice(ln, ln + 2).join(' ')).slice(0, 6);
+      let score = -d * 0.6 + (src.slice(m.index, m.index + hint.word.length) === hint.word ? 0.5 : 0);
+      hint.before.forEach((w, i) => { if (pre.includes(w)) score += 1 + (pre[pre.length - hint.before.length + i] === w ? 1 : 0); });
+      hint.after.forEach((w, i) => { if (post.includes(w)) score += 1 + (post[i] === w ? 1 : 0); });
+      if (!best || score > best.score) best = {line:ln, col:m.index, score};
+    }
+  }
+  return best;
+}
+async function inverseSearchAt(page, x, y, hint){
   if (!st.proj) return;
   const res = await sh(`synctex edit -o ${q(page + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':' + pdfPath())}`, cwdDir(), null, 15000);
   const im = /Input:(.*)/.exec(res.out), lm = /Line:(-?\d+)/.exec(res.out);
@@ -2433,7 +2455,8 @@ async function inverseSearchAt(page, x, y){
   if (!/\.\w+$/.test(f)) f += '.tex';
   if (!(await D.fs.exists(join(st.dir, f)))) return toast('Source: ' + f);
   if (st.cur !== f) await openFile(f);
-  gotoLine(Math.max(1, +lm[1]));
+  const line = Math.max(1, +lm[1]), hit = st.bufs[f]?.kind === 'text' ? locateHint(ta.value, line, hint) : null;
+  if (hit) gotoLine(hit.line, hit.col); else gotoLine(line);
 }
 async function forwardSearch(){
   if (!st.proj || !st.cur || st.bufs[st.cur]?.kind !== 'text') return;
@@ -3291,7 +3314,7 @@ function openChan(){
     if (st.dir !== dir) return;
     if (m.type === 'ready') { panelSend({type:'reload', path:pdfPath()}); panelSend({type:'theme'}); }
     else if (m.type === 'closed' || m.type === 'dock') { if (!st.pdfWin) return; st.pdfWin = false; if (m.type === 'dock') LAY().dock = false; layout(true); await showPdf(true); }
-    else if (m.type === 'synctex') { await inverseSearchAt(m.page, m.x, m.y); D.window.focusMain?.().catch(() => {}); }
+    else if (m.type === 'synctex') { await inverseSearchAt(m.page, m.x, m.y, m.hint); D.window.focusMain?.().catch(() => {}); }
   };
 }
 async function openPdfWindow(x, y){
