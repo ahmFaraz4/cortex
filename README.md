@@ -23,7 +23,8 @@ Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub
 - **PDFs aus der Dateiliste** öffnen im Editor (wie Bilder); viele Tabs scrollen waagerecht statt sich zu überlappen
 - **Updates** direkt in der App (Einstellungen → Updates)
 - **Claude und du gleichzeitig in derselben Datei:** Änderungen von Claude (oder anderen Programmen) werden live in den offenen Editor eingearbeitet, auch während du tippst. Nichts wird beim Speichern überschrieben; nur wenn beide exakt dieselbe Zeile ändern, gilt Claudes Version und deine Zeile liegt in der Zwischenablage
-- **Strg+Tab** wie Alt+Tab in Windows: Strg halten, mit Tab durch die Projekte, loslassen öffnet. **Strg+Shift+Tab** wechselt die Tabs im Editor bzw. im PDF-Bereich
+- **Vorschau beim Überfahren mit der Maus:** Formeln werden gerendert angezeigt (KaTeX, offline, mit deinen eigenen Makros); bei \ref/\label die Gleichung, Abbildung, Tabelle, das Listing oder der Abschnitt samt Nummer und Seite; bei \cite der Literatureintrag. Dieselbe Karte erscheint neben den Vorschlägen beim Tippen von \ref{ bzw. \cite{
+- **Strg+Tab** wie Alt+Tab in Windows: Strg halten, mit Tab durch die Projekte, loslassen öffnet. **Strg+Shift+Tab** zeigt genauso eine Liste der Tabs im Editor bzw. im PDF-Bereich
 - **Mehrere Projekte** als Tabs in der Werkzeugleiste (+), Strg+Klick auf zwei Tabs → Rechtsklick → nebeneinander
 - **Bereiche verschiebbar:** an der Überschrift ziehen (Dateien, PDF, Claude); PDF auf den Editor = Tab, aus dem Fenster gezogen = eigenes Fenster (zweiter Bildschirm). Größen gelten pro Projekt, Symbol neben den Einstellungen setzt zurück
 - **PDF-Viewer** mit markierbarem Text, Suche (Strg+F im PDF) und klickbaren Verweisen

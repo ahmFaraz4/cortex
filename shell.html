@@ -10,10 +10,11 @@
 /* Cortex shell: holds one editor (iframe) per open project. It has no bar of its own — the project tabs are
    drawn into the toolbar of the visible project (in side-by-side view into the left one). */
 #frames{position:absolute;inset:0;background:var(--bg)}
-#swov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.28);backdrop-filter:blur(2px)}
-.swbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:8px;min-width:340px;max-width:min(560px,90vw);display:flex;flex-direction:column;gap:2px}
+#swov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.28);backdrop-filter:blur(2px);animation:fadeIn .14s}
+#swov.stay,#swov.stay .swbox{animation:none}
+.swbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:8px;min-width:340px;max-width:min(560px,90vw);display:flex;flex-direction:column;gap:2px;animation:popIn .2s var(--spring)}
 .swit{display:grid;grid-template-columns:12px 1fr;column-gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--ink)}
-.swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc)}
+.swit{transition:background .14s,box-shadow .14s,transform .14s var(--ease)}.swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc);transform:translateX(3px)}
 .swit b{font-size:13.5px;font-weight:600}.swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swit .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.6}.swit .dot.ok{background:var(--ok);opacity:1}.swit .dot.err{background:var(--err);opacity:1}.swit .dot.run{background:var(--acc);opacity:1}
 .swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -160,7 +161,8 @@ function focused(id){ if (!split || !split.includes(id) || active === id) return
    first); every further Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
 let mru = [], sw = null;
 function swRender(){
-  let o = $('#swov'); if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
+  let o = $('#swov'); const fresh = !o; if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
+  if (!fresh) o.classList.add('stay');
   o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${esc(t?.name || 'New project')}</b><small>${esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open</div>`;
 }
 function swEnd(commit){

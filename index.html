@@ -143,7 +143,7 @@ body.panedrag .dropov{display:block}
 
 /* editor */
 #edpane{background:var(--edbg)}
-#tabs{display:flex;align-items:center;gap:4px;padding:6px 0 0 8px;overflow-x:auto;overflow-y:hidden;min-height:40px;background:var(--side);border-bottom:1px solid var(--line);scrollbar-width:thin}
+#tabs{display:flex;align-items:center;gap:4px;padding:6px 0 0 8px;overflow-x:auto;overflow-y:hidden;min-height:40px;background:var(--side);border-bottom:1px solid var(--line)}
 #tabs::-webkit-scrollbar{height:3px}
 #tabs::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 .tab{flex:0 0 auto;max-width:220px;display:flex;align-items:center;gap:6px;padding:6px 8px 7px 12px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;position:relative;transition:background .15s,color .15s}
@@ -216,7 +216,7 @@ body.panedrag .dropov{display:block}
 /* pdf */
 #pv{background:var(--proof)}
 #pvbar{display:flex;align-items:center;gap:3px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--side);min-height:40px;flex-wrap:nowrap;overflow-x:auto}
-#pvbar>*{flex:none;white-space:nowrap}#pvbar .sp{flex:1 0 8px}#pvbar{scrollbar-width:thin}#pvbar::-webkit-scrollbar{height:4px}#pvbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+#pvbar>*{flex:none;white-space:nowrap}#pvbar .sp{flex:1 0 8px}#pvbar::-webkit-scrollbar{height:4px}#pvbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 #pvbar .z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 #pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
 #pvbar .grip{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin-right:4px}
@@ -492,6 +492,72 @@ body.panedrag .dropov{display:block}
 .figprev .pw{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mut);background:var(--panel);padding:2px 9px;border-radius:8px}
 .rng{display:flex;align-items:center;gap:10px}.rng input[type=range]{flex:1}.rng input[type=number]{width:74px}
 .codeprev{font:11.5px/1.5 var(--mono);background:var(--field);border-radius:10px;padding:9px 11px;white-space:pre;overflow:auto;color:var(--mut);margin-top:4px}
+
+/* ============ motion: one consistent set of animations (150–250 ms, spring curve; nothing on the typing path) ============ */
+:root{--t1:.14s;--t2:.2s;--t3:.26s}
+@keyframes cxIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cxFade{from{opacity:0}to{opacity:1}}
+@keyframes cxPop{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes cxOut{to{opacity:0;transform:scale(.97) translateY(6px)}}
+@keyframes cxFadeOut{to{opacity:0}}
+@keyframes cxBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* dialogs: in with a spring, out with a short fade (a ghost copy plays the exit, the real layer is free at once) */
+.dlg{animation:popIn var(--t3) var(--spring)}
+.ovghost{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:56;pointer-events:none;background:rgba(8,9,22,.45);backdrop-filter:blur(6px);animation:cxFadeOut var(--t2) var(--ease) forwards}
+.ovghost .dlg{animation:cxOut var(--t2) var(--ease) forwards}
+/* popups and menus of our own */
+#ac.open{animation:cxPop var(--t1) var(--ease);transform-origin:top left}
+.cphist,#cpPop.open,.olpop{animation:cxPop var(--t2) var(--spring)}
+#cpPop.open{transform-origin:bottom left}
+/* tab switchers (Ctrl+Tab / Ctrl+Shift+Tab) */
+#iswov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.24);backdrop-filter:blur(2px);animation:cxFade var(--t1) var(--ease)}
+#iswov.stay{animation:none}#iswov.stay .swbox{animation:none}
+#iswov .swbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh3);padding:8px;min-width:320px;max-width:min(520px,90vw);max-height:70vh;overflow:auto;display:flex;flex-direction:column;gap:2px;animation:popIn var(--t2) var(--spring)}
+#iswov .swt{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:6px 10px 4px}
+#iswov .swit{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center;padding:7px 10px;border-radius:10px;color:var(--ink);cursor:pointer;transition:background var(--t1),box-shadow var(--t1),transform var(--t1) var(--ease)}
+#iswov .swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc);transform:translateX(3px)}
+#iswov .swit b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#iswov .swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#iswov .swic{grid-row:span 2;width:30px;height:30px;border-radius:8px;background:var(--field);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;text-transform:uppercase}
+#iswov .swd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);vertical-align:middle}
+#iswov .swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* switching what you look at: editor file, PDF tab, settings tab, side panels */
+#edscroll.swap,#viewer.swap{animation:cxFade var(--t2) var(--ease)}
+.xhost.swap,#pages.swap{animation:cxFade var(--t2) var(--ease)}
+.stbody section:not([hidden]){animation:cxIn var(--t2) var(--ease)}
+.stnav button{transition:background var(--t1),color var(--t1),transform var(--t1) var(--ease)}.stnav button:active{transform:scale(.97)}
+.tab.on::after{animation:cxBar var(--t2) var(--ease)}
+.tab{transition:background var(--t1),color var(--t1)}
+.ptb{transition:background var(--t1),color var(--t1)}
+.ptb.on{animation:cxFade var(--t1)}
+/* lists: file tree (rows of a folder you open), outline, issues, Claude history, conflict rows */
+#tree .row{transition:background var(--t1),color var(--t1)}
+#tree .row.rin{animation:cxIn var(--t2) var(--ease) both}
+.olrow,.cprecent>button{animation:cxIn var(--t2) var(--ease) both}
+.olrow.done{transition:opacity var(--t2)}
+/* small things you click */
+.btn,.ib,.olgrp button,.stc,.opt{transition:background var(--t1) var(--ease),color var(--t1),box-shadow var(--t2),transform var(--t1) var(--ease),opacity var(--t1),border-color var(--t1)}
+.btn:hover{transform:translateY(-1px)}.btn:active,.olgrp button:active{transform:scale(.96)}
+.btn:disabled:hover{transform:none}
+#olBadge,#lb:not(:empty){animation:popIn var(--t2) var(--spring)}
+#status{transition:background var(--t2),color var(--t2)}
+#toast{transition:opacity var(--t2) var(--ease),transform var(--t3) var(--spring)!important}
+@media (prefers-reduced-motion:reduce){.ovghost{display:none}}
+/* hover / suggestion preview cards */
+#hov,#acprev{position:fixed;z-index:45;display:none;background:var(--raise);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);padding:10px 12px;max-width:min(560px,calc(100vw - 16px));max-height:min(460px,70vh);overflow:auto;font-size:12.5px;line-height:1.45;pointer-events:auto;user-select:text}
+#hov.on,#acprev.on{display:block;animation:cxPop var(--t1) var(--ease)}
+#hov.math{padding:8px 12px}
+#acprev{width:380px}
+.hvh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hvh b{font:600 12px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hvk{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--sel);color:var(--acc);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.hvp{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
+.hvmath{overflow-x:auto;padding:4px 2px;font-size:1.08em}.hvmath .katex-display{margin:2px 0}
+.hvimg{display:block;max-width:100%;max-height:280px;margin:4px auto 6px;border-radius:6px;background:#fff;box-shadow:var(--sh1)}
+.hvcap{color:var(--ink);margin:4px 0}.hvtitle{font-weight:600;margin:2px 0 4px}.hvau{color:var(--ink);opacity:.85}
+.hvm{color:var(--mut)}.hvf{color:var(--mut);font-size:11px;margin-top:6px;overflow-wrap:anywhere}
+.hvref{font-family:var(--mono);font-size:.92em;color:var(--acc)}
+.hvcode{margin:6px 0 0;background:var(--field);border-radius:8px;padding:7px 9px;font:11.5px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:240px}.hvcode .ln{display:inline-block;width:2.4em;color:var(--mut);opacity:.7;user-select:none}
+.hvtab{border-collapse:collapse;margin:6px 0 0;font-size:11.5px}.hvtab td{border:1px solid var(--line);padding:2px 7px}
 </style>
 </head>
 <body>
@@ -1345,6 +1411,7 @@ async function scanProject(){
   walk(st.tree);
   const texts = {};
   for (const f of files) { const b = st.bufs[f]; if (b?.kind === 'text') texts[f] = b.text; else { try { texts[f] = await D.fs.readFile(join(st.dir, f), 'utf8'); } catch(e) {} } }
+  PROJTEXTS = texts;
   PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map(); ACROS = []; USERCOLORS = []; USERCOUNTERS = [];
   BIBFILES = files.filter(f => /\.bib$/i.test(f));
   TEXFILES = files.filter(f => /\.tex$/i.test(f)).map(f => f.replace(/\.tex$/i, ''));
@@ -1361,7 +1428,8 @@ async function scanProject(){
     }
     for (const m of t.matchAll(/\\label\{([^}]+)\}/g)) LABELS.push({key:m[1], d:f});
     // labels given as an option: \begin{lstlisting}[label=lst:x], \lstinputlisting[label={lst:y}]{…}, minted, tcolorbox …
-    for (const m of t.matchAll(/\[[^\]\n]*?\blabel\s*=\s*\{?\s*([^,\]}\s]+)\s*\}?\s*[,\]]/g)) if (!LABELS.some(l => l.key === m[1])) LABELS.push({key:m[1], d:f});
+    // (options may span several lines and the caption may contain [ ] itself, so look for label= anywhere outside comments)
+    for (const m of t.replace(/(^|[^\\])%.*$/gm, '$1').matchAll(/(?<![A-Za-z\\@])label\s*=\s*\{?\s*([^,\]}\s]+)/g)) if (!LABELS.some(l => l.key === m[1])) LABELS.push({key:m[1], d:f});
     // your own commands — every common way to define one, in .tex, .sty and .cls files
     const code = t.replace(/(^|[^\\])%.*$/gm, '$1'), addCmd = (name, n, body, math) => { if (!NEWCMDS.some(c => c.name === name)) NEWCMDS.push({name, n, math:math || /\\math|\\frac|\\operatorname|[_^]|\\left|\\ensuremath/.test(body || ''), d:(b => { b = b.trim(); while (b.endsWith('}') && (b.match(/}/g) || []).length > (b.match(/{/g) || []).length) b = b.slice(0, -1); return b.slice(0, 40); })(body || ''), file:f}); };
     for (const m of code.matchAll(/\\(?:re|provide)?newcommand\*?\s*\{?\s*\\([A-Za-z@]+)\s*\}?\s*(?:\[(\d)\])?(?:\[[^\]]*\])?\s*\{([^\n]*)/g)) addCmd(m[1], +(m[2] || 0), m[3]);
@@ -1425,7 +1493,7 @@ const PKGS = ['amsmath','amssymb','amsthm','graphicx','xcolor','hyperref','cleve
 
 const acEl = document.createElement('div'); acEl.id = 'ac'; document.body.appendChild(acEl);
 let AC = null, acPend = false, acSuppress = false, acForce = false;
-function acClose(){ AC = null; acEl.classList.remove('open'); }
+function acClose(){ AC = null; acEl.classList.remove('open'); document.getElementById('acprev')?.classList.remove('on'); }
 function acContext(){
   const s = ta.selectionStart; if (s !== ta.selectionEnd) return null;
   const v = ta.value, ls = lineStart(s), pre = v.slice(ls, s); let m;
@@ -1662,6 +1730,7 @@ function acRender(){
   if (left + W > innerWidth - 8) left = innerWidth - W - 8;
   acEl.style.top = top + 'px'; acEl.style.left = Math.max(8, left) + 'px';
   acEl.querySelector('.on')?.scrollIntoView({block:'nearest'});
+  acPreview();
 }
 function acAccept(i){
   if (!AC) return; const it = AC.items[i ?? AC.sel], ctx = AC.ctx; acClose();
@@ -1854,7 +1923,10 @@ $('#tree').addEventListener('click', async e => {
   if (a === 'del') return delPath(rel, !!row.dataset.dir);
   if (a === 'ren') return renamePath(rel);
   if (a === 'main') { st.main = rel; await saveProjCfg(); renderTree(); toast(rel + ' is now the main document'); st.fmtKey = ''; compile(); return; }
-  if (row.dataset.dir) { st.exp.has(rel) ? st.exp.delete(rel) : st.exp.add(rel); st.sel = rel; renderTree(); }
+  if (row.dataset.dir) {
+    const opening = !st.exp.has(rel); opening ? st.exp.add(rel) : st.exp.delete(rel); st.sel = rel; renderTree();
+    if (opening) [...document.querySelectorAll('#tree .row[data-rel]')].filter(r => r.dataset.rel.startsWith(rel + '/')).slice(0, 30).forEach((r, i) => { r.style.animationDelay = (i * 14) + 'ms'; r.classList.add('rin'); });
+  }
   else { st.sel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''; openFile(rel); }
 });
 async function openFile(rel){
@@ -1877,6 +1949,7 @@ async function openFile(rel){
 }
 function showBuf(){
   const b = st.bufs[st.cur], v = $('#viewer');
+  if (showBuf.last !== st.cur) { showBuf.last = st.cur; requestAnimationFrame(() => swap(!b || b.kind === 'text' ? eds : v)); }
   $('#fpath').textContent = st.cur ? st.proj + ' / ' + st.cur : '—';
   if (!b || b.kind === 'text') {
     eds.style.display = ''; v.style.display = 'none'; $('#fwdBtn').style.display = '';
@@ -2447,8 +2520,10 @@ async function ptEnsure(t){
 async function ptSwitch(id){
   if (id !== 'main' && !ptGet(id)) id = 'main';
   if ($('#pfind').classList.contains('open')) pfindClose();
+  const changed = PT.cur !== id;
   PT.cur = id; if (id === 'main') PT.fresh = false;
   ptRender();
+  if (changed) swap(id === 'main' ? $('#pages') : ptGet(id)?.host);
   if (id !== 'main') await ptEnsure(ptGet(id));
   else if (st.pdf && !st.pdfWin) setTimeout(() => PDFV?.fit && PDFV.scaleValue === 'page-width' && PDFV.fit(), 30);
   if (LAY().dock && !st.pdfTab) showPdfTab(true);
@@ -2829,10 +2904,18 @@ async function openProject(path){
 
 /* ============ dialogs ============ */
 const ov = $('#ov'), ov2 = $('#ov2');
+// restart a short fade on an element (switching file / PDF tab)
+function swap(el){ if (!el) return; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+// closing a dialog: a ghost copy plays the exit animation; the real layer is empty at once (code may open the next dialog right away)
+function ghostOut(layer){
+  const d = layer.firstElementChild; if (!d || !layer.classList.contains('open') || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  const g = document.createElement('div'); g.className = 'ovghost'; g.style.zIndex = layer === ov2 ? 57 : 56; g.appendChild(d); document.body.appendChild(g);
+  setTimeout(() => g.remove(), 220);
+}
 function modal(html, wide){ ov.innerHTML = `<div class="dlg${wide === 'xwide' ? ' xwide' : wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov.classList.add('open'); return ov.firstChild; }
-function closeModal(){ ov.classList.remove('open'); ov.innerHTML = ''; }
+function closeModal(){ ghostOut(ov); ov.classList.remove('open'); ov.innerHTML = ''; }
 function modal2(html, wide){ ov2.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov2.classList.add('open'); return ov2.firstChild; }
-function closeModal2(){ ov2.classList.remove('open'); ov2.innerHTML = ''; }
+function closeModal2(){ ghostOut(ov2); ov2.classList.remove('open'); ov2.innerHTML = ''; }
 ov.addEventListener('mousedown', e => { if (e.target === ov && st.proj) closeModal(); });
 ov2.addEventListener('mousedown', e => { if (e.target === ov2) closeModal2(); });
 function ask(title, sub, ph, val = ''){
@@ -3461,14 +3544,42 @@ function applyTheme(){
 /* ============ embedded in the Cortex shell (project tabs) ============ */
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
 // Ctrl+Shift+Tab: next tab inside the pane you are working in — PDF tabs when the PDF is active, else the editor's files
+// Like Ctrl+Tab for projects: while Ctrl is held a list shows, each Tab moves on, releasing Ctrl opens the tab
+let ISW = null;
 function innerTabCycle(){
-  if (lastPane === 'pv' && PT.list.length) { const ids = ['main', ...PT.list.map(t => t.id)]; return ptSwitch(ids[(ids.indexOf(PT.cur) + 1) % ids.length]); }
-  const list = [...(dockOn() ? ['__pdf'] : []), ...st.open]; if (list.length < 2) return;
-  const cur = st.pdfTab ? '__pdf' : st.cur, next = list[(list.indexOf(cur) + 1) % list.length];
-  if (next === '__pdf') return showPdfTab(true);
-  if (st.pdfTab) showPdfTab(false);
-  openFile(next);
+  if (!ISW) {
+    let list, cur, title;
+    if (lastPane === 'pv' && PT.list.length) {
+      list = [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf'}))];
+      cur = PT.cur; title = 'PDF tabs';
+    } else {
+      list = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty}))];
+      cur = st.pdfTab ? '__pdf' : st.cur; title = 'Editor tabs';
+    }
+    if (list.length < 2) return;
+    ISW = {pane:lastPane === 'pv' && PT.list.length ? 'pv' : 'ed', list, title, i:Math.max(0, list.findIndex(x => x.id === cur))};
+  }
+  ISW.i = (ISW.i + 1) % ISW.list.length; iswRender();
 }
+function iswRender(){
+  let o = $('#iswov'); const fresh = !o;
+  if (!o) { o = document.createElement('div'); o.id = 'iswov'; document.body.appendChild(o); }
+  o.innerHTML = `<div class="swbox"><div class="swt">${esc(ISW.title)}</div>${ISW.list.map((x, i) => `<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · release Ctrl to open · Esc: cancel</div>`;
+  if (!fresh) o.classList.add('stay');
+  o.querySelector('.swit.on')?.scrollIntoView({block:'nearest'});
+  o.onmousedown = e => { const it = e.target.closest('.swit'); if (it) { e.preventDefault(); ISW.i = +it.dataset.i; iswEnd(true); } else iswEnd(false); };
+}
+function iswEnd(commit){
+  if (!ISW) return; const {pane, list, i} = ISW; ISW = null; $('#iswov')?.remove();
+  if (!commit) return; const id = list[i].id;
+  if (pane === 'pv') return ptSwitch(id);
+  if (id === '__pdf') return showPdfTab(true);
+  if (st.pdfTab) showPdfTab(false);
+  if (id !== st.cur) openFile(id);
+}
+document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') iswEnd(true); });
+document.addEventListener('keydown', e => { if (ISW && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); iswEnd(false); } }, true);
+window.addEventListener('blur', () => iswEnd(false));
 // before a project closes: Overleaf projects with changes that are not on Overleaf yet ask first
 function closePending(){
   const s = OLS.status; if (!st.proj || !s?.linked) return false;
@@ -4447,6 +4558,310 @@ $('#olBtn').onclick = () => olSync();
 $('#olMore').onclick = () => olInfo();
 setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
 
+/* ============ hover previews: formulas, \ref / \label, \cite, \includegraphics ============
+   Mouse over math, a reference, a citation or a figure → a small card shows it: formulas rendered with KaTeX
+   (offline, with your own \newcommand macros), labels resolved to their equation / figure / table / listing / section
+   (number and page from the last build), citations from the .bib files. The same card appears next to the
+   suggestions while you type \ref{…} or \cite{…}. */
+let PROJTEXTS = {};
+const KX = {p:null};
+function loadKatex(){
+  if (KX.p) return KX.p;
+  KX.p = new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/katex/katex.min.css'; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = 'vendor/katex/katex.min.js'; s.onload = () => res(window.katex); s.onerror = () => { KX.p = null; rej(new Error('KaTeX missing')); }; document.head.appendChild(s);
+  });
+  return KX.p;
+}
+// {…} starting at t[i] === '{' → [content, index after the closing brace]
+function braceArg(t, i){
+  let d = 0;
+  for (let j = i; j < t.length; j++) { const c = t[j]; if (c === '\\') { j++; continue; } if (c === '{') d++; else if (c === '}' && --d === 0) return [t.slice(i + 1, j), j + 1]; }
+  return [t.slice(i + 1), t.length];
+}
+// […] starting at t[i] === '[' (braces inside are skipped, so caption={[short]long} works) → [content, index after ]]
+function bracketArg(t, i){
+  let d = 0;
+  for (let j = i + 1; j < t.length; j++) { const c = t[j]; if (c === '\\') { j++; continue; } if (c === '{') d++; else if (c === '}') d--; else if (c === ']' && d <= 0) return [t.slice(i + 1, j), j + 1]; }
+  return ['', i];
+}
+function optVal(opts, k){
+  const m = new RegExp('(?:^|,)\\s*' + k + '\\s*=\\s*').exec(opts); if (!m) return '';
+  const j = m.index + m[0].length; if (opts[j] === '{') return braceArg(opts, j)[0];
+  const e = opts.indexOf(',', j); return opts.slice(j, e < 0 ? undefined : e).trim();
+}
+const inComment = (t, i) => { const ls = t.lastIndexOf('\n', i - 1) + 1; return /(^|[^\\])%/.test(t.slice(ls, i)); };
+const projText = f => st.bufs[f]?.kind === 'text' ? st.bufs[f].text : PROJTEXTS[f];
+// your own macros for KaTeX (\newcommand, \def, \DeclareMathOperator)
+let MACROS = null, MACROS_SRC = null;
+function userMacros(){
+  if (MACROS_SRC === PROJTEXTS && MACROS) return MACROS;
+  MACROS_SRC = PROJTEXTS; const m = {};
+  for (const [f, t0] of Object.entries(PROJTEXTS)) {
+    if (!/\.(tex|sty|cls)$/i.test(f)) continue;
+    const t = t0.replace(/(^|[^\\])%.*$/gm, '$1');
+    for (const x of t.matchAll(/\\(?:re|provide)?newcommand\*?\s*\{?\s*(\\[A-Za-z@]+)\s*\}?\s*(?:\[\d\])?(?:\[[^\]]*\])?\s*(?=\{)/g)) { const [body] = braceArg(t, x.index + x[0].length); if (!m[x[1]]) m[x[1]] = body; }
+    for (const x of t.matchAll(/\\DeclareMathOperator(\*?)\s*\{?\s*(\\[A-Za-z@]+)\s*\}?\s*(?=\{)/g)) { const [body] = braceArg(t, x.index + x[0].length); m[x[2]] = '\\operatorname' + x[1] + '{' + body + '}'; }
+    for (const x of t.matchAll(/\\def\s*(\\[A-Za-z@]+)(?:#\d)*\s*(?=\{)/g)) { const [body] = braceArg(t, x.index + x[0].length); if (!m[x[1]]) m[x[1]] = body; }
+  }
+  return (MACROS = m);
+}
+async function mathHtml(tex, display){
+  try { const K = await loadKatex(); return K.renderToString(tex, {displayMode:!!display, throwOnError:false, strict:'ignore', trust:false, macros:{...userMacros()}, maxExpand:500}); }
+  catch(e) { return `<code>${esc(tex)}</code>`; }
+}
+const MATHENV = /^(equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|math)\*?$/;
+function prepMath(tex, env){
+  tex = tex.replace(/\\label\s*\{[^}]*\}/g, '').replace(/\\(nonumber|notag)\b/g, '').trim();
+  const e = (env || '').replace('*', '');
+  if (/^(align|flalign|eqnarray)$/.test(e)) return '\\begin{aligned}' + tex + '\\end{aligned}';
+  if (e === 'alignat') return '\\begin{aligned}' + tex.replace(/^\{\d+\}/, '') + '\\end{aligned}';
+  if (/^(gather|multline)$/.test(e)) return '\\begin{gathered}' + tex + '\\end{gathered}';
+  return tex;
+}
+// all math in a text: $…$, $$…$$, \(…\), \[…\], equation/align/… (comments and \$ skipped); cached per text
+function mathRanges(t){
+  if (mathRanges.t === t) return mathRanges.r;
+  const r = [], n = t.length; let i = 0;
+  while (i < n) {
+    const c = t[i];
+    if (c === '%') { const e = t.indexOf('\n', i); i = e < 0 ? n : e; continue; }
+    if (c === '\\') {
+      const nx = t[i + 1];
+      if (nx === '(' || nx === '[') { const close = nx === '(' ? '\\)' : '\\]', e = t.indexOf(close, i + 2); if (e < 0) { i += 2; continue; } r.push({a:i, b:e + 2, tex:t.slice(i + 2, e), display:nx === '['}); i = e + 2; continue; }
+      if (t.startsWith('\\begin{', i)) {
+        const m = /^\\begin\{([A-Za-z]+\*?)\}/.exec(t.slice(i, i + 40));
+        if (m && MATHENV.test(m[1])) { const end = '\\end{' + m[1] + '}', e = t.indexOf(end, i); if (e < 0) { i += 7; continue; } r.push({a:i, b:e + end.length, tex:t.slice(i + m[0].length, e), display:true, env:m[1]}); i = e + end.length; continue; }
+      }
+      i += 2; continue;
+    }
+    if (c === '$') {
+      const dbl = t[i + 1] === '$', s0 = i + (dbl ? 2 : 1); let j = s0;
+      while (j < n) { if (t[j] === '\\') { j += 2; continue; } if (t[j] === '$' && (!dbl || t[j + 1] === '$')) break; if (t[j] === '\n' && t[j + 1] === '\n') { j = -1; break; } j++; }
+      if (j < 0 || j >= n) { i = s0; continue; }
+      r.push({a:i, b:j + (dbl ? 2 : 1), tex:t.slice(s0, j), display:dbl}); i = j + (dbl ? 2 : 1); continue;
+    }
+    i++;
+  }
+  mathRanges.t = t; mathRanges.r = r; return r;
+}
+// caption / title text → HTML (inline math rendered, a few text commands kept)
+async function texInline(s){
+  s = String(s || '').replace(/^\s*\[[^\]]*\]/, '');
+  let out = '';
+  for (const p of s.split(/(\$[^$]+\$)/)) {
+    if (/^\$[^$]+\$$/.test(p)) { out += await mathHtml(p.slice(1, -1), false); continue; }
+    out += esc(p).replace(/\\(?:textbf|textsc)\{([^{}]*)\}/g, '<b>$1</b>').replace(/\\(?:emph|textit)\{([^{}]*)\}/g, '<i>$1</i>').replace(/\\texttt\{([^{}]*)\}/g, '<code>$1</code>')
+      .replace(/\\[A-Za-z]*ref\*?\{([^{}]*)\}/g, '<span class="hvref">$1</span>').replace(/\\[A-Za-z]*cite[a-z]*\*?(?:\[[^\]]*\])*\{([^{}]*)\}/g, '[$1]')
+      .replace(/\\(dots|ldots)\b/g, '…').replace(/~/g, ' ').replace(/\\[,;!: ]/g, ' ').replace(/\\[A-Za-z@]+\*?/g, '').replace(/[{}]/g, '');
+  }
+  return out;
+}
+// numbers and pages from the last build (.aux)
+let AUX = {k:'', map:{}};
+async function auxNums(){
+  const p = join(buildDir(), jobOf() + '.aux'); let s;
+  try { s = await D.fs.stat(p); } catch(e) { return AUX.map; }
+  const k = p + s.mtimeMs; if (AUX.k === k) return AUX.map;
+  const map = {};
+  try { const t = await D.fs.readFile(p, 'utf8'); for (const m of t.matchAll(/\\newlabel\{([^}@]+)\}\{\{([^}]*)\}\{([^}]*)\}/g)) map[m[1]] = {n:m[2], p:m[3]}; } catch(e) {}
+  AUX = {k, map}; return map;
+}
+function findLabel(key){
+  const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('\\\\label\\s*\\{\\s*' + k + '\\s*\\}|(?<![A-Za-z\\\\@])label\\s*=\\s*\\{?\\s*' + k + '(?=[\\s,\\]}])', 'g');
+  const files = Object.keys(PROJTEXTS).filter(f => /\.tex$/i.test(f)).sort((a, b) => /backup/i.test(a) - /backup/i.test(b));
+  for (const f of files) { const t = projText(f) || ''; re.lastIndex = 0; let m; while ((m = re.exec(t))) if (!inComment(t, m.index)) return {f, t, i:m.index}; }
+  return null;
+}
+function envStack(t, pos){
+  const stack = [], re = /\\(begin|end)\s*\{([^}]+)\}/g; let m;
+  while ((m = re.exec(t)) && m.index < pos) {
+    if (inComment(t, m.index)) continue;
+    if (m[1] === 'begin') stack.push({env:m[2], i:m.index, body:m.index + m[0].length});
+    else for (let k = stack.length - 1; k >= 0; k--) if (stack[k].env === m[2]) { stack.length = k; break; }
+  }
+  return stack;
+}
+function captionOf(body){
+  const i = body.search(/\\caption\b/); if (i < 0) return '';
+  let j = i + 8; while (/\s/.test(body[j])) j++;
+  if (body[j] === '[') j = bracketArg(body, j)[1];
+  while (/\s/.test(body[j])) j++;
+  return body[j] === '{' ? braceArg(body, j)[0] : '';
+}
+const codeHtml = (lines, first) => `<pre class="hvcode">${lines.map((l, i) => `<span class="ln">${first + i}</span>${esc(l) || ' '}`).join('\n')}</pre>`;
+const IMGC = new Map();
+async function imgHtml(ref, from){
+  ref = ref.trim();
+  const fromDir = from && from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : '';
+  const bases = [...new Set([cwdDir(), st.dir, join(st.dir, fromDir)])], exts = /\.[A-Za-z]{2,4}$/.test(ref) ? [''] : ['.pdf', '.png', '.jpg', '.jpeg', '.eps'];
+  for (const b of bases) for (const x of exts) {
+    const p = join(b, ref + x);
+    if (!(await D.fs.exists(p).catch(() => false))) continue;
+    if (IMGC.has(p)) return IMGC.get(p);
+    let html = ''; const e = extOf(p);
+    try {
+      if (IMG[e]) html = `<img class="hvimg" src="data:${IMG[e]};base64,${await D.fs.readFile(p, 'base64')}">`;
+      else if (e === 'pdf' && window.pdfjsLib) {
+        const doc = await pdfjsLib.getDocument({data:await readBytes(p)}).promise, pg = await doc.getPage(1);
+        const v0 = pg.getViewport({scale:1}), vp = pg.getViewport({scale:Math.min(2.5, 900 / v0.width)});
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        await pg.render({canvasContext:g, viewport:vp}).promise; html = `<img class="hvimg" src="${c.toDataURL('image/png')}">`; doc.destroy();
+      } else html = `<div class="hvm">${esc(ref)} — no preview for .${esc(e)}</div>`;
+    } catch(err) { html = `<div class="hvm">Could not show ${esc(ref)}</div>`; }
+    IMGC.set(p, html); return html;
+  }
+  return `<div class="hvm">Image not found: ${esc(ref)}</div>`;
+}
+async function labelPreview(key){
+  const L = findLabel(key), num = (await auxNums())[key];
+  const head = kind => `<div class="hvh"><span class="hvk">${esc(kind)}${num?.n ? ' ' + esc(num.n) : ''}</span><b>${esc(key)}</b>${num?.p ? `<span class="hvp">page ${esc(num.p)}</span>` : ''}</div>`;
+  if (!L) return head('Label') + '<div class="hvm">This label is not defined in the project.</div>';
+  const t = L.t, where = `<div class="hvf">${esc(L.f)} · line ${t.slice(0, L.i).split('\n').length}</div>`;
+  // \lstinputlisting[… label=key …]{file}
+  const li = t.lastIndexOf('\\lstinputlisting', L.i);
+  if (li >= 0) {
+    const ob = t.indexOf('[', li);
+    if (ob >= 0 && ob < L.i) {
+      const [opts, end] = bracketArg(t, ob);
+      if (end > L.i) {
+        const fb = t.indexOf('{', end), file = fb >= 0 ? braceArg(t, fb)[0].trim() : '';
+        const cap = optVal(opts, 'caption'), rng = /(\d+)\s*-\s*(\d+)/.exec(optVal(opts, 'linerange')), first = +(optVal(opts, 'firstline') || (rng && rng[1]) || 1);
+        let code = '';
+        for (const p of [join(cwdDir(), file), join(st.dir, file)]) { try { code = await D.fs.readFile(p, 'utf8'); break; } catch(e) {} }
+        const lines = code.split('\n').slice(first - 1, first - 1 + 14);
+        return head('Listing') + (cap ? `<div class="hvcap">${await texInline(cap)}</div>` : '') + (code ? codeHtml(lines, first) : `<div class="hvm">${esc(file)}</div>`) + `<div class="hvf">${esc(file)}</div>` + where;
+      }
+    }
+  }
+  const stack = envStack(t, L.i);
+  for (let k = stack.length - 1; k >= 0; k--) {
+    const E = stack[k], base = E.env.replace('*', ''), endI = t.indexOf('\\end{' + E.env + '}', L.i), body = t.slice(E.body, endI < 0 ? undefined : endI);
+    if (MATHENV.test(E.env)) return head('Equation') + `<div class="hvmath">${await mathHtml(prepMath(body, E.env), true)}</div>` + where;
+    if (/^(figure|subfigure|wrapfigure|SCfigure)$/.test(base)) {
+      const g = /\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}/.exec(body), cap = captionOf(body);
+      return head('Figure') + (g ? await imgHtml(g[1], L.f) : '') + (cap ? `<div class="hvcap">${await texInline(cap)}</div>` : '') + where;
+    }
+    if (/^(table|wraptable|longtable)$/.test(base)) {
+      // rows: only what is inside the tabular, after its column spec (which may contain nested braces like {@{}lcl@{}})
+      const cap = captionOf(body); let rows = [];
+      const tb = /\\begin\{(tabularx|tabular\*|tabular|longtable|tabulary)\}/.exec(body);
+      if (tb) {
+        let j = tb.index + tb[0].length; const skip = () => { while (/\s/.test(body[j])) j++; };
+        skip(); if (/^(tabularx|tabular\*|tabulary)$/.test(tb[1]) && body[j] === '{') { j = braceArg(body, j)[1]; skip(); }
+        if (body[j] === '[') { j = bracketArg(body, j)[1]; skip(); }
+        if (body[j] === '{') j = braceArg(body, j)[1];
+        const e = body.indexOf('\\end{' + tb[1] + '}', j);
+        rows = body.slice(j, e < 0 ? undefined : e).replace(/\\(toprule|midrule|bottomrule|hline|cline\{[^}]*\}|cmidrule(\([^)]*\))?\{[^}]*\}|addlinespace(\[[^\]]*\])?)/g, '')
+          .split(/\\\\(\[[^\]]*\])?/).filter(Boolean).map(r => r.trim()).filter(r => r.includes('&')).slice(0, 6);
+      }
+      return head('Table') + (cap ? `<div class="hvcap">${await texInline(cap)}</div>` : '') + (rows.length ? `<table class="hvtab">${(await Promise.all(rows.map(async r => '<tr>' + (await Promise.all(r.split('&').map(async c => `<td>${await texInline(c.trim())}</td>`))).join('') + '</tr>'))).join('')}</table>` : '') + where;
+    }
+    if (base === 'lstlisting' || base === 'minted' || base === 'verbatim') {
+      let j = E.body, opts = ''; if (base === 'minted' && t[j] === '[') j = bracketArg(t, j)[1]; if (base === 'minted' && t[j] === '{') j = braceArg(t, j)[1];
+      if (t[j] === '[') { const r = bracketArg(t, j); opts = r[0]; j = r[1]; }
+      const cap = optVal(opts, 'caption'), first = +(optVal(opts, 'firstnumber') || 1);
+      return head('Listing') + (cap ? `<div class="hvcap">${await texInline(cap)}</div>` : '') + codeHtml(t.slice(j, endI).replace(/^\n/, '').split('\n').slice(0, 14), first) + where;
+    }
+  }
+  const sec = [...t.slice(Math.max(0, L.i - 500), L.i).matchAll(/\\(part|chapter|section|subsection|subsubsection|paragraph)\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g)].pop();
+  if (sec) return head(sec[1][0].toUpperCase() + sec[1].slice(1)) + `<div class="hvtitle">${await texInline(sec[2])}</div>` + where;
+  return head('Label') + where;
+}
+function bibEntry(key){
+  const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [f, t] of Object.entries(PROJTEXTS)) {
+    if (!/\.bib$/i.test(f)) continue;
+    const m = new RegExp('@(\\w+)\\s*\\{\\s*' + k + '\\s*,', 'i').exec(t); if (!m) continue;
+    const [body] = braceArg(t, t.indexOf('{', m.index)), fld = {};
+    let j = body.indexOf(',') + 1;
+    while (j > 0 && j < body.length) {
+      const m2 = /^\s*([A-Za-z][\w-]*)\s*=\s*/.exec(body.slice(j)); if (!m2) break; j += m2[0].length;
+      let v;
+      if (body[j] === '{') { const r = braceArg(body, j); v = r[0]; j = r[1]; }
+      else if (body[j] === '"') { const e = body.indexOf('"', j + 1); v = body.slice(j + 1, e); j = e + 1; }
+      else { v = /^[^,]*/.exec(body.slice(j))[0]; j += v.length; }
+      fld[m2[1].toLowerCase()] = v.replace(/\s+/g, ' ').trim();
+      const c = body.indexOf(',', j); if (c < 0) break; j = c + 1;
+    }
+    return {type:m[1].toLowerCase(), f, ...fld};
+  }
+  return null;
+}
+async function citePreview(key){
+  const e = bibEntry(key);
+  if (!e) return `<div class="hvh"><span class="hvk">Citation</span><b>${esc(key)}</b></div><div class="hvm">Not found in the .bib files of this project.</div>`;
+  const clean = s => String(s || '').replace(/[{}]/g, '');
+  const au = clean(e.author || e.editor).split(/\s+and\s+/i).map(a => a.includes(',') ? a.split(',').map(x => x.trim()).reverse().join(' ') : a.trim()).filter(Boolean);
+  const venue = clean(e.journal || e.journaltitle || e.booktitle || e.publisher || e.school || e.institution || e.howpublished || e.organization);
+  return `<div class="hvh"><span class="hvk">${esc(e.type)}</span><b>${esc(key)}</b>${e.year || e.date ? `<span class="hvp">${esc(clean(e.year || e.date))}</span>` : ''}</div>`
+    + (e.title ? `<div class="hvtitle">${await texInline(e.title)}</div>` : '')
+    + (au.length ? `<div class="hvau">${esc(au.slice(0, 4).join(', '))}${au.length > 4 ? ' et al.' : ''}</div>` : '')
+    + (venue ? `<div class="hvm">${esc(venue)}${e.volume ? ', vol. ' + esc(clean(e.volume)) : ''}${e.pages ? ', pp. ' + esc(clean(e.pages)) : ''}</div>` : '')
+    + (e.doi ? `<div class="hvf">doi: ${esc(clean(e.doi))}</div>` : e.url ? `<div class="hvf">${esc(clean(e.url))}</div>` : '')
+    + `<div class="hvf">${esc(e.f)}</div>`;
+}
+// what is under the mouse?
+function hoverTarget(t, pos){
+  const ls = t.lastIndexOf('\n', pos - 1) + 1, le0 = t.indexOf('\n', pos), le = le0 < 0 ? t.length : le0, line = t.slice(ls, le), c = pos - ls;
+  if (inComment(t, pos)) return null;
+  for (const m of line.matchAll(/\\([A-Za-z]*(?:ref|cite[a-z]*)|label|includegraphics)\*?\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}/g)) {
+    if (c < m.index || c > m.index + m[0].length) continue;
+    const cmd = m[1], argStart = m.index + m[0].length - 1 - m[2].length;
+    const kind = cmd === 'includegraphics' ? 'img' : /cite/.test(cmd) ? 'cite' : 'ref';
+    if (kind === 'img') return {kind, key:m[2]};
+    let off = argStart, key = m[2].split(',')[0].trim();
+    for (const part of m[2].split(',')) { if (c >= off && c <= off + part.length) { key = part.trim(); break; } off += part.length + 1; }
+    return key ? {kind, key} : null;
+  }
+  for (const m of line.matchAll(/(?<![A-Za-z\\@])label\s*=\s*\{?\s*([^,\]}\s]+)/g)) if (c >= m.index && c <= m.index + m[0].length) return {kind:'ref', key:m[1]};
+  const r = mathRanges(t).find(x => pos >= x.a && pos < x.b);
+  return r && r.tex.trim() ? {kind:'math', r} : null;
+}
+const hov = document.createElement('div'); hov.id = 'hov'; document.body.appendChild(hov);
+const HV = {t:0, key:'', tok:0};
+function hovHide(){ HV.key = ''; HV.tok++; clearTimeout(HV.t); hov.classList.remove('on'); }
+function hovPlace(x, y){
+  const W = hov.offsetWidth, H = hov.offsetHeight;
+  let left = Math.min(Math.max(8, x - 24), innerWidth - W - 8), top = y + 20;
+  if (top + H > innerHeight - 8) top = Math.max(8, y - H - 14);
+  hov.style.left = left + 'px'; hov.style.top = top + 'px';
+}
+async function hoverAt(x, y){
+  const b = st.bufs[st.cur]; if (b?.kind !== 'text' || AC) return;
+  const row = document.elementFromPoint(x, y); if (!row || !eds.contains(row)) return hovHide();
+  const t = ta.value, pos = posAt(x, y), tg = hoverTarget(t, pos);
+  if (!tg) return hovHide();
+  const id = tg.kind + ':' + (tg.key || tg.r.a + ':' + tg.r.tex.length);
+  if (HV.key === id && hov.classList.contains('on')) return;
+  HV.key = id; const tok = ++HV.tok;
+  const html = tg.kind === 'math' ? `<div class="hvmath">${await mathHtml(prepMath(tg.r.tex, tg.r.env), tg.r.display)}</div>`
+    : tg.kind === 'cite' ? await citePreview(tg.key) : tg.kind === 'img' ? `<div class="hvh"><span class="hvk">Image</span><b>${esc(tg.key)}</b></div>` + await imgHtml(tg.key, st.cur) : await labelPreview(tg.key);
+  if (tok !== HV.tok) return;
+  hov.innerHTML = html; hov.className = 'on' + (tg.kind === 'math' ? ' math' : ''); hovPlace(x, y);
+}
+eds.addEventListener('mousemove', e => { if (e.buttons) return; clearTimeout(HV.t); HV.t = setTimeout(() => hoverAt(e.clientX, e.clientY), 260); });
+eds.addEventListener('mouseleave', e => { clearTimeout(HV.t); if (!hov.contains(e.relatedTarget)) hovHide(); });
+hov.addEventListener('mouseleave', e => { if (!eds.contains(e.relatedTarget)) hovHide(); });
+eds.addEventListener('scroll', hovHide, {passive:true});
+ta.addEventListener('keydown', () => { if (hov.classList.contains('on')) hovHide(); });
+ta.addEventListener('mousedown', hovHide);
+// the same card next to the \ref / \cite suggestions, for the highlighted entry
+const ACP = {tok:0};
+async function acPreview(){
+  const el = document.getElementById('acprev') || Object.assign(document.body.appendChild(document.createElement('div')), {id:'acprev'});
+  const tok = ++ACP.tok;
+  if (!AC || !/^(ref|cite)$/.test(AC.ctx.kind) || !AC.items[AC.sel]) { el.classList.remove('on'); return; }
+  const it = AC.items[AC.sel], html = AC.ctx.kind === 'cite' ? await citePreview(it.ins) : await labelPreview(it.ins);
+  if (tok !== ACP.tok || !AC) return;
+  el.innerHTML = html;
+  const r = acEl.getBoundingClientRect(); el.classList.add('on');
+  const W = el.offsetWidth; let left = r.right + 6; if (left + W > innerWidth - 8) left = Math.max(8, r.left - W - 6);
+  el.style.left = left + 'px'; el.style.top = Math.min(r.top, innerHeight - el.offsetHeight - 8) + 'px';
+}
+
 /* ============ boot ============ */
 function drawIcon(){
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
@@ -4477,7 +4892,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch(e) {}
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

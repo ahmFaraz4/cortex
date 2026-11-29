@@ -1,4 +1,4 @@
-// Copies the offline libraries into vendor/ (pdf.js, Inter, JetBrains Mono, xterm.js).
+// Copies the offline libraries into vendor/ (pdf.js, Inter, JetBrains Mono, xterm.js, KaTeX).
 // Run after `npm install`:  npm run vendor
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), NM = path.join(R, 'node_modules'), V = path.join(R, 'vendor');
@@ -20,4 +20,8 @@ fs.writeFileSync(path.join(V, 'fonts', 'fonts.css'), css);
 for (const [from, to] of [['@xterm/xterm/lib/xterm.js', 'xterm/xterm.js'], ['@xterm/xterm/css/xterm.css', 'xterm/xterm.css'], ['@xterm/addon-fit/lib/addon-fit.js', 'xterm/addon-fit.js']]) {
   if (fs.existsSync(path.join(NM, from))) cp(from, to);
 }
+// KaTeX: offline formula previews (hover over math, \ref to equations)
+cp('katex/dist/katex.min.js', 'katex/katex.min.js');
+cp('katex/dist/katex.min.css', 'katex/katex.min.css');
+for (const f of fs.readdirSync(path.join(NM, 'katex/dist/fonts'))) if (f.endsWith('.woff2')) cp('katex/dist/fonts/' + f, 'katex/fonts/' + f);
 console.log('vendor/ ready:', fs.readdirSync(V).join(', '));
