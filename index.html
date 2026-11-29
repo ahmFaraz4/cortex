@@ -3292,8 +3292,9 @@ document.addEventListener('keyup', e => { if (EMBED && (e.key === 'Control' || e
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
-  if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }         // Ctrl+Shift+Tab: tabs of the pane you work in
-  if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || e.key === 'Tab' || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); return; }
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }        // Ctrl+Tab: tabs of the pane you work in
+  if (e.key === 'Tab') { e.preventDefault(); if (EMBED) SHELL.key({key:'Tab', repeat:e.repeat}); return; }   // Ctrl+Shift+Tab: projects
+  if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); return; }
   if (e.key.toLowerCase() === 'f' && !e.shiftKey && (lastPane === 'pv' || st.pdfTab)) { e.preventDefault(); pfindOpen(); return; }
   const k = e.key.toLowerCase();
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
@@ -3543,8 +3544,8 @@ function applyTheme(){
 
 /* ============ embedded in the Cortex shell (project tabs) ============ */
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
-// Ctrl+Shift+Tab: next tab inside the pane you are working in — PDF tabs when the PDF is active, else the editor's files
-// Like Ctrl+Tab for projects: while Ctrl is held a list shows, each Tab moves on, releasing Ctrl opens the tab
+// Ctrl+Tab: next tab inside the pane you are working in — PDF tabs when the PDF is active, else the editor's files
+// Like Ctrl+Shift+Tab for projects: while Ctrl is held a list shows, each Tab moves on, releasing Ctrl opens the tab
 let ISW = null;
 function innerTabCycle(){
   if (!ISW) {

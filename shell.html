@@ -157,13 +157,13 @@ function treeOwner(){
   emb(host)?.setTreeOwner(active === split[0] ? null : emb(byId(active)));
 }
 function focused(id){ if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
-/* Ctrl+Tab like Alt+Tab in Windows: while Ctrl is held, a list of the open projects shows (most recently used
-   first); every further Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
+/* Ctrl+Shift+Tab like Alt+Tab in Windows: while Ctrl is held, a list of the open projects shows (most recently used
+   first); every further Shift+Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
 let mru = [], sw = null;
 function swRender(){
   let o = $('#swov'); const fresh = !o; if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
   if (!fresh) o.classList.add('stay');
-  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${esc(t?.name || 'New project')}</b><small>${esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open</div>`;
+  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${esc(t?.name || 'New project')}</b><small>${esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Shift+Tab: next · release Ctrl to open</div>`;
 }
 function swEnd(commit){
   if (!sw) return; const id = sw.list[sw.i]; sw = null; $('#swov')?.remove();
@@ -175,7 +175,7 @@ function key(k){
     if (k.repeat) return;
     if (tabs.length < 2) return;
     if (!sw) { const list = [...mru.filter(id => byId(id)), ...tabs.map(t => t.id)].filter((id, j, a) => a.indexOf(id) === j); list.splice(list.indexOf(active), 1); list.unshift(active); sw = {list, i:0}; }
-    sw.i = (sw.i + (k.shift ? -1 : 1) + sw.list.length) % sw.list.length; swRender(); return;
+    sw.i = (sw.i + 1) % sw.list.length; swRender(); return;
   }
   if (/^[1-9]$/.test(k.key)) { const t = tabs[k.key === '9' ? tabs.length - 1 : +k.key - 1]; if (t) activate(t.id); return; }
   if (k.key.toLowerCase() === 't') return newTab(null);
