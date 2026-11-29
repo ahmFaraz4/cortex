@@ -543,6 +543,15 @@ body.panedrag .dropov{display:block}
 #status{transition:background var(--t2),color var(--t2)}
 #toast{transition:opacity var(--t2) var(--ease),transform var(--t3) var(--spring)!important}
 @media (prefers-reduced-motion:reduce){.ovghost{display:none}}
+/* Recompile while a build runs: a neon ring rotates around the button, it glows and the icon spins */
+#compileBtn{position:relative;isolation:isolate;overflow:hidden}
+#compileBtn.compiling{color:#fff;animation:cbGlow 1.6s ease-in-out infinite}
+#compileBtn.compiling::before{content:"";position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;z-index:-2;transform:translate(-50%,-50%);background:conic-gradient(from 0deg,#00e5ff,#7c4dff,#ff2bd6,#ffea00,#00ff9c,#00e5ff);animation:cbSpin 1.3s linear infinite}
+#compileBtn.compiling::after{content:"";position:absolute;inset:2px;z-index:-1;border-radius:7px;background:color-mix(in srgb,var(--acc) 82%,#0b0b1a)}
+#compileBtn.compiling .ic{animation:olspin .9s linear infinite;filter:drop-shadow(0 0 4px #00e5ff)}
+@keyframes cbSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes cbGlow{0%,100%{box-shadow:0 0 6px #00e5ff99,0 0 14px #7c4dff55}50%{box-shadow:0 0 12px #ff2bd6cc,0 0 26px #00e5ff88}}
+@media (prefers-reduced-motion:reduce){#compileBtn.compiling::before,#compileBtn.compiling .ic{animation:none}}
 /* hover / suggestion preview cards */
 #hov,#acprev{position:fixed;z-index:45;display:none;background:var(--raise);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);padding:10px 12px;max-width:min(560px,calc(100vw - 16px));max-height:min(460px,70vh);overflow:auto;font-size:12.5px;line-height:1.45;pointer-events:auto;user-select:text}
 #hov.on,#acprev.on{display:block;animation:cxPop var(--t1) var(--ease)}
@@ -2267,6 +2276,7 @@ async function compile(clean = false){
   await flushSave();
   if (st.compiling) { st.pending = true; return; }
   st.compiling = true; st.pending = false;
+  $('#compileBtn').classList.add('compiling');
   const ep = st.epoch, alive = () => ep === st.epoch;
   const t0 = performance.now();
   let raw = '';
@@ -2383,7 +2393,7 @@ async function compile(clean = false){
   } catch(e) {
     if (alive()) { setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message); }
   } finally {
-    st.compiling = false;
+    st.compiling = false; $('#compileBtn').classList.remove('compiling');
     if (alive()) renderIssues();
     if (st.pending) { st.pending = false; setTimeout(() => compile(), 30); }
   }
