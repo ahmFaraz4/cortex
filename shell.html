@@ -38,6 +38,7 @@ let D = null, HOME = '';
 const S = (() => { try { return JSON.parse(localStorage.getItem('cortex') || '{}'); } catch(e) { return {}; } })();
 const tabs = [];            // {id, frame, name, dir, status}
 let active = null, sel = new Set(), split = null, nid = 0, saveT = 0, dragId = null;
+let homeOn = true, homeFrame = null;   // Home is a permanent view (one iframe, created once); `active` stays the last project tab
 const byId = id => tabs.find(t => t.id === id);
 const sameDir = (a, b) => !!a && !!b && a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\/g, '/').toLowerCase();
 function save(){
@@ -49,16 +50,19 @@ function save(){
 function remember(){ S.tabs = tabs.filter(t => t.dir).map(t => t.dir); S.activeTab = Math.max(0, tabs.filter(t => t.dir).indexOf(byId(active))); save(); }
 const emb = t => { try { return t.frame.contentWindow.__cortexEmbed; } catch(e) { return null; } };
 const fdoc = t => { try { return t.frame.contentDocument; } catch(e) { return null; } };
+const homeDoc = () => { try { return homeFrame?.contentDocument; } catch(e) { return null; } };
 
 /* ---- the tab strip, drawn into the visible project's toolbar ---- */
 const seenTabs = new Set();
-const stripHtml = () => tabs.map(t => `<div class="pt${t.id === active ? ' on' : ''}${sel.has(t.id) && sel.size > 1 ? ' sel' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.dir || 'New tab')}${tabs.length > 1 ? ' — Ctrl+click another tab, then right-click → Side by side' : ''}"><span class="dot ${esc(t.status || '')}"></span><span class="nm">${esc(t.name || 'New project')}</span><button class="x" data-x="1" title="Close (Ctrl+W)">✕</button></div>`).join('')
-  + '<button class="ib ptplus" data-plus="1" title="Open another project (Ctrl+T)"><svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></button>';
+const HOME_SVG = '<svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
+const stripHtml = () => `<button class="ib pthome${homeOn ? ' on' : ''}" data-home="1" title="Home (Ctrl+Shift+H)" aria-label="Home">${HOME_SVG}</button><span style="width:1px;height:18px;background:var(--line2);flex:none;margin:0 3px"></span>` + tabs.map(t => `<div class="pt${t.id === active && !homeOn ? ' on' : ''}${sel.has(t.id) && sel.size > 1 ? ' sel' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.dir || 'New tab')}${tabs.length > 1 ? ' — Ctrl+click another tab, then right-click → Side by side' : ''}"><span class="dot ${esc(t.status || '')}"></span><span class="nm">${esc(t.name || 'New project')}</span><button class="x" data-x="1" title="Close (Ctrl+W)">✕</button></div>`).join('')
+  + '<button class="ib ptplus" data-plus="1" title="Home: open or create a project (Ctrl+T)"><svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></button>';
 function render(){
-  const host = split ? split[0] : active;
-  for (const t of tabs) {
-    const d = fdoc(t), box = d?.getElementById('ptabs'); if (!box) continue;
-    const show = t.id === host;
+  const host = homeOn ? 'home' : split ? split[0] : active;
+  const docs = tabs.map(t => [t.id, fdoc(t)]); docs.push(['home', homeDoc()]);
+  for (const [id, d] of docs) {
+    const box = d?.getElementById('ptabs'); if (!box) continue;
+    const show = id === host;
     d.body.classList.toggle('strip', show);
     if (show) { const h = stripHtml(); if (box._h !== h) { box.innerHTML = h; box._h = h; box.querySelectorAll('.pt').forEach(el => { if (!seenTabs.has(el.dataset.id)) { el.classList.add('new'); seenTabs.add(el.dataset.id); } }); } bindStrip(box); } else if (box.childElementCount) { box.innerHTML = ''; box._h = ''; }
   }
@@ -66,7 +70,8 @@ function render(){
 function bindStrip(box){
   if (box.dataset.bound) return; box.dataset.bound = '1';
   box.addEventListener('click', e => {
-    if (e.target.closest('[data-plus]')) return newTab(null);
+    if (e.target.closest('[data-home]')) return showHome();
+    if (e.target.closest('[data-plus]')) return showHome();
     const el = e.target.closest('.pt'); if (!el) return; const id = el.dataset.id;
     if (e.target.closest('[data-x]')) return closeTab(id);
     if (e.ctrlKey || e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); if (!sel.size) sel.add(active); render(); return; }
@@ -92,15 +97,16 @@ function tabMenu(id, ctrl){
     if (picked.length < 2 && !split && tabs.length >= 2) items.push({label:'Side by side with…', submenu:tabs.filter(t => t.id !== id).map(t => ({label:t.name || 'New project', click:() => setSplit([id, t.id])}))});
     if (items.length) items.push({type:'separator'});
   }
-  items.push({label:'Open another project…', click:() => newTab(null)}, {label:'New project…', click:() => newTab(null, {create:true})});
+  items.push({label:'Home', click:() => showHome()}, {label:'New project…', click:() => newTab(null, {create:true})});
   if (id) { items.push({type:'separator'}, {label:'Close tab', click:() => closeTab(id)}); if (tabs.length > 1) items.push({label:'Close other tabs', click:() => tabs.filter(t => t.id !== id).forEach(t => closeTab(t.id))}); }
   D.Menu.popup(items).catch(() => {});
 }
 function layoutFrames(){
-  const fr = $('#frames'); fr.classList.toggle('split', !!split);
+  const fr = $('#frames'); fr.classList.toggle('split', !!split && !homeOn);
+  homeFrame?.classList.toggle('vis', homeOn);
   const w = S.splitW || 50;
   for (const t of tabs) {
-    const vis = split ? split.includes(t.id) : t.id === active;
+    const vis = !homeOn && (split ? split.includes(t.id) : t.id === active);
     t.frame.classList.toggle('vis', vis);
     if (split && vis) { const left = split[0] === t.id; t.frame.style.left = left ? '0' : w + '%'; t.frame.style.width = (left ? w : 100 - w) + '%'; }
     else { t.frame.style.left = '0'; t.frame.style.width = '100%'; }
@@ -110,7 +116,7 @@ function layoutFrames(){
 function newTab(proj, opts = {}){
   const id = 't' + (++nid);
   const frame = document.createElement('iframe');
-  const q = new URLSearchParams({tab:id}); if (proj) q.set('proj', proj); else q.set('new', opts.create ? '2' : '1');
+  const q = new URLSearchParams({tab:id}); if (proj) q.set('proj', proj); else q.set('new', opts.flag || (opts.create ? '2' : '1'));
   frame.src = 'index.html?' + q.toString();
   frame.addEventListener('load', () => render());
   $('#frames').appendChild(frame);
@@ -123,10 +129,26 @@ function activate(id, keepSplit){
   const t = byId(id); if (!t) return;
   mru = [id, ...mru.filter(x => x !== id)];
   if (split && !split.includes(id) && !keepSplit) setSplit(null);
-  active = id; sel = new Set([id]);
+  active = id; sel = new Set([id]); homeOn = false;
   render(); layoutFrames(); remember();
   setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30);
   document.title = (t.name ? t.name + ' — ' : '') + 'Cortex';
+}
+function showHome(){
+  mru = ['home', ...mru.filter(x => x !== 'home')];
+  homeOn = true; render(); layoutFrames();
+  try { homeFrame.contentWindow.__home?.refresh(); } catch(e) {}
+  setTimeout(() => { try { homeFrame.focus(); homeFrame.contentWindow.__home?.focus(); } catch(e) {} }, 30);
+  document.title = 'Cortex';
+}
+function findTab(dir){ return tabs.find(t => sameDir(t.dir, dir))?.id || null; }
+// open a project from Home: switch to its tab if it is open already
+function openProject(p){ const id = findTab(p); if (id) activate(id); else newTab(p); }
+// Settings from Home: in an open project tab, or in a fresh tab when none is open
+function openSettings(){
+  const t = byId(active) || tabs[0];
+  if (!t) return newTab(null, {flag:'set'});
+  activate(t.id); setTimeout(() => emb(t)?.settingsDlg?.(), 60);
 }
 async function closeTab(id, confirmed){
   const t = byId(id); if (!t) return;
@@ -135,13 +157,13 @@ async function closeTab(id, confirmed){
   try { await emb(t)?.flush(); emb(t)?.closePanels(); } catch(e) {}
   if (split?.includes(id)) setSplit(null);
   const i = tabs.indexOf(t); tabs.splice(i, 1); t.frame.remove(); sel.delete(id);
-  if (!tabs.length) { newTab(null); return; }
-  if (active === id) activate(tabs[Math.min(i, tabs.length - 1)].id); else { render(); remember(); }
+  if (!tabs.length) { active = null; showHome(); remember(); return; }
+  if (active === id) { const nx = tabs[Math.min(i, tabs.length - 1)].id; if (homeOn) { active = nx; sel = new Set([nx]); render(); remember(); } else activate(nx); } else { render(); remember(); }
 }
 function setSplit(pair){
   const old = split; split = pair;
   for (const t of tabs) { const on = !!pair?.includes(t.id); if (on || old?.includes(t.id)) emb(t)?.setSplit(on, on ? (pair[0] === t.id ? 'left' : 'right') : ''); }
-  if (pair) { active = pair[0]; sel = new Set(pair); }
+  if (pair) { active = pair[0]; sel = new Set(pair); homeOn = false; }
   render(); layoutFrames(); treeOwner();
 }
 $('#sgut').addEventListener('pointerdown', e => {
@@ -156,41 +178,41 @@ function treeOwner(){
   if (!split) return; const host = byId(split[0]);
   emb(host)?.setTreeOwner(active === split[0] ? null : emb(byId(active)));
 }
-function focused(id){ if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
+function focused(id){ if (homeOn) return; if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
 /* Ctrl+Shift+Tab like Alt+Tab in Windows: while Ctrl is held, a list of the open projects shows (most recently used
    first); every further Shift+Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
 let mru = [], sw = null;
 function swRender(){
   let o = $('#swov'); const fresh = !o; if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
   if (!fresh) o.classList.add('stay');
-  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${esc(t?.name || 'New project')}</b><small>${esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Shift+Tab: next · release Ctrl to open</div>`;
+  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${id === 'home' ? 'Home' : esc(t?.name || 'New project')}</b><small>${id === 'home' ? 'Recent projects, new project, Overleaf' : esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Shift+Tab: next · release Ctrl to open</div>`;
 }
 function swEnd(commit){
   if (!sw) return; const id = sw.list[sw.i]; sw = null; $('#swov')?.remove();
-  if (commit && id && id !== active) activate(id);
+  if (!commit || !id) return;
+  if (id === 'home') { if (!homeOn) showHome(); } else if (id !== active || homeOn) activate(id);
 }
 function key(k){
-  const i = tabs.findIndex(t => t.id === active);
   if (k.key === 'Tab') {
     if (k.repeat) return;
-    if (tabs.length < 2) return;
-    if (!sw) { const list = [...mru.filter(id => byId(id)), ...tabs.map(t => t.id)].filter((id, j, a) => a.indexOf(id) === j); list.splice(list.indexOf(active), 1); list.unshift(active); sw = {list, i:0}; }
+    if (!tabs.length) return;
+    if (!sw) { const cur = homeOn ? 'home' : active; const list = [...mru.filter(id => id === 'home' || byId(id)), ...tabs.map(t => t.id), 'home'].filter((id, j, a) => a.indexOf(id) === j); list.splice(list.indexOf(cur), 1); list.unshift(cur); sw = {list, i:0}; }
     sw.i = (sw.i + 1) % sw.list.length; swRender(); return;
   }
   if (/^[1-9]$/.test(k.key)) { const t = tabs[k.key === '9' ? tabs.length - 1 : +k.key - 1]; if (t) activate(t.id); return; }
-  if (k.key.toLowerCase() === 't') return newTab(null);
-  if (k.key.toLowerCase() === 'w') return closeTab(active);
+  if (k.key.toLowerCase() === 't' || (k.shift && k.key.toLowerCase() === 'h')) return showHome();
+  if (k.key.toLowerCase() === 'w') return homeOn ? undefined : closeTab(active);
 }
-function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); }
+function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); try { homeFrame?.contentWindow.CortexTheme.apply(S); } catch(e) {} }
 
 // API for the project tabs (index.html reaches it as parent.CortexShell)
 window.CortexShell = {
   S, save, applyTheme, key,
   keyup(k){ if (k === 'Control' || k === 'Meta') swEnd(true); },
   tabCount:() => tabs.length,
-  tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
-  closeTab, activate:id => activate(id),
-  findTab:dir => tabs.find(t => sameDir(t.dir, dir))?.id || null,
+  tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active && !homeOn) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
+  closeTab, activate:id => activate(id), showHome, openProject, openSettings,
+  findTab, homeOn:() => homeOn,
   newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
   treeChanged(id){ if (split && id === active && id !== split[0]) emb(byId(split[0]))?.renderTree(); }
 };
@@ -214,10 +236,11 @@ window.addEventListener('beforeunload', e => {
   try { D = await window.claude.use('desktop'); HOME = (await D.os.homedir()).replace(/\\/g, '/'); } catch(e) {}
   try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); } catch(e) {}
   CortexTheme.apply(S); CortexTheme.watch(S, applyTheme);
-  const list = (S.tabs && S.tabs.length ? S.tabs : S.last ? [S.last] : []);
-  const ok = []; for (const p of list) { const a = p.startsWith('~') ? HOME + p.slice(1) : p; if (!ok.some(x => sameDir(x, p)) && await D?.fs.exists(a).catch(() => false)) ok.push(p); }
-  if (!ok.length) newTab(null);
-  else { ok.forEach(p => newTab(p, {activate:false})); activate(tabs[Math.min(S.activeTab || 0, tabs.length - 1)].id); }
+  // no project opens by itself: the app always starts on Home
+  homeFrame = document.createElement('iframe'); homeFrame.src = 'home.html';
+  homeFrame.addEventListener('load', () => render());
+  $('#frames').appendChild(homeFrame);
+  showHome();
 })();
 }
 </script>

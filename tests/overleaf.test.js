@@ -28,7 +28,7 @@ async function world(t, opts = {}){
   const colleague = path.join(root, 'colleague'); g(root, 'clone', '-q', bare, colleague);
   let token = 'token' in opts ? opts.token : TOKEN;
   const logs = [];
-  const ol = createOverleaf({baseUrl:opts.baseUrl || pathToFileURL(remotes).href, tokenStore:{get:async () => token}, userName:'Ich', log:l => logs.push(l)});
+  const ol = createOverleaf({baseUrl:opts.baseUrl || pathToFileURL(remotes).href, tokenStore:{get:async () => token}, userName:'Ich', log:l => logs.push(l), beforePush:opts.beforePush});
   const local = path.join(root, 'local', 'Projekt');
   const colleagueEdit = (file, text, msg = 'edit') => { g(colleague, 'pull', '-q', '--no-rebase'); write(path.join(colleague, file), text); g(colleague, 'add', '-A'); g(colleague, 'commit', '-q', '-m', msg); g(colleague, 'push', '-q'); };
   const remoteFile = file => { g(colleague, 'pull', '-q', '--no-rebase'); return read(colleague, file); };
@@ -212,6 +212,89 @@ test('push race: a colleague pushes between fetch and push → retried and merge
   assert.equal(r.state, 'ok');
   assert.equal(read(w.local, 'chapters', 'intro.tex'), 'race\n');
   assert.equal(w.remoteFile('main.tex'), 'line 1 mine\nline 2\nline 3\n');
+});
+
+/* ---- Review: before pushing, track changes is switched on through the injected hook ---- */
+const remoteHead = w => g(w.bare, 'rev-parse', 'master').trim();
+function hook(result){
+  const calls = [];
+  const fn = async arg => { calls.push(arg); if (result instanceof Error) throw result; return typeof result === 'function' ? result(arg) : result; };
+  fn.calls = calls; return fn;
+}
+
+test('review: hook runs before the push, only when there is something to push', async t => {
+  let w; const seen = [];
+  const h = hook(() => { seen.push(remoteHead(w)); return {state:'ok'}; });
+  w = await world(t, {beforePush:h}); await w.ol.clone({ref:ID, dir:w.local});
+  const r0 = await w.ol.sync({dir:w.local, review:true});
+  assert.equal(r0.state, 'ok'); assert.equal(h.calls.length, 0, 'nothing to push → hook not called');
+  w.colleagueEdit('chapters/intro.tex', 'Intro vom Kollegen\n');
+  const r1 = await w.ol.sync({dir:w.local, review:true});
+  assert.equal(r1.state, 'ok'); assert.equal(h.calls.length, 0, 'only pulled → hook not called');
+  const before = remoteHead(w);
+  write(path.join(w.local, 'main.tex'), 'line 1 mine\nline 2\nline 3\n');
+  const r2 = await w.ol.sync({dir:w.local, review:true});
+  assert.equal(r2.state, 'ok'); assert.equal(r2.pushed, 1);
+  assert.equal(h.calls.length, 1); assert.equal(h.calls[0].projectId, ID);
+  assert.deepEqual(seen, [before], 'remote untouched when the hook ran');
+  assert.equal(w.remoteFile('main.tex'), 'line 1 mine\nline 2\nline 3\n');
+});
+
+test('review off: hook is not called, push as before', async t => {
+  const h = hook({state:'notsignedin'});
+  const w = await world(t, {beforePush:h}); await w.ol.clone({ref:ID, dir:w.local});
+  write(path.join(w.local, 'main.tex'), 'x\n');
+  const r = await w.ol.sync({dir:w.local});
+  assert.equal(r.state, 'ok'); assert.equal(r.pushed, 1); assert.equal(h.calls.length, 0);
+});
+
+test('review: not signed in → nothing pushed, merge kept, repo consistent; "without review" pushes', async t => {
+  const h = hook({state:'notsignedin'});
+  const w = await world(t, {beforePush:h}); await w.ol.clone({ref:ID, dir:w.local});
+  w.colleagueEdit('chapters/intro.tex', 'Intro vom Kollegen\n');
+  write(path.join(w.local, 'main.tex'), 'line 1 mine\nline 2\nline 3\n');
+  const before = remoteHead(w);
+  const r = await w.ol.sync({dir:w.local, review:true});
+  assert.deepEqual([r.state, r.code, r.reason, r.pushed, r.committed], ['review', 'review', 'notsignedin', 0, 1]);
+  assert.match(r.message, /Sign in to Overleaf/);
+  assert.deepEqual(r.changed, ['chapters/intro.tex'], 'colleague changes merged before the decision');
+  assert.equal(remoteHead(w), before, 'nothing pushed');
+  assert.equal(read(w.local, 'chapters', 'intro.tex'), 'Intro vom Kollegen\n');
+  assert.equal(read(w.local, 'main.tex'), 'line 1 mine\nline 2\nline 3\n');
+  const s = await w.ol.status(w.local);
+  assert.deepEqual([s.merging, s.localChanges, s.unpushedCommits > 0, s.lastError.code], [false, 0, true, 'review']);
+  assert.equal(g(w.local, 'status', '--porcelain').trim(), '', 'clean working tree');
+  // "upload without review" pushes once, hook skipped
+  const r2 = await w.ol.sync({dir:w.local, review:true, untracked:true});
+  assert.equal(r2.state, 'ok'); assert.ok(r2.pushed > 0); assert.equal(h.calls.length, 1, 'hook skipped for untracked upload');
+  assert.equal(w.remoteFile('main.tex'), 'line 1 mine\nline 2\nline 3\n');
+  assert.equal((await w.ol.status(w.local)).lastError, null);
+});
+
+test('review: hook failure or exception → "failed", nothing pushed; after sign-in the next sync pushes', async t => {
+  let mode = 'fail';
+  const h = hook(() => { if (mode === 'throw') throw new Error('socket broke'); return mode === 'fail' ? {state:'failed', detail:'HTTP 403'} : {state:'ok'}; });
+  const w = await world(t, {beforePush:h}); await w.ol.clone({ref:ID, dir:w.local});
+  write(path.join(w.local, 'main.tex'), 'mine\n');
+  const before = remoteHead(w);
+  const r = await w.ol.sync({dir:w.local, review:true});
+  assert.deepEqual([r.state, r.reason, r.detail], ['review', 'failed', 'HTTP 403']);
+  mode = 'throw';
+  const r1 = await w.ol.sync({dir:w.local, review:true});
+  assert.deepEqual([r1.state, r1.reason, r1.detail, r1.committed], ['review', 'failed', 'socket broke', 0]);
+  assert.equal(remoteHead(w), before);
+  mode = 'ok';
+  const r2 = await w.ol.sync({dir:w.local, review:true});
+  assert.equal(r2.state, 'ok'); assert.equal(r2.pushed, 1);
+  assert.equal(w.remoteFile('main.tex'), 'mine\n');
+});
+
+test('review: no hook injected → never pushes untracked silently', async t => {
+  const w = await world(t); await w.ol.clone({ref:ID, dir:w.local});
+  write(path.join(w.local, 'main.tex'), 'mine\n');
+  const before = remoteHead(w);
+  const r = await w.ol.sync({dir:w.local, review:true});
+  assert.deepEqual([r.state, r.reason], ['review', 'failed']); assert.equal(remoteHead(w), before);
 });
 
 test('offline: clear message, local files and commits untouched, token not leaked', async t => {

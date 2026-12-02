@@ -68,7 +68,10 @@ Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt 
 
 ## Updates
 
-**Einstellungen → Updates → „Check for updates“.** Cortex fragt die neueste Version unter GitHub-Releases ab (zusätzlich einmal still kurz nach dem Start). Ist sie neuer, lädt „Download update“ nur die geänderten Teile des Installers (Blockmap); „Restart & update“ speichert offene Dateien, installiert und startet neu. Ist nichts neuer, wird nichts heruntergeladen und nichts neu gestartet. Projekte und Einstellungen in `C:\Users\<du>\Cortex` bleiben unberührt.
+**Einstellungen → Updates → „Check for updates“.** Cortex fragt die neueste Version unter GitHub-Releases ab (zusätzlich einmal still kurz nach dem Start). Ist nichts neuer, wird nichts heruntergeladen und nichts neu gestartet. Projekte und Einstellungen in `C:\Users\<du>\Cortex` bleiben unberührt. Es gibt zwei Wege:
+
+- **App-Update (der Normalfall, ohne Installer):** Hat sich nur Cortex' eigener Code geändert (index.html, electron/*.js, dict/, vendor/ …), lädt „Download update“ nur `cortex-app-x.y.z.pack` (ein paar MB), prüft die sha512-Prüfsumme und entpackt nach `~/Cortex/.electron/app-updates/<version>/`. „Restart & update“ speichert offene Dateien und startet Cortex einfach neu; `electron/boot.js` startet dann die neuen Dateien. Es läuft kein Installer, deshalb bleiben Taskleisten-Pin, Startmenü und Desktop genau wie sie sind. Startet eine neue Version nicht (Absturz vor dem ersten Fenster), merkt Cortex sich das (`app-updates/bad.json`) und startet wieder die vorige. Alte Ordner werden aufgeräumt (aktuell + vorige bleiben). Ein Log liegt in `app-updates/update.log`.
+- **Voll-Update (Installer):** Nur wenn sich Electron (Hauptversion) oder die mitgelieferten Module (node-pty, electron-updater) geändert haben, oder `cortexMinShell` in `package.json` höher ist als die installierte Version. Dann wie bisher: nur die geänderten Teile des Installers (Blockmap), „Restart & update“ installiert still und startet neu. Der Installer behält Taskleisten-Pin und Startmenü-Eintrag und legt kein Desktop-Symbol neu an, wenn du es gelöscht hast (`build/installer.nsh`; deshalb ist der Installationsordner fest `%LOCALAPPDATA%\Programs\Cortex`).
 
 - Das Repository ist privat, deshalb braucht Cortex einen GitHub-Zugang: einmal `gh auth login` (GitHub CLI) oder die Umgebungsvariable `GH_TOKEN`. Der Token wird nur für die Abfrage benutzt und nicht gespeichert.
 - Nur die installierte Version (Setup) aktualisiert sich selbst; die portable .exe muss neu heruntergeladen werden.
@@ -97,11 +100,15 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
 | `electron/overleaf.js` | Overleaf-Sync (Git-Bridge): Klonen, Abgleich, Konflikte, Token-Speicher – ohne Electron testbar |
 | `electron/preload.js` | Brücke: stellt `claude.use("desktop")` mit derselben API wie im Artifact bereit |
+| `electron/boot.js` | Start-Einstieg: startet `main.js` aus der Installation oder aus einem heruntergeladenen App-Update |
+| `electron/appupdate.js` | App-Updates ohne Installer: Pack-Format, Manifest, Prüfsummen, Auswahl/Rückfall, Aufräumen – ohne Electron testbar |
+| `build/installer.nsh` | Ergänzung zum NSIS-Installer: kein neues Desktop-Symbol bei Updates |
 | `dict/` | Wörterbücher für Rechtschreibung und Autovervollständigung |
 | `vorlagen/` | Mitgelieferte Vorlagen (werden beim ersten Start nach `~/Cortex/Vorlagen` kopiert) |
 | `scripts/` | Hilfsskripte (Vendor-Dateien, Icon, Vorlagen, Artifact) |
 | `tests/test.js` | Headless-Test (jsdom + echtes TeX) |
 | `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
+| `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
 | `HANDOFF.md` | Übergabe-Dokument mit allen Entscheidungen |
 
 ### Kurz erklärt: Git und GitHub
@@ -109,4 +116,6 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 - **Commit** = gespeicherter Zwischenstand mit Beschreibung. `git log --oneline` zeigt alle.
 - **Push** = Commits zu GitHub hochladen (`git push`).
 - **Release** = eine Version mit fertigem Installer zum Herunterladen. Neue Version: in `package.json` die `version` erhöhen, `npm run dist`, dann
-  `gh release create v1.4.1 dist\Cortex-Setup-1.4.1.exe dist\Cortex-Setup-1.4.1.exe.blockmap dist\latest.yml dist\Cortex-1.4.1-portable.exe --title "Cortex 1.4.1" --notes "Was ist neu"`. **`latest.yml` und die `.blockmap` müssen mit hochgeladen werden**, sonst finden installierte Apps das Update nicht (`npm run dist` prüft, dass beide da sind).
+  `gh release create v1.4.1 dist\Cortex-Setup-1.4.1.exe dist\Cortex-Setup-1.4.1.exe.blockmap dist\latest.yml dist\Cortex-1.4.1-portable.exe dist\cortex-app-1.4.1.pack dist\cortex-app.json --title "Cortex 1.4.1" --notes "Was ist neu"`. **`latest.yml`, die `.blockmap`, `cortex-app-x.y.z.pack` und `cortex-app.json` müssen mit hochgeladen werden**, sonst finden installierte Apps das Update nicht (`npm run dist` baut die beiden App-Update-Dateien mit `scripts/make-app-update.js` und prüft, dass alles da ist; nur die App-Update-Dateien neu bauen: `npm run app-update`).
+  - `cortex-app.json` sagt, worauf das App-Update läuft: Electron-Hauptversion, Fingerabdruck der Module aus `dependencies` und `cortexMinShell`. Passt eine Installation nicht dazu, nimmt sie automatisch den Installer.
+  - **`cortexMinShell` in `package.json` auf die neue Version setzen**, wenn ein Release unbedingt über den Installer kommen muss, obwohl Electron und die Module gleich bleiben – z. B. bei Änderungen an `electron/boot.js`, `build/installer.nsh`, den NSIS-Einstellungen oder an `vorlagen/` (diese Dinge kommen nur mit dem Installer). Ein Electron-Patch-Update (z. B. 45.5.0 → 45.5.1) erreicht installierte Apps ebenfalls nur so.

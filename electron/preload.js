@@ -75,8 +75,10 @@ const desktop = {
   claude:{find:() => call('claude:find'), online:() => call('net:online'), sessions:cwd => call('claude:sessions', cwd), transcript:(cwd, id) => call('claude:transcript', cwd, id)},
   overleaf:{
     tokenState:() => call('ol:tokenState'), setToken:t => call('ol:tokenSet', t), clearToken:() => call('ol:tokenClear'), hasGit:() => call('ol:git'),
-    parse:r => call('ol:parse', r), clone:(r, d) => call('ol:clone', r, d), status:d => call('ol:status', d), sync:d => call('ol:sync', d),
-    resolve:(d, f, c) => call('ol:resolve', d, f, c), abort:d => call('ol:abort', d), versions:(d, f) => call('ol:versions', d, f)
+    parse:r => call('ol:parse', r), clone:(r, d) => call('ol:clone', r, d), status:d => call('ol:status', d), sync:(d, o) => call('ol:sync', d, o),
+    resolve:(d, f, c) => call('ol:resolve', d, f, c), abort:d => call('ol:abort', d), versions:(d, f) => call('ol:versions', d, f),
+    // Overleaf web sign-in (only for uploading as tracked changes); cookies stay in the main process partition
+    webState:() => call('ol:webState'), webLogin:() => call('ol:webLogin'), webLogout:() => call('ol:webLogout')
   },
   updates:{check:() => call('upd:check'), download:() => call('upd:download'), install:() => call('upd:install'), state:() => call('upd:state'), on:f => { ipcRenderer.on('upd:event', (e, s) => f(s)); }}
 };

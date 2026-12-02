@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="slate" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Cortex Home</title>
+<link href="theme.css" rel="stylesheet">
+<script src="uitheme.js"></script>
+<script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
+<style>
+/* Cortex Home: start page shown by the shell (shell.html) when the Home tab is active. The project tab strip
+   is drawn into #ptabs by the shell, exactly like in a project toolbar. */
+:root{--ol:color-mix(in srgb,var(--ok) 72%,var(--ink))}
+#app{display:flex;flex-direction:column;height:100%}
+#top{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bar);backdrop-filter:blur(22px) saturate(1.5)}
+/* project tabs (same look as in the editor toolbar) */
+#ptabs{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;padding:3px 2px;min-width:0}
+#ptabs::-webkit-scrollbar{display:none}
+.pt.new{animation:popIn .3s var(--spring)}
+.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
+.pt:hover{background:var(--hov);color:var(--ink);transform:translateY(-1px)}
+.pt.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh1),0 0 0 1px var(--line2)}
+.pt.sel{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.pt .nm{overflow:hidden;text-overflow:ellipsis}
+.pt .dot{width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.6;flex:none;transition:background .3s}
+.pt .dot.run{background:var(--acc);opacity:1;animation:pulse 1s infinite}.pt .dot.ok{background:var(--ok);opacity:1}.pt .dot.err{background:var(--err);opacity:1}.pt .dot.warn{background:var(--warn);opacity:1}
+.pt .x{border:0;background:transparent;color:var(--mut);border-radius:7px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0;opacity:.45}
+.pt:hover .x,.pt.on .x{opacity:1}
+.pt .x:hover{background:var(--hov);color:var(--ink)}
+.pt.dragover{box-shadow:inset 3px 0 0 var(--acc)}
+.ptplus{flex:none}.ptplus svg{transition:transform .35s var(--spring)}.ptplus:hover svg{transform:rotate(90deg)}
+.pthome{flex:none}
+
+.homev{flex:1;display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
+.lead{background:var(--side);border-right:1px solid var(--line);padding:26px 18px 18px;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--acc);position:relative;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;flex:none}
+.logo::after{content:"";position:absolute;right:6px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#5ce1e6}
+.brand>div{min-width:0}
+.brand b{display:block;font-size:17px;letter-spacing:-.01em}
+.brand small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;flex-direction:column;gap:6px}
+.act{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:center;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:8px 10px;transition:background .15s,filter .15s,transform .12s}
+.act:hover{background:var(--hov)}.act:active{transform:scale(.98)}
+.act.pri{background:var(--acc);color:var(--accink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
+.act.pri:hover{filter:brightness(1.08)}
+.act .ai{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--raise);color:var(--acc);box-shadow:var(--sh1);grid-row:span 2}
+.act.pri .ai{background:rgba(255,255,255,.18);color:#fff;box-shadow:none}
+.act b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act small{color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act.pri small{color:rgba(255,255,255,.8)}
+.lab{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:0 10px}
+.tools{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.tool{display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:6px 10px;border-radius:8px;color:var(--mut);font-size:12.5px;text-align:left;transition:background .15s,color .15s}
+.tool:hover{background:var(--hov);color:var(--ink)}
+.tool span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool .st{flex:none;width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.6}
+.tool .st.ok{background:var(--ok);opacity:1}.tool .st.warn{background:var(--warn);opacity:1}.tool .st.err{background:var(--err);opacity:1}.tool .st.run{background:var(--acc);opacity:1;animation:pulse 1s infinite}
+
+.main{padding:26px 28px 18px;display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.mh{display:flex;align-items:center;gap:12px}
+.mh h1{font-size:20px;margin:0;letter-spacing:-.015em;white-space:nowrap}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:0 10px;min-height:34px;width:min(280px,100%);flex:0 1 280px;color:var(--mut);transition:border-color .15s,box-shadow .2s}
+.search:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.search input{border:0;background:transparent;outline:0;flex:1;font:inherit;color:var(--ink);min-height:32px;user-select:text}
+.filt{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:20px;padding:3px 11px;font-size:12px;color:var(--mut);transition:background .15s,color .15s}
+.chip:hover{background:var(--hov);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--sel);border-color:transparent;color:var(--acc);font-weight:600}
+
+.lw{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:14px;padding:11px 12px 11px 14px;border-top:1px solid var(--line);cursor:pointer;transition:background .14s;outline-offset:-2px}
+.row:first-child{border-top:0}
+.row:hover,.row:focus-within{background:var(--hov)}
+.row.gone{opacity:.6}
+.row.empty{cursor:default;color:var(--mut);display:block;padding:22px 16px;text-align:center}
+.row.empty:hover{background:transparent}
+/* right cell: meta and actions share ONE grid cell; on hover the meta slides out and the icons slide in, so nothing overlaps */
+.side{display:grid;align-items:center;justify-items:end;min-height:52px;min-width:172px}
+.side>*{grid-area:1/1}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11.5px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .18s var(--ease),transform .22s var(--ease)}
+.acts2{display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+.acts2 .tip{font-size:11px;font-weight:500;color:var(--mut);height:15px;line-height:15px;white-space:nowrap;opacity:0;transition:opacity .15s}
+.row:hover .meta,.row:focus-within .meta{opacity:0;transform:translateX(-10px)}
+.row:hover .acts2,.row:focus-within .acts2{pointer-events:auto}
+.rb{display:flex;gap:2px}
+.rb button{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mut);display:grid;place-items:center;opacity:0;transform:translateX(10px) scale(.85);transition:opacity .16s var(--ease),transform .24s var(--spring),background .14s,color .14s,box-shadow .14s;transition-delay:calc((var(--n) - 1 - var(--i)) * 25ms)}
+.row:hover .rb button,.row:focus-within .rb button{opacity:1;transform:none;transition-delay:calc(var(--i) * 35ms)}
+.rb button:hover{background:var(--raise);color:var(--ink);box-shadow:var(--sh1)}
+.rb button.arch:hover,.rb button.rm:hover{color:var(--err)}
+.row:hover .rb button.dis,.row:focus-within .rb button.dis{opacity:.3}
+.rb button.dis{cursor:default}.rb button.dis:hover{background:transparent;color:var(--mut);box-shadow:none}
+.acts2.has .tip{opacity:1}
+.row:not(:hover):not(:focus-within) .acts2 .tip{opacity:0}
+.pic{width:40px;height:48px;border-radius:5px;background:var(--raise);border:1px solid var(--line2);box-shadow:var(--sh1);position:relative;overflow:hidden}
+.pic i{position:absolute;left:7px;right:7px;height:2px;border-radius:1px;background:var(--line2)}
+.pic i:nth-child(1){top:8px;right:14px;background:var(--mut);opacity:.6}.pic i:nth-child(2){top:14px}.pic i:nth-child(3){top:19px}.pic i:nth-child(4){top:24px;right:12px}.pic i:nth-child(5){top:32px}.pic i:nth-child(6){top:37px;right:18px}
+.nm{min-width:0}
+.nm b{display:block;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;color:var(--mut);font:11px/1.5 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,var(--ol) 14%,transparent);color:var(--ol);white-space:nowrap}
+.badge.loc{background:var(--hov);color:var(--mut)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.foot{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;flex:none}
+.foot button{border:0;background:transparent;color:var(--acc);padding:2px 0;font-weight:500}
+.foot button:hover{text-decoration:underline}
+
+/* copy dialog + toast */
+.ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);animation:fadeIn .14s}
+.dlg{background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh3);padding:22px;width:min(440px,90vw);display:flex;flex-direction:column;gap:12px;animation:popIn .2s var(--spring)}
+.dlg h2{margin:0;font-size:17px;letter-spacing:-.01em}
+.dlg label{font-size:12px;color:var(--mut)}
+.dlg input{display:block;width:100%;margin-top:5px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:7px 11px;font-size:14px;min-height:36px;outline:0;user-select:text}
+.dlg input:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.dlg .hint{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg .err{font-size:12px;color:var(--err);min-height:17px}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(560px,90vw);background:var(--ink);color:var(--panel);font-size:12.5px;padding:7px 14px;border-radius:9px;box-shadow:var(--sh2);z-index:60;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:slideUp .2s var(--ease)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><div id="ptabs"></div></div>
+  <div class="homev">
+    <aside class="lead">
+      <div class="brand"><div class="logo">C</div><div><b>Cortex</b><small id="ver">LaTeX with live PDF</small></div></div>
+      <div class="acts">
+        <button class="act pri" id="aNew"><span class="ai"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><b>New project</b><small>From a template</small></button>
+        <button class="act" id="aOpen"><span class="ai"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><b>Open folder</b><small>Any folder with a .tex file</small></button>
+        <button class="act" id="aOl"><span class="ai"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><b>Get from Overleaf</b><small>Paste a project link</small></button>
+      </div>
+      <div class="tools">
+        <div class="lab">Setup</div>
+        <button class="tool" id="tTpl"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg><span class="t">Templates</span></button>
+        <button class="tool" id="tSet"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 14.4H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.6 4V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/></svg><span class="t">Settings</span></button>
+        <button class="tool" id="tTex" title="Click to set the TeX bin folder in Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V8l5-4 5 4v8"/></svg><span class="t" id="texT">Checking TeX…</span><span class="st run" id="texS"></span></button>
+        <button class="tool" id="tUpd" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="t" id="updT">Up to date</span><span class="st" id="updS"></span></button>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="mh">
+        <h1 id="h1">Recent projects</h1>
+        <label class="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search projects" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div class="filt" role="group" aria-label="Filter">
+        <button class="chip" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" data-f="ol" aria-pressed="false">Overleaf</button>
+        <button class="chip" data-f="loc" aria-pressed="false">Local</button>
+      </div>
+      <div class="lw"><div class="list" id="list"></div></div>
+      <div class="foot"><button id="archBtn">Show archived</button></div>
+    </main>
+  </div>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SH = () => parent.CortexShell;
+const svg = p => `<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
+const I = {
+  dl:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  dir:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  web:'<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  cp:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  ar:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>',
+  un:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  rm:'<path d="M18 6 6 18M6 6l12 12"/>',
+  sync:'<path d="M4 12a8 8 0 0 1 14-5"/><path d="M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/>'
+};
+let D = null, HOME = '', S = {};
+let filter = 'all', showArch = false, token = 0, mainSeq = 0;
+const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+const abs = p => { p = norm(p); return p.startsWith('~') ? HOME + p.slice(1) : p; };
+const same = (a, b) => !!a && !!b && abs(a).toLowerCase() === abs(b).toLowerCase();
+const tilde = p => { p = norm(p); return HOME && p.toLowerCase().startsWith(HOME.toLowerCase() + '/') ? '~' + p.slice(HOME.length) : p; };
+const base = p => norm(p).split('/').filter(Boolean).pop() || p;
+const join = (...a) => a.filter(Boolean).join('/').replace(/\/+/g, '/');
+
+// ---- toast ----
+let tt = 0;
+function toast(t){ let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(tt); tt = setTimeout(() => el.remove(), 2800); }
+
+// ---- project facts (Overleaf link, built PDF) ----
+const INFO = new Map();
+async function guessMain(dir){
+  const ents = (await D.fs.readdir(dir).catch(() => [])).filter(e => !e.isDirectory && /\.tex$/i.test(e.name)).slice(0, 40);
+  let best = null, bs = -1e9;
+  for (const e of ents) {
+    const t = await D.fs.readFile(join(dir, e.name), 'utf8').catch(() => '');
+    if (!/\\documentclass/.test(t) || !/\\begin\{document\}/.test(t)) continue;
+    const sc = (/^(main|thesis|bericht|report|paper|arbeit|masterarbeit|bachelorarbeit|dokument|document)\.tex$/i.test(e.name) ? 25 : 0) + (t.match(/\\(input|include)\{/g) || []).length * 3;
+    if (sc > bs) { bs = sc; best = e.name; }
+  }
+  return best;
+}
+async function findPdf(dir){
+  let main = null;
+  for (const cf of ['.cortex.json', '.galley.json']) { try { const c = JSON.parse(await D.fs.readFile(join(dir, cf), 'utf8')); if (c.main && await D.fs.exists(join(dir, c.main))) { main = String(c.main).replace(/\\/g, '/'); break; } } catch(e) {} }
+  if (!main) main = await guessMain(dir);
+  if (main) {
+    const i = main.lastIndexOf('/'), md = i < 0 ? '' : main.slice(0, i), b = main.slice(i + 1).replace(/\.tex$/i, '');
+    const f = join(dir, md, 'build', b + '.pdf');
+    if (await D.fs.exists(f).catch(() => false)) return f;
+  }
+  try { const pdfs = (await D.fs.readdir(join(dir, 'build'))).filter(e => !e.isDirectory && /\.pdf$/i.test(e.name)); if (pdfs.length === 1) return join(dir, 'build', pdfs[0].name); } catch(e) {}
+  return null;
+}
+async function info(path){
+  const key = abs(path).toLowerCase();
+  if (INFO.has(key)) return INFO.get(key);
+  const dir = abs(path);
+  let r = {ok:false, dir};
+  if (await D.fs.exists(dir).catch(() => false)) {
+    let ol = null;
+    try { const m = JSON.parse(await D.fs.readFile(join(dir, '.git', 'cortex-sync.json'), 'utf8')); if (m.projectId) ol = String(m.projectId); } catch(e) {}
+    r = {ok:true, dir, ol, pdf:await findPdf(dir).catch(() => null)};
+  }
+  INFO.set(key, r);
+  return r;
+}
+
+// ---- data ----
+function recent(){ return Array.isArray(S.recent) ? S.recent : (S.recent = []); }
+function archivedPaths(){
+  const rec = recent();
+  S.archived = (Array.isArray(S.archived) ? S.archived : []).filter((p, i, a) => typeof p === 'string' && !rec.some(r => same(r.path, p)) && a.findIndex(x => same(x, p)) === i);
+  return S.archived;
+}
+const persist = () => { try { SH().save(); } catch(e) {} };
+function fmtDate(t){
+  if (!t) return '';
+  const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(n) - day(d)) / 864e5), hm = d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  if (diff <= 0) return 'Today, ' + hm;
+  if (diff === 1) return 'Yesterday, ' + hm;
+  const md = d.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+  if (diff < 7) return d.toLocaleDateString('en-GB', {weekday:'short'}) + ', ' + md;
+  return md + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '');
+}
+
+// ---- list ----
+let shown = [];
+async function draw(){
+  const my = ++token;
+  const q = $('#q').value.trim().toLowerCase();
+  const src = showArch
+    ? archivedPaths().map(p => ({path:p, name:base(p), t:(S.archivedT || {})[p] || 0}))
+    : recent().filter(r => r && r.path).map(r => ({path:r.path, name:r.name || base(r.path), t:r.t}));
+  const withInfo = await Promise.all(src.map(async p => ({...p, i:await info(p.path)})));
+  if (my !== token) return;
+  shown = withInfo.filter(p => (filter === 'all' || (filter === 'ol') === !!p.i.ol) && (!q || p.name.toLowerCase().includes(q) || tilde(p.path).toLowerCase().includes(q)));
+  $('#h1').textContent = showArch ? 'Archived projects' : 'Recent projects';
+  $('#archBtn').textContent = showArch ? 'Back to recent projects' : 'Show archived';
+  $('#list').innerHTML = shown.length ? shown.map((p, k) => rowHtml(p, k)).join('')
+    : `<div class="row empty">${src.length ? 'No projects match.' : showArch ? 'Nothing archived.' : 'No recent projects yet. Create a new project or open a folder.'}</div>`;
+}
+function rowHtml(p, k){
+  const i = p.i, gone = !i.ok;
+  const badge = gone ? '<span class="badge warn">Folder not found</span>' : i.ol ? `<span class="badge">${svg(I.sync).replace('class="ic"', 'class="ic" style="width:11px;height:11px"')}Overleaf</span>` : '<span class="badge loc">Local</span>';
+  const when = showArch ? (p.t ? 'Archived · ' + fmtDate(p.t) : 'Archived') : fmtDate(p.t);
+  let list;
+  if (gone) list = [['rm', 'Remove from list', I.rm, false, 'rm']];
+  else if (showArch) list = [['un', 'Restore to recent list', I.un, false]];
+  else list = [['dl', i.pdf ? 'Download PDF' : 'No PDF built yet', I.dl, !i.pdf], ['dir', 'Open local folder', I.dir, false], ['web', i.ol ? 'Open Overleaf project' : 'Not linked to Overleaf', I.web, !i.ol], ['cp', 'Copy project', I.cp, false], ['ar', 'Archive (remove from list)', I.ar, false, 'arch']];
+  const btns = list.map(([a, tip, ic, dis, cls], n) => `<button type="button" data-a="${a}" data-tip="${esc(tip)}" class="${cls || ''}${dis ? ' dis' : ''}" style="--i:${n}" aria-label="${esc(tip)}"${dis ? ' aria-disabled="true"' : ''}>${svg(ic)}</button>`).join('');
+  return `<div class="row${gone ? ' gone' : ''}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(p.name)}">
+    <div class="pic"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="nm"><b title="${esc(p.name)}">${esc(p.name)}</b><small title="${esc(p.path)}">${esc(tilde(p.path))}</small></div>
+    <div class="side">
+      <div class="meta"><span>${badge}</span><span>${esc(gone ? fmtDate(p.t) : when)}</span></div>
+      <div class="acts2"><span class="tip"></span><div class="rb" style="--n:${list.length}">${btns}</div></div>
+    </div></div>`;
+}
+
+// ---- actions ----
+function openProject(p){ SH().openProject(abs(p)); }
+async function act(a, p){
+  const i = p.i, dir = abs(p.path);
+  if (a === 'dl') {
+    if (!i.pdf) return toast('No PDF built yet. Open the project and compile it first.');
+    try { const out = await D.dialog.saveCopy(i.pdf, {title:'Download PDF', name:p.name.replace(/[\\/:*?"<>|]+/g, '_') + '.pdf'}); if (out) toast('PDF saved: ' + base(out)); } catch(e) { toast('Could not save the PDF: ' + e.message); }
+  }
+  else if (a === 'dir') D.shell.openPath(dir).catch(() => toast('Could not open the folder'));
+  else if (a === 'web') { if (i.ol) D.shell.openExternal('https://www.overleaf.com/project/' + i.ol).catch(() => {}); else toast('This project is not linked to Overleaf'); }
+  else if (a === 'cp') copyDlg(p);
+  else if (a === 'ar') {
+    S.recent = recent().filter(r => !same(r.path, p.path));
+    S.archived = [p.path, ...archivedPaths().filter(x => !same(x, p.path))];
+    (S.archivedT = S.archivedT || {})[p.path] = p.t || Date.now();
+    persist(); toast(`"${p.name}" archived. Its files stay on disk.`); draw();
+  }
+  else if (a === 'un') {
+    S.archived = archivedPaths().filter(x => !same(x, p.path));
+    S.recent = [{path:p.path, name:p.name, t:p.t || Date.now()}, ...recent().filter(r => !same(r.path, p.path))].sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 30);
+    persist(); toast(`"${p.name}" is back in the list.`); draw();
+  }
+  else if (a === 'rm') {
+    S.recent = recent().filter(r => !same(r.path, p.path));
+    S.archived = archivedPaths().filter(x => !same(x, p.path));
+    persist(); draw();
+  }
+}
+$('#list').addEventListener('click', e => {
+  const row = e.target.closest('.row[data-k]'); if (!row) return;
+  const p = shown[+row.dataset.k]; if (!p) return;
+  const btn = e.target.closest('button[data-a]');
+  if (btn) { if (btn.classList.contains('dis')) return toast(btn.dataset.tip); return act(btn.dataset.a, p); }
+  if (showArch) return toast('Restore the project to open it again.');
+  if (!p.i.ok) return toast('Folder not found: ' + tilde(p.path));
+  openProject(p.path);
+});
+$('#list').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const row = e.target.closest('.row[data-k]'); if (!row || e.target !== row) return; e.preventDefault(); row.click();
+});
+// the label of the icon under the mouse shows above the icons, inside the row (no floating tooltip over other text)
+const listEl = $('#list');
+const clearTips = keep => listEl.querySelectorAll('.acts2.has').forEach(x => x !== keep && x.classList.remove('has'));
+listEl.addEventListener('mouseover', e => {
+  const btn = e.target.closest('.rb button'), box = e.target.closest('.acts2'); clearTips(box);
+  if (!box) return;
+  if (btn) { box.querySelector('.tip').textContent = btn.dataset.tip; box.classList.add('has'); } else box.classList.remove('has');
+});
+listEl.addEventListener('mouseleave', () => clearTips(null));
+listEl.addEventListener('focusin', e => { const btn = e.target.closest('.rb button'); if (btn) { const box = btn.closest('.acts2'); box.querySelector('.tip').textContent = btn.dataset.tip; box.classList.add('has'); } });
+listEl.addEventListener('focusout', () => clearTips(null));
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { filter = c.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); draw(); }));
+$('#q').addEventListener('input', draw);
+$('#archBtn').addEventListener('click', () => { showArch = !showArch; draw(); });
+
+// ---- copy project ----
+function modalBox(html){ const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(o); return o; }
+async function copyDir(src, dst, st){
+  await D.fs.mkdir(dst, {recursive:true});
+  for (const e of await D.fs.readdir(src)) {
+    if (e.isDirectory) { if (e.name === '.git' || e.name === 'build') continue; await copyDir(join(src, e.name), join(dst, e.name), st); }
+    else { await D.fs.copyFile(join(src, e.name), join(dst, e.name)); st.n++; st.on?.(st.n); }
+  }
+}
+async function copyDlg(p){
+  const dir = abs(p.path), parent = dir.slice(0, dir.lastIndexOf('/')) || dir;
+  let nm = p.name + ' copy', n = 2; while (await D.fs.exists(join(parent, nm)).catch(() => false)) nm = `${p.name} copy ${n++}`;
+  const o = modalBox(`<h2>Copy project</h2>
+    <div><label for="cpN">Name of the copy</label><input id="cpN" spellcheck="false" autocomplete="off" value="${esc(nm)}"></div>
+    <div class="hint" title="${esc(tilde(parent))}">Created in ${esc(tilde(parent))}. Overleaf link and build files are not copied.</div>
+    <div class="err" id="cpE"></div>
+    <div class="ft"><button class="btn" id="cpX">Cancel</button><button class="btn pri" id="cpGo">Copy</button></div>`);
+  const inp = o.querySelector('#cpN'), err = o.querySelector('#cpE'), go = o.querySelector('#cpGo'), cancel = o.querySelector('#cpX');
+  let busy = false;
+  const close = () => { if (!busy) o.remove(); };
+  cancel.onclick = close;
+  o.addEventListener('mousedown', e => { if (e.target === o) close(); });
+  inp.focus(); inp.select();
+  const run = async () => {
+    if (busy) return;
+    const name = inp.value.replace(/[\\/:*?"<>|]/g, '').trim().replace(/[. ]+$/, '');
+    if (!name) { err.textContent = 'Please enter a name.'; return inp.focus(); }
+    const dst = join(parent, name);
+    if (await D.fs.exists(dst).catch(() => false)) { err.textContent = `"${name}" already exists there. Choose another name.`; return inp.focus(); }
+    busy = true; go.disabled = cancel.disabled = inp.disabled = true; err.textContent = ''; go.textContent = 'Copying…';
+    const st = {n:0, on:k => { go.textContent = `Copying… ${k}`; }};
+    try {
+      await copyDir(dir, dst, st);
+      S.recent = [{path:dst, name, t:Date.now()}, ...recent().filter(r => !same(r.path, dst))].slice(0, 30);
+      persist(); busy = false; o.remove(); toast(`Copied to ${tilde(dst)} (${st.n} files)`); draw();
+    } catch(e) {
+      busy = false; go.disabled = cancel.disabled = inp.disabled = false; go.textContent = 'Copy'; err.textContent = 'Copy failed: ' + (e.message || e);
+    }
+  };
+  go.onclick = run;
+  inp.onkeydown = e => { if (e.key === 'Enter') run(); };
+  o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
+// ---- left column ----
+$('#aNew').onclick = () => SH().newTab(null, {create:true});
+$('#tTpl').onclick = () => SH().newTab(null, {create:true});
+$('#aOl').onclick = () => SH().newTab(null, {flag:'ol'});
+$('#tSet').onclick = () => SH().openSettings();
+$('#tTex').onclick = () => SH().openSettings();
+$('#tUpd').onclick = () => SH().openSettings();
+$('#aOpen').onclick = async () => {
+  let dir = null;
+  try { dir = await D.dialog.openDirectory({title:'Open project folder', defaultPath:abs(S.lastLoc || S.root || '~')}); } catch(e) {}
+  if (dir) openProject(dir);
+};
+
+async function texCheck(){
+  const win = /win/i.test(navigator.platform);
+  const pre = win ? (S.texbin ? `set "PATH=${S.texbin};%PATH%" & ` : '') : `PATH="${[S.texbin, '/Library/TeX/texbin', '/usr/texbin', '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean).join(':')}:$PATH"; export PATH; `;
+  const out = await new Promise(res => {
+    let o = '', done = false; const fin = c => { if (!done) { done = true; clearTimeout(t); res({code:c, out:o}); } };
+    let p; try { p = D.childProcess.spawn(pre + 'pdflatex --version', [], {shell:true}); } catch(e) { return res({code:-1, out:''}); }
+    const t = setTimeout(() => { p.kill('SIGKILL').catch(() => {}); fin(-2); }, 15000);
+    p.stdout.on('data', c => o += c); p.stderr.on('data', c => o += c);
+    p.on('error', () => fin(-1)); p.on('close', c => fin(c));
+  });
+  const el = $('#texS'), tx = $('#texT');
+  if (out.code === 0) {
+    const y = /TeX Live (\d{4})/.exec(out.out);
+    tx.textContent = /MiKTeX/i.test(out.out) ? 'MiKTeX found' : y ? 'TeX Live ' + y[1] : 'TeX Live found';
+    el.className = 'st ok'; el.title = 'pdflatex found';
+  } else { tx.textContent = 'TeX not found'; el.className = 'st err'; el.title = 'Install TeX Live or MiKTeX, or set the TeX bin folder in Settings'; }
+}
+function updShow(u){
+  const row = $('#tUpd'); if (!u || u.unsupported) { row.hidden = true; return; }
+  row.hidden = false;
+  const map = {idle:['Up to date', 'ok'], latest:['Up to date', 'ok'], checking:['Checking for updates…', 'run'], available:[`Update ${u.version || ''} available`.replace('  ', ' '), 'warn'], downloading:[`Downloading update ${u.percent || 0}%`, 'run'], ready:['Update ready, restart to install', 'warn'], error:['Update check failed', 'err']};
+  const [txt, cls] = map[u.state] || ['Up to date', 'ok'];
+  $('#updT').textContent = txt; $('#updS').className = 'st ' + cls;
+  row.title = u.state === 'error' && u.error ? u.error : 'Updates are managed in Settings';
+}
+
+// ---- keys that belong to the shell (the focus is in this frame while Home is shown) ----
+document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') SH().keyup?.(e.key); });
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'tab' && e.shiftKey) { e.preventDefault(); SH().key({key:'Tab', repeat:e.repeat}); }
+  else if (k === 'tab') e.preventDefault();
+  else if (k === 'h' && e.shiftKey) { e.preventDefault(); SH().key({key:'h', shift:true}); }
+  else if (k === 'n' && e.shiftKey) { e.preventDefault(); $('#aNew').click(); }
+  else if (k === 'o') { e.preventDefault(); $('#aOpen').click(); }
+  else if (k === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if ((k === 't' || k === 'w') && !e.shiftKey || /^[1-9]$/.test(k)) { e.preventDefault(); SH().key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); } });
+
+window.__home = {
+  refresh(){ INFO.clear(); S = SH().S; draw(); },
+  focus(){ if (!document.querySelector('.ov')) $('#q').focus({preventScroll:true}); }
+};
+
+(async () => {
+  const bridge = () => typeof window.claude?.use === 'function' ? window.claude : (typeof parent.claude?.use === 'function' ? parent.claude : null);   // like index.html: sub-frames may reach the bridge only through the shell
+  for (let i = 0; i < 80 && !bridge(); i++) await new Promise(r => setTimeout(r, 50));
+  try { D = await bridge().use('desktop'); HOME = norm(await D.os.homedir()); } catch(e) {}
+  S = SH().S;
+  try { CortexTheme.apply(S); CortexTheme.watch(S, () => CortexTheme.apply(S)); } catch(e) {}
+  // a theme change in Settings reaches the shell first: follow it whenever Home is shown again
+  window.addEventListener('focus', () => { try { CortexTheme.apply(SH().S); } catch(e) {} });
+  if (!D) return;
+  D.app?.version?.().then(v => { $('#ver').textContent = 'LaTeX with live PDF · v' + v; }).catch(() => {});
+  draw(); texCheck();
+  D.updates?.state?.().then(updShow).catch(() => {});
+  D.updates?.on?.(updShow);
+})();
+}
+</script>
+</body>
+</html>
