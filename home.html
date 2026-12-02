@@ -375,12 +375,13 @@ async function copyDlg(p){
 }
 
 // ---- left column ----
-$('#aNew').onclick = () => SH().newTab(null, {create:true});
-$('#tTpl').onclick = () => SH().newTab(null, {create:true});
-$('#aOl').onclick = () => SH().newTab(null, {flag:'ol'});
-$('#tSet').onclick = () => SH().openSettings();
-$('#tTex').onclick = () => SH().openSettings();
-$('#tUpd').onclick = () => SH().openSettings();
+// New project / Templates / Overleaf / Settings open as dialogs in the shell's dialog host (no tab)
+$('#aNew').onclick = () => SH().dialog('new');
+$('#tTpl').onclick = () => SH().dialog('templates');
+$('#aOl').onclick = () => SH().dialog('ol');
+$('#tSet').onclick = () => SH().dialog('settings');
+$('#tTex').onclick = () => SH().dialog('settings');
+$('#tUpd').onclick = () => SH().dialog('settings');
 $('#aOpen').onclick = async () => {
   let dir = null;
   try { dir = await D.dialog.openDirectory({title:'Open project folder', defaultPath:abs(S.lastLoc || S.root || '~')}); } catch(e) {}
@@ -422,6 +423,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'tab') e.preventDefault();
   else if (k === 'h' && e.shiftKey) { e.preventDefault(); SH().key({key:'h', shift:true}); }
   else if (k === 'n' && e.shiftKey) { e.preventDefault(); $('#aNew').click(); }
+  else if (k === ',') { e.preventDefault(); $('#tSet').click(); }
   else if (k === 'o') { e.preventDefault(); $('#aOpen').click(); }
   else if (k === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
   else if ((k === 't' || k === 'w') && !e.shiftKey || /^[1-9]$/.test(k)) { e.preventDefault(); SH().key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); }
@@ -429,6 +431,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); } });
 
 window.__home = {
+  toast,
   refresh(){ INFO.clear(); S = SH().S; draw(); },
   focus(){ if (!document.querySelector('.ov')) $('#q').focus({preventScroll:true}); }
 };

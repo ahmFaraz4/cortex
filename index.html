@@ -68,6 +68,7 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .olpop dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0 0 12px}.olpop dt{color:var(--mut)}.olpop dd{margin:0;overflow-wrap:anywhere}.olpop .mono{font:11.5px var(--mono)}
 .opb{display:flex;gap:6px;flex-wrap:wrap}.opb .btn{min-height:28px;padding:3px 10px;font-size:12px}
 @keyframes olspin{to{transform:rotate(360deg)}}
+.olpop .olrvt{display:flex;margin:10px 0 2px;color:var(--ink)}
 #olLock{position:fixed;z-index:40;display:none;align-items:flex-start;justify-content:center;background:color-mix(in srgb,var(--panel) 55%,transparent);cursor:progress}#olLock.on{display:flex}
 #olLock .olbn{margin-top:28px;display:flex;gap:10px;align-items:center;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--sh3);font-size:12.5px;color:var(--mut)}
 .olrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}.olrow.done{opacity:.7}
@@ -409,6 +410,7 @@ body.panedrag .dropov{display:block}
 #ov,#ov2{position:fixed;inset:0;background:rgba(8,9,22,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 #ov2{z-index:55}
 #ov.open,#ov2.open{display:flex;animation:fadeIn .2s}
+html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#ov2):not(#toast):not(.ovghost){display:none!important}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh3);width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;user-select:text;animation:popIn .32s var(--spring)}
 .dlg.wide{width:min(780px,100%)}
 .dlg.xwide{width:min(940px,100%)}
@@ -691,11 +693,13 @@ const TEXT = new Set(['tex','bib','sty','cls','txt','md','bst','bbx','cbx','csv'
 const IMG = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
 const HIDE = /\.(aux|log|out|toc|lof|lot|fls|fdb_latexmk|synctex\.gz|synctex|bbl|blg|bcf|run\.xml|nav|snm|vrb|xdv|fmt)$/i;
 let toastT;
-const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
+const toast = m => { if (HOST && !ov.classList.contains('open') && !ov2.classList.contains('open')) return SHELL.toast?.(m); const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
 
 let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
 const EMBED = window.parent !== window && !!window.parent.CortexShell;
 const SHELL = EMBED ? window.parent.CortexShell : null;
+// dialog host (?host=1): a project-less instance the shell shows as an overlay above Home for Settings / New project / Overleaf - never a tab
+const HOST = EMBED && new URLSearchParams(location.search).has('host');
 const TAB = new URLSearchParams(location.search).get('tab') || '';
 const SDEF = {root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto', theme:'dark', uiDark:'slate', uiLight:'stone', edScheme:'cortex', edFont:13.5, layouts:{}, cpMode:'acceptEdits', tabSize:4};
 // inside the shell all project tabs share ONE settings object (no tab overwrites another tab's changes)
@@ -2890,14 +2894,15 @@ async function closeProject(){
   projectsDlg();
 }
 async function openProject(path){
+  if (HOST) { closeModal(); closeModal2(); return SHELL.openProject(abs(path).replace(/\\/g, '/').replace(/\/+$/, '')); }   // the host never holds a project: a real tab opens (or is activated)
   path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
-  if (!(await D.fs.exists(path))) { toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
+  if (!(await D.fs.exists(path))) { if (EMBED && !st.proj) { SHELL.toast?.('Folder not found: ' + tilde(path)); return SHELL.closeTab(TAB); } toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
   // already open in another tab? switch there instead of opening it twice
   const other = SHELL?.findTab(path);
   if (other && other !== TAB) { SHELL.activate(other); if (!st.proj) SHELL.closeTab(TAB); return; }
   closePdfWindow();
   const fm = await findMain(path);
-  if (!fm) { toast('No LaTeX document (\\documentclass) found in that folder'); return; }
+  if (!fm) { if (EMBED && !st.proj) { SHELL.toast?.('No LaTeX document (\\documentclass) found in that folder'); return SHELL.closeTab(TAB); } toast('No LaTeX document (\\documentclass) found in that folder'); return; }
   await flushSave();
   resetProjectState();
   st.proj = baseName(path); st.dir = path;
@@ -2938,10 +2943,15 @@ function ghostOut(layer){
   setTimeout(() => g.remove(), 220);
 }
 function modal(html, wide){ ov.innerHTML = `<div class="dlg${wide === 'xwide' ? ' xwide' : wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov.classList.add('open'); return ov.firstChild; }
-function closeModal(){ ghostOut(ov); ov.classList.remove('open'); ov.innerHTML = ''; }
+function closeModal(){ ghostOut(ov); ov.classList.remove('open'); ov.innerHTML = ''; hostCheck(); }
 function modal2(html, wide){ ov2.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog">${html}</div>`; ov2.classList.add('open'); return ov2.firstChild; }
-function closeModal2(){ ghostOut(ov2); ov2.classList.remove('open'); ov2.innerHTML = ''; }
-ov.addEventListener('mousedown', e => { if (e.target === ov && st.proj) closeModal(); });
+function closeModal2(){ ghostOut(ov2); ov2.classList.remove('open'); ov2.innerHTML = ''; hostCheck(); }
+// host mode: once no dialog is left (any way of closing) the shell hides the overlay again
+let hostT = 0;
+function hostCheck(){ if (!HOST) return; clearTimeout(hostT); hostT = setTimeout(() => { if (!ov.classList.contains('open') && !ov2.classList.contains('open')) SHELL.hostHide(); }, 40); }
+// backdrop click / Escape: Settings put the live-previewed look back (= Cancel), other dialogs just close
+function dismissModal(){ const c = ov.querySelector('#sTheme') && ov.querySelector('#sC'); if (c) c.click(); else closeModal(); }
+ov.addEventListener('mousedown', e => { if (e.target === ov && (st.proj || HOST)) dismissModal(); });
 ov2.addEventListener('mousedown', e => { if (e.target === ov2) closeModal2(); });
 function ask(title, sub, ph, val = ''){
   return new Promise(res => {
@@ -3015,6 +3025,7 @@ function folderPicker({title, start, mode}){
 }
 
 async function projectsDlg(){
+  if (HOST) return closeModal();   // host: Home is the project list; Cancel/Back just closes the overlay
   const rec = [];
   for (const r of (S.recent || [])) rec.push({...r, ok:await D.fs.exists(r.path).catch(() => false)});
   const defDir = abs(S.root);
@@ -3273,7 +3284,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
     applyTheme();
     const pe = d.querySelector('#sPE'); if (pe && st.proj && (st.cfg?.engine || '') !== pe.value) { st.cfg = Object.assign({}, st.cfg || {}); if (pe.value) st.cfg.engine = pe.value; else delete st.cfg.engine; await saveProjCfg(); st.fmtKey = ''; }
     st.fmtFail = false; st.fmtBad = ''; await saveS(); closeModal();
-    updateLangChip(); KC.clear(); schedulePaint();
+    updateLangChip(); KC.clear(); schedulePaint(); if (HOST) SHELL.settingsSaved?.();
     if (st.proj) { await refreshTree(); scanProject(); compile(); }
   };
 }
@@ -3319,7 +3330,7 @@ $('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) co
 document.addEventListener('keyup', e => { if (EMBED && (e.key === 'Control' || e.key === 'Meta')) SHELL.keyup?.(e.key); });
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
-  const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && ov.classList.contains('open') && st.proj) closeModal(); return; }
+  const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && (st.proj || HOST)) { if (ov2.classList.contains('open')) { if (HOST) closeModal2(); } else if (ov.classList.contains('open')) dismissModal(); } return; }
   if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }        // Ctrl+Tab: tabs of the pane you work in
   if (e.key === 'Tab') { e.preventDefault(); if (EMBED) SHELL.key({key:'Tab', repeat:e.repeat}); return; }   // Ctrl+Shift+Tab: projects
   if (EMBED && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); SHELL.key({key:'h', shift:true}); return; }   // Ctrl+Shift+H: Home
@@ -3332,6 +3343,7 @@ document.addEventListener('keydown', e => {
   if (k === 's' || k === 'enter') { e.preventDefault(); compile(); }
   else if (k === 'f') { e.preventDefault(); findOpen(); }
   else if (k === 'o') { e.preventDefault(); projectsDlg(); }
+  else if (k === ',') { e.preventDefault(); settingsDlg(); }
   else if (k === 'l') { e.preventDefault(); toggleLog(); }
   else if (k === 'n' && e.shiftKey) { e.preventDefault(); newProjectDlg(); }
   else if (k === 'j' && e.shiftKey) { e.preventDefault(); forwardSearch(); }
@@ -3650,11 +3662,17 @@ window.__cortexEmbed = {
   applyTheme, flush:() => flushSave(), dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
   focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
-  openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg()
+  openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg(),
+  // settings saved in the dialog host: refresh what this tab derived from them (the rest reads the shared S live)
+  settingsChanged(){ updateLangChip(); KC.clear(); schedulePaint(); if (st.proj) scanProject(); },
+  // dialog host: show one dialog (the shell shows the overlay); the overlay hides again at once if nothing opened
+  async showDialog(kind){ closeModal2(); try { if (kind === 'settings') await settingsDlg(); else if (kind === 'ol') await olCloneDlg(); else await newProjectDlg(); } catch(e) { toast(e.message); } hostCheck(); },
+  resetDialogs(){ if (ov.querySelector('#sTheme') && ov.querySelector('#sC')) ov.querySelector('#sC').click(); closeModal2(); closeModal(); }
 };
 if (EMBED) document.body.classList.add('embed');
+if (HOST) { document.body.classList.add('host'); document.documentElement.classList.add('host'); }
 window.addEventListener('focus', () => { if (st.proj && D?.fs && !OLS.busy) checkAllDisk(); });
-if (EMBED) { document.addEventListener('pointerdown', () => SHELL.focused?.(TAB), true); window.addEventListener('focus', () => SHELL.focused?.(TAB)); }
+if (EMBED && !HOST) { document.addEventListener('pointerdown', () => SHELL.focused?.(TAB), true); window.addEventListener('focus', () => SHELL.focused?.(TAB)); }
 
 /* ============ context menus (replace the app window's default menu) ============ */
 const sep = {type:'separator'};
@@ -4412,8 +4430,10 @@ function olInfo(redraw){
     <dt>Not uploaded</dt><dd>${s.localChanges} changed file${s.localChanges === 1 ? '' : 's'}${s.unpushedCommits ? ` + ${s.unpushedCommits} saved change set${s.unpushedCommits > 1 ? 's' : ''}` : ''}</dd>
     ${s.lastError ? `<dt>Last error</dt><dd style="color:var(--err)">${esc(s.lastError.code)} · ${esc(olAgo(s.lastError.at))}</dd>` : ''}
     <dt>Folder</dt><dd class="mono">${esc(tilde(st.dir))}</dd></dl>
+    <label class="switch olrvt" title="On: your uploads appear in Overleaf as suggestions (Review) that colleagues can accept or reject. Off: normal edits."><input type="checkbox" id="olRvT"${S.olReview !== false ? ' checked' : ''}><i></i><span>Upload as tracked changes (Review)</span></label>
     <div class="opb"><button class="btn pri" data-o="sync">${s.merging ? 'Resolve conflicts' : 'Sync now'}</button><button class="btn" data-o="web">Open in Overleaf</button><button class="btn ghost" data-o="dir">Show folder</button></div>
     <div class="hint" style="margin-top:8px">Sync downloads your colleagues’ changes and uploads yours. Nothing is overwritten — collisions are shown to you.</div>`;
+  p.querySelector('#olRvT').onchange = e => { S.olReview = e.target.checked; saveS(); toast(S.olReview ? 'Overleaf: uploads appear as tracked changes (Review)' : 'Overleaf: uploads are normal edits (no Review)'); };
   p.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; p.remove();
     if (o === 'sync') olSync(); else if (o === 'web') D.shell.openExternal(url).catch(() => {}); else D.shell.openPath(st.dir).catch(() => {}); };
   if (!redraw) setTimeout(() => document.addEventListener('mousedown', function off(e){ const q = $('#olPop'); if (!q) return document.removeEventListener('mousedown', off, true); if (!q.contains(e.target) && !e.target.closest('#olMore')) { q.remove(); document.removeEventListener('mousedown', off, true); } }, true), 0);
@@ -5036,6 +5056,7 @@ async function start(){
   try { if (S.root.startsWith('~/Galley') && (await D.fs.exists(HOME + '/Cortex/Projects'))) { S.root = '~/Cortex' + S.root.slice(8); saveS(); } } catch(e) {}
   const fixP = p => typeof p === 'string' ? p.replace(new RegExp('^(' + HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|~)/Galley(?=/|$)'), '$1/Cortex') : p;
   S.last = fixP(S.last); S.lastLoc = fixP(S.lastLoc); S.recent = (S.recent || []).map(r => ({...r, path:fixP(r.path)}));
+  if (HOST) { await loadUserDict(); updListen(); window.__hostReady = true; return; }   // dialog host: no project, no tools check, no editor
   if (PLAT === 'darwin') {
     D.Menu.setApplicationMenu([
       {label:'File', submenu:[
@@ -5072,9 +5093,7 @@ async function start(){
   const qp = new URLSearchParams(location.search);
   const want = EMBED ? qp.get('proj') : S.last;
   if (want && await D.fs.exists(abs(want)).catch(() => false)) { await openProject(want); if (S.claudeOpen) toggleClaude(true); }
-  else if (EMBED && qp.get('new') === '2') newProjectDlg();
-  else if (EMBED && qp.get('new') === 'ol') olCloneDlg();          // from Home: "Get from Overleaf"
-  else if (EMBED && qp.get('new') === 'set') settingsDlg();        // from Home: Settings (no project open yet)
+  else if (EMBED) SHELL.closeTab(TAB);                             // never keep a tab without a project (Home shows the dialogs)
   else projectsDlg();
 }
 renderTree(); renderTabs(); paint();

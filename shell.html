@@ -25,6 +25,8 @@
 #sgut::before{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--line2)}
 #sgut:hover::before,#sgut.drag::before{background:var(--acc);width:3px;left:3px;border-radius:2px}
 #frames.dragging iframe{pointer-events:none}
+/* dialog host: a project-less editor instance, shown only while one of its dialogs (Settings, New project, Overleaf) is open */
+#dlghost{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:transparent;display:none}
 #frames.split iframe.focus{outline:2px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:-2px}
 </style>
 </head>
@@ -97,7 +99,7 @@ function tabMenu(id, ctrl){
     if (picked.length < 2 && !split && tabs.length >= 2) items.push({label:'Side by side with…', submenu:tabs.filter(t => t.id !== id).map(t => ({label:t.name || 'New project', click:() => setSplit([id, t.id])}))});
     if (items.length) items.push({type:'separator'});
   }
-  items.push({label:'Home', click:() => showHome()}, {label:'New project…', click:() => newTab(null, {create:true})});
+  items.push({label:'Home', click:() => showHome()}, {label:'New project…', click:() => dialog('new')});
   if (id) { items.push({type:'separator'}, {label:'Close tab', click:() => closeTab(id)}); if (tabs.length > 1) items.push({label:'Close other tabs', click:() => tabs.filter(t => t.id !== id).forEach(t => closeTab(t.id))}); }
   D.Menu.popup(items).catch(() => {});
 }
@@ -114,6 +116,7 @@ function layoutFrames(){
   $('#sgut').style.left = w + '%';
 }
 function newTab(proj, opts = {}){
+  if (!proj) { dialog(opts.flag === 'ol' ? 'ol' : opts.flag === 'set' ? 'settings' : 'new'); return null; }   // a tab always holds a project; dialogs live in the host
   const id = 't' + (++nid);
   const frame = document.createElement('iframe');
   const q = new URLSearchParams({tab:id}); if (proj) q.set('proj', proj); else q.set('new', opts.flag || (opts.create ? '2' : '1'));
@@ -129,27 +132,55 @@ function activate(id, keepSplit){
   const t = byId(id); if (!t) return;
   mru = [id, ...mru.filter(x => x !== id)];
   if (split && !split.includes(id) && !keepSplit) setSplit(null);
-  active = id; sel = new Set([id]); homeOn = false;
+  active = id; sel = new Set([id]); homeOn = false; hostHide(true);
   render(); layoutFrames(); remember();
   setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30);
   document.title = (t.name ? t.name + ' — ' : '') + 'Cortex';
 }
 function showHome(){
   mru = ['home', ...mru.filter(x => x !== 'home')];
-  homeOn = true; render(); layoutFrames();
+  homeOn = true; hostHide(true); render(); layoutFrames();
   try { homeFrame.contentWindow.__home?.refresh(); } catch(e) {}
   setTimeout(() => { try { homeFrame.focus(); homeFrame.contentWindow.__home?.focus(); } catch(e) {} }, 30);
   document.title = 'Cortex';
 }
 function findTab(dir){ return tabs.find(t => sameDir(t.dir, dir))?.id || null; }
 // open a project from Home: switch to its tab if it is open already
-function openProject(p){ const id = findTab(p); if (id) activate(id); else newTab(p); }
-// Settings from Home: in an open project tab, or in a fresh tab when none is open
-function openSettings(){
-  const t = byId(active) || tabs[0];
-  if (!t) return newTab(null, {flag:'set'});
-  activate(t.id); setTimeout(() => emb(t)?.settingsDlg?.(), 60);
+async function openProject(p){
+  let id = findTab(p); if (id) return activate(id);
+  if (D && !(await D.fs.exists(p).catch(() => false))) return toast('Folder not found: ' + p);
+  id = findTab(p); if (id) return activate(id);   // opened meanwhile (double click)
+  newTab(p);
 }
+function toast(m){ try { homeFrame.contentWindow.__home?.toast(m); } catch(e) {} }
+/* ---- dialog host: one hidden index.html instance (?host=1) without a project, shown as an overlay above the current view ---- */
+let hostFrame = null, hostLoad = null, hostT = 0;
+const hostApi = () => { try { return hostFrame.contentWindow.__cortexEmbed; } catch(e) { return null; } };
+const hostShown = () => !!hostFrame && hostFrame.style.display === 'block' && hostFrame.style.pointerEvents !== 'none';
+function hostEnsure(){
+  if (hostLoad) return hostLoad;
+  hostFrame = document.createElement('iframe'); hostFrame.id = 'dlghost'; hostFrame.setAttribute('allowtransparency', 'true');
+  hostFrame.src = 'index.html?host=1'; document.body.appendChild(hostFrame);
+  return hostLoad = new Promise(async res => { for (let i = 0; i < 300; i++) { try { if (hostFrame.contentWindow.__hostReady) return res(true); } catch(e) {} await new Promise(r => setTimeout(r, 50)); } res(false); });
+}
+async function dialog(kind){
+  if (!(await hostEnsure())) return toast('Dialogs are not available right now');
+  clearTimeout(hostT); hostFrame.style.display = 'block'; hostFrame.style.pointerEvents = '';
+  hostFrame.focus();
+  await hostApi()?.showDialog?.(kind);
+  setTimeout(() => { try { if (hostShown()) hostFrame.focus(); } catch(e) {} }, 30);
+}
+// hide the overlay (a dialog closed, or the view changed underneath); the short delay lets the dialog's exit animation finish
+function hostHide(now){
+  if (!hostFrame || hostFrame.style.display !== 'block') return;
+  const wasShown = hostShown(); if (now) hostApi()?.resetDialogs?.();
+  hostFrame.style.pointerEvents = 'none'; clearTimeout(hostT);
+  hostT = setTimeout(() => { hostFrame.style.display = 'none'; hostFrame.style.pointerEvents = ''; }, now ? 0 : 240);
+  if (!wasShown) return;
+  if (homeOn) { try { homeFrame.contentWindow.__home?.refresh(); } catch(e) {} setTimeout(() => { try { homeFrame.focus(); homeFrame.contentWindow.__home?.focus(); } catch(e) {} }, 30); }
+  else { const t = byId(active); if (t) setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30); }
+}
+function openSettings(){ return dialog('settings'); }
 async function closeTab(id, confirmed){
   const t = byId(id); if (!t) return;
   // Overleaf projects with changes that are not uploaded yet: ask first (in the tab itself, so it is shown)
@@ -193,6 +224,7 @@ function swEnd(commit){
   if (id === 'home') { if (!homeOn) showHome(); } else if (id !== active || homeOn) activate(id);
 }
 function key(k){
+  if (hostShown()) { hostHide(true); if (k.key.toLowerCase() === 'w') return; }   // a shell shortcut while a dialog is open: cancel the dialog first
   if (k.key === 'Tab') {
     if (k.repeat) return;
     if (!tabs.length) return;
@@ -203,7 +235,7 @@ function key(k){
   if (k.key.toLowerCase() === 't' || (k.shift && k.key.toLowerCase() === 'h')) return showHome();
   if (k.key.toLowerCase() === 'w') return homeOn ? undefined : closeTab(active);
 }
-function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); try { homeFrame?.contentWindow.CortexTheme.apply(S); } catch(e) {} }
+function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); try { hostApi()?.applyTheme(); } catch(e) {} try { homeFrame?.contentWindow.CortexTheme.apply(S); } catch(e) {} }
 
 // API for the project tabs (index.html reaches it as parent.CortexShell)
 window.CortexShell = {
@@ -211,7 +243,8 @@ window.CortexShell = {
   keyup(k){ if (k === 'Control' || k === 'Meta') swEnd(true); },
   tabCount:() => tabs.length,
   tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active && !homeOn) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
-  closeTab, activate:id => activate(id), showHome, openProject, openSettings,
+  closeTab, activate:id => activate(id), showHome, openProject, openSettings, dialog, hostHide:() => hostHide(), toast,
+  settingsSaved(){ for (const t of tabs) emb(t)?.settingsChanged?.(); },
   findTab, homeOn:() => homeOn,
   newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
   treeChanged(id){ if (split && id === active && id !== split[0]) emb(byId(split[0]))?.renderTree(); }

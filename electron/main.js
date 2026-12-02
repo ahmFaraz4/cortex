@@ -248,10 +248,13 @@ h('claude:find', async () => {
 h('net:online', () => new Promise(r => { require('dns').lookup('api.anthropic.com', err => r(!err)); }));
 
 /* ---------------- Claude Code sessions (same store the CLI and the VS Code extension use: ~/.claude/projects) ---------------- */
+const sessKey = cwd => path.resolve(ex(cwd)).replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
 async function sessionDirs(cwd){
   const root = path.join(os.homedir(), '.claude', 'projects');
   const want = path.resolve(ex(cwd)).replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-  try { return (await fsp.readdir(root)).filter(n => n.toLowerCase() === want).map(n => path.join(root, n)); } catch(e) { return []; }
+  // the project folder itself, plus chats started in a subfolder of it (e.g. a Claude Code worktree under .claude/worktrees);
+  // subfolder matches are confirmed per chat by its recorded cwd (the folder-name encoding alone is ambiguous)
+  try { return (await fsp.readdir(root)).filter(n => { const l = n.toLowerCase(); return l === want || l.startsWith(want + '-'); }).map(n => path.join(root, n)); } catch(e) { return []; }
 }
 const textOf = c => typeof c === 'string' ? c : Array.isArray(c) ? c.filter(b => b?.type === 'text').map(b => b.text).join('\n') : '';
 const cleanPrompt = t => String(t || '').replace(/\n*\[Cortex:[^\]]*\]\s*$/, '').replace(/<attached-file[\s\S]*?<\/attached-file>/g, '').trim();
@@ -282,6 +285,10 @@ h('claude:sessions', async (e, cwd) => {
           }
         }
         if (!count) continue;                                   // empty or tool-only sessions
+        if (path.basename(dir).toLowerCase() !== sessKey(cwd)) {      // subfolder match: the chat must really have run inside the project
+          const c = lines.find(m => m.cwd)?.cwd, base = path.resolve(ex(cwd)).toLowerCase();
+          if (!c || !(path.resolve(c).toLowerCase() + path.sep).startsWith(base + path.sep)) continue;
+        }
         list.push({id:n.slice(0, -6), title:(title || first).replace(/\s+/g, ' ').slice(0, 120), mtime:st.mtimeMs, prompts:count});
       } catch(err) {}
     }
