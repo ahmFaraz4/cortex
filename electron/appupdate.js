@@ -186,8 +186,8 @@ function cleanup({dir, running, installed}){
   return removed;
 }
 
-/* ---------------- downloads (GitHub API, private repository) ----------------
-   Node's http(s) so that the token is only sent to api.github.com and not along the redirect to the file storage. */
+/* ---------------- downloads (GitHub API) ----------------
+   Node's http(s) so that a token (if any) is only sent to api.github.com and not along the redirect to the file storage. */
 function request(url, {headers = {}, onProgress, maxBytes = 300 * 1024 * 1024, timeout = 30000} = {}, hops = 0){
   return new Promise((resolve, reject) => {
     const u = new URL(url);

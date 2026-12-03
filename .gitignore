@@ -6,3 +6,7 @@ out/
 tests/package-lock.json
 vendor/
 dist-artifact/
+
+# personal / local only (repository is public)
+HANDOFF.md
+vorlagen/Faraz/

@@ -73,7 +73,7 @@ Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt 
 - **App-Update (der Normalfall, ohne Installer):** Hat sich nur Cortex' eigener Code geändert (index.html, electron/*.js, dict/, vendor/ …), lädt „Download update“ nur `cortex-app-x.y.z.pack` (ein paar MB), prüft die sha512-Prüfsumme und entpackt nach `~/Cortex/.electron/app-updates/<version>/`. „Restart & update“ speichert offene Dateien und startet Cortex einfach neu; `electron/boot.js` startet dann die neuen Dateien. Es läuft kein Installer, deshalb bleiben Taskleisten-Pin, Startmenü und Desktop genau wie sie sind. Startet eine neue Version nicht (Absturz vor dem ersten Fenster), merkt Cortex sich das (`app-updates/bad.json`) und startet wieder die vorige. Alte Ordner werden aufgeräumt (aktuell + vorige bleiben). Ein Log liegt in `app-updates/update.log`.
 - **Voll-Update (Installer):** Nur wenn sich Electron (Hauptversion) oder die mitgelieferten Module (node-pty, electron-updater) geändert haben, oder `cortexMinShell` in `package.json` höher ist als die installierte Version. Dann wie bisher: nur die geänderten Teile des Installers (Blockmap), „Restart & update“ installiert still und startet neu. Der Installer behält Taskleisten-Pin und Startmenü-Eintrag und legt kein Desktop-Symbol neu an, wenn du es gelöscht hast (`build/installer.nsh`; deshalb ist der Installationsordner fest `%LOCALAPPDATA%\Programs\Cortex`).
 
-- Das Repository ist privat, deshalb braucht Cortex einen GitHub-Zugang: einmal `gh auth login` (GitHub CLI) oder die Umgebungsvariable `GH_TOKEN`. Der Token wird nur für die Abfrage benutzt und nicht gespeichert.
+- Das Repository ist öffentlich, für Updates ist keine Anmeldung nötig. Ist die GitHub CLI angemeldet (`gh auth login`) oder `GH_TOKEN` gesetzt, nutzt Cortex den Token für ein höheres Abfragelimit; er wird nicht gespeichert.
 - Nur die installierte Version (Setup) aktualisiert sich selbst; die portable .exe muss neu heruntergeladen werden.
 - Versionen vor 1.4.0 haben noch keine Update-Funktion: 1.4.0 einmal von Hand drüber installieren, danach geht es in der App.
 
@@ -109,7 +109,6 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `tests/test.js` | Headless-Test (jsdom + echtes TeX) |
 | `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
 | `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
-| `HANDOFF.md` | Übergabe-Dokument mit allen Entscheidungen |
 
 ### Kurz erklärt: Git und GitHub
 

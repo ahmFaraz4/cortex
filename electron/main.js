@@ -317,8 +317,8 @@ h('claude:transcript', async (e, cwd, id) => {
      shortcuts, the taskbar pin and the install folder stay exactly as they are.
    - full install (Electron or native modules changed, or a release without app pack): electron-updater compares latest.yml
      with the installed version, fetches the installer differentially (blockmap) and runs it on "Restart & update".
-   The repository is private, so a GitHub token is needed: GH_TOKEN / GITHUB_TOKEN or the token of the GitHub CLI
-   (`gh auth token`). It is only kept in memory. Projects and settings in ~/Cortex are never touched by an update. */
+   The repository is public, so no sign-in is needed. If a GitHub token is available (GH_TOKEN / GITHUB_TOKEN or the
+   token of the GitHub CLI, `gh auth token`), it is used for a higher API limit and only kept in memory. Projects and settings in ~/Cortex are never touched by an update. */
 const AU = require('./appupdate.js');
 const UPD_DIR = path.join(DATA, '.electron', 'app-updates');
 const REPO = {owner:'ahmFaraz4', repo:'cortex'};
@@ -342,7 +342,7 @@ function updUnsupported(){
 const updFriendly = e => {
   const m = String(e?.message || e || '');
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|net::ERR_/i.test(m)) return 'No connection to GitHub. Check your internet connection and try again.';
-  if (/\b(401|403|404)\b|Bad credentials|Not Found|authentication/i.test(m)) return 'GitHub refused access to the releases. The repository is private: sign in once with the GitHub CLI (gh auth login) or set GH_TOKEN, then try again.';
+  if (/\b(401|403|404)\b|Bad credentials|Not Found|authentication/i.test(m)) return 'GitHub refused access to the releases (possibly a temporary limit). Please try again later.';
   if (/latest\.yml/i.test(m)) return 'The newest release has no update information (latest.yml). It has to be installed manually once.';
   if (/checksum mismatch|damaged|not a Cortex app pack/i.test(m)) return 'The downloaded update was damaged. Please try again.';
   return m.split('\n')[0].slice(0, 300);
