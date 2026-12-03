@@ -192,6 +192,9 @@ body.panedrag .dropov{display:block}
 #ta::selection{background:transparent;color:transparent}
 #hl::selection,#hl *::selection{background:transparent}
 ::highlight(tasel){background-color:color-mix(in srgb,var(--acc) 32%,transparent)}
+#wsd{position:absolute;inset:0;z-index:2;pointer-events:none}
+#wsd i{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:var(--mut);opacity:.75}
+#wsd i.tb{width:auto;height:auto;background:none;border-radius:0;transform:translate(-50%,-50%);margin:0;font-style:normal;font-size:.85em;color:var(--mut);line-height:1}
 #caret{position:absolute;z-index:3;width:2px;margin-left:-1px;background:var(--acc);border-radius:1px;pointer-events:none;display:none;animation:caretBlink 1.06s steps(1) infinite}
 #caret.on{display:block}
 @keyframes caretBlink{0%{opacity:1}50%{opacity:0}}
@@ -251,10 +254,13 @@ body.panedrag .dropov{display:block}
 .pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
 .pdfViewer{padding:14px 0 30px}
 .pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);background-clip:padding-box;overflow:hidden}
-.pdfViewer .textLayer{user-select:text;cursor:text}
-.pdfViewer .textLayer ::selection{background:color-mix(in srgb,#0a84ff 35%,transparent)}
-.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.45);border-radius:2px}
-.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.75);box-shadow:0 0 8px rgba(255,149,0,.7)}
+/* pdf.js draws the text layer at 25% opacity, which made the selection barely visible: full opacity + multiply
+   (marks tint the page, the printed text stays black); a selection kept after clicking elsewhere looks the same */
+.pdfViewer .textLayer{user-select:text;cursor:text;opacity:1;mix-blend-mode:multiply}
+.pdfViewer .textLayer ::selection{background:rgba(40,140,255,.42)}
+::highlight(pdfsel){background-color:rgba(40,140,255,.42)}
+.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.5);border-radius:2px}
+.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.6);box-shadow:0 0 8px rgba(255,149,0,.7)}
 .pdfViewer .annotationLayer .linkAnnotation>a:hover{background:color-mix(in srgb,#0a84ff 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#0a84ff 45%,transparent);border-radius:2px}
 .synmark{position:absolute;left:0;right:0;height:26px;background:color-mix(in srgb,var(--acc) 22%,transparent);border-left:4px solid var(--acc);pointer-events:none;animation:fade 1.9s forwards;z-index:5}
 @keyframes fade{0%,60%{opacity:1}100%{opacity:0}}
@@ -459,6 +465,9 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #ac .it .d{margin-left:auto;color:var(--mut);font:11px var(--ui);overflow:hidden;text-overflow:ellipsis;max-width:260px}
 #ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px var(--ui);border-top:1px solid var(--line);margin-top:3px}
 .spx{text-decoration:underline wavy color-mix(in srgb,var(--err) 75%,transparent);text-decoration-skip-ink:none;text-underline-offset:3px}
+.spx.cas{text-decoration-color:color-mix(in srgb,var(--warn) 85%,transparent)}
+::highlight(gram){text-decoration:underline wavy #3b8bff;text-decoration-skip-ink:none;text-underline-offset:3px}
+::highlight(gsty){text-decoration:underline wavy #2fb37a;text-decoration-skip-ink:none;text-underline-offset:3px}
 .places{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .places .btn{min-height:28px;padding:2px 10px;font-size:12.5px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12.5px;margin-bottom:6px;padding:6px 8px;background:var(--field);border-radius:10px}
@@ -620,7 +629,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
     </div>
     <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><div id="caret"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
     <div id="viewer"></div>
-    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
+    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="grBtn" title="Check spelling, grammar and style of this file with Claude (Ctrl+Shift+G)" style="display:none">✓ Grammar</button><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
     <div class="dropov three" data-for="ed"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
   <section id="pv" class="pane" data-pane="pv">
@@ -763,6 +772,7 @@ const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs
 /* ============ editor ============ */
 const ta = $('#ta'), hl = $('#hl'), eds = $('#edscroll');
 let paintQ = false, curLine = -1;
+const GR = {files:{}, busy:false};   // grammar & style suggestions per file (see "grammar & style check")
 // Syntax colouring of one line. Plain prose keeps the normal text colour; everything that is LaTeX gets its own
 // colour: commands, \section & co. (+ the heading text), \begin/\end + environment name, [options], arguments
 // that name things (labels, refs, files, keys), math, braces, special characters (& ~ \\ #) and comments.
@@ -867,6 +877,7 @@ function paint(){
   if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
   if ($('#find').classList.contains('open')) scheduleFhl();
+  if (GR.files[st.cur]?.length) { grValidate(); grPaint(); } else if (window.CSS?.highlights?.has('gram')) grPaint();
 }
 const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFrame(paint); } };
 // indentation: S.tabSize spaces per level (4 like VS Code by default, 2 selectable in Settings → Editor)
@@ -915,12 +926,32 @@ function rectAt(pos){
   return {left:b.left + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.textIndent) || 0), top:b.top, bottom:b.top + h, height:h};
 }
 const caretPos = () => ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd;
+// spaces inside the selection show as faint dots (→ for tabs), like VS Code's "render whitespace: selection"
+const wsEl = document.createElement('div'); wsEl.id = 'wsd';
+function wsDots(r){
+  if (!wsEl.isConnected) codeEl.appendChild(wsEl);
+  if (!r) { if (wsEl.firstChild) wsEl.textContent = ''; return; }
+  const base = codeEl.getBoundingClientRect(), frag = document.createDocumentFragment(), q = document.createRange();
+  const w = document.createTreeWalker(hl, NodeFilter.SHOW_TEXT); let node, n = 0;
+  while ((node = w.nextNode()) && n < 4000) {
+    if (!r.intersectsNode(node)) { if (n) break; continue; }
+    const s = node.nodeValue, from = node === r.startContainer ? r.startOffset : 0, to = node === r.endContainer ? r.endOffset : s.length;
+    for (let i = from; i < to && n < 4000; i++) {
+      const c = s[i]; if (c !== ' ' && c !== '\t') continue;
+      q.setStart(node, i); q.setEnd(node, i + 1); const b = q.getClientRects()[0]; if (!b || !b.width) continue;
+      const d = document.createElement('i'); if (c === '\t') { d.className = 'tb'; d.textContent = '→'; }
+      d.style.left = (b.left - base.left + b.width / 2) + 'px'; d.style.top = (b.top - base.top + b.height / 2) + 'px';
+      frag.appendChild(d); n++;
+    }
+  }
+  wsEl.textContent = ''; wsEl.appendChild(frag);
+}
 function drawSel(){
   if (!caretEl || !hl.children.length) return;
   const a = ta.selectionStart, b = ta.selectionEnd, focused = document.activeElement === ta;
   if (window.CSS && CSS.highlights && window.Highlight) {
-    if (a !== b) { try { const [la, ca] = posToLC(a), [lb, cb] = posToLC(b), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); CSS.highlights.set('tasel', new Highlight(r)); } catch(e) { CSS.highlights.delete('tasel'); } }
-    else CSS.highlights.delete('tasel');
+    if (a !== b) { try { const [la, ca] = posToLC(a), [lb, cb] = posToLC(b), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); CSS.highlights.set('tasel', new Highlight(r)); wsDots(r); } catch(e) { CSS.highlights.delete('tasel'); wsDots(null); } }
+    else { CSS.highlights.delete('tasel'); wsDots(null); }
   }
   const rc = rectAt(caretPos()); if (!rc) { caretEl.classList.remove('on'); return; }
   const base = codeEl.getBoundingClientRect(), top = rc.top - base.top;
@@ -1169,6 +1200,10 @@ codeEl.addEventListener('contextmenu', e => {
   const hasSel = ta.selectionStart !== ta.selectionEnd;
   const items = [];
   const w = !hasSel && DICT.ready ? wordAt(ta.selectionStart) : null;
+  const gi = !hasSel && grAt(ta.selectionStart);
+  if (gi) items.push({label:`→ ${gi.replace || '(delete)'}`, click:() => grApply(gi)}, {label:gi.why || 'Suggestion', enabled:false}, {label:'Ignore this suggestion', click:() => grDrop(gi)}, {type:'separator'});
+  const cf = w && known(w.w) && !skipCtx(ta.value.slice(lineStart(w.a), w.a)) && caseFix(w.w);
+  if (cf) items.push({label:cf, click:() => { acSuppress = true; ta.setSelectionRange(w.a, w.b); insert(cf); acSuppress = false; }}, {label:`Add “${w.w}” to dictionary`, click:() => { addUserWord(w.w); toast(`“${w.w}” added to your dictionary`); }}, {type:'separator'});
   if (w && w.w.length >= 3 && !known(w.w) && !skipCtx(ta.value.slice(lineStart(w.a), w.a))) {
     const sug = suggestions(w.w);
     sug.forEach(x => items.push({label:x, click:() => { acSuppress = true; ta.setSelectionRange(w.a, w.b); insert(x); acSuppress = false; }}));
@@ -1195,22 +1230,117 @@ codeEl.addEventListener('contextmenu', e => {
     {label:'Value with unit  \\SI{}{}', click:() => insertAtCaret('\\SI{#}{}')}
   ]});
   items.push({label:'Toggle comment', click:toggleComment}, {type:'separator'},
+    ...(D?.childProcess ? [{label:'Check grammar & style (Claude)', accelerator:'CmdOrCtrl+Shift+G', click:() => grammarCheck()}] : []),
     {label:'Show this line in the PDF', click:forwardSearch},
     {label:'Find & replace…', click:findOpen},
     {label:'Recompile', click:() => compile()});
   popupMenu(items);
 });
-let hintW = null;
+let hintW = null, hintG = null, hintCase = null;
 function spellHint(){
   const h = $('#spellHint'); if (!h) return;
+  hintG = document.activeElement === ta && grAt(ta.selectionStart) || null;
+  if (hintG) { hintW = hintCase = null; h.textContent = `✎ ${hintG.why ? hintG.why + ' ' : ''}→ „${hintG.replace}“ (click to apply)`; h.style.display = ''; return; }
   if (!S.spell || !DICT.ready || document.activeElement !== ta) { h.style.display = 'none'; return; }
   const w = wordAt(ta.selectionStart);
+  const cf = w && known(w.w) && !skipCtx(ta.value.slice(lineStart(w.a), w.a)) && caseFix(w.w);
+  hintCase = cf ? {w, cf} : null;
+  if (cf) { hintW = null; h.textContent = `Capitalisation → „${cf}“ (click to apply)`; h.style.display = ''; return; }
   if (w && w.w.length >= 3 && !known(w.w) && ta.selectionStart < w.b + 1) {
     const ls = lineStart(w.a); if (skipCtx(ta.value.slice(ls, w.a))) { h.style.display = 'none'; return; }
     hintW = w.w; h.textContent = `+ Add “${w.w}” to dictionary`; h.style.display = '';
   } else h.style.display = 'none';
 }
-$('#spellHint').onmousedown = e => { e.preventDefault(); if (hintW) { addUserWord(hintW); toast(`“${hintW}” added to your dictionary`); $('#spellHint').style.display = 'none'; } };
+$('#spellHint').onmousedown = e => { e.preventDefault();
+  if (hintG) return grApply(hintG);
+  if (hintCase) { const {w, cf} = hintCase; hintCase = null; acSuppress = true; ta.setSelectionRange(w.a, w.b); insert(cf); acSuppress = false; return; }
+  if (hintW) { addUserWord(hintW); toast(`“${hintW}” added to your dictionary`); $('#spellHint').style.display = 'none'; } };
+/* ============ grammar & style check (Claude Code, on demand: footer button, Ctrl+Shift+G, editor menu) ============
+   The open file's prose goes to `claude -p` (no tools, no saved session) in parts of ~6000 characters. Each answer is a
+   list of {find, replace, why, kind}; `find` is located in the text and underlined (blue: spelling/grammar/punctuation,
+   green: style). Suggestions follow your edits (re-anchored by their text) and disappear when the text no longer matches. */
+const GR_PROMPT = `You proofread LaTeX documents. Check ONLY the prose (ignore LaTeX commands, math, labels, citations, comments, file names, code). The text is German or English; answer in its language.
+Report every spelling mistake, wrong capitalisation, wrong article/case/gender agreement, wrong verb agreement, wrong or missing comma, wrong word choice, and clearly awkward phrasing that should be improved.
+Answer with JSON only, no prose, no code fence: an array of objects {"find": "...", "replace": "...", "why": "...", "kind": "spelling|grammar|punctuation|style"}.
+- "find": an exact, verbatim substring of the input (copy it character for character, including LaTeX markup inside it), as short as possible but unique in the text, usually the faulty word with one or two neighbouring words.
+- "replace": the corrected version of exactly that substring.
+- "why": a very short explanation (max 12 words).
+Do not report things that are correct. If there is nothing to correct, answer [].
+
+TEXT:
+`;
+function grChunks(text){
+  const bd = /\\begin\{document\}/.exec(text), start = bd ? bd.index + bd[0].length : 0;
+  let end = text.indexOf('\\end{document}', start); if (end < 0) end = text.length;
+  const out = []; let a = start;
+  while (a < end) { let b = Math.min(end, a + 6000); if (b < end) { const k = text.lastIndexOf('\n\n', b); if (k > a + 1500) b = k; } out.push({off:a, text:text.slice(a, b)}); a = b; }
+  return out.filter(c => /[A-Za-zÄÖÜäöüß]{3,}/.test(c.text.replace(/\\[A-Za-z@]+|%.*$/gm, '')));
+}
+function grRun(prompt){
+  return new Promise(res => {
+    const p = D.childProcess.spawn(q(CP.claudePath) + ' -p --output-format json --model sonnet --tools "" --no-session-persistence --strict-mcp-config', [], {cwd:st.dir || undefined, shell:true});
+    let out = '';
+    p.stdout.on('data', c => out += c);
+    p.on('error', () => res(null));
+    p.on('close', () => { try { const t = String(JSON.parse(out).result || ''); res(JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1))); } catch(e) { res(null); } });
+    p.write(prompt).then(() => p.end()).catch(() => {});   // end() can reject harmlessly (the stream object does not cross IPC)
+  });
+}
+const grItems = () => GR.files[st.cur] || [];
+function grUI(txt){ const b = $('#grBtn'); if (b) { b.textContent = txt || '✓ Grammar'; b.classList.toggle('busy', GR.busy); } }
+async function grammarCheck(){
+  if (!D?.childProcess) return toast('The grammar check needs the Cortex Windows app');
+  if (st.bufs[st.cur]?.kind !== 'text') return toast('Open a text file to check it');
+  if (GR.busy) return toast('The grammar check is still running');
+  if (!(await findClaude())) return toast('The grammar check uses Claude Code. Install it first: irm https://claude.ai/install.ps1 | iex');
+  const rel = st.cur, chunks = grChunks(ta.value);
+  if (!chunks.length) return toast('No text to check in ' + rel.split('/').pop());
+  GR.busy = true; grUI('Checking…');
+  const found = []; let fails = 0, i = 0;
+  await Promise.all([0, 1, 2].map(async () => {
+    while (i < chunks.length) {
+      const c = chunks[i++], r = await grRun(GR_PROMPT + c.text);
+      if (!Array.isArray(r)) { fails++; continue; }
+      for (const x of r) {
+        if (!x || typeof x.find !== 'string' || typeof x.replace !== 'string' || !x.find || x.find === x.replace) continue;
+        const k = c.text.indexOf(x.find); if (k < 0) continue;
+        found.push({a:c.off + k, find:x.find, replace:x.replace, why:String(x.why || ''), kind:x.kind === 'style' ? 'style' : x.kind || 'grammar'});
+      }
+    }
+  }));
+  GR.busy = false; grUI();
+  // the text may have changed while Claude was reading: keep only what still matches (re-anchored)
+  GR.files[rel] = found.sort((x, y) => x.a - y.a);
+  if (st.cur === rel) { grValidate(); grPaint(); spellHint(); }
+  const n = GR.files[rel].length;
+  toast(fails === chunks.length ? 'The grammar check failed — is Claude Code signed in?' : (n ? `${n} suggestion${n === 1 ? '' : 's'} — click an underlined word` : 'No mistakes found ✓') + (fails ? ` (${fails} part${fails === 1 ? '' : 's'} could not be checked)` : ''));
+}
+// follow edits: a suggestion whose text moved is found again nearby, one whose text is gone is dropped
+function grValidate(){
+  const L = GR.files[st.cur]; if (!L?.length) return; const v = ta.value;
+  for (let j = L.length - 1; j >= 0; j--) {
+    const it = L[j]; if (v.startsWith(it.find, it.a)) continue;
+    const k1 = v.lastIndexOf(it.find, it.a), k2 = v.indexOf(it.find, it.a);
+    const d1 = k1 < 0 ? 1e9 : it.a - k1, d2 = k2 < 0 ? 1e9 : k2 - it.a, d = Math.min(d1, d2);
+    if (d > 3000) L.splice(j, 1); else it.a = d1 <= d2 ? k1 : k2;
+  }
+}
+function grPaint(){
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  const L = grItems(); if (!L.length) { CSS.highlights.delete('gram'); CSS.highlights.delete('gsty'); return; }
+  const v = ta.value, nl = [0]; for (let i = v.indexOf('\n'); i >= 0; i = v.indexOf('\n', i + 1)) nl.push(i + 1);
+  const lc = pos => { let lo = 0, hi = nl.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (nl[m] <= pos) lo = m; else hi = m - 1; } return [lo, pos - nl[lo]]; };
+  const g = new Highlight(), s = new Highlight();
+  for (const it of L) { try { const [la, ca] = lc(it.a), [lb, cb] = lc(it.a + it.find.length), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); (it.kind === 'style' ? s : g).add(r); } catch(e) {} }
+  CSS.highlights.set('gram', g); CSS.highlights.set('gsty', s);
+}
+function grAt(pos){ return grItems().find(it => pos >= it.a && pos <= it.a + it.find.length) || null; }
+function grDrop(it){ const L = grItems(), k = L.indexOf(it); if (k >= 0) L.splice(k, 1); grPaint(); spellHint(); }
+function grApply(it){
+  if (!ta.value.startsWith(it.find, it.a)) { grValidate(); if (!ta.value.startsWith(it.find, it.a)) return grDrop(it); }
+  grDrop(it); ta.focus({preventScroll:true}); acSuppress = true; ta.setSelectionRange(it.a, it.a + it.find.length); insert(it.replace); acSuppress = false;
+}
+$('#grBtn')?.addEventListener('mousedown', e => { e.preventDefault(); grammarCheck(); });
 $('#langBtn').onclick = () => { S.autocorrect = !S.autocorrect; saveS(); updateLangChip(); toast('Autocorrect ' + (S.autocorrect ? 'on' : 'off')); };
 
 /* outline */
@@ -1332,7 +1462,8 @@ function spellWrap(t, off, cc){
     const w = m[0], idx = m.index, a = off + idx, b = a + w.length;
     const prev = t[idx - 1] || '', next = t[idx + w.length] || '';
     const bad = w.length >= 3 && !(cc >= a && cc <= b) && !/[0-9_:@\/\\.]/.test(prev) && !/[0-9_:@\/]/.test(next) && !/^[A-ZÄÖÜ]+$/.test(w) && !/[a-zäöüß][A-ZÄÖÜ]/.test(w) && !known(w);
-    o += esc(t.slice(last, idx)) + (bad ? `<span class="spx">${esc(w)}</span>` : esc(w));
+    const cas = !bad && w.length >= 3 && !(cc >= a && cc <= b) && !/[0-9_:@\/\\.]/.test(prev) && !/[0-9_:@\/]/.test(next) && caseFix(w);
+    o += esc(t.slice(last, idx)) + (bad ? `<span class="spx">${esc(w)}</span>` : cas ? `<span class="spx cas">${esc(w)}</span>` : esc(w));
     last = idx + w.length;
   }
   return o + esc(t.slice(last));
@@ -1353,8 +1484,17 @@ function skipCtx(before){
   if (RAWARG.test(before)) return true;
   return false;
 }
+// known word with the wrong capitalisation: "STrahlung" → "Strahlung", German noun written small: "strahlung" → "Strahlung"
+function caseFix(w){
+  if (!DICT.ready || w.length < 3) return null;
+  const lw = w.toLowerCase(); if (UD.has(lw)) return null;
+  if (/^[A-ZÄÖÜ]{2}[a-zäöüß]{2,}$/.test(w)) { const f = w[0] + w.slice(1).toLowerCase(); return known(f) ? f : null; }
+  if (DICT.lang === 'de' && S.nouns && w === lw && DICT.nouns.has(lw)) return DICT.cased.get(lw) || null;
+  return null;
+}
 function correction(w){
   if (!DICT.ready || w.length < 3 || w.length > 30) return null;
+  if (/^[A-ZÄÖÜ]{2}[a-zäöüß]{2,}$/.test(w) && known(w)) return caseFix(w);
   if (/^[A-ZÄÖÜ]{2,}$/.test(w) || /[a-zäöüß][A-ZÄÖÜ]/.test(w)) return null;
   const lw = w.toLowerCase();
   const capFirst = s => s[0].toUpperCase() + s.slice(1);
@@ -1946,7 +2086,7 @@ $('#tree').addEventListener('click', async e => {
 async function openFile(rel){
   await flushSave();
   const prev = st.bufs[st.cur];
-  if (prev && prev.kind === 'text') { prev.scroll = eds.scrollTop; prev.selA = ta.selectionStart; prev.selB = ta.selectionEnd; }
+  if (prev && prev.kind === 'text') { prev.scroll = eds.clientHeight ? eds.scrollTop : st.edTop ?? prev.scroll; prev.selA = ta.selectionStart; prev.selB = ta.selectionEnd; }
   let b = st.bufs[rel];
   if (!b) {
     const e = extOf(rel), p = join(st.dir, rel);
@@ -3339,6 +3479,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
   if (k === 'b' && e.shiftKey) return;
+  if (k === 'g' && e.shiftKey) { e.preventDefault(); grammarCheck(); return; }
   if (menuKeys.includes(k) && !(k === 'n' && !e.shiftKey)) { /* handled by the app menu */ if (k !== 'n') e.preventDefault(); return; }
   if (k === 's' || k === 'enter') { e.preventDefault(); compile(); }
   else if (k === 'f') { e.preventDefault(); findOpen(); }
@@ -3503,7 +3644,30 @@ $('#hideSide').onclick = () => toggleSide(true);
 $('#layBtn').onclick = resetLayout;
 
 /* PDF as a tab inside the editor (docked) */
-function showPdfTab(on){ st.pdfTab = on; edpane.classList.toggle('showpdf', dockOn() && on); renderTabs(); if (!on) ta.focus({preventScroll:true}); }
+// text selected in a PDF stays marked when you click into the editor (the page has only one real selection, so it is
+// kept as a highlight); clicking into a PDF again starts a new selection and drops it
+document.addEventListener('pointerdown', e => {
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  const inPdf = n => !!(n && (n.nodeType === 3 ? n.parentElement : n)?.closest?.('.pdfViewer .textLayer'));
+  if (e.target.closest?.('.pdfViewer')) { CSS.highlights.delete('pdfsel'); return; }
+  const sl = getSelection();
+  if (sl.rangeCount && !sl.isCollapsed && inPdf(sl.anchorNode) && inPdf(sl.focusNode)) CSS.highlights.set('pdfsel', new Highlight(sl.getRangeAt(0).cloneRange()));
+}, true);
+// panels that get hidden (display:none) lose their scroll position: remember it while visible, put it back when shown
+function keepScroll(el){
+  if (!el) return; let top = null, vis = false;
+  el.addEventListener('scroll', () => { if (el.clientHeight) top = el.scrollTop; }, {passive:true});
+  new ResizeObserver(() => { const now = el.clientHeight > 0; if (now && !vis && top != null) el.scrollTop = top; vis = now; }).observe(el);
+}
+['#cpChat', '#tree', '#outline', '#issues'].forEach(s => keepScroll($(s)));
+// the editor is display:none while the PDF tab is in front, which resets its scroll position → keep and restore it
+function showPdfTab(on){
+  const hide = dockOn() && on;
+  if (hide && !edpane.classList.contains('showpdf') && eds.clientHeight) st.edTop = eds.scrollTop;
+  st.pdfTab = on; edpane.classList.toggle('showpdf', hide); renderTabs();
+  if (!hide && st.edTop != null && eds.clientHeight) { eds.scrollTop = st.edTop; st.edTop = null; }
+  if (!on) ta.focus({preventScroll:true});
+}
 function setDock(on){ LAY().dock = on; if (on) st.pdfTab = true; layout(true); saveLay(); }
 
 /* drag panes by their header: drop on another pane's left/right half to move it there,
@@ -3786,6 +3950,17 @@ function menuFor(t, e){
   ]; }
   if (t.closest('#pv')) {
     const pd = t.closest('.page');
+    // the PDF this menu is about: the right-clicked PDF tab, otherwise the one shown — your build PDF or a reference PDF
+    const tid = t.closest('.ptb')?.dataset.pt || PT.cur, ref = tid !== 'main' ? ptGet(tid) : null;
+    if (ref) return [
+      ...(pd ? [{label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen}, sep] : []),
+      {label:'Open another PDF…', click:ptPick},
+      {label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(ref.id)},
+      sep,
+      {label:'Open PDF in default viewer', enabled:!!ref.path, click:() => D.shell.openPath(ref.path).catch(e => toast(e.message))},
+      {label:revealLabel(), enabled:!!ref.path, click:() => D.shell.showItemInFolder(ref.path).catch(() => {})},
+      ...(ref.path ? [{label:'Copy path', click:() => copyText(isWin() ? ref.path.replace(/\//g, '\\') : ref.path)}] : [])
+    ];
     return [
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
       {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
@@ -4355,7 +4530,15 @@ function loadXterm(){
     a.onerror = rej; document.head.appendChild(a);
   });
 }
-function cpFit(){ if (!CP.term || !CP.open || !CP.termMode) return; try { CP.fit.fit(); if (CP.id) D.pty.resize(CP.id, CP.term.cols, CP.term.rows); } catch(e) {} }
+// resize the pty only when the size really changed and the panel has settled: every resize makes Claude Code redraw
+// its screen, and a burst of them (panel animation, dragging) leaves the last message printed twice
+let cpFitT = 0;
+function cpFit(){
+  if (!CP.term || !CP.open || !CP.termMode || !cpBody.clientWidth) return;
+  try { CP.fit.fit(); } catch(e) { return; }
+  clearTimeout(cpFitT);
+  cpFitT = setTimeout(() => { const c = CP.term.cols, r = CP.term.rows; if (CP.id && (CP.ptySize?.[0] !== c || CP.ptySize?.[1] !== r)) { CP.ptySize = [c, r]; D.pty.resize(CP.id, c, r).catch(() => {}); } }, 150);
+}
 async function termStart(restart){
   if (!st.proj) { cpNote('Open a project first — Claude Code then starts in its folder.'); return; }
   if (CP.id && CP.proj === st.dir && !restart) return;
@@ -4379,7 +4562,9 @@ async function termStart(restart){
   CP.term.clear(); CP.term.reset(); cpFit();
   const win = isWin(), cmd = CP.claudePath ? (win ? `"${CP.claudePath.replace(/\//g, '\\')}"` : `'${CP.claudePath}'`) : '';
   CP.proj = st.dir;
-  CP.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? ['/k', cmd] : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:CP.term.cols, rows:CP.term.rows},
+  // Windows: node-pty takes a string as the raw command line (an array would re-quote the already quoted path → "not recognized")
+  CP.ptySize = [CP.term.cols, CP.term.rows];
+  CP.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? '/k ' + cmd : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:CP.term.cols, rows:CP.term.rows},
     d => CP.term?.write(d), () => { CP.id = null; CP.term?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n'); });
 }
 function termStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = null; } }
@@ -5088,7 +5273,7 @@ async function start(){
   loadDict(S.dictLang === 'auto' ? 'de' : S.dictLang);
   // migrate: older versions stored only the folder name inside the default location
   if (S.last && !/^([A-Za-z]:)?\//.test(S.last) && !S.last.startsWith('~')) S.last = join(abs(S.root), S.last);
-  if (D.native) $('#claudeBtn').style.display = '';
+  if (D.native) { $('#claudeBtn').style.display = ''; $('#grBtn').style.display = ''; }
   updListen();
   const qp = new URLSearchParams(location.search);
   const want = EMBED ? qp.get('proj') : S.last;

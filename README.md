@@ -13,7 +13,8 @@ Ein LaTeX-Editor wie Overleaf, der komplett auf deinem Rechner läuft: Projekte 
 
 Die .exe-Dateien liegen nicht im Code (Ordner `dist/` fehlt absichtlich): GitHub erlaubt im Repository nur Dateien bis 100 MB, die App hat ~120 MB. Deshalb kommen fertige Versionen immer unter **Releases**.
 
-- Editor mit LaTeX-Hervorhebung, Autovervollständigung (`\cite`, `\ref`, Befehle, Umgebungen), Rechtschreibung (Deutsch/Englisch) und Autokorrektur
+- Editor mit LaTeX-Hervorhebung, Autovervollständigung (`\cite`, `\ref`, Befehle, Umgebungen), Rechtschreibung (Deutsch/Englisch, auch falsche Groß-/Kleinschreibung wie „STrahlung“) und Autokorrektur
+- Grammatik- und Stilprüfung mit Claude (Knopf „✓ Grammar“ unten im Editor oder Strg+Shift+G): falsche Artikel, Fälle, Verbformen, Kommas und holprige Sätze werden blau bzw. grün unterstrichen, ein Klick übernimmt den Vorschlag
 - Live-PDF mit SyncTeX (Doppelklick im PDF springt zur Quelle, „Show in PDF“ umgekehrt)
 - **Schnelles Kompilieren:** vorkompilierte Präambel, schnelle Dateisuche ohne TeX-Live-Datenbank und weitere Läufe nur bei Bedarf (Biber, Querverweise). Ein Lauf eines 10-seitigen Berichts dauert ca. 1 s.
 - Vorlagen mit Deckblatt-Feldern („My template“, „Cortex template“), anpassbar in `C:\Users\<du>\Cortex\Vorlagen`

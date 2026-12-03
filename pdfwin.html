@@ -27,9 +27,10 @@ body.f #pages{top:86px}
 .pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
 .pdfViewer{padding:14px 0 30px}
 .pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);overflow:hidden}
-.pdfViewer .textLayer{user-select:text;cursor:text}
-.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.45);border-radius:2px}
-.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.75)}
+.pdfViewer .textLayer{user-select:text;cursor:text;opacity:1;mix-blend-mode:multiply}
+.pdfViewer .textLayer ::selection{background:rgba(40,140,255,.42)}
+.pdfViewer .textLayer .highlight{background-color:rgba(255,214,10,.5);border-radius:2px}
+.pdfViewer .textLayer .highlight.selected{background-color:rgba(255,149,0,.6)}
 .pdfViewer .annotationLayer .linkAnnotation>a:hover{background:rgba(10,132,255,.18);border-radius:2px}
 .synmark{position:absolute;left:0;right:0;height:26px;background:color-mix(in srgb,var(--acc) 22%,transparent);border-left:4px solid var(--acc);pointer-events:none;animation:fade 1.9s forwards;z-index:5}
 @keyframes fade{0%,60%{opacity:1}100%{opacity:0}}

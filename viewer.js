@@ -38,7 +38,17 @@ class CortexPdf {
       at = [e.clientX, e.clientY];
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; const f = acc; acc = 1; this.zoomAt(f, at[0], at[1]); });
     }, {passive:false});
-    let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (typeof this.scaleValue === 'string') this.layers.forEach(L => { if (L.doc) L.viewer.currentScaleValue = this.scaleValue; }); }, 120); }).observe(host);
+    // a hidden viewer (other tab, PDF docked behind the editor, host taken out of the page) loses its scroll position:
+    // the browser resets scrollTop of anything with display:none. Each layer remembers where it was while visible,
+    // and the position comes back the moment the viewer is shown again.
+    let rt, vis = false;
+    const restore = () => { const L = this.active; if (L && L.top != null) { L.container.scrollTop = L.top; L.container.scrollLeft = L.left || 0; } };
+    new ResizeObserver(() => {
+      const now = host.clientHeight > 0;
+      if (now && !vis) { restore(); requestAnimationFrame(restore); }
+      vis = now; if (!now) return;
+      clearTimeout(rt); rt = setTimeout(() => { if (typeof this.scaleValue === 'string') this.layers.forEach(L => { if (L.doc) L.viewer.currentScaleValue = this.scaleValue; }); }, 120);
+    }).observe(host);
   }
   mkLayer(){
     const V = window.pdfjsViewer;
@@ -50,7 +60,8 @@ class CortexPdf {
     const find = new V.PDFFindController({eventBus:bus, linkService:link});
     const pv = new V.PDFViewer({container, viewer, eventBus:bus, linkService:link, findController:find, textLayerMode:1, annotationMode:pdfjsLib.AnnotationMode.ENABLE, annotationEditorMode:pdfjsLib.AnnotationEditorType?.DISABLE ?? -1, removePageBorders:false});
     link.setViewer(pv);
-    const L = {container, viewer:pv, bus, link, find, doc:null};
+    const L = {container, viewer:pv, bus, link, find, doc:null, top:null, left:0};
+    container.addEventListener('scroll', () => { if (container.clientHeight) { L.top = container.scrollTop; L.left = container.scrollLeft; } }, {passive:true});
     bus.on('pagechanging', e => { if (L === this.active) this.o.onPage?.(e.pageNumber, L.doc?.numPages || 0); });
     bus.on('scalechanging', e => { if (L === this.active) this.o.onScale?.(e.scale, this.scaleValue); });
     bus.on('updatefindmatchescount', e => { if (L === this.active) this.o.onFind?.(e.matchesCount); });
