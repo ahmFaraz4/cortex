@@ -232,7 +232,7 @@ function key(k){
     sw.i = (sw.i + 1) % sw.list.length; swRender(); return;
   }
   if (/^[1-9]$/.test(k.key)) { const t = tabs[k.key === '9' ? tabs.length - 1 : +k.key - 1]; if (t) activate(t.id); return; }
-  if (k.key.toLowerCase() === 't' || (k.shift && k.key.toLowerCase() === 'h')) return showHome();
+  if (k.key.toLowerCase() === 't' || k.key.toLowerCase() === 'h') return showHome();
   if (k.key.toLowerCase() === 'w') return homeOn ? undefined : closeTab(active);
 }
 function applyTheme(){ CortexTheme.apply(S); for (const t of tabs) emb(t)?.applyTheme(); try { hostApi()?.applyTheme(); } catch(e) {} try { homeFrame?.contentWindow.CortexTheme.apply(S); } catch(e) {} }
@@ -242,6 +242,7 @@ window.CortexShell = {
   S, save, applyTheme, key,
   keyup(k){ if (k === 'Control' || k === 'Meta') swEnd(true); },
   tabCount:() => tabs.length,
+  tabList:() => tabs.map(t => ({id:t.id, name:t.name, dir:t.dir, status:t.status})),
   tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active && !homeOn) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
   closeTab, activate:id => activate(id), showHome, openProject, openSettings, dialog, hostHide:() => hostHide(), toast,
   settingsSaved(){ for (const t of tabs) emb(t)?.settingsChanged?.(); },

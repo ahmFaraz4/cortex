@@ -161,6 +161,13 @@ body.panedrag .dropov{display:block}
 .tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px var(--warn)}
 .tab .tl{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tabsp{flex:1 0 8px}
+.tab.pinbib{padding:6px 9px 7px;position:sticky;left:0;z-index:2;background:var(--side);color:var(--ink);margin-right:2px}
+.tab.pinbib:hover{background:var(--hov)}
+.tab.pinbib.on{background:var(--edbg);color:var(--acc)}
+.tab.pinbib .ic{width:17px;height:17px}
+.tab.pinbib .dty{position:absolute;top:5px;right:4px;width:6px;height:6px}
+.tab.pinbib.off{opacity:.35;cursor:default;background:transparent}
+.tab.pinbib::before{content:"";position:absolute;right:-3px;top:9px;bottom:9px;width:1px;background:var(--line2)}
 .tabtools{flex:none;display:flex;align-items:center;padding:0 6px 4px 6px;gap:2px;position:sticky;right:0;align-self:stretch;background:var(--side);box-shadow:-10px 0 10px -6px var(--side);z-index:2}
 #viewer.pdfmode{position:relative;padding:0}
 .edpdf{position:absolute;inset:0}
@@ -191,7 +198,9 @@ body.panedrag .dropov{display:block}
 #ta{position:absolute;top:0;left:0;z-index:0;width:100%;height:1.6em;padding:0 20px 0 60px;white-space:pre;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;opacity:0}
 #ta::selection{background:transparent;color:transparent}
 #hl::selection,#hl *::selection{background:transparent}
-::highlight(tasel){background-color:color-mix(in srgb,var(--acc) 32%,transparent)}
+#selL{position:absolute;inset:0;z-index:0;pointer-events:none}
+#selL i{position:absolute;background:color-mix(in srgb,var(--acc) 32%,transparent);border-radius:0}
+#selL i.tl{border-top-left-radius:5px}#selL i.tr{border-top-right-radius:5px}#selL i.bl{border-bottom-left-radius:5px}#selL i.br{border-bottom-right-radius:5px}
 #wsd{position:absolute;inset:0;z-index:2;pointer-events:none}
 #wsd i{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:var(--mut);opacity:.75}
 #wsd i.tb{width:auto;height:auto;background:none;border-radius:0;transform:translate(-50%,-50%);margin:0;font-style:normal;font-size:.85em;color:var(--mut);line-height:1}
@@ -461,6 +470,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #ac.open{display:block}
 #ac .it{display:flex;gap:12px;align-items:baseline;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}
 #ac .it.on{background:var(--sel)}
+#ac .it .n{min-width:3.2ch;margin-right:-4px;color:var(--acc);font-weight:600;text-align:right}
 #ac .it b{color:var(--acc);font-weight:700}
 #ac .it .d{margin-left:auto;color:var(--mut);font:11px var(--ui);overflow:hidden;text-overflow:ellipsis;max-width:260px}
 #ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px var(--ui);border-top:1px solid var(--line);margin-top:3px}
@@ -946,13 +956,47 @@ function wsDots(r){
   }
   wsEl.textContent = ''; wsEl.appendChild(frag);
 }
+// the selection, drawn as one box per visual row with rounded outer corners (VS Code style); a corner stays square
+// where the row above/below continues it. Only rows near the visible part of the editor are drawn.
+const selEl = document.createElement('div'); selEl.id = 'selL';
+let selSpan = null;
+function selRects(r, la, lb){
+  if (!selEl.isConnected) codeEl.insertBefore(selEl, codeEl.firstChild);
+  selSpan = r ? [la, lb] : null;
+  if (!r) { if (selEl.firstChild) selEl.textContent = ''; return; }
+  const base = codeEl.getBoundingClientRect(), v = eds.getBoundingClientRect(), pad = v.height, rows = new Map(), q = document.createRange();
+  for (let li = la; li <= lb; li++) {
+    const div = hl.children[li]; if (!div) break;
+    const db = div.getBoundingClientRect(); if (db.bottom < v.top - pad) continue; if (db.top > v.bottom + pad) break;
+    const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let node;
+    while ((node = w.nextNode())) {
+      if (!r.intersectsNode(node) || node.nodeValue === '​') continue;
+      const from = node === r.startContainer ? r.startOffset : 0, to = node === r.endContainer ? r.endOffset : node.nodeValue.length; if (to <= from) continue;
+      q.setStart(node, from); q.setEnd(node, to);
+      for (const b of q.getClientRects()) { if (!b.width) continue; const k = Math.round(b.top - base.top), o = rows.get(k);
+        if (o) { o.l = Math.min(o.l, b.left); o.r = Math.max(o.r, b.right); o.b = Math.max(o.b, b.bottom); } else rows.set(k, {t:b.top, b:b.bottom, l:b.left, r:b.right}); }
+    }
+  }
+  const lh = lineH(); for (const o of rows.values()) { const c = (o.t + o.b) / 2; o.t = c - lh / 2; o.b = c + lh / 2; }   // full line height, so rows touch
+  const list = [...rows.values()].sort((x, y) => x.t - y.t), frag = document.createDocumentFragment();
+  list.forEach((o, i) => {
+    const up = list[i - 1] && Math.abs(list[i - 1].b - o.t) < 2 ? list[i - 1] : null, dn = list[i + 1] && Math.abs(list[i + 1].t - o.b) < 2 ? list[i + 1] : null;
+    const d = document.createElement('i'), c = [];
+    if (!up || up.l > o.l + .5 || up.r <= o.l) c.push('tl'); if (!up || up.r < o.r - .5 || up.l >= o.r) c.push('tr');
+    if (!dn || dn.l > o.l + .5 || dn.r <= o.l) c.push('bl'); if (!dn || dn.r < o.r - .5 || dn.l >= o.r) c.push('br');
+    d.className = c.join(' ');
+    d.style.cssText = `left:${o.l - base.left}px;top:${o.t - base.top}px;width:${o.r - o.l}px;height:${o.b - o.t}px`;
+    frag.appendChild(d);
+  });
+  selEl.textContent = ''; selEl.appendChild(frag);
+}
+let selScrollT = 0;
+eds.addEventListener('scroll', () => { if (selSpan && selSpan[1] - selSpan[0] > 40) { cancelAnimationFrame(selScrollT); selScrollT = requestAnimationFrame(drawSel); } }, {passive:true});
 function drawSel(){
   if (!caretEl || !hl.children.length) return;
   const a = ta.selectionStart, b = ta.selectionEnd, focused = document.activeElement === ta;
-  if (window.CSS && CSS.highlights && window.Highlight) {
-    if (a !== b) { try { const [la, ca] = posToLC(a), [lb, cb] = posToLC(b), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); CSS.highlights.set('tasel', new Highlight(r)); wsDots(r); } catch(e) { CSS.highlights.delete('tasel'); wsDots(null); } }
-    else { CSS.highlights.delete('tasel'); wsDots(null); }
-  }
+  if (a !== b) { try { const [la, ca] = posToLC(a), [lb, cb] = posToLC(b), p1 = hlPoint(la, ca), p2 = hlPoint(lb, cb); const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); selRects(r, la, lb); wsDots(r); } catch(e) { selRects(null); wsDots(null); } }
+  else { selRects(null); wsDots(null); }
   const rc = rectAt(caretPos()); if (!rc) { caretEl.classList.remove('on'); return; }
   const base = codeEl.getBoundingClientRect(), top = rc.top - base.top;
   caretEl.style.left = (rc.left - base.left) + 'px'; caretEl.style.top = top + 'px'; caretEl.style.height = rc.height + 'px';
@@ -1403,6 +1447,8 @@ const KC = new Map();            // known-word cache
 { const clr = KC.clear.bind(KC); KC.clear = () => { PV++; clr(); }; }   // dictionary changed → repaint all lines
 const PW = new Map();            // project words: lower -> {w, n}
 const UD = new Set();            // user dictionary (lowercase)
+let PROJTEXTS = {};
+let CITENUM = new Map();   // bib key → number in the compiled bibliography (numeric styles)
 let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [], ACROS = [], BIBFILES = [], USERCOLORS = [], USERCOUNTERS = [];
 const WCH = 'A-Za-zÄÖÜäöüß';
 const ALPHA = {de:'abcdefghijklmnopqrstuvwxyzäöüß', en:'abcdefghijklmnopqrstuvwxyz'};
@@ -1558,6 +1604,26 @@ async function loadUserDict(){ try { (await D.fs.readFile(HOME + '/Cortex/dictio
 /* project index: labels, citations, words, commands */
 let scanT;
 const scheduleScan = () => { clearTimeout(scanT); scanT = setTimeout(scanProject, 1200); };
+// numbers of the last build's bibliography, for the \cite suggestions: [1] key …
+// biblatex: entry order of the first data list in the .bbl (that is how numeric styles number them);
+// BibTeX/natbib: \bibcite{key}{n} in the .aux. Author-year / alphabetic styles have no numbers.
+async function loadCiteNums(){
+  if (!st.proj || !st.main) return;
+  const m = new Map(), main = PROJTEXTS[st.main] || st.bufs[st.main]?.text || '';
+  const opt = (/\\usepackage\[([^\]]*)\]\{biblatex\}/.exec(main) || [])[1] || '';
+  const style = (/(?:^|,)\s*(?:bib)?style\s*=\s*([^,\s]+)/.exec(opt) || [])[1] || '';
+  if (!/authoryear|authortitle|alphabetic|verbose|apa|chicago|mla|reading|draft|debug|nature-?a/i.test(style)) {
+    const bbl = await readTxt(bpath('.bbl'));
+    const dl = /\\datalist\[entry\]\{[^}]*\}([\s\S]*?)\\enddatalist/.exec(bbl);
+    if (dl) { let n = 0; for (const e of dl[1].matchAll(/\\entry\{([^}]+)\}/g)) if (!m.has(e[1])) m.set(e[1], ++n); }
+    else {
+      for (const e of (await readTxt(bpath('.aux'))).matchAll(/\\bibcite\{([^}]+)\}\{\{?(\d+)\}?/g)) m.set(e[1], +e[2]);
+      if (!m.size) { let n = 0; for (const e of bbl.matchAll(/\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}/g)) if (!m.has(e[1])) m.set(e[1], ++n); }
+    }
+  }
+  CITENUM = m;
+  if (AC?.ctx.kind === 'cite') acUpdate?.();
+}
 async function scanProject(){
   if (!st.proj) return;
   const files = [], imgs = [];
@@ -1610,6 +1676,7 @@ async function scanProject(){
   KC.clear();
   await loadDict(S.dictLang === 'auto' ? st.docLang : S.dictLang);
   updateLangChip(); schedulePaint();
+  loadCiteNums();
 }
 function updateLangChip(){
   const b = $('#langBtn'); if (!b) return;
@@ -1838,7 +1905,8 @@ function acItems(ctx){
     case 'env': { const math = inMath(ctx.at), ME = /^(aligned|gathered|cases|dcases|pmatrix|bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|split|subarray)\*?$/;
       return ENVS.filter(e => e.startsWith(lp) || e.startsWith(p)).sort((a, b) => (b === p) - (a === p) || (math ? ME.test(b) - ME.test(a) : 0)).slice(0, 10).map(e => ({label:e, ins:e, d:ME.test(e) ? 'math environment' : 'environment', exact:e === p})); }
     case 'end': return openEnvs().filter(e => e.startsWith(p)).slice(0, 6).map(e => ({label:e, ins:e, d:'close'}));
-    case 'cite': return pref(CITES).slice(0, 10).map(c => ({label:c.key, ins:c.key, d:c.d}));
+    case 'cite': { const num = c => CITENUM.get(c.key) ?? Infinity, sw = c => !!lp && c.key.toLowerCase().startsWith(lp);
+      return pref(CITES).sort((a, b) => sw(b) - sw(a) || num(a) - num(b)).slice(0, 40).map(c => ({label:c.key, ins:c.key, d:c.d, n:CITENUM.has(c.key) ? '[' + CITENUM.get(c.key) + ']' : '', num:!!CITENUM.size})); }
     case 'ref': {
       // labels that fit: \eqref → eq:, “Abbildung/Figure \ref” → fig:, “Tabelle” → tab:, “Kapitel/Abschnitt” → sec:/chap:
       const w = (ctx.before || '').slice(-40).toLowerCase();
@@ -1875,7 +1943,7 @@ function acUpdate(){
 function acRender(){
   const r = caretRect(); if (!r) return acClose();
   const bold = (label, p) => { if (!p) return esc(label); const i = label.toLowerCase().indexOf(p.toLowerCase()); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + p.length)) + '</b>' + esc(label.slice(i + p.length)); };
-  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}"><span class="l">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
+  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}">${it.num ? `<span class="n">${it.n}</span>` : ''}<span class="l">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
     + `<div class="hint">${AC.ctx.kind === 'word' ? 'Tab accept · ↑↓ choose · Esc close' : '↵ or Tab accept · ↑↓ choose · Esc close'}</div>`;
   acEl.classList.add('open');
   const H = acEl.offsetHeight, W = acEl.offsetWidth;
@@ -2069,7 +2137,7 @@ function setTreeOwner(o){
   if (!treeOwner) outline();
   renderTree();
 }
-async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); }
+async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); renderTabs(); }
 $('#tree').addEventListener('click', async e => {
   const row = e.target.closest('.row'); if (!row) return;
   if (treeOwner) return treeOwner.treeClick(row.dataset.rel, e.target.closest('[data-a]')?.dataset.a);
@@ -2139,14 +2207,27 @@ async function showPdfBuf(b, rel, v){
   if (!b.v.doc) fail('could not be opened as a PDF (it may be damaged or still being written).');
 }
 let tabsLater = false;
+// the project's bibliography: the .bib the main file loads (\addbibresource / \bibliography), else the first .bib in the tree
+function projBib(){
+  if (!st.proj || !st.tree) return null;
+  const bibs = []; (function walk(l){ for (const n of l || []) { if (n.dir) { if (n.name !== 'build') walk(n.kids); } else if (/\.bib$/i.test(n.name)) bibs.push(n.rel); } })(st.tree);
+  if (!bibs.length) return null;
+  const main = st.bufs[st.main]?.text ?? PROJTEXTS[st.main] ?? '', md = mainDir();
+  for (const m of main.replace(/(^|[^\\])%.*$/gm, '$1').matchAll(/\\(?:addbibresource(?:\[[^\]]*\])?|bibliography)\{([^}]+)\}/g))
+    for (let f of m[1].split(',')) { f = f.trim().replace(/^\.\//, ''); if (!f) continue; if (!/\.bib$/i.test(f)) f += '.bib';
+      const rel = (md ? md + '/' : '') + f, hit = bibs.find(b => b === rel || b === f || b.toLowerCase() === rel.toLowerCase()); if (hit) return hit; }
+  return bibs[0];
+}
+const BIBICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 19.5V4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M11 7.5H9.5v6H11M13 7.5h1.5v6H13"/></svg>';
 function renderTabs(){
   if (typeof dragPane !== 'undefined' && dragPane) { tabsLater = true; return; }   // never remove the element being dragged
   const t = $('#tabs');
   const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
   const known = renderTabs.known || (renderTabs.known = new Set());
-  const html = pdfT + st.open.map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}"><span class="tl">${esc(r.split('/').pop())}</span>${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  const bib = projBib(), pinT = st.proj ? `<div class="tab pinbib${bib ? '' : ' off'}${bib && bib === st.cur && !st.pdfTab ? ' on' : ''}"${bib ? ` data-rel="${esc(bib)}" data-pin="1"` : ''} title="${bib ? esc(bib) + ' — bibliography' : 'No .bib file in this project'}">${BIBICON}${bib && st.bufs[bib]?.dirty ? '<span class="dty"></span>' : ''}</div>` : '';
+  const html = pinT + pdfT + st.open.filter(r => r !== bib).map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}"><span class="tl">${esc(r.split('/').pop())}</span>${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
   // typing only flips the dirty dot: patch it in place instead of rebuilding the row (no flicker / replayed animations)
-  if (t._sig === html.replace(/<span class="dty"><\/span>/g, '') && t.querySelector('#findBtn')) { t.querySelectorAll('.tab[data-rel]').forEach(el => { const d = !!st.bufs[el.dataset.rel]?.dirty, has = el.querySelector('.dty'); if (d && !has) el.querySelector('.tl').insertAdjacentHTML('afterend', '<span class="dty"></span>'); else if (!d && has) has.remove(); }); return; }
+  if (t._sig === html.replace(/<span class="dty"><\/span>/g, '') && t.querySelector('#findBtn')) { t.querySelectorAll('.tab[data-rel]').forEach(el => { const d = !!st.bufs[el.dataset.rel]?.dirty, has = el.querySelector('.dty'); if (d && !has) (el.querySelector('.tl') || el.querySelector('.ic')).insertAdjacentHTML('afterend', '<span class="dty"></span>'); else if (!d && has) has.remove(); }); return; }
   t.innerHTML = html; t._sig = html.replace(/<span class="dty"><\/span>/g, '');
   $('#findBtn').onclick = findOpen;
   const on = t.querySelector('.tab.on'), tools = t.querySelector('.tabtools');   // keep the active tab in view, not under the sticky search button
@@ -2155,7 +2236,7 @@ function renderTabs(){
 // mouse wheel scrolls the tab row sideways when tabs do not fit
 $('#tabs').addEventListener('wheel', e => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
 $('#tabs').addEventListener('click', async e => {
-  const tab = e.target.closest('.tab'); if (!tab) return; const rel = tab.dataset.rel;
+  const tab = e.target.closest('.tab'); if (!tab || tab.classList.contains('off')) return; const rel = tab.dataset.rel;
   if (tab.dataset.pdf) { if (e.target.closest('[data-undock]')) setDock(false); else showPdfTab(true); return; }
   if (st.pdfTab) { showPdfTab(false); if (rel === st.cur) return; }
   if (e.target.closest('[data-x]')) {
@@ -2541,6 +2622,7 @@ async function compile(clean = false){
     else if (ne) setStatus('err', `${ne} error${ne > 1 ? 's' : ''} · ${sec} s`);
     else if (nw) setStatus('warn', `Compiled · ${sec} s · ${nw} warning${nw > 1 ? 's' : ''}`);
     else setStatus('ok', `Compiled in ${sec} s`);
+    loadCiteNums();
     if (!pdfOk && !st.toolsOk) checkTools(true);
   } catch(e) {
     if (alive()) { setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message); }
@@ -3471,9 +3553,10 @@ document.addEventListener('keyup', e => { if (EMBED && (e.key === 'Control' || e
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && (st.proj || HOST)) { if (ov2.classList.contains('open')) { if (HOST) closeModal2(); } else if (ov.classList.contains('open')) dismissModal(); } return; }
-  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }        // Ctrl+Tab: tabs of the pane you work in
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }        // Ctrl+Tab: overview of all tabs
+  if (e.key === 'Tab' && ISW) { e.preventDefault(); if (!e.repeat) innerTabCycle(true); return; }           // Shift+Tab inside the overview: back
   if (e.key === 'Tab') { e.preventDefault(); if (EMBED) SHELL.key({key:'Tab', repeat:e.repeat}); return; }   // Ctrl+Shift+Tab: projects
-  if (EMBED && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); SHELL.key({key:'h', shift:true}); return; }   // Ctrl+Shift+H: Home
+  if (EMBED && e.key.toLowerCase() === 'h' && !e.altKey) { e.preventDefault(); SHELL.key({key:'h', shift:true}); return; }   // Ctrl+H (and Ctrl+Shift+H): Home
   if (EMBED && (['t', 'w'].includes(e.key.toLowerCase()) && !e.shiftKey || /^[1-9]$/.test(e.key))) { e.preventDefault(); SHELL.key({key:e.key, shift:e.shiftKey, repeat:e.repeat}); return; }
   if (e.key.toLowerCase() === 'f' && !e.shiftKey && (lastPane === 'pv' || st.pdfTab)) { e.preventDefault(); pfindOpen(); return; }
   const k = e.key.toLowerCase();
@@ -3749,36 +3832,39 @@ function applyTheme(){
 
 /* ============ embedded in the Cortex shell (project tabs) ============ */
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
-// Ctrl+Tab: next tab inside the pane you are working in — PDF tabs when the PDF is active, else the editor's files
-// Like Ctrl+Shift+Tab for projects: while Ctrl is held a list shows, each Tab moves on, releasing Ctrl opens the tab
+// Ctrl+Tab: an overview of every tab, grouped — the editor's files, the PDF tabs, then the projects (and Home).
+// While Ctrl is held the list stays, each Tab moves on (Shift+Tab inside the list goes back), releasing Ctrl opens it.
 let ISW = null;
-function innerTabCycle(){
+function innerTabCycle(back){
   if (!ISW) {
-    let list, cur, title;
-    if (lastPane === 'pv' && PT.list.length) {
-      list = [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf'}))];
-      cur = PT.cur; title = 'PDF tabs';
-    } else {
-      list = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty}))];
-      cur = st.pdfTab ? '__pdf' : st.cur; title = 'Editor tabs';
+    const list = [];
+    const ed = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty}))];
+    ed.forEach(x => list.push({...x, kind:'ed', group:'Editor tabs' + (st.proj ? ' · ' + st.proj : '')}));
+    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf'}))]
+      .forEach(x => list.push({...x, kind:'pv', group:'PDF tabs'}));
+    if (EMBED && SHELL?.tabList) {
+      for (const t of SHELL.tabList()) if (t.id !== TAB) list.push({id:t.id, label:t.name || 'New project', sub:t.dir ? tilde(t.dir) : '', ic:'tex', kind:'proj', group:'Projects'});
+      list.push({id:'home', label:'Home', sub:'Recent projects, new project, Overleaf', ic:'⌂', kind:'proj', group:'Projects'});
     }
     if (list.length < 2) return;
-    ISW = {pane:lastPane === 'pv' && PT.list.length ? 'pv' : 'ed', list, title, i:Math.max(0, list.findIndex(x => x.id === cur))};
+    const pv = lastPane === 'pv' && PT.list.length, cur = pv ? PT.cur : st.pdfTab ? '__pdf' : st.cur;
+    ISW = {list, title:'', i:Math.max(0, list.findIndex(x => x.kind === (pv ? 'pv' : 'ed') && x.id === cur))};
   }
-  ISW.i = (ISW.i + 1) % ISW.list.length; iswRender();
+  ISW.i = (ISW.i + (back ? -1 : 1) + ISW.list.length) % ISW.list.length; iswRender();
 }
 function iswRender(){
   let o = $('#iswov'); const fresh = !o;
   if (!o) { o = document.createElement('div'); o.id = 'iswov'; document.body.appendChild(o); }
-  o.innerHTML = `<div class="swbox"><div class="swt">${esc(ISW.title)}</div>${ISW.list.map((x, i) => `<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · release Ctrl to open · Esc: cancel</div>`;
+  o.innerHTML = `<div class="swbox">${ISW.list.map((x, i) => `${x.group !== ISW.list[i - 1]?.group ? `<div class="swt">${esc(x.group)}</div>` : ''}<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel</div>`;
   if (!fresh) o.classList.add('stay');
   o.querySelector('.swit.on')?.scrollIntoView({block:'nearest'});
   o.onmousedown = e => { const it = e.target.closest('.swit'); if (it) { e.preventDefault(); ISW.i = +it.dataset.i; iswEnd(true); } else iswEnd(false); };
 }
 function iswEnd(commit){
-  if (!ISW) return; const {pane, list, i} = ISW; ISW = null; $('#iswov')?.remove();
-  if (!commit) return; const id = list[i].id;
-  if (pane === 'pv') return ptSwitch(id);
+  if (!ISW) return; const {list, i} = ISW; ISW = null; $('#iswov')?.remove();
+  if (!commit) return; const {id, kind} = list[i];
+  if (kind === 'proj') return id === 'home' ? SHELL.showHome() : SHELL.activate(id);
+  if (kind === 'pv') return ptSwitch(id);
   if (id === '__pdf') return showPdfTab(true);
   if (st.pdfTab) showPdfTab(false);
   if (id !== st.cur) openFile(id);
@@ -4881,7 +4967,7 @@ setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000)
    (offline, with your own \newcommand macros), labels resolved to their equation / figure / table / listing / section
    (number and page from the last build), citations from the .bib files. The same card appears next to the
    suggestions while you type \ref{…} or \cite{…}. */
-let PROJTEXTS = {};
+
 const KX = {p:null};
 function loadKatex(){
   if (KX.p) return KX.p;
