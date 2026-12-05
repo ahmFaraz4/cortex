@@ -3118,7 +3118,10 @@ async function closeProject(){
 async function openProject(path){
   if (HOST) { closeModal(); closeModal2(); return SHELL.openProject(abs(path).replace(/\\/g, '/').replace(/\/+$/, '')); }   // the host never holds a project: a real tab opens (or is activated)
   path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
-  if (!(await D.fs.exists(path))) { if (EMBED && !st.proj) { SHELL.toast?.('Folder not found: ' + tilde(path)); return SHELL.closeTab(TAB); } toast('Folder not found: ' + tilde(path)); return projectsDlg(); }
+  if (!(await D.fs.exists(path))) {
+    if (EMBED && !st.proj) { if (SHELL.relocate) SHELL.relocate(path); else SHELL.toast?.('Folder not found: ' + tilde(path)); return SHELL.closeTab(TAB); }
+    toast('Folder not found: ' + tilde(path)); return projectsDlg();
+  }
   // already open in another tab? switch there instead of opening it twice
   const other = SHELL?.findTab(path);
   if (other && other !== TAB) { SHELL.activate(other); if (!st.proj) SHELL.closeTab(TAB); return; }
