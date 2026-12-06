@@ -45,7 +45,11 @@ class CortexPdf {
     const restore = () => { const L = this.active; if (L && L.top != null) { L.container.scrollTop = L.top; L.container.scrollLeft = L.left || 0; } };
     new ResizeObserver(() => {
       const now = host.clientHeight > 0;
-      if (now && !vis) { restore(); requestAnimationFrame(restore); }
+      if (now && !vis) {
+        restore(); requestAnimationFrame(restore);
+        // a new build arrived while this viewer was hidden: load it now that it can be laid out at the right position
+        if (this.pending) { const u = this.pending; this.pending = null; requestAnimationFrame(() => requestAnimationFrame(() => this.load(u))); }
+      }
       vis = now; if (!now) return;
       clearTimeout(rt); rt = setTimeout(() => { if (typeof this.scaleValue === 'string') this.layers.forEach(L => { if (L.doc) L.viewer.currentScaleValue = this.scaleValue; }); }, 120);
     }).observe(host);
@@ -83,6 +87,10 @@ class CortexPdf {
   // load a new PDF (Uint8Array); keeps the reading position
   load(u8){ this.loading = this.loading.then(() => this._load(u8)).catch(e => console.warn('pdf load', e?.stack || e)); return this.loading; }
   async _load(u8){
+    // hidden viewer (another PDF tab in front, PDF pane behind the editor): the browser has reset its scroll position
+    // and pdf.js cannot lay out pages without a size. Keep the newest PDF and load it when the viewer is shown again.
+    if (!this.host.clientHeight && this.active?.doc) { this.pending = u8; return; }
+    this.pending = null;
     const doc = await pdfjsLib.getDocument({data:u8, isEvalSupported:false}).promise;
     const A = this.active, L = this.layers.find(x => x !== A);
     const init = once(L.bus, 'pagesinit');
@@ -90,9 +98,10 @@ class CortexPdf {
     await init;
     L.viewer.currentScaleValue = this.scaleValue;
     if (A?.doc) {
-      const a = A.container, ratio = a.scrollHeight ? a.scrollTop / a.scrollHeight : 0;
+      const a = A.container, vis = a.clientHeight > 0, top = vis ? a.scrollTop : A.top || 0, left = vis ? a.scrollLeft : A.left || 0;
+      const ratio = a.scrollHeight ? top / a.scrollHeight : 0;
       const same = Math.abs(L.container.scrollHeight - a.scrollHeight) < 4;
-      L.container.scrollTop = same ? a.scrollTop : ratio * L.container.scrollHeight; L.container.scrollLeft = a.scrollLeft;
+      L.container.scrollTop = same ? top : ratio * L.container.scrollHeight; L.container.scrollLeft = left;
     }
     // wait until the page in view is drawn, then swap
     const want = L.viewer.currentPageNumber;
@@ -100,11 +109,12 @@ class CortexPdf {
     L.container.style.visibility = ''; L.container.style.zIndex = 1;
     if (A) { A.container.style.visibility = 'hidden'; A.container.style.zIndex = 0; }
     this.active = L; this.doc = doc;
+    if (L.container.clientHeight) { L.top = L.container.scrollTop; L.left = L.container.scrollLeft; }
     this.o.onPage?.(L.viewer.currentPageNumber, doc.numPages); this.o.onScale?.(L.viewer.currentScale, this.scaleValue);
     if (this.query) this.find(this.query, false, true);
     if (A?.doc) { const old = A.doc; A.doc = null; try { A.viewer.setDocument(null); } catch(e) {} try { A.link.setDocument(null); } catch(e) {} old.destroy(); }
   }
-  clear(){ for (const L of this.layers) { if (L.doc) { const d = L.doc; L.doc = null; try { L.viewer.setDocument(null); } catch(e) {} d.destroy(); } L.container.style.visibility = 'hidden'; } this.active = null; this.doc = null; }
+  clear(){ this.pending = null; for (const L of this.layers) { if (L.doc) { const d = L.doc; L.doc = null; try { L.viewer.setDocument(null); } catch(e) {} d.destroy(); } L.container.style.visibility = 'hidden'; } this.active = null; this.doc = null; }
   setScale(v){ this.scaleValue = v; for (const L of this.layers) if (L.doc) { if (typeof v === 'string') L.viewer.currentScaleValue = v; else L.viewer.currentScale = v; } }
   zoom(f){ const cur = this.scale; this.setScale(Math.max(.25, Math.min(5, +(cur * f).toFixed(3)))); }
   // zoom keeping the point under the mouse / between the fingers where it is (touchpad pinch, Ctrl+wheel)

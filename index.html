@@ -179,12 +179,25 @@ body.panedrag .dropov{display:block}
 /* wrapped lines hang at the indentation of their first line (--ind = leading whitespace in ch) */
 #hl .ln,#fhl .ln{position:relative;min-height:1.6em;padding-left:calc(var(--ind,0) * 1ch);text-indent:calc(var(--ind,0) * -1ch)}
 #hl .ln::before{text-indent:0;counter-increment:ln;content:counter(ln);position:absolute;left:-60px;width:42px;text-align:right;color:var(--mut);opacity:.5;font-size:.88em}
-#hl .ln.cur{background:var(--cur);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
+#hl .ln.cur{background-color:var(--cur);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
 #hl .ln.cur::before{left:0;opacity:1;color:var(--acc)}
 #hl .ln.err::before{color:var(--err);opacity:1;font-weight:700}
-#hl .ln.err{background:color-mix(in srgb,var(--err) 11%,transparent);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
+#hl .ln.err{background-color:color-mix(in srgb,var(--err) 11%,transparent);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
 #hl .ln.err::before{left:0}
 #hl .ln.wrn::before{color:var(--warn);opacity:1}
+/* indentation guides: a faint vertical line per indent level (--gw = guide width in ch; blank lines take the level around them) */
+#hl .ln{background-image:repeating-linear-gradient(to right,var(--guide) 0 1px,transparent 1px calc(var(--tabsz,4) * 1ch));background-size:calc(var(--gw,0) * 1ch) 100%;background-repeat:no-repeat;background-position:0 0}
+#hl .ln.cur,#hl .ln.err{background-position:60px 0}
+:root{--guide:color-mix(in srgb,var(--mut) 24%,transparent)}
+/* folding: the arrow appears next to the line numbers while the mouse is over the gutter; folded blocks show ⋯ */
+#hl.gh{cursor:default}
+#hl .ln.fd::after{content:"";position:absolute;left:-15px;top:calc(.8em - 5px);width:5px;height:5px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);opacity:0;transition:opacity .15s;pointer-events:none}
+#hl .ln.cur.fd::after,#hl .ln.err.fd::after{left:45px}
+#hl.gh .ln.fd::after{opacity:.85}
+#hl .ln.fdc::after{opacity:1;transform:rotate(-45deg);top:calc(.8em - 3px);left:-17px;border-color:var(--acc)}
+#hl .ln.cur.fdc::after,#hl .ln.err.fdc::after{left:43px}
+#hl .ln.fdc>:last-child::after{content:"⋯";margin-left:.6ch;padding:0 .5ch;border-radius:4px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);cursor:pointer}
+#hl .ln.fh,#fhl .ln.fh{display:none}
 /* search hits: bright marks drawn BEHIND the text so it stays readable */
 #fhl{position:absolute;inset:0 0 auto 0;z-index:0;color:transparent;pointer-events:none;display:none}
 #fhl.on{display:block}
@@ -862,10 +875,10 @@ function paint(){
   const errs = st.lineErr[st.cur] || {};
   const cs = ta.selectionStart, cLn = lineOf(cs) - 1, cCol = cs - lineStart(cs);
   if (HLC.size > 30000) HLC.clear();
-  let m = false; const keys = new Array(lines.length), cls = new Array(lines.length), htm = new Array(lines.length);
+  let m = false; const keys = new Array(lines.length), cls = new Array(lines.length), htm = new Array(lines.length), gw = guideWidths(lines);
   for (let i = 0; i < lines.length; i++) {
     const cc = i === cLn ? cCol : -1, e = errs[i+1];
-    const k = (m ? '1' : '0') + (e === 'error' ? 'E' : e ? 'W' : '-') + PV + ':' + cc + ':' + lines[i];
+    const k = (m ? '1' : '0') + (e === 'error' ? 'E' : e ? 'W' : '-') + PV + ':' + cc + ':' + gw[i] + ':' + lines[i];
     let r = HLC.get(k); if (!r) { r = hiLine(lines[i], m, cc); HLC.set(k, r); }
     keys[i] = k; cls[i] = 'ln' + (e === 'error' ? ' err' : e ? ' wrn' : ''); htm[i] = r.h || '&#8203;'; m = r.m;
   }
@@ -878,10 +891,11 @@ function paint(){
   for (let i = nOld - s - 1; i >= p; i--) kids[i].remove();
   if (nNew - s > p) {
     const frag = document.createDocumentFragment();
-    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; const n = indOf(lines[i]); if (n) d.style.setProperty('--ind', n); frag.appendChild(d); }
+    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; const n = indOf(lines[i]); if (n) d.style.setProperty('--ind', n); if (gw[i]) d.style.setProperty('--gw', gw[i]); frag.appendChild(d); }
     hl.insertBefore(frag, ref);
   }
   hlKeys = keys;
+  foldApply(lines);
   hl.querySelector('.ln.cur')?.classList.remove('cur');
   curLine = -1; markCur();
   if (revealPend) { revealPend = false; revealCaret(); }
@@ -894,8 +908,105 @@ const schedulePaint = () => { if (!paintQ) { paintQ = true; requestAnimationFram
 const IND = () => ' '.repeat(S.tabSize === 2 ? 2 : 4);
 // width of a line's leading whitespace in characters (tabs count as one indent level); wrapped rows of that line hang there
 function indOf(l){ const T = IND().length; let n = 0; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === ' ') n++; else if (c === '\t') n += T - n % T; else return Math.min(n, 40); } return 0; }
+// width of the indentation guides of every line, in ch (whole indent levels only). A blank line inside an indented
+// block keeps the guides of the lines around it, so the lines do not break at empty lines.
+function guideWidths(lines){
+  const T = IND().length, n = lines.length, out = new Array(n), lvl = l => Math.floor(indOf(l) / T) * T;
+  let prev = 0;
+  for (let i = 0; i < n; i++) {
+    if (lines[i].trim()) { out[i] = prev = lvl(lines[i]); continue; }
+    let j = i + 1; while (j < n && !lines[j].trim()) j++;
+    const next = j < n ? lvl(lines[j]) : 0, g = Math.min(prev, next);
+    for (let k = i; k < j; k++) out[k] = g;
+    i = j - 1;
+  }
+  return out;
+}
+/* ---- code folding: \begin{…} … \end{…} and \section & co. (up to the next heading of the same or a higher level).
+   Folds are kept per file as the index of their first line; edits above a fold move it along. ---- */
+const FOLD = {src:null, file:null, ranges:new Map(), hid:new Set()};
+const SECLV = {part:0, chapter:1, section:2, subsection:3, subsubsection:4, paragraph:5, subparagraph:6};
+// first line → last hidden line (environments keep their \end line visible, sections hide up to the next heading)
+function foldRanges(lines){
+  const R = new Map(), stack = [], heads = [], n = lines.length; let docEnd = n;
+  for (let i = 0; i < n; i++) {
+    if (!lines[i].includes('\\')) continue;
+    const l = lines[i].replace(/(^|[^\\])%.*$/, '$1');
+    const re = /\\(begin|end)\s*\{([^}]*)\}/g; let mm;
+    while ((mm = re.exec(l))) {
+      if (mm[1] === 'begin') { stack.push({name:mm[2], i}); continue; }
+      for (let k = stack.length - 1; k >= 0; k--) if (stack[k].name === mm[2]) { const sb = stack[k]; stack.length = k; if (i - sb.i >= 2 && !R.has(sb.i)) R.set(sb.i, i - 1); break; }
+      if (mm[2] === 'document') docEnd = Math.min(docEnd, i);
+    }
+    const h = /^\s*\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?\s*[[{]/.exec(l);
+    if (h) heads.push({i, lv:SECLV[h[1]]});
+  }
+  heads.forEach((h, k) => {
+    let e = docEnd - 1;
+    for (let j = k + 1; j < heads.length; j++) if (heads[j].lv <= h.lv) { e = Math.min(e, heads[j].i - 1); break; }
+    while (e > h.i && !lines[e].trim()) e--;
+    if (e > h.i) R.set(h.i, e);
+  });
+  return R;
+}
+// lines were inserted or removed: move the folds below the change, drop folds whose first line was rewritten
+function foldRemap(b, lines){
+  const old = b.foldLines; b.foldLines = lines;
+  if (!b.folds?.size || !old || old === lines) return;
+  const no = old.length, nn = lines.length; let p = 0;
+  while (p < no && p < nn && old[p] === lines[p]) p++;
+  if (p === no && no === nn) return;
+  let sf = 0; while (sf < no - p && sf < nn - p && old[no - 1 - sf] === lines[nn - 1 - sf]) sf++;
+  const inPlace = no - sf - p === 1 && nn - sf - p === 1, out = new Set();
+  for (const f of b.folds) { if (f < p || (inPlace && f === p)) out.add(f); else if (f >= no - sf) out.add(f + nn - no); }
+  b.folds = out;
+}
+function foldApply(lines){
+  const b = st.bufs[st.cur]; if (!b) return;
+  foldRemap(b, lines);
+  if (FOLD.src !== ta.value || FOLD.file !== st.cur) { FOLD.src = ta.value; FOLD.file = st.cur; FOLD.ranges = foldRanges(lines); }
+  foldDom();
+}
+// classes on the line divs: fd = can fold (arrow), fdc = folded, fh = hidden. CSS counters skip hidden lines,
+// so the first line after a folded block sets the line number again.
+function foldDom(){
+  const kids = hl.children, R = FOLD.ranges, folds = st.bufs[st.cur]?.folds, hid = FOLD.hid = new Set();
+  if (folds) for (const f of [...folds]) { const e = R.get(f); if (e == null) { folds.delete(f); continue; } for (let i = f + 1; i <= e; i++) hid.add(i); }
+  let prevHid = false;
+  for (let i = 0; i < kids.length; i++) {
+    const h = hid.has(i), fd = R.has(i), fc = fd && !!folds?.has(i), k = (fd ? 1 : 0) | (fc ? 2 : 0) | (h ? 4 : 0) | (!h && prevHid ? 8 : 0), d = kids[i];
+    if (d._fk !== k || (k & 8 && d._fi !== i)) { d._fk = k; d._fi = i; d.classList.toggle('fd', fd); d.classList.toggle('fdc', fc); d.classList.toggle('fh', h); d.style.counterSet = k & 8 ? 'ln ' + i : ''; }
+    prevHid = h;
+  }
+}
+function foldToggle(li){
+  const b = st.bufs[st.cur]; if (!b || !FOLD.ranges.has(li)) return;
+  b.folds = b.folds || new Set();
+  if (b.folds.has(li)) b.folds.delete(li);
+  else {
+    b.folds.add(li);
+    const e = FOLD.ranges.get(li), [c1] = posToLC(caretPos()), [c0] = posToLC(selAnchor());
+    if ((c1 > li && c1 <= e) || (c0 > li && c0 <= e)) { let p = ta.value.indexOf('\n', lineStartOf(li)); if (p < 0) p = ta.value.length; ta.setSelectionRange(p, p); }
+  }
+  foldDom(); if ($('#find').classList.contains('open')) scheduleFhl(); markCur();
+}
+function foldAll(open){
+  const b = st.bufs[st.cur]; if (!b) return;
+  b.folds = open ? new Set() : new Set([...FOLD.ranges.keys()].filter(f => !/\\begin\s*\{document\}/.test(ta.value.split('\n')[f] || '')));
+  if (!open) { const [c] = posToLC(caretPos()); for (const f of b.folds) { const e = FOLD.ranges.get(f); if (c > f && c <= e) { let p = ta.value.indexOf('\n', lineStartOf(f)); if (p < 0) p = ta.value.length; ta.setSelectionRange(p, p); break; } } }
+  foldDom(); markCur();
+}
+// the caret (or the other end of the selection) went into a folded block: open it
+function foldReveal(){
+  if (!FOLD.hid.size) return;
+  const b = st.bufs[st.cur], [l1] = posToLC(caretPos()), [l0] = posToLC(selAnchor());
+  if (!FOLD.hid.has(l1) && !FOLD.hid.has(l0)) return;
+  for (const f of [...(b?.folds || [])]) { const e = FOLD.ranges.get(f); if ((l1 > f && l1 <= e) || (l0 > f && l0 <= e)) b.folds.delete(f); }
+  foldDom(); if ($('#find').classList.contains('open')) scheduleFhl();
+}
 function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
 function markCur(){
+  foldReveal();
   const pos = ta.selectionStart, v = ta.value;
   const ln = lineOf(pos), col = pos - v.lastIndexOf('\n', pos - 1);
   $('#pos').textContent = `Ln ${ln}, Col ${col}`;
@@ -966,7 +1077,7 @@ function selRects(r, la, lb){
   if (!r) { if (selEl.firstChild) selEl.textContent = ''; return; }
   const base = codeEl.getBoundingClientRect(), v = eds.getBoundingClientRect(), pad = v.height, rows = new Map(), q = document.createRange();
   for (let li = la; li <= lb; li++) {
-    const div = hl.children[li]; if (!div) break;
+    const div = hl.children[li]; if (!div) break; if (div.classList.contains('fh')) continue;
     const db = div.getBoundingClientRect(); if (db.bottom < v.top - pad) continue; if (db.top > v.bottom + pad) break;
     const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let node;
     while ((node = w.nextNode())) {
@@ -1014,10 +1125,13 @@ function revealCaret(){
 function posAt(x, y){
   const kids = hl.children, n = kids.length; if (!n) return 0;
   if (y < kids[0].getBoundingClientRect().top) return 0;
+  // folded (hidden) lines have no box: they count as sitting at the top of the next visible line
+  const vTop = i => { while (i < n && kids[i].classList.contains('fh')) i++; return i < n ? kids[i].getBoundingClientRect().top : Infinity; };
   let lo = 0, hi = n - 1;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (kids[mid].getBoundingClientRect().top <= y) lo = mid; else hi = mid - 1; }
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (vTop(mid) <= y) lo = mid; else hi = mid - 1; }
+  while (lo > 0 && kids[lo].classList.contains('fh')) lo--;
   const li = lo, div = kids[li], db = div.getBoundingClientRect();
-  if (y > db.bottom && li === n - 1) return ta.value.length;
+  if (y > db.bottom && vTop(li + 1) === Infinity) { if (li === n - 1) return ta.value.length; const e = ta.value.indexOf('\n', lineStartOf(li)); return e < 0 ? ta.value.length : e; }
   const v = ta.value, ls = lineStartOf(li); let le = v.indexOf('\n', ls); if (le < 0) le = v.length;
   if (le === ls) return ls;
   const H = lineH(), yy = Math.min(Math.max(y, db.top + 1), db.bottom - 1);
@@ -1065,13 +1179,21 @@ codeEl.addEventListener('mousedown', e => {
   if (e.button !== 0 && e.button !== 2) return;
   const p = posAt(e.clientX, e.clientY);
   acClose(); goalX = null;
+  const gx = e.clientX - hl.getBoundingClientRect().left, gut = e.button === 0 && gx < 58 && !e.shiftKey;
+  if (e.button === 0) {
+    const li = posToLC(p)[0], div = hl.children[li];
+    // fold arrow (right of the line number) or the ⋯ marker of a folded block
+    let hit = gut && gx >= 40 && div?.classList.contains('fd');
+    if (!hit && div?.classList.contains('fdc') && e.target === div.lastElementChild) { const r = document.createRange(); r.selectNodeContents(div.lastElementChild); hit = e.clientX > r.getBoundingClientRect().right + 2; }
+    if (hit) { e.preventDefault(); ta.focus({preventScroll:true}); foldToggle(li); return; }
+  }
   if (e.button === 2) { ta.focus({preventScroll:true}); if (p < ta.selectionStart || p > ta.selectionEnd || ta.selectionStart === ta.selectionEnd) { ta.setSelectionRange(p, p); markCur(); } return; }
   e.preventDefault();
   const v = ta.value;
   const wordL = q => { let a = q; while (a > 0 && WORDC.test(v[a - 1])) a--; if (v[a - 1] === '\\') a--; return a; };
   const wordR = q => { let b = q; while (b < v.length && WORDC.test(v[b])) b++; return b; };
-  if (e.detail === 2) { let a = wordL(p), b = wordR(v[p] === '\\' ? p + 1 : p); if (a === b && b < v.length) b++; setSel(a, b); mouseSel = {a, b, unit:'word'}; }
-  else if (e.detail >= 3) { const a = lineStart(p); let b = v.indexOf('\n', p); b = b < 0 ? v.length : b + 1; setSel(a, b); mouseSel = {a, b, unit:'line'}; }
+  if (e.detail === 2 && !gut) { let a = wordL(p), b = wordR(v[p] === '\\' ? p + 1 : p); if (a === b && b < v.length) b++; setSel(a, b); mouseSel = {a, b, unit:'word'}; }
+  else if (e.detail >= 3 || gut) { const a = lineStart(p); let b = v.indexOf('\n', p); b = b < 0 ? v.length : b + 1; setSel(a, b); mouseSel = {a, b, unit:'line'}; }
   else { const anc = e.shiftKey ? selAnchor() : p; setSel(anc, p); mouseSel = {a:anc, b:anc, unit:'char'}; }
   const move = ev => {
     if (!mouseSel) return;
@@ -1086,6 +1208,9 @@ codeEl.addEventListener('mousedown', e => {
   const up = () => { mouseSel = null; removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
   addEventListener('mousemove', move); addEventListener('mouseup', up);
 });
+// fold arrows show while the mouse is over the line numbers
+codeEl.addEventListener('mousemove', e => { const on = e.clientX - hl.getBoundingClientRect().left < 60; if (on !== hl.classList.contains('gh')) hl.classList.toggle('gh', on); });
+codeEl.addEventListener('mouseleave', () => hl.classList.remove('gh'));
 ta.addEventListener('focus', () => drawSel());
 ta.addEventListener('blur', () => caretEl.classList.remove('on'));
 if (window.ResizeObserver) new ResizeObserver(() => drawSel()).observe(eds);
@@ -1098,13 +1223,13 @@ function gotoLine(line, col = 0){
   const lines = ta.value.split('\n'); line = Math.max(1, Math.min(line, lines.length));
   let pos = 0; for (let i = 0; i < line - 1; i++) pos += lines[i].length + 1;
   pos += Math.min(col, lines[line-1].length);
-  ta.focus({preventScroll:true}); ta.setSelectionRange(pos, pos);
+  ta.focus({preventScroll:true}); ta.setSelectionRange(pos, pos); foldReveal();
   const el = hl.children[line-1];
   if (el) eds.scrollTop = Math.max(0, el.offsetTop - eds.clientHeight / 3);
   markCur();
 }
 function selectRange(a, b){
-  ta.focus({preventScroll:true}); ta.setSelectionRange(a, b);
+  ta.focus({preventScroll:true}); ta.setSelectionRange(a, b); foldReveal();
   const el = hl.children[lineOf(a)-1];
   if (el) eds.scrollTop = Math.max(0, el.offsetTop - eds.clientHeight / 3);
   markCur();
@@ -1273,7 +1398,9 @@ codeEl.addEventListener('contextmenu', e => {
     {label:'Label  \\label{}', click:() => insertAtCaret('\\label{#}')},
     {label:'Value with unit  \\SI{}{}', click:() => insertAtCaret('\\SI{#}{}')}
   ]});
-  items.push({label:'Toggle comment', click:toggleComment}, {type:'separator'},
+  items.push({label:'Toggle comment', click:toggleComment},
+    ...(FOLD.ranges.size ? [{label:'Fold all', click:() => foldAll(false)}, {label:'Unfold all', enabled:!!st.bufs[st.cur]?.folds?.size, click:() => foldAll(true)}] : []),
+    {type:'separator'},
     ...(D?.childProcess ? [{label:'Check grammar & style (Claude)', accelerator:'CmdOrCtrl+Shift+G', click:() => grammarCheck()}] : []),
     {label:'Show this line in the PDF', click:forwardSearch},
     {label:'Find & replace…', click:findOpen},
@@ -1420,7 +1547,7 @@ function fhlPaint(){
   for (const line of v.split('\n')) {
     const ll = line.toLowerCase(); let o = '', i = 0, j;
     while (n < 20000 && (j = ll.indexOf(lq, i)) >= 0) { o += esc(line.slice(i, j)) + `<mark${pos + j === curIdx ? ' class="cur"' : ''}>${esc(line.slice(j, j + qq.length))}</mark>`; i = j + qq.length; n++; }
-    o += esc(line.slice(i)); const ind = indOf(line); out.push('<div class="ln"' + (ind ? ` style="--ind:${ind}"` : '') + '>' + (o || '&#8203;') + '</div>'); pos += line.length + 1;
+    o += esc(line.slice(i)); const ind = indOf(line); out.push('<div class="ln' + (FOLD.hid.has(out.length) ? ' fh' : '') + '"' + (ind ? ` style="--ind:${ind}"` : '') + '>' + (o || '&#8203;') + '</div>'); pos += line.length + 1;
   }
   f.innerHTML = out.join(''); f.classList.add('on');
   $('#find').classList.toggle('nomatch', n === 0);
@@ -5294,7 +5421,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
