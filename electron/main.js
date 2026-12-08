@@ -17,6 +17,17 @@ app.setAppUserModelId('de.faraz.cortex');                  // = build.appId, the
 try { fs.mkdirSync(path.join(DATA, '.electron'), {recursive:true}); app.setPath('userData', path.join(DATA, '.electron')); } catch(e) {}
 if (!BOOT?.locked && !app.requestSingleInstanceLock()) { app.quit(); return; }
 
+// TeX on Windows: if the TeX bin folder dropped out of PATH (installers that rewrite PATH, or Cortex started before
+// TeX was installed), append the usual TeX Live / MiKTeX bin folders that exist. Appended, so PATH order still wins.
+if (process.platform === 'win32') try {
+  const cur = (process.env.PATH || '').split(';').filter(Boolean), have = new Set(cur.map(p => p.replace(/\\+$/, '').toLowerCase()));
+  const cand = [];
+  try { for (const y of fs.readdirSync('C:\\texlive').filter(d => /^\d{4}$/.test(d)).sort().reverse()) for (const b of ['windows', 'win64', 'win32']) cand.push(path.join('C:\\texlive', y, 'bin', b)); } catch(e) {}
+  for (const base of [path.join(process.env.LOCALAPPDATA || '', 'Programs'), process.env.ProgramFiles || 'C:\\Program Files']) cand.push(path.join(base, 'MiKTeX', 'miktex', 'bin', 'x64'));
+  const add = cand.filter(d => !have.has(d.toLowerCase()) && fs.existsSync(path.join(d, 'pdflatex.exe')));
+  if (add.length && !cur.some(p => fs.existsSync(path.join(p, 'pdflatex.exe')))) process.env.PATH = [...cur, add[0]].join(';');
+} catch(e) {}
+
 const APP_DIR = path.join(__dirname, '..');                // the installed app, or the app-update folder (renderer files are served from here)
 const RES = app.isPackaged ? process.resourcesPath : APP_DIR;
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true, corsEnabled:true}}]);
