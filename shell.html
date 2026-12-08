@@ -247,12 +247,19 @@ function swRender(){
 function tbInit(){
   if (!D?.window?.frameless) return;
   document.body.classList.add('frameless');
-  const z = $('#tbz'), bar = $('#tbar'); let t = 0;
-  const show = () => { clearTimeout(t); $('#tbt').textContent = document.title || 'Cortex'; bar.classList.add('on'); };
-  const hide = () => { clearTimeout(t); t = setTimeout(() => bar.classList.remove('on'), 600); };
+  const z = $('#tbz'), bar = $('#tbar'); let t = 0, poll = 0;
+  const off = () => { clearTimeout(t); t = 0; clearInterval(poll); bar.classList.remove('on'); };
+  const hide = () => { if (bar.classList.contains('on') && !t) t = setTimeout(off, 600); };
+  // the bar is a window drag region, which gets no mouse events: ask where the cursor is while it is shown
+  const watch = () => { clearInterval(poll); poll = setInterval(async () => {
+    const c = await D.window.cursor?.().catch(() => null); if (!c) return;
+    if (c.x < 0 || c.y < 0 || c.x >= c.w || c.y >= c.h || c.y > 40) hide(); else { clearTimeout(t); t = 0; }
+  }, 150); };
+  const show = () => { clearTimeout(t); t = 0; $('#tbt').textContent = document.title || 'Cortex'; bar.classList.add('on'); watch(); };
   z.addEventListener('mouseenter', show); bar.addEventListener('mouseenter', show); bar.addEventListener('mouseleave', hide);
-  window.addEventListener('blur', () => { clearTimeout(t); bar.classList.remove('on'); });
-  $('#tbMin').onclick = () => { bar.classList.remove('on'); D.window.minimize(); };
+  document.documentElement.addEventListener('mouseleave', hide);
+  window.addEventListener('blur', hide);
+  $('#tbMin').onclick = () => { off(); D.window.minimize(); };
   $('#tbMax').onclick = () => D.window.toggleMaximize();
   $('#tbX').onclick = () => window.close();
 }

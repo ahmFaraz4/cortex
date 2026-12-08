@@ -1,7 +1,7 @@
 // Cortex – Electron main process.
 // The renderer (index.html) is the same app that runs as a Claude artifact. Everything it used to get from
 // claude.use("desktop") is provided here over IPC with the same API shape (see preload.js).
-const {app, BrowserWindow, ipcMain, Menu, shell, dialog, protocol, net, clipboard, nativeImage, session, safeStorage} = require('electron');
+const {app, BrowserWindow, ipcMain, Menu, shell, dialog, protocol, net, clipboard, nativeImage, session, safeStorage, screen} = require('electron');
 const path = require('path'), fs = require('fs'), fsp = require('fs/promises'), os = require('os'), cp = require('child_process');
 const {pathToFileURL} = require('url');
 
@@ -170,6 +170,8 @@ h('window:setTitle', (e, t) => BrowserWindow.fromWebContents(e.sender)?.setTitle
 h('window:print', () => new Promise(r => win.webContents.print({}, ok => r(ok))));
 h('window:minimize', e => BrowserWindow.fromWebContents(e.sender)?.minimize());
 h('window:toggleMaximize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { if (w.isMaximized()) w.unmaximize(); else w.maximize(); } });
+// where the mouse is, relative to the window's content (the hidden title bar and sidebar slide away when it leaves)
+h('window:cursor', e => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return null; const p = screen.getCursorScreenPoint(), b = w.getContentBounds(); return {x:p.x - b.x, y:p.y - b.y, w:b.width, h:b.height}; });
 h('window:toggleDevTools', e => BrowserWindow.fromWebContents(e.sender)?.webContents.toggleDevTools());
 h('window:focusMain', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 // a panel (the PDF) in its own window, e.g. for a second screen

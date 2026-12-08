@@ -124,6 +124,12 @@ body.panedrag .dropov{display:block}
 
 /* sidebar */
 #side{background:var(--side)}
+/* hidden file sidebar: touching the left edge slides it in over the editor (#21) */
+#sidez{position:fixed;left:0;width:6px;z-index:34;display:none}
+body.sidepeekable #sidez{display:block}
+#side.peek{display:flex!important;position:fixed;left:0;z-index:36;transform:translateX(-102%);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;border-right:1px solid var(--line)}
+#side.peek.on{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){#side.peek{transition:none}}
 #tree{flex:1;overflow:auto;padding:0 8px 10px}
 .row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),transform .2s var(--spring),box-shadow .2s}
 .row:hover{background:var(--hov);transform:translateX(2px)}
@@ -498,6 +504,12 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 .spx{text-decoration:underline wavy color-mix(in srgb,var(--err) 75%,transparent);text-decoration-skip-ink:none;text-underline-offset:3px}
 .spx.cas{text-decoration-color:color-mix(in srgb,var(--warn) 85%,transparent)}
 ::highlight(gram){text-decoration:underline wavy #3b8bff;text-decoration-skip-ink:none;text-underline-offset:3px}
+/* brackets (#24): pairs colored by depth, unmatched braces red, the partner of the bracket at the caret marked */
+::highlight(br1){color:light-dark(#9a6700,#e3b341)}
+::highlight(br2){color:light-dark(#a3369a,#e48ae4)}
+::highlight(br3){color:light-dark(#0b62c4,#62b6ff)}
+::highlight(brx){color:light-dark(#cf222e,#ff6b6b);background-color:light-dark(rgba(207,34,46,.16),rgba(255,107,107,.22))}
+::highlight(brm){background-color:light-dark(rgba(9,105,218,.2),rgba(98,182,255,.28))}
 ::highlight(gsty){text-decoration:underline wavy #2fb37a;text-decoration-skip-ink:none;text-underline-offset:3px}
 .places{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .places .btn{min-height:28px;padding:2px 10px;font-size:12.5px}
@@ -635,6 +647,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
   <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
+<div id="sidez"></div>
 <div id="wrap">
   <aside id="side" class="pane" data-pane="side">
     <div class="dropov" data-for="side"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
@@ -663,7 +676,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
     </div>
     <div id="edscroll"><div class="code"><div id="fhl"></div><div id="hl"></div><div id="caret"></div><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
     <div id="viewer"></div>
-    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="grBtn" title="Check spelling, grammar and style of this file with Claude (Ctrl+Shift+G)" style="display:none">✓ Grammar</button><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+J)">Show in PDF →</button></div>
+    <div id="edfoot"><span id="fpath">—</span><span class="sp"></span><button class="lnk" id="spellHint" style="display:none"></button><span id="acinfo"></span><button class="lnk" id="grBtn" title="Check spelling, grammar and style of this file with Claude (Ctrl+Shift+G)" style="display:none">✓ Grammar</button><button class="lnk" id="langBtn">—</button><span id="saved"></span><span id="pos">Ln 1, Col 1</span><button class="lnk" id="fwdBtn" title="Jump to this line in the PDF (Ctrl+Shift+Y)">Show in PDF →</button></div>
     <div class="dropov three" data-for="ed"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
   <section id="pv" class="pane" data-pane="pv">
@@ -911,6 +924,7 @@ function paint(){
   curLine = -1; markCur();
   if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
+  brSchedule();
   if ($('#find').classList.contains('open')) scheduleFhl();
   if (GR.files[st.cur]?.length) { grValidate(); grPaint(); } else if (window.CSS?.highlights?.has('gram')) grPaint();
 }
@@ -1024,6 +1038,7 @@ function markCur(){
   if (ln !== curLine) { hl.children[curLine-1]?.classList.remove('cur'); hl.children[ln-1]?.classList.add('cur'); curLine = ln; }
   drawSel();
   spellHint();
+  brCaret();
 }
 /* ---- caret & selection, drawn on #hl (the textarea is invisible and only takes keystrokes) ---- */
 const caretEl = $('#caret'), codeEl = hl.parentNode;
@@ -1351,6 +1366,7 @@ ta.addEventListener('keydown', e => {
   if (e.key === 'Backspace' && s === en && v[s-1] === '{' && v[s] === '}') { e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); insert(''); return; }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); wrapSel('\\textbf{'); return; }
   if (mod && !e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); wrapSel('\\textit{'); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 't') { e.preventDefault(); e.stopPropagation(); wrapSel('\\text{'); return; }   // Ctrl+T: \text{…} (outside the editor it still opens Home)
   if (mod && e.key === '/') { e.preventDefault(); toggleComment(); return; }
 });
 function wrapSel(cmd){
@@ -1426,7 +1442,7 @@ codeEl.addEventListener('contextmenu', e => {
     ...(FOLD.ranges.size ? [{label:'Fold all', click:() => foldAll(false)}, {label:'Unfold all', enabled:!!st.bufs[st.cur]?.folds?.size, click:() => foldAll(true)}] : []),
     {type:'separator'},
     ...(D?.childProcess ? [{label:'Check grammar & style (Claude)', accelerator:'CmdOrCtrl+Shift+G', click:() => grammarCheck()}] : []),
-    {label:'Show this line in the PDF', click:forwardSearch},
+    {label:'Show this line in the PDF', accelerator:'CmdOrCtrl+Shift+Y', click:forwardSearch},
     {label:'Find & replace…', click:findOpen},
     {label:'Recompile', click:() => compile()});
   popupMenu(items);
@@ -1520,6 +1536,79 @@ function grValidate(){
     if (d > 3000) L.splice(j, 1); else it.a = d1 <= d2 ? k1 : k2;
   }
 }
+/* ============ brackets (#24) ============
+   One pass over the file pairs { } [ ] ( ): escaped ones (\{ \( \[ …), comments, \verb and verbatim-like
+   environments are skipped. A pair gets the color of its nesting depth (3 colors in turn). A { or } without a
+   partner is red (LaTeX needs every brace closed); a lone ( or [ stays plain, since half-open intervals like
+   [0,1) are normal in math. Colors are CSS highlights on the visible lines, so painting stays cheap. */
+const BR = {v:null, pos:[], cls:[], partner:new Map(), nl:null};
+function brScan(v){
+  const pos = [], cls = [], partner = new Map(), stack = [], n = v.length;
+  const SKIP = /^\\begin\{(verbatim\*?|Verbatim\*?|lstlisting|minted|comment)\}/;
+  let i = 0;
+  while (i < n) {
+    const c = v[i];
+    if (c === '%') { const e = v.indexOf('\n', i); i = e < 0 ? n : e; continue; }
+    if (c === '\\') {
+      if (v.startsWith('\\begin{', i)) { const m = SKIP.exec(v.slice(i, i + 32)); if (m) { const e = v.indexOf('\\end{' + m[1] + '}', i + m[0].length); i = e < 0 ? n : e + 5 + m[1].length + 1; continue; } }
+      if (v.startsWith('\\verb', i) && !/[A-Za-z]/.test(v[i + 5] || '')) { const s0 = i + (v[i + 5] === '*' ? 6 : 5), d = v[s0]; const e = d ? v.indexOf(d, s0 + 1) : -1; const nlx = v.indexOf('\n', s0); i = e < 0 || (nlx >= 0 && e > nlx) ? s0 + 1 : e + 1; continue; }
+      i += 2; continue;
+    }
+    if (c === '{' || c === '[' || c === '(') { stack.push({p:i, t:c, k:pos.length}); pos.push(i); cls.push(0); i++; continue; }
+    if (c === '}' || c === ']' || c === ')') {
+      const want = c === '}' ? '{' : c === ']' ? '[' : '(';
+      let j = stack.length - 1;
+      if (c === '}') { while (j >= 0 && stack[j].t !== '{') j--; }
+      else { while (j >= 0 && stack[j].t !== want && stack[j].t !== '{') j--; if (j >= 0 && stack[j].t !== want) j = -1; }
+      pos.push(i);
+      if (j < 0) { cls.push(c === '}' ? -1 : 0); i++; continue; }
+      for (let q = stack.length - 1; q > j; q--) if (stack[q].t === '{') cls[stack[q].k] = -1;   // braces opened inside and never closed
+      const o = stack[j], d = (j % 3) + 1;
+      cls[o.k] = d; cls.push(d); partner.set(o.p, i); partner.set(i, o.p);
+      stack.length = j; i++; continue;
+    }
+    i++;
+  }
+  for (const o of stack) if (o.t === '{') cls[o.k] = -1;
+  return {pos, cls, partner};
+}
+const brOn = () => S.brackets !== false && window.CSS?.highlights && typeof Highlight !== 'undefined' && st.bufs[st.cur]?.kind === 'text';
+function brSync(){
+  const v = ta.value; if (BR.v === v) return;
+  Object.assign(BR, brScan(v), {v});
+  const nl = [0]; for (let i = v.indexOf('\n'); i >= 0; i = v.indexOf('\n', i + 1)) nl.push(i + 1); BR.nl = nl;
+}
+const brLine = p => { const nl = BR.nl; let lo = 0, hi = nl.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (nl[m] <= p) lo = m; else hi = m - 1; } return lo; };
+function brRange(p){ const li = brLine(p), c = p - BR.nl[li], a = hlPoint(li, c), b = hlPoint(li, c + 1); if (!a || !b) return null; const r = document.createRange(); r.setStart(a.node, a.off); r.setEnd(b.node, b.off); return r; }
+let brT = 0;
+function brSchedule(){ if (!brT) brT = requestAnimationFrame(() => { brT = 0; brPaint(); }); }
+function brPaint(){
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  if (!brOn()) { for (const k of ['br1', 'br2', 'br3', 'brx', 'brm']) CSS.highlights.delete(k); return; }
+  brSync();
+  const kids = hl.children, n = kids.length; if (!n || !eds.clientHeight) return;
+  const box = eds.getBoundingClientRect();
+  const vTop = i => { while (i < n && kids[i].classList.contains('fh')) i++; return i < n ? kids[i].getBoundingClientRect().top : Infinity; };
+  const find = y => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (vTop(m) <= y) lo = m; else hi = m - 1; } return lo; };
+  const L0 = Math.max(0, find(box.top) - 3), L1 = Math.min(n - 1, find(box.bottom) + 3);
+  const a = BR.nl[L0] ?? 0, b = L1 + 1 < BR.nl.length ? BR.nl[L1 + 1] : BR.v.length;
+  let k = 0, hi = BR.pos.length; while (k < hi) { const m = (k + hi) >> 1; if (BR.pos[m] < a) k = m + 1; else hi = m; }
+  const H = {1:new Highlight(), 2:new Highlight(), 3:new Highlight(), x:new Highlight()};
+  for (; k < BR.pos.length && BR.pos[k] < b; k++) { const c = BR.cls[k]; if (!c) continue; try { const r = brRange(BR.pos[k]); if (r) H[c < 0 ? 'x' : c].add(r); } catch(e) {} }
+  CSS.highlights.set('br1', H[1]); CSS.highlights.set('br2', H[2]); CSS.highlights.set('br3', H[3]); CSS.highlights.set('brx', H.x);
+  brCaret();
+}
+// the bracket right after or before the caret and its partner get a soft background
+function brCaret(){
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  if (!brOn() || ta.selectionStart !== ta.selectionEnd) { CSS.highlights.delete('brm'); return; }
+  brSync();
+  const s = ta.selectionStart; let p = BR.partner.has(s) ? s : BR.partner.has(s - 1) ? s - 1 : -1;
+  if (p < 0) { CSS.highlights.delete('brm'); return; }
+  const h = new Highlight(); try { for (const q of [p, BR.partner.get(p)]) { const r = brRange(q); if (r) h.add(r); } } catch(e) {}
+  CSS.highlights.set('brm', h);
+}
+eds.addEventListener('scroll', brSchedule, {passive:true});
 function grPaint(){
   if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
   const L = grItems(); if (!L.length) { CSS.highlights.delete('gram'); CSS.highlights.delete('gsty'); return; }
@@ -1865,7 +1954,7 @@ const PKGS = ['amsmath','amssymb','amsthm','graphicx','xcolor','hyperref','cleve
 
 const acEl = document.createElement('div'); acEl.id = 'ac'; document.body.appendChild(acEl);
 let AC = null, acPend = false, acSuppress = false, acForce = false;
-function acClose(){ AC = null; acEl.classList.remove('open'); document.getElementById('acprev')?.classList.remove('on'); }
+function acClose(){ AC = null; acEl.classList.remove('open'); acEl._html = ''; document.getElementById('acprev')?.classList.remove('on'); }
 function acContext(){
   const s = ta.selectionStart; if (s !== ta.selectionEnd) return null;
   const v = ta.value, ls = lineStart(s), pre = v.slice(ls, s); let m;
@@ -2089,22 +2178,26 @@ function acUpdate(){
   if (!ctx || (ctx.kind !== 'word' && !S.ac)) return acClose();
   const items = acItems(ctx);
   if (!items.length) return acClose();
-  AC = {ctx, items, sel:0}; acRender();
+  // a repaint during a compile (new citation numbers, error marks) must not reset the list: keep the picked entry
+  const prev = AC; let sel = 0, shown;
+  if (prev && prev.ctx.kind === ctx.kind && prev.ctx.p === ctx.p) { const j = items.findIndex(x => x.label === prev.items[prev.sel]?.label); if (j >= 0) { sel = j; if (j === prev.sel) shown = prev.shown; } }
+  AC = {ctx, items, sel, shown}; acRender();
 }
 function acRender(){
   const r = caretRect(); if (!r) return acClose();
   const bold = (label, p) => { if (!p) return esc(label); const i = label.toLowerCase().indexOf(p.toLowerCase()); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + p.length)) + '</b>' + esc(label.slice(i + p.length)); };
   const anyNum = AC.items.some(x => x.num);   // entries without a number keep the column, so keys stay aligned
-  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}">${it.num ? `<span class="n">${it.n}</span>` : anyNum ? '<span class="n"></span>' : ''}<span class="l" title="${esc(it.label)}">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
+  const html = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}">${it.num ? `<span class="n">${it.n}</span>` : anyNum ? '<span class="n"></span>' : ''}<span class="l" title="${esc(it.label)}">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
     + `<div class="hint">${AC.ctx.kind === 'word' ? 'Tab accept · ↑↓ choose · Esc close' : '↵ or Tab accept · ↑↓ choose · Esc close'}</div>`;
+  const wasOpen = acEl.classList.contains('open');
+  if (!wasOpen || acEl._html !== html) { const top0 = acEl.scrollTop; acEl.innerHTML = html; acEl._html = html; if (wasOpen) acEl.scrollTop = top0; }
   acEl.classList.add('open');
   const H = acEl.offsetHeight, W = acEl.offsetWidth;
   let top = r.bottom + 4, left = r.left - 6;
   if (top + H > innerHeight - 8) top = r.top - H - 4;
   if (left + W > innerWidth - 8) left = innerWidth - W - 8;
   acEl.style.top = top + 'px'; acEl.style.left = Math.max(8, left) + 'px';
-  acEl.querySelector('.on')?.scrollIntoView({block:'nearest'});
-  acPreview();
+  if (AC.shown !== AC.sel) { acEl.querySelector('.on')?.scrollIntoView({block:'nearest'}); AC.shown = AC.sel; acPreview(); }   // only when the selection moved
 }
 function acAccept(i){
   if (!AC) return; const it = AC.items[i ?? AC.sel], ctx = AC.ctx; acClose();
@@ -3627,6 +3720,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   ${ck('sAk', S.autocorrect, 'Autocorrect', 'fixes typos on space/punctuation; ⌫ right after undoes it')}
   ${ck('sNo', S.nouns, 'Capitalise German nouns', 'strahlung → Strahlung')}
   ${ck('sSp', S.spell, 'Underline unknown words', '')}
+  ${ck('sBr', S.brackets !== false, 'Color bracket pairs', 'Matching { } [ ] ( ) share a color per nesting level; a brace without its partner is red')}
   <div class="grid2">
     <div class="fld"><label>Dictionary language</label><select id="sDl"><option value="auto">Automatic (from document)</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
     <div class="fld"><label>Your own words</label><div><button class="btn" id="sDict">My dictionary… (${UD.size})</button></div></div>
@@ -3674,7 +3768,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   d.querySelector('#sC').onclick = () => { Object.assign(S, snap); applyAll(); closeModal(); };
   d.querySelector('#sO').onclick = async () => {
     Object.assign(S, {root:d.querySelector('#sR').value.trim() || '~/Cortex/Projects', mode:d.querySelector('#sM').value, engine:d.querySelector('#sE').value, delay:+d.querySelector('#sD').value, texbin:d.querySelector('#sB').value.trim(), showBuild:d.querySelector('#sV').checked,
-      ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, dictLang:d.querySelector('#sDl').value, tabSize:+d.querySelector('#sTs').value === 2 ? 2 : 4});
+      ac:d.querySelector('#sAc').checked, words:d.querySelector('#sWd').checked, autocorrect:d.querySelector('#sAk').checked, nouns:d.querySelector('#sNo').checked, spell:d.querySelector('#sSp').checked, brackets:d.querySelector('#sBr').checked, dictLang:d.querySelector('#sDl').value, tabSize:+d.querySelector('#sTs').value === 2 ? 2 : 4});
     applyTheme();
     const pe = d.querySelector('#sPE'); if (pe && st.proj && (st.cfg?.engine || '') !== pe.value) { st.cfg = Object.assign({}, st.cfg || {}); if (pe.value) st.cfg.engine = pe.value; else delete st.cfg.engine; await saveProjCfg(); st.fmtKey = ''; }
     st.fmtFail = false; st.fmtBad = ''; await saveS(); closeModal();
@@ -3742,7 +3836,7 @@ document.addEventListener('keydown', e => {
   else if (k === ',') { e.preventDefault(); settingsDlg(); }
   else if (k === 'l') { e.preventDefault(); toggleLog(); }
   else if (k === 'n' && e.shiftKey) { e.preventDefault(); newProjectDlg(); }
-  else if (k === 'j' && e.shiftKey) { e.preventDefault(); forwardSearch(); }
+  else if ((k === 'j' || k === 'y') && e.shiftKey) { e.preventDefault(); forwardSearch(); }   // Show in PDF: Ctrl+Shift+Y (and the older Ctrl+Shift+J)
   else if (k === 'b') { e.preventDefault(); toggleSide(); }
   else if (k === 'j' && !e.shiftKey && D?.pty) { e.preventDefault(); toggleClaude(); }
 });
@@ -3888,9 +3982,45 @@ function layout(anim){
   $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
   $('#claudeBtn')?.classList.toggle('on', CP.open);
   renderTabs();
-  setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); }, 60);
+  setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); }, 60);
+  if (typeof peekSync === 'function' && PEEK) peekSync();
 }
-function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; layout(true); saveLay(); }
+function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; peekOff(true); layout(true); saveLay(); }
+/* the hidden sidebar peeks in while the mouse touches the left window edge (#21) and slides away again when the
+   mouse leaves it or the window (#22); it lies over the editor, so nothing else moves */
+var PEEK = {on:false, t:0, poll:0, hold:false};
+const peekable = () => !!st.proj && LAY().sideHidden && !st.split;
+function peekSync(){
+  const ok = peekable(); document.body.classList.toggle('sidepeekable', ok);
+  const z = $('#sidez'), r = wrapEl.getBoundingClientRect(); z.style.top = r.top + 'px'; z.style.height = r.height + 'px';
+  if (!ok) peekOff(true);
+}
+function peekShow(){
+  if (!peekable()) return;
+  clearTimeout(PEEK.t); PEEK.t = 0;
+  const s = PANE.side, r = wrapEl.getBoundingClientRect(), f = treeFind(LAY().tree, 'side'), w = f?.parent?.s?.[f.i]?.px || 260;
+  Object.assign(s.style, {top:r.top + 'px', height:r.height + 'px', width:w + 'px'});
+  if (!s.classList.contains('peek')) { s.classList.add('peek'); void s.offsetWidth; }
+  s.classList.add('on'); PEEK.on = true;
+  clearInterval(PEEK.poll);
+  PEEK.poll = setInterval(async () => { const c = await D?.window?.cursor?.().catch(() => null); if (c && (c.x < 0 || c.y < 0 || c.x >= c.w || c.y >= c.h)) peekHide(); }, 200);
+}
+function peekHide(){ if (PEEK.on && !PEEK.t) PEEK.t = setTimeout(() => peekOff(), 600); }
+function peekOff(now){
+  clearTimeout(PEEK.t); PEEK.t = 0;
+  if (!now && PEEK.on && (PEEK.hold || ov.classList.contains('open') || ov2.classList.contains('open'))) { PEEK.t = setTimeout(() => peekOff(), 600); return; }   // a menu or dialog from it is open
+  clearInterval(PEEK.poll); const was = PEEK.on; PEEK.on = false;
+  const s = PANE.side; s.classList.remove('on');
+  const done = () => { if (!PEEK.on) { s.classList.remove('peek'); s.style.top = s.style.height = s.style.width = ''; } };
+  if (now || !was) done(); else setTimeout(done, 260);
+}
+$('#sidez').addEventListener('mouseenter', peekShow);
+PANE.side.addEventListener('mouseenter', () => { if (PEEK.on) { clearTimeout(PEEK.t); PEEK.t = 0; } });
+PANE.side.addEventListener('mouseleave', () => { if (PEEK.on) peekHide(); });
+PANE.side.addEventListener('contextmenu', () => { if (PEEK.on) { PEEK.hold = true; clearTimeout(PEEK.t); PEEK.t = 0; } });
+document.addEventListener('mousemove', e => { if (PEEK.hold) { PEEK.hold = false; if (!PANE.side.contains(e.target)) peekHide(); } }, true);
+document.documentElement.addEventListener('mouseleave', () => { if (PEEK.on) peekHide(); });
+window.addEventListener('resize', () => peekSync());
 function resetLayout(){
   S.layouts = S.layouts || {}; delete S.layouts[(st.dir || '_') + (st.split ? '|split' : '')];
   layout(true); saveS(); toast('Panels reset to their normal size and position');
