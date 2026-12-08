@@ -53,6 +53,7 @@ function createWindow(){
   win = new BrowserWindow({
     x:s.x, y:s.y, width:s.width || 1440, height:s.height || 900, minWidth:960, minHeight:600,
     title:'Cortex', backgroundColor:'#111315', show:false, autoHideMenuBar:true,
+    frame:false,                     // no Windows title bar: shell.html slides its own one down from the top edge
     icon:path.join(APP_DIR, 'build', 'icon.png'),
     webPreferences:WEBPREFS
   });
@@ -167,6 +168,8 @@ h('dialog:saveCopy', async (e, src, o = {}) => {
 
 h('window:setTitle', (e, t) => BrowserWindow.fromWebContents(e.sender)?.setTitle(String(t)));
 h('window:print', () => new Promise(r => win.webContents.print({}, ok => r(ok))));
+h('window:minimize', e => BrowserWindow.fromWebContents(e.sender)?.minimize());
+h('window:toggleMaximize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { if (w.isMaximized()) w.unmaximize(); else w.maximize(); } });
 h('window:toggleDevTools', e => BrowserWindow.fromWebContents(e.sender)?.webContents.toggleDevTools());
 h('window:focusMain', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 // a panel (the PDF) in its own window, e.g. for a second screen

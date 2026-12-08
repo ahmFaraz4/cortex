@@ -28,10 +28,28 @@
 /* dialog host: a project-less editor instance, shown only while one of its dialogs (Settings, New project, Overleaf) is open */
 #dlghost{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:transparent;display:none}
 #frames.split iframe.focus{outline:2px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:-2px}
+.swit{cursor:pointer}
+/* no Windows title bar: it slides down from above while the mouse touches the top edge of the window */
+#tbz{position:fixed;left:0;right:0;top:0;height:5px;z-index:200;display:none}
+#tbar{position:fixed;left:0;right:0;top:0;height:32px;z-index:210;display:none;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);transform:translateY(-100%);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;-webkit-app-region:drag;user-select:none;font-size:12px;color:var(--mut)}
+body.frameless #tbz{display:block}body.frameless #tbar{display:flex}
+#tbar.on{transform:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#tbar .tt{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding-left:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tbar .tt img{width:16px;height:16px;flex:none}
+#tbar button{-webkit-app-region:no-drag;width:46px;height:32px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+#tbar button:hover{background:var(--hov)}
+#tbar button.cl:hover{background:#c42b1c;color:#fff}
+#tbar svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:1}
+@media (prefers-reduced-motion:reduce){#tbar{transition:none}}
 </style>
 </head>
 <body>
 <div id="frames"><div id="sgut"></div></div>
+<div id="tbz"></div>
+<div id="tbar"><div class="tt"><img src="build/icon.png" alt=""><span id="tbt">Cortex</span></div>
+<button id="tbMin" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
+<button id="tbMax" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
+<button id="tbX" class="cl" title="Close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></button></div>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -222,7 +240,25 @@ let mru = [], sw = null;
 function swRender(){
   let o = $('#swov'); const fresh = !o; if (!o) { o = document.createElement('div'); o.id = 'swov'; document.body.appendChild(o); }
   if (!fresh) o.classList.add('stay');
-  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}"><span class="dot ${esc(t?.status || '')}"></span><b>${id === 'home' ? 'Home' : esc(t?.name || 'New project')}</b><small>${id === 'home' ? 'Recent projects, new project, Overleaf' : esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Shift+Tab: next · release Ctrl to open</div>`;
+  o.innerHTML = `<div class="swbox">${sw.list.map((id, i) => { const t = byId(id); return `<div class="swit${i === sw.i ? ' on' : ''}" data-i="${i}"><span class="dot ${esc(t?.status || '')}"></span><b>${id === 'home' ? 'Home' : esc(t?.name || 'New project')}</b><small>${id === 'home' ? 'Recent projects, new project, Overleaf' : esc(t?.dir || '')}</small></div>`; }).join('')}</div><div class="swhint">Shift+Tab: next · release Ctrl to open</div>`;
+  swMouse(o);
+}
+/* the title bar (#13): the window has no frame; touching the top edge slides the bar down, leaving it slides it up */
+function tbInit(){
+  if (!D?.window?.frameless) return;
+  document.body.classList.add('frameless');
+  const z = $('#tbz'), bar = $('#tbar'); let t = 0;
+  const show = () => { clearTimeout(t); $('#tbt').textContent = document.title || 'Cortex'; bar.classList.add('on'); };
+  const hide = () => { clearTimeout(t); t = setTimeout(() => bar.classList.remove('on'), 600); };
+  z.addEventListener('mouseenter', show); bar.addEventListener('mouseenter', show); bar.addEventListener('mouseleave', hide);
+  window.addEventListener('blur', () => { clearTimeout(t); bar.classList.remove('on'); });
+  $('#tbMin').onclick = () => { bar.classList.remove('on'); D.window.minimize(); };
+  $('#tbMax').onclick = () => D.window.toggleMaximize();
+  $('#tbX').onclick = () => window.close();
+}
+function swMouse(o){
+  o.onmousemove = e => { const it = e.target.closest('.swit'); if (!it || !sw || +it.dataset.i === sw.i) return; sw.i = +it.dataset.i; o.querySelectorAll('.swit').forEach(x => x.classList.toggle('on', +x.dataset.i === sw.i)); };
+  o.onpointerdown = e => { e.preventDefault(); const it = e.target.closest('.swit'); if (it) { sw.i = +it.dataset.i; swEnd(true); } else swEnd(false); };
 }
 function swEnd(commit){
   if (!sw) return; const id = sw.list[sw.i]; sw = null; $('#swov')?.remove();
@@ -274,6 +310,7 @@ window.addEventListener('beforeunload', e => {
 (async () => {
   for (let i = 0; i < 60 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 50));
   try { D = await window.claude.use('desktop'); HOME = (await D.os.homedir()).replace(/\\/g, '/'); } catch(e) {}
+  tbInit();
   try { Object.assign(S, JSON.parse(await D.fs.readFile(HOME + '/Cortex/settings.json', 'utf8'))); } catch(e) {}
   CortexTheme.apply(S); CortexTheme.watch(S, applyTheme);
   // no project opens by itself: the app always starts on Home

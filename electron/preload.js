@@ -66,7 +66,7 @@ const desktop = {
     popup:async tpl => { if (clicks.size > 500) clicks = new Map(); return call('menu:popup', strip(tpl)); },
     setApplicationMenu:async () => {}
   },
-  window:{setOptions:async () => ({}), setTitle:t => call('window:setTitle', t), print:() => call('window:print'), toggleDevTools:() => call('window:toggleDevTools'), openPanel:o => call('window:openPanel', o), closePanel:k => call('window:closePanel', k), focusMain:() => call('window:focusMain')},
+  window:{frameless:true, minimize:() => call('window:minimize'), toggleMaximize:() => call('window:toggleMaximize'), setOptions:async () => ({}), setTitle:t => call('window:setTitle', t), print:() => call('window:print'), toggleDevTools:() => call('window:toggleDevTools'), openPanel:o => call('window:openPanel', o), closePanel:k => call('window:closePanel', k), focusMain:() => call('window:focusMain')},
   pty:{
     available:() => call('pty:available'),
     spawn:async (o, onData, onExit) => { const id = await call('pty:spawn', o); ptyL.set(id, {data:[onData], exit:[onExit]}); return id; },

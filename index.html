@@ -272,6 +272,13 @@ body.panedrag .dropov{display:block}
 .ptb .dotp{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
 .ptb .dotp.new{background:var(--warn);box-shadow:0 0 7px var(--warn)}
 .ptb.ref .dotp{background:var(--mut);border-radius:2px}
+/* the compiled PDF always keeps its own color (green), so it is told apart at a glance — also in Ctrl+Tab */
+.ptb .dotp.main{background:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 28%,transparent)}
+.ptb .dotp.main.new{box-shadow:0 0 8px var(--ok)}
+.tab .tdot{width:7px;height:7px;border-radius:50%;flex:none}
+/* the pane you are working in gets an accent outline (only while this window has the focus) */
+.pane.act::after{content:"";position:absolute;inset:0;border:1.5px solid color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent);pointer-events:none;z-index:30;transition:opacity .15s}
+body:not(.wfocus) .pane.act::after{opacity:0}
 #pv.filedrop #pages,#pv.filedrop #xpages{outline:2px dashed var(--acc);outline-offset:-8px}
 .pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
 .pdfViewer{padding:14px 0 30px}
@@ -481,11 +488,12 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #ac{position:fixed;z-index:40;background:var(--raise);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);min-width:230px;max-width:460px;max-height:290px;overflow:auto;display:none;font:12.5px/1.3 var(--mono);padding:5px;animation:popIn .16s var(--ease)}
 #ac.open{display:block}
-#ac .it{display:flex;gap:12px;align-items:baseline;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}
+#ac .it{display:flex;gap:12px;align-items:baseline;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;min-width:0}
+#ac .it .l{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #ac .it.on{background:var(--sel)}
 #ac .it .n{min-width:3.2ch;margin-right:-4px;color:var(--acc);font-weight:600;text-align:right}
 #ac .it b{color:var(--acc);font-weight:700}
-#ac .it .d{margin-left:auto;color:var(--mut);font:11px var(--ui);overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#ac .it .d{flex:1 1 0;min-width:70px;margin-left:auto;text-align:right;color:var(--mut);font:11px var(--ui);overflow:hidden;text-overflow:ellipsis;max-width:260px}
 #ac .hint{padding:5px 8px 2px;color:var(--mut);font:10.5px var(--ui);border-top:1px solid var(--line);margin-top:3px}
 .spx{text-decoration:underline wavy color-mix(in srgb,var(--err) 75%,transparent);text-decoration-skip-ink:none;text-underline-offset:3px}
 .spx.cas{text-decoration-color:color-mix(in srgb,var(--warn) 85%,transparent)}
@@ -555,6 +563,9 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #iswov .swit b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #iswov .swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #iswov .swic{grid-row:span 2;width:30px;height:30px;border-radius:8px;background:var(--field);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;text-transform:uppercase}
+#iswov .swic{position:relative}
+#iswov .swcd{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--panel)}
+#iswov .swcd.sq{border-radius:3px}
 #iswov .swd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);vertical-align:middle}
 #iswov .swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 /* switching what you look at: editor file, PDF tab, settings tab, side panels */
@@ -1150,7 +1161,10 @@ function posAt(x, y){
     }
   }
   if (best < 0) best = le - ls;
-  return ls + Math.min(best, le - ls);
+  best = Math.min(best, le - ls);
+  const lead = /^ */.exec(v.slice(ls, le))[0].length, u = IND().length;
+  if (best < lead) best = Math.min(lead, Math.round(best / u) * u);
+  return ls + best;
 }
 function setSel(anchor, focus){ ta.focus({preventScroll:true}); if (focus >= anchor) ta.setSelectionRange(anchor, focus, 'forward'); else ta.setSelectionRange(focus, anchor, 'backward'); markCur(); revealCaret(); }
 const selAnchor = () => ta.selectionDirection === 'backward' ? ta.selectionEnd : ta.selectionStart;
@@ -1281,6 +1295,16 @@ ta.addEventListener('keydown', e => {
       ta.setSelectionRange(a, bEnd); insert(out); ta.setSelectionRange(a, a + out.length);
     } else insert(IND());
     return;
+  }
+  // indentation is made of blocks of one level (Tab): Backspace/Delete remove a whole level, ←/→ jump over one
+  if (!mod && !e.altKey && ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight'].includes(e.key) && (s === en || (e.shiftKey && e.key.startsWith('Arrow')))) {
+    const f = s === en ? s : (ta.selectionDirection === 'backward' ? s : en), ls = lineStart(f), col = f - ls, u = IND().length;
+    const lead = /^ */.exec(v.slice(ls, ls + 400))[0].length;
+    const left = ls + Math.floor((col - 1) / u) * u, right = ls + Math.min(lead, (Math.floor(col / u) + 1) * u);
+    if (e.key === 'Backspace' && col > 0 && col <= lead) { e.preventDefault(); ta.setSelectionRange(left, f); insert(''); return; }
+    if (e.key === 'Delete' && col < lead) { e.preventDefault(); ta.setSelectionRange(f, right); insert(''); return; }
+    if (e.key === 'ArrowLeft' && col > 0 && col <= lead) { e.preventDefault(); if (e.shiftKey) setSel(selAnchor(), left); else setSel(left, left); return; }
+    if (e.key === 'ArrowRight' && col < lead) { e.preventDefault(); if (e.shiftKey) setSel(selAnchor(), right); else setSel(right, right); return; }
   }
   if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) {
     const ls = lineStart(s), before = v.slice(ls, s);
@@ -2070,7 +2094,8 @@ function acUpdate(){
 function acRender(){
   const r = caretRect(); if (!r) return acClose();
   const bold = (label, p) => { if (!p) return esc(label); const i = label.toLowerCase().indexOf(p.toLowerCase()); return i < 0 ? esc(label) : esc(label.slice(0, i)) + '<b>' + esc(label.slice(i, i + p.length)) + '</b>' + esc(label.slice(i + p.length)); };
-  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}">${it.num ? `<span class="n">${it.n}</span>` : ''}<span class="l">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
+  const anyNum = AC.items.some(x => x.num);   // entries without a number keep the column, so keys stay aligned
+  acEl.innerHTML = AC.items.map((it, i) => `<div class="it${i === AC.sel ? ' on' : ''}" data-i="${i}">${it.num ? `<span class="n">${it.n}</span>` : anyNum ? '<span class="n"></span>' : ''}<span class="l" title="${esc(it.label)}">${bold(it.label, AC.ctx.p)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`).join('')
     + `<div class="hint">${AC.ctx.kind === 'word' ? 'Tab accept · ↑↓ choose · Esc close' : '↵ or Tab accept · ↑↓ choose · Esc close'}</div>`;
   acEl.classList.add('open');
   const H = acEl.offsetHeight, W = acEl.offsetWidth;
@@ -2294,7 +2319,7 @@ async function openFile(rel){
     st.bufs[rel] = b;
   }
   if (!st.open.includes(rel)) st.open.push(rel);
-  st.cur = rel; showBuf(); renderTabs(); renderTree();
+  st.cur = rel; showBuf(); renderTabs(); renderTree(); mruSoon();
 }
 function showBuf(){
   const b = st.bufs[st.cur], v = $('#viewer');
@@ -2346,13 +2371,27 @@ function projBib(){
   return bibs[0];
 }
 const BIBICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 19.5V4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M11 7.5H9.5v6H11M13 7.5h1.5v6H13"/></svg>';
+/* tab colors: right-click a tab → Change color (kept per project in the settings). The compiled PDF is always green
+   and green is not offered, so it stays distinct from every other tab. */
+const TABCOL = [['Blue', '#4f8cff'], ['Orange', '#f0883e'], ['Purple', '#a371f7'], ['Pink', '#db61a2'], ['Yellow', '#d4a72c'], ['Red', '#e5534b'], ['Gray', '#8b949e']];
+const ptKey = t => 'p:' + (t.path || t.name);
+function tabColor(key){ return (st.dir && S.tabColors?.[st.dir]?.[key]) || ''; }
+function setTabColor(key, c){
+  if (!st.dir) return; S.tabColors = S.tabColors || {}; const m = S.tabColors[st.dir] = S.tabColors[st.dir] || {};
+  if (c) m[key] = c; else delete m[key]; if (!Object.keys(m).length) delete S.tabColors[st.dir];
+  saveS(); renderTabs(); ptRender();
+}
+function colorMenu(key){
+  const cur = tabColor(key);
+  return {label:'Change color', submenu:[...TABCOL.map(([n, c]) => ({label:n, type:'radio', checked:cur === c, click:() => setTabColor(key, c)})), sep, {label:'No color', type:'radio', checked:!cur, click:() => setTabColor(key, '')}]};
+}
 function renderTabs(){
   if (typeof dragPane !== 'undefined' && dragPane) { tabsLater = true; return; }   // never remove the element being dragged
   const t = $('#tabs');
-  const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
+  const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><i class="tdot" style="background:var(--ok)"></i>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
   const known = renderTabs.known || (renderTabs.known = new Set());
-  const bib = projBib(), pinT = st.proj ? `<div class="tab pinbib${bib ? '' : ' off'}${bib && bib === st.cur && !st.pdfTab ? ' on' : ''}"${bib ? ` data-rel="${esc(bib)}" data-pin="1"` : ''} title="${bib ? esc(bib) + ' — bibliography' : 'No .bib file in this project'}">${BIBICON}${bib && st.bufs[bib]?.dirty ? '<span class="dty"></span>' : ''}</div>` : '';
-  const html = pinT + pdfT + st.open.filter(r => r !== bib).map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}"><span class="tl">${esc(r.split('/').pop())}</span>${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
+  const bib = projBib(), pinT = st.proj ? `<div class="tab pinbib${bib ? '' : ' off'}${bib && bib === st.cur && !st.pdfTab ? ' on' : ''}"${bib ? ` data-rel="${esc(bib)}" data-pin="1"` : ''} title="${bib ? esc(bib) + ' — bibliography' : 'No .bib file in this project'}">${BIBICON}${bib && tabColor('f:' + bib) ? `<i class="tdot" style="background:${esc(tabColor('f:' + bib))}"></i>` : ''}${bib && st.bufs[bib]?.dirty ? '<span class="dty"></span>' : ''}</div>` : '';
+  const html = pinT + pdfT + st.open.filter(r => r !== bib).map(r => { const b = st.bufs[r]; const fresh = !known.has(r); known.add(r); const col = tabColor('f:' + r); return `<div class="tab${r === st.cur && !st.pdfTab ? ' on' : ''}${fresh ? ' new' : ''}" data-rel="${esc(r)}" title="${esc(r)}">${col ? `<i class="tdot" style="background:${esc(col)}"></i>` : ''}<span class="tl">${esc(r.split('/').pop())}</span>${b?.dirty ? '<span class="dty"></span>' : ''}<button class="x" data-x="1" title="Close">✕</button></div>`; }).join('') + '<div class="tabsp"></div><div class="tabtools"><button class="ib" id="findBtn" title="Find & replace (⌘F)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>';
   // typing only flips the dirty dot: patch it in place instead of rebuilding the row (no flicker / replayed animations)
   if (t._sig === html.replace(/<span class="dty"><\/span>/g, '') && t.querySelector('#findBtn')) { t.querySelectorAll('.tab[data-rel]').forEach(el => { const d = !!st.bufs[el.dataset.rel]?.dirty, has = el.querySelector('.dty'); if (d && !has) (el.querySelector('.tl') || el.querySelector('.ic')).insertAdjacentHTML('afterend', '<span class="dty"></span>'); else if (!d && has) has.remove(); }); return; }
   t.innerHTML = html; t._sig = html.replace(/<span class="dty"><\/span>/g, '');
@@ -2708,15 +2747,17 @@ async function compile(clean = false){
       }
       if (!alive()) return;
       await showPdf(); // first proof is visible right away
+      // the bibliography sources: editing an entry changes neither .bcf nor .aux, so their contents count too
+      let bibSrc = ''; for (const f of BIBFILES) bibSrc += f + '\n' + (await readTxt(join(st.dir, f))) + '\n';
       for (let extra = 0; extra < 4 && !st.pending && !fatal && pdfOk; extra++) {
         const bcf = await readTxt(bpath('.bcf'));
-        const bcfH = bcf ? hash(bcf) : '';
+        const bcfH = bcf ? hash(bcf + '\u0000' + bibSrc) : '';
         const bbl = await D.fs.exists(bpath('.bbl'));
         const bcfComplete = /<\/bcf:controlfile>\s*$/.test(bcf);
         const needBiber = !!bcf && bcfComplete && (bcfH !== st.bcfDone || !bbl || /Please \(re\)run Biber/.test(log));
         const aux = await readTxt(bpath('.aux'));
         const bibdata = !bcf && /\\bibdata\{/.test(aux);
-        const bibH = bibdata ? hash((aux.match(/\\(citation|bibdata|bibstyle)\{[^}]*\}/g) || []).join()) : '';
+        const bibH = bibdata ? hash((aux.match(/\\(citation|bibdata|bibstyle)\{[^}]*\}/g) || []).join() + '\u0000' + bibSrc) : '';
         const needBibtex = bibdata && bibH !== st.bibtexDone;
         const h1 = await auxHash();
         if (!needBiber && !needBibtex && h1 === h0) break;
@@ -2864,8 +2905,8 @@ const curPV = () => PT.cur === 'main' ? pdfView() : ptGet(PT.cur)?.v || null;
 function ptRender(){
   const bar = $('#pvtabs'), main = PT.cur === 'main';
   bar.classList.toggle('on', PT.list.length > 0);
-  bar.innerHTML = `<span class="ptb${main ? ' on' : ''}" data-pt="main" title="The PDF of this project (built from your LaTeX)"><i class="dotp${PT.fresh && !main ? ' new' : ''}"></i><span>${esc(st.proj || 'Project')}</span></span>`
-    + PT.list.map(t => `<span class="ptb ref${PT.cur === t.id ? ' on' : ''}" data-pt="${t.id}" title="${esc(t.path ? tilde(t.path) : t.name)}"><i class="dotp"></i><span>${esc(t.name.replace(/\.pdf$/i, ''))}</span><b class="x" data-ptx="${t.id}" title="Close">✕</b></span>`).join('');
+  bar.innerHTML = `<span class="ptb${main ? ' on' : ''}" data-pt="main" title="The PDF of this project (built from your LaTeX)"><i class="dotp main${PT.fresh && !main ? ' new' : ''}"></i><span>${esc(st.proj || 'Project')}</span></span>`
+    + PT.list.map(t => `<span class="ptb ref${PT.cur === t.id ? ' on' : ''}" data-pt="${t.id}" title="${esc(t.path ? tilde(t.path) : t.name)}"><i class="dotp"${tabColor(ptKey(t)) ? ` style="background:${esc(tabColor(ptKey(t)))}"` : ''}></i><span>${esc(t.name.replace(/\.pdf$/i, ''))}</span><b class="x" data-ptx="${t.id}" title="Close">✕</b></span>`).join('');
   $('#pages').style.display = main ? '' : 'none'; xpages.style.display = main ? 'none' : 'block';
   PT.list.forEach(t => { if (t.host) t.host.style.display = t.id === PT.cur ? '' : 'none'; });
   for (const id of ['dlBtn', 'popBtn']) { const b = $('#' + id); if (b) b.style.display = main ? '' : 'none'; }
@@ -2898,6 +2939,7 @@ async function ptSwitch(id){
   if (id !== 'main') await ptEnsure(ptGet(id));
   else if (st.pdf && !st.pdfWin) setTimeout(() => PDFV?.fit && PDFV.scaleValue === 'page-width' && PDFV.fit(), 30);
   if (LAY().dock && !st.pdfTab) showPdfTab(true);
+  mruSoon();
 }
 async function ptOpen(path, u8, name){
   if (!st.proj) return toast('Open a project first');
@@ -3707,7 +3749,27 @@ document.addEventListener('keydown', e => {
 
 /* Ctrl+A selects only inside the area you are working in (editor, input, log), never the whole window */
 let activeArea = null, lastPane = 'ed';
-document.addEventListener('pointerdown', e => { const p = e.target.closest?.('.pane'); if (p) lastPane = p.dataset.pane; }, true);
+// the pane you work in gets an outline (#9); it follows clicks and the keyboard focus (Ctrl+Tab, Ctrl+J, …)
+document.addEventListener('pointerdown', e => { const p = e.target.closest?.('.pane'); if (p) setPane(p.dataset.pane); }, true);
+document.addEventListener('focusin', e => { const p = e.target.closest?.('.pane'); if (p) setPane(p.dataset.pane); });
+const wfocus = () => document.body.classList.toggle('wfocus', document.hasFocus());
+window.addEventListener('focus', wfocus); window.addEventListener('blur', wfocus); setTimeout(wfocus, 0);
+function setPane(p){
+  if (p) lastPane = p;
+  for (const k of PANES) PANE[k]?.classList.toggle('act', k === lastPane);
+  mruSoon();
+}
+// most recently used tabs (#16): a quick Ctrl+Tab goes back to the tab you used before, so it flips between two
+const TMRU = [];
+function curKey(){
+  if (lastPane === 'cl') return 'cl:cl';
+  if (lastPane === 'pv' && PT.list.length) return 'pv:' + PT.cur;
+  if (st.pdfTab && dockOn()) return 'ed:__pdf';
+  return st.cur ? 'ed:' + st.cur : '';
+}
+function mruNote(){ clearTimeout(mruT); const k = curKey(); if (!k || TMRU[0] === k) return; const i = TMRU.indexOf(k); if (i > 0) TMRU.splice(i, 1); TMRU.unshift(k); if (TMRU.length > 80) TMRU.length = 80; }
+// noted once things settled: a click on another pane's tab first moves the focus, then switches the tab
+let mruT = 0; const mruSoon = () => { clearTimeout(mruT); mruT = setTimeout(mruNote, 250); };
 document.addEventListener('pointerdown', e => { activeArea = e.target.closest?.('#raw, #issues, #ta, input, textarea, .dlg') || null; }, true);
 function selectIn(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
 document.addEventListener('keydown', e => {
@@ -3727,6 +3789,7 @@ const PANE = {side:$('#side'), ed:edpane, pv:pvEl, cl:$('#claude')};
 // or height, used for the file panel and Claude so they keep their size when the window changes).
 const LAYDEF = () => ({sideHidden:false, dock:false, tree:{d:'row', k:['side', 'ed', 'pv', 'cl'], s:[{px:240}, 58, 42, {px:360}]}});
 const PANES = ['side', 'ed', 'pv', 'cl'];
+setTimeout(() => setPane(), 0);   // the editor starts as the active pane
 const isSplit = n => n && typeof n === 'object' && Array.isArray(n.k);
 function treeLeaves(n, out = []){ if (isSplit(n)) n.k.forEach(c => treeLeaves(c, out)); else if (n) out.push(n); return out; }
 function treeFind(n, p, parent = null, i = -1){ if (n === p) return {parent, i}; if (isSplit(n)) for (let j = 0; j < n.k.length; j++) { const r = treeFind(n.k[j], p, n, j); if (r) return r; } return null; }
@@ -3880,6 +3943,7 @@ function showPdfTab(on){
   st.pdfTab = on; edpane.classList.toggle('showpdf', hide); renderTabs();
   if (!hide && st.edTop != null && eds.clientHeight) { eds.scrollTop = st.edTop; st.edTop = null; }
   if (!on) ta.focus({preventScroll:true});
+  mruSoon();
 }
 function setDock(on){ LAY().dock = on; if (on) st.pdfTab = true; layout(true); saveLay(); }
 
@@ -3967,37 +4031,45 @@ function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$(
 let ISW = null;
 function innerTabCycle(back){
   if (!ISW) {
+    mruNote();
     const list = [];
-    const ed = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty}))];
+    const ed = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf', col:'var(--ok)'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty, col:tabColor('f:' + r)}))];
     ed.forEach(x => list.push({...x, kind:'ed', group:'Editor tabs' + (st.proj ? ' · ' + st.proj : '')}));
-    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf'}))]
+    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf', col:'var(--ok)'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf', col:tabColor(ptKey(t)) || 'var(--mut)', sq:true}))]
       .forEach(x => list.push({...x, kind:'pv', group:'PDF tabs'}));
+    if (st.proj && (D?.pty || D?.native)) list.push({id:'cl', label:'Claude', sub:CP.open ? (CC.title || 'New chat') : 'Open the Claude panel', ic:'AI', col:'#d97757', sq:true, kind:'cl', group:'Claude'});
     if (EMBED && SHELL?.tabList) {
       for (const t of SHELL.tabList()) if (t.id !== TAB) list.push({id:t.id, label:t.name || 'New project', sub:t.dir ? tilde(t.dir) : '', ic:'tex', kind:'proj', group:'Projects'});
       list.push({id:'home', label:'Home', sub:'Recent projects, new project, Overleaf', ic:'⌂', kind:'proj', group:'Projects'});
     }
     if (list.length < 2) return;
-    const pv = lastPane === 'pv' && PT.list.length, cur = pv ? PT.cur : st.pdfTab ? '__pdf' : st.cur;
-    ISW = {list, title:'', i:Math.max(0, list.findIndex(x => x.kind === (pv ? 'pv' : 'ed') && x.id === cur))};
+    const key = x => x.kind + ':' + x.id, cur = curKey(), ci = Math.max(0, list.findIndex(x => key(x) === cur));
+    ISW = {list, title:'', i:ci};
+    // the first step lands on the tab used before this one (not simply the next in the list)
+    if (!back) { const prev = TMRU.find(k => k !== cur && list.some(x => key(x) === k)); if (prev) ISW.i = list.findIndex(x => key(x) === prev) - 1; }
   }
   ISW.i = (ISW.i + (back ? -1 : 1) + ISW.list.length) % ISW.list.length; iswRender();
 }
 function iswRender(){
   let o = $('#iswov'); const fresh = !o;
   if (!o) { o = document.createElement('div'); o.id = 'iswov'; document.body.appendChild(o); }
-  o.innerHTML = `<div class="swbox">${ISW.list.map((x, i) => `${x.group !== ISW.list[i - 1]?.group ? `<div class="swt">${esc(x.group)}</div>` : ''}<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel</div>`;
+  o.innerHTML = `<div class="swbox">${ISW.list.map((x, i) => `${x.group !== ISW.list[i - 1]?.group ? `<div class="swt">${esc(x.group)}</div>` : ''}<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}${x.col ? `<i class="swcd${x.sq ? ' sq' : ''}" style="background:${esc(x.col)}"></i>` : ''}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel</div>`;
   if (!fresh) o.classList.add('stay');
   o.querySelector('.swit.on')?.scrollIntoView({block:'nearest'});
-  o.onmousedown = e => { const it = e.target.closest('.swit'); if (it) { e.preventDefault(); ISW.i = +it.dataset.i; iswEnd(true); } else iswEnd(false); };
+  // the mouse works too, also while Ctrl is still held: hovering marks an entry, a click opens it
+  o.onmousemove = e => { const it = e.target.closest('.swit'); if (!it || !ISW || +it.dataset.i === ISW.i) return; ISW.i = +it.dataset.i; o.querySelectorAll('.swit').forEach(x => x.classList.toggle('on', +x.dataset.i === ISW.i)); };
+  o.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const it = e.target.closest('.swit'); if (it) { ISW.i = +it.dataset.i; iswEnd(true); } else iswEnd(false); };
 }
 function iswEnd(commit){
   if (!ISW) return; const {list, i} = ISW; ISW = null; $('#iswov')?.remove();
   if (!commit) return; const {id, kind} = list[i];
   if (kind === 'proj') return id === 'home' ? SHELL.showHome() : SHELL.activate(id);
-  if (kind === 'pv') return ptSwitch(id);
+  if (kind === 'cl') { (async () => { if (!CP.open) await toggleClaude(true); else if (CP.termMode) CP.term?.focus(); else cpQ.focus(); setPane('cl'); })(); return; }
+  if (kind === 'pv') { lastPane = 'pv'; setPane('pv'); return ptSwitch(id); }
+  setPane('ed');
   if (id === '__pdf') return showPdfTab(true);
   if (st.pdfTab) showPdfTab(false);
-  if (id !== st.cur) openFile(id);
+  if (id !== st.cur) openFile(id).then(() => ta.focus({preventScroll:true})); else ta.focus({preventScroll:true});
 }
 document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') iswEnd(true); });
 document.addEventListener('keydown', e => { if (ISW && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); iswEnd(false); } }, true);
@@ -4134,14 +4206,15 @@ function menuFor(t, e){
     ];
   }
   const tab = t.closest('#tabs .tab');
-  if (tab) { const rel = tab.dataset.rel; return [
+  if (tab) { const rel = tab.dataset.rel; if (!rel) return [{label:'Compiled PDF — always green', enabled:false}]; if (tab.dataset.pin) return [colorMenu('f:' + rel), sep, {label:'Copy path', click:() => copyText(rel)}]; return [
     {label:'Close', click:() => tab.querySelector('[data-x]').click()},
     {label:'Close others', click:() => closeTabs(rel)},
     {label:'Close all', click:() => closeTabs(null)},
     sep,
     {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); if (LAY().sideHidden) toggleSide(false); renderTree(); }},
     {label:'Copy path', click:() => copyText(rel)},
-    {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
+    {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})},
+    sep, colorMenu('f:' + rel)
   ]; }
   if (t.closest('#claude')) { const sel = CP.termMode ? (CP.term?.hasSelection() ? CP.term.getSelection() : '') : getSelection().toString(); return [
     {label:'Copy', enabled:!!sel, click:() => D.clipboard.writeText(sel)},
@@ -4175,9 +4248,11 @@ function menuFor(t, e){
       sep,
       {label:'Open PDF in default viewer', enabled:!!ref.path, click:() => D.shell.openPath(ref.path).catch(e => toast(e.message))},
       {label:revealLabel(), enabled:!!ref.path, click:() => D.shell.showItemInFolder(ref.path).catch(() => {})},
-      ...(ref.path ? [{label:'Copy path', click:() => copyText(isWin() ? ref.path.replace(/\//g, '\\') : ref.path)}] : [])
+      ...(ref.path ? [{label:'Copy path', click:() => copyText(isWin() ? ref.path.replace(/\//g, '\\') : ref.path)}] : []),
+      ...(t.closest('.ptb') ? [sep, colorMenu(ptKey(ref))] : [])
     ];
     return [
+      ...(t.closest('.ptb') ? [{label:'Compiled PDF — always green', enabled:false}, sep] : []),
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
       {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
       sep,
