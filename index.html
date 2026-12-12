@@ -134,7 +134,7 @@ body.sidepeekable #sidez{display:block}
 .row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),transform .2s var(--spring),box-shadow .2s}
 .row:hover{background:var(--hov);transform:translateX(2px)}
 .row.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
-.row.drop{outline:2px dashed var(--acc);outline-offset:-2px}
+.row.drop,#tree.drop{outline:2px dashed var(--acc);outline-offset:-2px}
 .row .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
 .row .main{font-size:9.5px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 6px;letter-spacing:.04em}
 .row .acts{display:flex;gap:0;opacity:0;transition:opacity .15s}
@@ -143,7 +143,7 @@ body.sidepeekable #sidez{display:block}
 .row .acts button:hover{color:var(--ink);background:var(--hov)}
 .car{width:12px;color:var(--mut);display:inline-flex;justify-content:center;transition:transform .2s var(--ease)}
 .car.open{transform:rotate(90deg)}
-.fi{color:var(--mut)}.fi.tex{color:var(--acc)}.fi.bib{color:var(--t-env)}.fi.img{color:var(--t-math)}
+.fi{color:var(--mut)}.fi.tex{color:#14b8a6}.fi.bib{color:#e0a30b}.fi.img{color:#3b82f6}
 .row[draggable=true]{cursor:grab}
 #outline{border-top:1px solid var(--line);max-height:34%;overflow:auto;padding:0 8px 8px}
 #outline .o{padding:4px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:background .15s,color .15s,transform .2s var(--spring)}
@@ -328,8 +328,24 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 #cpMsg code{font:12px var(--mono);background:var(--field);padding:1px 6px;border-radius:5px}
 #cpChat{flex:1;overflow:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px;user-select:text;scroll-behavior:smooth}
 #cpChat>*{flex-shrink:0}   /* long chats scroll; cards (overflow:hidden) must never be squeezed to a line */
-#cpTerm{flex:1;min-height:0;padding:4px 0 0 8px;display:none}
-#claude.term #cpTerm{display:block}#claude.term #cpChat,#claude.term #cpIn{display:none}
+#cpTerm{flex:1;min-height:0;display:none;flex-direction:column}
+#claude.term #cpTerm{display:flex}
+#cpTabs{display:flex;gap:4px;padding:2px 8px 6px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;align-items:center}
+#cpTabs::-webkit-scrollbar{display:none}
+.cpt{display:flex;align-items:center;gap:6px;max-width:190px;min-width:0;padding:3px 4px 3px 6px;border-radius:9px;border:1px solid transparent;background:color-mix(in srgb,var(--field) 70%,transparent);color:var(--mut);font-size:12px;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s}
+.cpt:hover{color:var(--ink)}
+.cpt.on{background:var(--raise);color:var(--ink);border-color:var(--line);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.cpti{width:17px;height:17px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font:700 10px var(--mono);flex-shrink:0}
+.cpti.claude{border-radius:50%;background:linear-gradient(135deg,#d97757,#e8a07e);color:#fff;font-size:11px}
+.cpti.shell{background:#2d333b;color:#7ee787;border:1px solid #444c56}
+.cptn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cptx{border:0;background:none;color:inherit;opacity:0;width:17px;height:17px;border-radius:5px;font-size:10px;padding:0;flex-shrink:0;cursor:pointer}
+.cpt:hover .cptx,.cpt.on .cptx{opacity:.65}.cptx:hover{opacity:1!important;background:var(--field)}
+.cptadd{border:1px dashed var(--line);background:none;color:var(--mut);border-radius:9px;width:26px;height:24px;flex-shrink:0;cursor:pointer;font-size:15px;line-height:1}
+.cptadd:hover{color:var(--ink);border-style:solid}
+#cpTermBody{flex:1;min-height:0;position:relative}
+.cptp{position:absolute;inset:0;padding:2px 0 0 8px;display:none}.cptp.on{display:block}
+.cptempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mut);font-size:12.5px}#claude.term #cpChat,#claude.term #cpIn{display:none}
 .cpwelcome{margin:auto;text-align:center;color:var(--mut);max-width:290px;font-size:13px;line-height:1.55;animation:fadeIn .5s}
 .cpwelcome .big{width:46px;height:46px;border-radius:14px;margin:0 auto 12px;font-size:24px}
 .cpwelcome .sugg{display:flex;flex-direction:column;gap:6px;margin-top:14px}
@@ -576,7 +592,21 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #iswov .swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #iswov .swic{grid-row:span 2;width:30px;height:30px;border-radius:8px;background:var(--field);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;text-transform:uppercase}
 #iswov .swic{position:relative}
-#iswov .swcd{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--panel)}
+#iswov .swcd{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--panel);z-index:1}
+/* type badges (#29): every kind differs in colour, shape and glyph at once, so it reads at a glance (and without colour) */
+#iswov .swic.tb{--c:#64748b;background:var(--c);color:#fff;text-transform:none;font:700 9px/1 var(--mono);letter-spacing:-.2px;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 35%,transparent)}
+#iswov .swic.tb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#iswov .swic.tb.t-tex{--c:#0f9d8a;font:italic 700 10.5px/1 Georgia,'Times New Roman',serif;letter-spacing:-.4px}
+#iswov .swic.tb.t-pdf,#iswov .swic.tb.t-pdfx{--c:#e5484d;border-radius:3px;width:24px;margin-left:3px}
+#iswov .swic.tb.t-pdf::after{content:'';position:absolute;right:0;top:0;width:9px;height:9px;border-radius:0 3px 0 2px;background:linear-gradient(225deg,var(--panel) 50%,rgba(255,255,255,.55) 50%)}
+#iswov .swic.tb.t-pdfx{background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--c);box-shadow:none;clip-path:none;border:1.5px dashed var(--c);border-radius:3px 3px 3px 3px}
+#iswov .swic.tb.t-pdfx .ext{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-radius:50%;background:var(--c);color:#fff;font-size:8px;display:flex;align-items:center;justify-content:center;border:2px solid var(--panel)}
+#iswov .swic.tb.t-ai{--c:#d97757;border-radius:50%;background:linear-gradient(135deg,#d97757,#f0a77f);font-size:16px;font-family:inherit}
+#iswov .swic.tb.t-proj{--c:#7c5cff}
+#iswov .swic.tb.t-home{--c:#475569}
+#iswov .swic.tb.t-img{--c:#2f7cf6}
+#iswov .swic.tb.t-bib{--c:#d99a06}
+#iswov .swic.tb.t-txt{--c:#5b6576;font-size:8.5px}
 #iswov .swcd.sq{border-radius:3px}
 #iswov .swd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);vertical-align:middle}
 #iswov .swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -713,7 +743,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
       <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
     <div id="cpMsg" style="display:none"></div>
     <div id="cpChat"></div>
-    <div id="cpTerm"></div>
+    <div id="cpTerm"><div id="cpTabs"></div><div id="cpTermBody"></div></div>
     <div id="cpIn">
       <div id="cpAtt"></div>
       <textarea id="cpQ" rows="1" placeholder="Ask Claude… (paste images, text or files with Ctrl+V)" spellcheck="false"></textarea>
@@ -1689,6 +1719,7 @@ const PW = new Map();            // project words: lower -> {w, n}
 const UD = new Set();            // user dictionary (lowercase)
 let PROJTEXTS = {};
 let CITENUM = new Map();   // bib key → number in the compiled bibliography (numeric styles)
+let GPATHS = [], IMGRELS = [];
 let LABELS = [], CITES = [], NEWCMDS = [], USEDCMDS = new Map(), TEXFILES = [], IMGFILES = [], ACROS = [], BIBFILES = [], USERCOLORS = [], USERCOUNTERS = [];
 const WCH = 'A-Za-zÄÖÜäöüß';
 const ALPHA = {de:'abcdefghijklmnopqrstuvwxyzäöüß', en:'abcdefghijklmnopqrstuvwxyz'};
@@ -1875,7 +1906,13 @@ async function scanProject(){
   PW.clear(); LABELS = []; CITES = []; NEWCMDS = []; USEDCMDS = new Map(); ACROS = []; USERCOLORS = []; USERCOUNTERS = [];
   BIBFILES = files.filter(f => /\.bib$/i.test(f));
   TEXFILES = files.filter(f => /\.tex$/i.test(f)).map(f => f.replace(/\.tex$/i, ''));
-  IMGFILES = imgs.map(f => f.startsWith('figures/') ? f.slice(8) : f);
+  // \graphicspath{{figures/}{img/}} (main file first, then preamble files; paths relative to the main file's folder)
+  GPATHS = [];
+  { let gm = null; for (const f of [st.main, ...Object.keys(texts).filter(f => f !== st.main && /\.(tex|sty|cls)$/i.test(f))]) { gm = /^[^%\n]*\\graphicspath\s*\{((?:\s*\{[^}]*\})+)\s*\}/m.exec(texts[f] || ''); if (gm) break; }
+    if (gm) for (const x of gm[1].matchAll(/\{([^}]*)\}/g)) { let g = x[1].trim().replace(/\\/g, '/').replace(/^\.\//, ''); if (g && !g.endsWith('/')) g += '/'; if (g) GPATHS.push(g); }
+    GPATHS.sort((a, b) => b.length - a.length); }
+  IMGRELS = imgs.filter(f => !(st.main && f === st.main.replace(/\.tex$/i, '.pdf')));
+  IMGFILES = IMGRELS.map(gfxRef);
   for (const [f, t] of Object.entries(texts)) {
     if (/\.bib$/i.test(f)) {
       for (const m of t.matchAll(/@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)(?=\n\s*@|$)/g)) {
@@ -2156,7 +2193,13 @@ function acItems(ctx){
       return pref(LABELS).sort((a, b) => want ? want.test(b.key) - want.test(a.key) : 0).slice(0, 12).map(c => ({label:c.key, ins:c.key, d:(names[kind(c.key)] || kind(c.key) || 'label') + ' · ' + c.d}));
     }
     case 'tex': return TEXFILES.filter(f => f.toLowerCase().includes(lp) && f !== st.main.replace(/\.tex$/, '')).slice(0, 10).map(f => ({label:f, ins:f, d:'file'}));
-    case 'img': return IMGFILES.filter(f => f.toLowerCase().includes(lp)).slice(0, 10).map(f => ({label:f, ins:f, d:'figure'}));
+    case 'img': {
+      // every image/PDF/SVG of the project (subfolders too), shown and inserted with the path LaTeX needs
+      const its = IMGRELS.map(r => ({r, f:gfxRef(r)})).filter(x => x.f.toLowerCase().includes(lp) || x.r.toLowerCase().includes(lp));
+      const pos = x => { const i = x.f.toLowerCase().lastIndexOf('/'), nm = x.f.toLowerCase().slice(i + 1); return nm.startsWith(lp) ? 0 : nm.includes(lp) ? 1 : 2; };
+      return its.sort((a, b) => pos(a) - pos(b) || a.f.localeCompare(b.f, undefined, {numeric:true})).slice(0, 60)
+        .map(x => ({label:x.f, ins:x.f, d:extOf(x.r).toUpperCase() + (x.f !== x.r ? ' · ' + x.r : '')}));
+    }
     case 'pkg': return PKGS.filter(x => x.startsWith(lp)).sort((a, b) => (b === lp) - (a === lp)).slice(0, 10).map(x => ({label:x, ins:x, d:'package', exact:x === lp}));
     case 'word': return DICT.ready || PW.size ? wordItems(p) : [];
   }
@@ -2214,6 +2257,7 @@ function acAccept(i){
     const text = opt + '\n' + lines + '\n' + ind + '\\end{' + it.ins + '}';
     const hp = text.indexOf('#'), clean = text.replace('#', ''); const base = ta.selectionStart;
     insert(clean); const cp = base + (hp >= 0 ? hp : 0); ta.setSelectionRange(cp, cp);
+    if (hp >= 0) { acSuppress = false; acPend = true; schedulePaint(); }   // e.g. figure: caret sits in \includegraphics{…} → image list opens
   } else {
     let ins = it.ins; const caret = ins.indexOf('#'); ins = ins.replace('#', '');
     if (it.wrap && ctx.kind === 'cmd') { ta.setSelectionRange(a - 1, s); ins = '$\\' + ins + '$'; insert(ins); const p2 = a + (caret >= 0 ? caret + 1 : ins.length - 2); ta.setSelectionRange(p2, p2); acSuppress = false; markCur(); return; }   // math command outside a formula → $\alpha$
@@ -2367,7 +2411,7 @@ function renderTree(){
   const rows = (list, depth) => list.map(n => {
     const e = extOf(n.name), isOpen = st.exp.has(n.rel);
     const pad = 6 + depth * 14;
-    if (n.dir) return `<div class="row${st.sel === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" data-dir="1" style="padding-left:${pad}px"><span class="car${isOpen ? ' open' : ''}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>${ic('dir')}<span class="nm">${esc(n.name)}</span><span class="acts"><button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>` + (isOpen ? rows(n.kids, depth + 1) : '');
+    if (n.dir) return `<div class="row${st.sel === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" data-dir="1" draggable="true" style="padding-left:${pad}px"><span class="car${isOpen ? ' open' : ''}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>${ic('dir')}<span class="nm">${esc(n.name)}</span><span class="acts"><button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>` + (isOpen ? rows(n.kids, depth + 1) : '');
     const kind = e === 'tex' ? 'tex' : e === 'bib' ? 'bib' : IMG[e] ? 'img' : '';
     return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" draggable="true" title="${IMG[e] || e === 'pdf' ? 'Drag into the editor to insert it as a figure' : e === 'tex' ? 'Drag into the editor to insert \\input' : ''}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
   }).join('');
@@ -2514,13 +2558,22 @@ function dragTextFor(rel){
   const x = extOf(rel), fromMain = relToMain(rel);
   return IMG[x] || x === 'pdf' || x === 'eps' ? '\u2063\u2063cortex-figure:' + rel + '\u2063\u2063' : x === 'tex' ? `\\input{${fromMain.replace(/\.tex$/, '')}}` : fromMain;
 }
+let treeDrag = null;
+$('#tree').addEventListener('dragend', () => { treeDrag = null; document.querySelectorAll('.row.drop,#tree.drop').forEach(r => r.classList.remove('drop')); });
 $('#tree').addEventListener('dragstart', e => {
-  const row = e.target.closest('.row[data-rel]'); if (!row || row.dataset.dir) return;
+  const row = e.target.closest('.row[data-rel]'); if (!row) return;
   const rel = row.dataset.rel;
+  treeDrag = {rel, owner:treeOwner};
+  if (row.dataset.dir) { e.dataTransfer.setData('text/x-cortex-dir', rel); e.dataTransfer.effectAllowed = 'move'; return; }
   e.dataTransfer.setData('text/x-cortex-file', rel);
   e.dataTransfer.setData('text/plain', treeOwner ? treeOwner.dragText(rel) : dragTextFor(rel));
-  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.effectAllowed = 'copyMove';
 });
+// the path to write into \includegraphics{…}: relative to the main file, shortened by a matching \graphicspath entry
+function gfxRef(rel){
+  const r = relToMain(rel), g = GPATHS.find(x => r.startsWith(x) && r.length > x.length);
+  return g ? r.slice(g.length) : r;
+}
 function relToMain(rel){
   const md0 = mainDir(); if (!md0) return rel;
   if (rel.startsWith(md0 + '/')) return rel.slice(md0.length + 1);
@@ -2534,7 +2587,7 @@ ta.addEventListener('input', e => {
   if (rel) figureDlg(rel, pos);
 });
 async function figureDlg(rel, pos){
-  const path = relToMain(rel), x = extOf(rel);
+  const path = gfxRef(rel), x = extOf(rel);
   const base = rel.split('/').pop().replace(/\.[^.]+$/, '');
   const labelDef = 'fig:' + base.toLowerCase().replace(/[^a-z0-9äöüß_-]+/g, '-').replace(/^-+|-+$/g, '');
   const pre = Object.values(st.bufs).map(b => b.text || '').join('\n') + await D.fs.readFile(join(st.dir, st.main), 'utf8').catch(() => '');
@@ -2614,16 +2667,56 @@ async function newEntry(dir){
 async function renamePath(rel){
   if (OLS.busy) return toast('Overleaf sync is running – please wait');
   const name = await ask('Rename', rel, rel.split('/').pop(), rel.split('/').pop()); if (!name || name === rel.split('/').pop()) return;
-  const to = join(rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '', name);
+  await movePath(rel, join(rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '', name));
+}
+// move/rename a file or folder inside the project; open tabs, the main file and \includegraphics/\input references follow it
+async function movePath(rel, to){
+  if (OLS.busy) return toast('Overleaf sync is running – please wait');
+  if (!rel || !to || rel === to) return false;
+  if (to.startsWith(rel + '/')) { toast('A folder cannot be moved into itself'); return false; }
   try {
-    if (await D.fs.exists(join(st.dir, to))) return toast('A file with that name exists');
-    await flushSave(); await D.fs.rename(join(st.dir, rel), join(st.dir, to));
-    for (const k of Object.keys(st.bufs)) if (k === rel || k.startsWith(rel + '/')) { const nk = to + k.slice(rel.length); st.bufs[nk] = st.bufs[k]; delete st.bufs[k]; }
-    st.open = st.open.map(k => (k === rel || k.startsWith(rel + '/')) ? to + k.slice(rel.length) : k);
-    if (st.cur && (st.cur === rel || st.cur.startsWith(rel + '/'))) st.cur = to + st.cur.slice(rel.length);
-    if (st.main === rel) { st.main = to; await saveProjCfg(); }
+    if (await D.fs.exists(join(st.dir, to))) { toast('“' + to + '” already exists – nothing was moved'); return false; }
+    await flushSave();
+    const parent = to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : '';
+    if (parent) await D.fs.mkdir(join(st.dir, parent), {recursive:true});
+    await D.fs.rename(join(st.dir, rel), join(st.dir, to));
+    const oldMain = st.main, mv = k => (k === rel || k.startsWith(rel + '/')) ? to + k.slice(rel.length) : k;
+    for (const k of Object.keys(st.bufs)) if (mv(k) !== k) { st.bufs[mv(k)] = st.bufs[k]; delete st.bufs[k]; }
+    st.open = st.open.map(mv);
+    if (st.cur) st.cur = mv(st.cur);
+    if (st.exp.has(rel)) { [...st.exp].forEach(k => { if (mv(k) !== k) { st.exp.delete(k); st.exp.add(mv(k)); } }); }
+    if (st.main && mv(st.main) !== st.main) { st.main = mv(st.main); await saveProjCfg(); }
+    if (parent) parent.split('/').reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, '');
+    // a moved main file changes every relative path – only fix references when the main file stayed where it was
+    let fixed = 0;
+    if (oldMain === st.main) try { fixed = await fixRefs(rel, to); } catch(e) {}
     await refreshTree(); renderTabs(); showBuf();
-  } catch(e) { toast(e.message); }
+    if (fixed) toast(`Updated ${fixed} reference${fixed > 1 ? 's' : ''} to the moved file`);
+    return true;
+  } catch(e) { toast(e.message); return false; }
+}
+// after a move: rewrite {old/path} → {new/path} in the project's .tex files (with and without extension, folder prefixes too)
+async function fixRefs(rel, to){
+  const a = relToMain(rel), b = relToMain(to), pairs = [[a, b]];
+  if (gfxRef(rel) !== a) pairs.unshift([gfxRef(rel), gfxRef(to)]);   // written short because of \graphicspath
+  const noExt = x => x.replace(/\.(tex|pdf|png|jpe?g|eps|svg|gif|bmp|webp)$/i, '');
+  for (const [x, y] of [...pairs]) if (noExt(x) !== x) pairs.push([noExt(x), noExt(y)]);
+  const texs = []; (function walk(l){ for (const n of l || []) n.dir ? walk(n.kids) : extOf(n.name) === 'tex' && texs.push(n.rel); })(st.tree);
+  let count = 0;
+  for (const f of texs) {
+    const buf = st.bufs[f]; let t;
+    try { t = buf?.kind === 'text' ? buf.text : await D.fs.readFile(join(st.dir, f), 'utf8'); } catch(e) { continue; }
+    let n = t;
+    for (const [x, y] of pairs) {
+      const esx = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      n = n.replace(new RegExp('([{,]\\s*)' + esx + '(?=\\s*[},]|/)', 'g'), (m, p1) => { count++; return p1 + y; });
+    }
+    if (n === t) continue;
+    if (buf?.kind === 'text') { buf.text = n; buf.dirty = true; }
+    else await D.fs.writeFile(join(st.dir, f), n, 'utf8');
+  }
+  if (count) { await flushSave(); const c = st.bufs[st.cur]; if (c?.kind === 'text' && ta.value !== c.text) { const s0 = ta.selectionStart; ta.value = c.text; paint(); ta.setSelectionRange(Math.min(s0, c.text.length), Math.min(s0, c.text.length)); } }
+  return count;
 }
 async function delPath(rel, isDir){
   if (OLS.busy) return toast('Overleaf sync is running – please wait');
@@ -2657,6 +2750,30 @@ $('#upIn').onchange = e => { importFiles([...e.target.files]); e.target.value = 
 $('#rvBtn').onclick = () => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(e => toast(e.message));
 $('#rfBtn').onclick = refreshTree;
 const side = $('#side');
+// target folder of an internal tree drag: the folder row under the pointer, the folder of a file row, or the project root
+function treeDropDir(e){
+  const row = e.target.closest('#tree .row[data-rel]'); if (!row) return '';
+  const r = row.dataset.rel; return row.dataset.dir ? r : (r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : '');
+}
+function treeDropOk(dir, rel = treeDrag?.rel){ if (!rel) return false; const cur = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''; return dir !== cur && dir !== rel && !dir.startsWith(rel + '/'); }
+side.addEventListener('dragover', e => {
+  if (!treeDrag || !e.target.closest('#tree') || !['text/x-cortex-file', 'text/x-cortex-dir'].some(t => e.dataTransfer?.types?.includes(t))) return;
+  const dir = treeDropDir(e); e.preventDefault();
+  document.querySelectorAll('.row.drop,#tree.drop').forEach(r => r.classList.remove('drop'));
+  if (!treeDropOk(dir)) { e.dataTransfer.dropEffect = 'none'; return; }
+  e.dataTransfer.dropEffect = 'move';
+  const row = dir && [...document.querySelectorAll('#tree .row[data-dir]')].find(r => r.dataset.rel === dir);
+  (row || $('#tree')).classList.add('drop');
+}, true);
+side.addEventListener('drop', e => {
+  if (!treeDrag || !e.target.closest('#tree') || !['text/x-cortex-file', 'text/x-cortex-dir'].some(t => e.dataTransfer?.types?.includes(t))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const dir = treeDropDir(e), {rel, owner} = treeDrag; treeDrag = null;
+  document.querySelectorAll('.row.drop,#tree.drop').forEach(r => r.classList.remove('drop'));
+  if (!treeDropOk(dir, rel)) return;
+  const to = join(dir, rel.split('/').pop());
+  (owner || {movePath}).movePath(rel, to);
+}, true);
 side.addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); e.target.closest('.row[data-dir]')?.classList.add('drop'); });
 side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); });
 side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) (treeOwner || {importFiles}).importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
@@ -3019,6 +3136,7 @@ async function ptEnsure(t){
   if (!u8) { toast('Could not read ' + t.name); ptClose(t.id); return; }
   await t.v.load(u8);
   if (!t.v.doc) { toast(t.name + ' could not be opened as a PDF'); ptClose(t.id); return; }
+  if (t.path) t.mtime = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs || 0;
   if (t.page > 1) t.v.showPos?.(t.page, 0);
   if (PT.cur === t.id) ptRender();
 }
@@ -3055,6 +3173,42 @@ async function ptPick(){
   toast('Drop a PDF file onto this pane to open it');
 }
 $('#ptAdd').onclick = ptPick;
+// reload a PDF tab from disk (the file was changed outside Cortex); page and zoom stay where they were
+async function ptReload(id, quiet){
+  const t = ptGet(id); if (!t) return;
+  if (!t.path) { if (!quiet) toast('This PDF has no file on disk to reload'); return; }
+  if (!t.v) { await ptEnsure(t); return; }
+  const u8 = await readBytes(t.path);
+  if (!u8) { if (!quiet) toast('Could not read ' + t.name); return; }
+  t.mtime = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs || 0;
+  await t.v.load(u8);
+  if (PT.cur === t.id) ptRender();
+  if (!quiet) toast('Reloaded ' + t.name);
+}
+async function reloadPdfTab(id = PT.cur){
+  if (id === 'main') { await showPdf(true); toast(st.pdf ? 'PDF reloaded' : 'No PDF yet — compile first'); }
+  else await ptReload(id);
+}
+// F5: reload whatever has the focus — the PDF in front, a PDF opened in the editor, the open file, or the file tree
+async function reloadFocused(){
+  const a = document.activeElement;
+  if (a?.closest?.('#claude')) return;
+  if (lastPane === 'pv' || st.pdfTab || a?.closest?.('#pv')) return reloadPdfTab();
+  if (a?.closest?.('#side')) { await refreshTree(); toast('File tree reloaded'); return; }
+  const b = st.bufs[st.cur];
+  if (b?.kind === 'pdf') { b.mtime = -1; showBuf.last = null; showBuf(); toast('Reloaded ' + st.cur.split('/').pop()); return; }
+  if (b?.kind === 'image') { delete st.bufs[st.cur]; const r = st.cur; st.cur = null; await openFile(r); toast('Reloaded ' + r.split('/').pop()); return; }
+  if (b?.kind === 'text') { const ch = await checkDisk(st.cur, null); toast(ch ? 'Reloaded changes from disk' : 'File is up to date'); return; }
+  if (PT.list.length || st.pdf) return reloadPdfTab();
+}
+// watch the reference PDF in front: changed on disk (re-exported, re-downloaded) → reload it quietly
+setInterval(async () => {
+  if (document.hidden || PT.cur === 'main') return;
+  const t = ptGet(PT.cur); if (!t?.path || !t.v?.doc || t.busy) return;
+  const m = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs; if (!m) return;
+  if (!t.mtime) { t.mtime = m; return; }
+  if (m !== t.mtime) { t.busy = true; try { await sleep(400); await ptReload(t.id, true); } finally { t.busy = false; } }
+}, 2000);
 $('#pvtabs').addEventListener('click', e => { const x = e.target.closest('[data-ptx]'); if (x) { e.stopPropagation(); ptClose(x.dataset.ptx); return; } const t = e.target.closest('[data-pt]'); if (t) ptSwitch(t.dataset.pt); });
 $('#pvtabs').addEventListener('auxclick', e => { const t = e.target.closest('[data-pt]'); if (e.button === 1 && t && t.dataset.pt !== 'main') ptClose(t.dataset.pt); });
 // keep the reading position of reference PDFs
@@ -3818,6 +3972,7 @@ $('#autoT').onchange = e => { S.auto = e.target.checked; saveS(); if (S.auto) co
 document.addEventListener('keyup', e => { if (EMBED && (e.key === 'Control' || e.key === 'Meta')) SHELL.keyup?.(e.key); });
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); return; }
+  if (e.key === 'F5' && !e.altKey) { e.preventDefault(); if (!e.repeat) reloadFocused(); return; }
   const mod = e.metaKey || e.ctrlKey; if (!mod || !D?.fs) { if (e.key === 'Escape' && (st.proj || HOST)) { if (ov2.classList.contains('open')) { if (HOST) closeModal2(); } else if (ov.classList.contains('open')) dismissModal(); } return; }
   if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) innerTabCycle(); return; }        // Ctrl+Tab: overview of all tabs
   if (e.key === 'Tab' && ISW) { e.preventDefault(); if (!e.repeat) innerTabCycle(true); return; }           // Shift+Tab inside the overview: back
@@ -4150,7 +4305,7 @@ $('#popBtn').onclick = () => openPdfWindow();
 function applyTheme(){
   CortexTheme.apply(S, document.documentElement, true);
   document.documentElement.style.setProperty('--tabsz', S.tabSize === 2 ? 2 : 4);
-  if (CP.term) CP.term.options.theme = cpTheme();
+  CP.tabs.forEach(t => { if (t.term) t.term.options.theme = cpTheme(); });
   panelSend({type:'theme'});
 }
 
@@ -4158,6 +4313,25 @@ function applyTheme(){
 function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$('#status').className, statusText:$('#stxt').textContent}); }
 // Ctrl+Tab: an overview of every tab, grouped — the editor's files, the PDF tabs, then the projects (and Home).
 // While Ctrl is held the list stays, each Tab moves on (Shift+Tab inside the list goes back), releasing Ctrl opens it.
+// one place that decides how a kind of tab looks: colour + shape (CSS .t-*) + glyph
+const TB_SVG = {
+  img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>',
+  bib:'<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  proj:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  home:'<svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'
+};
+function typeBadge(ic){
+  const k = String(ic || '').toLowerCase();
+  if (k === 'tex') return {cls:'tb t-tex', html:'TeX', name:'LaTeX source'};
+  if (k === 'pdf') return {cls:'tb t-pdf', html:'PDF', name:'PDF built from your LaTeX'};
+  if (k === 'pdfx') return {cls:'tb t-pdfx', html:'PDF<i class="ext">↗</i>', name:'External PDF'};
+  if (k === 'ai') return {cls:'tb t-ai', html:'✳', name:'Claude'};
+  if (k === 'proj') return {cls:'tb t-proj', html:TB_SVG.proj, name:'Project'};
+  if (k === 'home') return {cls:'tb t-home', html:TB_SVG.home, name:'Home'};
+  if (k === 'bib') return {cls:'tb t-bib', html:TB_SVG.bib, name:'Bibliography'};
+  if (IMG[k] || k === 'eps') return {cls:'tb t-img', html:TB_SVG.img, name:'Image'};
+  return {cls:'tb t-txt', html:esc(k.slice(0, 4) || 'TXT').toUpperCase(), name:'File'};
+}
 let ISW = null;
 function innerTabCycle(back){
   if (!ISW) {
@@ -4165,12 +4339,12 @@ function innerTabCycle(back){
     const list = [];
     const ed = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf', col:'var(--ok)'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty, col:tabColor('f:' + r)}))];
     ed.forEach(x => list.push({...x, kind:'ed', group:'Editor tabs' + (st.proj ? ' · ' + st.proj : '')}));
-    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf', col:'var(--ok)'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdf', col:tabColor(ptKey(t)) || 'var(--mut)', sq:true}))]
+    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf', col:'var(--ok)'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdfx', col:tabColor(ptKey(t)) || 'var(--mut)', sq:true}))]
       .forEach(x => list.push({...x, kind:'pv', group:'PDF tabs'}));
-    if (st.proj && (D?.pty || D?.native)) list.push({id:'cl', label:'Claude', sub:CP.open ? (CC.title || 'New chat') : 'Open the Claude panel', ic:'AI', col:'#d97757', sq:true, kind:'cl', group:'Claude'});
+    if (st.proj && (D?.pty || D?.native)) list.push({id:'cl', label:'Claude', sub:CP.open ? (CC.title || 'New chat') : 'Open the Claude panel', ic:'ai', kind:'cl', group:'Claude'});
     if (EMBED && SHELL?.tabList) {
-      for (const t of SHELL.tabList()) if (t.id !== TAB) list.push({id:t.id, label:t.name || 'New project', sub:t.dir ? tilde(t.dir) : '', ic:'tex', kind:'proj', group:'Projects'});
-      list.push({id:'home', label:'Home', sub:'Recent projects, new project, Overleaf', ic:'⌂', kind:'proj', group:'Projects'});
+      for (const t of SHELL.tabList()) if (t.id !== TAB) list.push({id:t.id, label:t.name || 'New project', sub:t.dir ? tilde(t.dir) : '', ic:'proj', kind:'proj', group:'Projects'});
+      list.push({id:'home', label:'Home', sub:'Recent projects, new project, Overleaf', ic:'home', kind:'proj', group:'Projects'});
     }
     if (list.length < 2) return;
     const key = x => x.kind + ':' + x.id, cur = curKey(), ci = Math.max(0, list.findIndex(x => key(x) === cur));
@@ -4183,7 +4357,7 @@ function innerTabCycle(back){
 function iswRender(){
   let o = $('#iswov'); const fresh = !o;
   if (!o) { o = document.createElement('div'); o.id = 'iswov'; document.body.appendChild(o); }
-  o.innerHTML = `<div class="swbox">${ISW.list.map((x, i) => `${x.group !== ISW.list[i - 1]?.group ? `<div class="swt">${esc(x.group)}</div>` : ''}<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic">${esc(String(x.ic).slice(0, 4))}${x.col ? `<i class="swcd${x.sq ? ' sq' : ''}" style="background:${esc(x.col)}"></i>` : ''}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel</div>`;
+  o.innerHTML = `<div class="swbox">${ISW.list.map((x, i) => `${x.group !== ISW.list[i - 1]?.group ? `<div class="swt">${esc(x.group)}</div>` : ''}<div class="swit${i === ISW.i ? ' on' : ''}" data-i="${i}"><span class="swic ${typeBadge(x.ic).cls}" title="${typeBadge(x.ic).name}">${typeBadge(x.ic).html}${x.col ? `<i class="swcd${x.sq ? ' sq' : ''}" style="background:${esc(x.col)}"></i>` : ''}</span><b>${esc(x.label)}${x.dirty ? ' <i class="swd"></i>' : ''}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div><div class="swhint">Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel</div>`;
   if (!fresh) o.classList.add('stay');
   o.querySelector('.swit.on')?.scrollIntoView({block:'nearest'});
   // the mouse works too, also while Ctrl is still held: hovering marks an entry, a click opens it
@@ -4240,7 +4414,7 @@ window.__cortexEmbed = {
   treeClick(rel, a){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel); if (!row) return; (a ? row.querySelector(`[data-a="${a}"]`) : row.querySelector('.nm'))?.click(); },
   outlineClick:ln => gotoLine(ln), sideBtn:id => $('#' + id)?.click(),
   sideMenu(rel, x, y){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel) || $('#tree'); row.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:x, clientY:y})); },
-  dragText:rel => dragTextFor(rel), importFiles:(files, dir) => importFiles(files, dir),
+  dragText:rel => dragTextFor(rel), importFiles:(files, dir) => importFiles(files, dir), movePath:(a, b) => movePath(a, b),
   applyTheme, flush:() => flushSave(), dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
   focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
@@ -4269,7 +4443,7 @@ function insertRef(rel){
   if (!st.cur || st.bufs[st.cur]?.kind !== 'text') return toast('Open a .tex file first');
   const md = mainDir(); let r = md && rel.startsWith(md + '/') ? rel.slice(md.length + 1) : rel;
   if (/\.tex$/i.test(r)) insertAtCaret('\\input{' + r.replace(/\.tex$/i, '') + '}');
-  else { if (r.startsWith('figures/')) r = r.slice(8); insertAtCaret('\\includegraphics[width=0.8\\linewidth]{' + r + '}'); }
+  else insertAtCaret('\\includegraphics[width=0.8\\linewidth]{' + gfxRef(rel) + '}');
 }
 function closeTabs(keep){
   st.open.filter(r => r !== keep).forEach(r => delete st.bufs[r]);
@@ -4373,6 +4547,7 @@ function menuFor(t, e){
     const tid = t.closest('.ptb')?.dataset.pt || PT.cur, ref = tid !== 'main' ? ptGet(tid) : null;
     if (ref) return [
       ...(pd ? [{label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen}, sep] : []),
+      {label:'Reload from disk', accelerator:'F5', enabled:!!ref.path, click:() => ptReload(ref.id)},
       {label:'Open another PDF…', click:ptPick},
       {label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(ref.id)},
       sep,
@@ -4386,6 +4561,7 @@ function menuFor(t, e){
       ...(pd ? [{label:'Jump to source here', click:() => inverseSearch(pd, e.clientX, e.clientY)}, sep] : []),
       {label:'Zoom in', click:() => zoom(1.15)}, {label:'Zoom out', click:() => zoom(1 / 1.15)}, {label:'Fit width', click:fitWidth}, {label:'Find in PDF…', click:pfindOpen},
       sep,
+      {label:'Reload PDF', accelerator:'F5', click:() => reloadPdfTab('main')},
       {label:'Open another PDF…', click:ptPick},
       ...(PT.cur !== 'main' ? [{label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(PT.cur)}] : []),
       sep,
@@ -4424,8 +4600,9 @@ document.addEventListener('contextmenu', e => {
      questions from Claude (AskUserQuestion) and plans (plan mode) are answered right in the chat
    - thinking, tool calls with diffs, interrupts (Stop / Esc), /commands and @file mentions
    Messages, pasted images, text and files go to it as content blocks straight from memory. */
-const CP = {open:false, id:null, term:null, fit:null, loaded:false, proj:null, claudePath:undefined, termMode:false};
-const cpEl = $('#claude'), cpBody = $('#cpTerm'), cpMsg = $('#cpMsg'), cpChat = $('#cpChat'), cpQ = $('#cpQ');
+const CP = {open:false, tabs:[], act:null, seq:0, loaded:false, proj:null, claudePath:undefined, termMode:false,
+  get id(){ return this.act?.id || null; }, get term(){ return this.act?.term || null; }};
+const cpEl = $('#claude'), cpBody = $('#cpTermBody'), cpMsg = $('#cpMsg'), cpChat = $('#cpChat'), cpQ = $('#cpQ');
 const CC = {proc:null, sid:null, resume:null, busy:false, pending:0, buf:'', err:'', atts:[], streamed:new Set(), live:null, liveText:'', tools:new Map(), typing:null, dir:'',
   ctl:new Map(), rid:0, blk:'', think:null, thinkText:'', title:'', commands:null, ctxTok:0, rate:null, restartAfter:false, hist:false};
 const CPMODELS0 = [{value:'default', displayName:'Default'}, {value:'opus', displayName:'Opus'}, {value:'sonnet', displayName:'Sonnet'}, {value:'haiku', displayName:'Haiku'}];
@@ -4933,7 +5110,14 @@ async function fixWithClaude(it){
   const excerpt = log.slice(Math.max(0, k - 2), k + 12).join('\n').slice(0, 2500);
   const msg = `My LaTeX project does not compile. Please fix the error directly in the files.\n\nError: ${it ? it.msg : firstLog}\nFile: ${file}${line ? `, line ${line}` : ''}\n` + (src ? `\nSource around the line:\n${src}\n` : '') + (excerpt ? `\nLog excerpt:\n${excerpt}\n` : '') + `\nThe main document is ${st.main}; the build runs pdflatex with output in build/.`;
   if (!CP.open) await toggleClaude(true);
-  if (CP.termMode) { for (let i = 0; i < 50 && !CP.id; i++) await sleep(100); await sleep(CP.claudePath ? 1200 : 0); termSend(msg, true); }
+  if (CP.termMode) {
+    let t = CP.act?.kind === 'claude' ? CP.act : CP.tabs.find(x => x.kind === 'claude'), fresh = false;
+    if (!t) { t = await termNew('claude', {name:'Fix compile error'}); fresh = true; } else termSelect(t);
+    if (!t) return;
+    for (let i = 0; i < 50 && !t.id; i++) await sleep(100);
+    if (fresh) await sleep(CP.claudePath ? 1200 : 0);
+    termSendTo(t, msg, true); if (t.auto && !t.named) { t.named = true; termRename(t, 'Fix compile error', true); }
+  }
   else { if (CC.busy) return toast('Claude is still working — try again when it is done'); cpSubmit(msg); }
 }
 $('#cpFix').onclick = () => fixWithClaude();
@@ -4955,41 +5139,136 @@ function loadXterm(){
 // its screen, and a burst of them (panel animation, dragging) leaves the last message printed twice
 let cpFitT = 0;
 function cpFit(){
-  if (!CP.term || !CP.open || !CP.termMode || !cpBody.clientWidth) return;
-  try { CP.fit.fit(); } catch(e) { return; }
+  const t = CP.act;
+  if (!t?.term || !CP.open || !CP.termMode || !cpBody.clientWidth) return;
+  try { t.fit.fit(); } catch(e) { return; }
   clearTimeout(cpFitT);
-  cpFitT = setTimeout(() => { const c = CP.term.cols, r = CP.term.rows; if (CP.id && (CP.ptySize?.[0] !== c || CP.ptySize?.[1] !== r)) { CP.ptySize = [c, r]; D.pty.resize(CP.id, c, r).catch(() => {}); } }, 150);
+  cpFitT = setTimeout(() => { const c = t.term.cols, r = t.term.rows; if (t.id && (t.ptySize?.[0] !== c || t.ptySize?.[1] !== r)) { t.ptySize = [c, r]; D.pty.resize(t.id, c, r).catch(() => {}); } }, 150);
 }
+/* terminal tabs: several Claude Code chats and plain shells side by side, each with its own xterm + pty */
+new ResizeObserver(() => cpFit()).observe(cpBody);
 async function termStart(restart){
   if (!st.proj) { cpNote('Open a project first — Claude Code then starts in its folder.'); return; }
-  if (CP.id && CP.proj === st.dir && !restart) return;
-  termStop();
-  try { await loadXterm(); } catch(e) { cpNote('The terminal component could not be loaded.'); return; }
-  if (!D.pty || !(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return; }
+  if (CP.proj && CP.proj !== st.dir) termStop();          // another project in this window: its terminals end
+  if (CP.tabs.length && !restart) { renderTermTabs(); cpFit(); return; }
   await findClaude(restart);
   if (!CP.claudePath) cpNote(`<b>Claude Code is not installed.</b> Install it once, then switch the terminal off and on again:<br><code>irm https://claude.ai/install.ps1 | iex</code>`);
-  if (!CP.term) {
-    CP.term = new Terminal({fontFamily:'"JetBrains Mono", Consolas, monospace', fontSize:13, lineHeight:1.15, cursorBlink:true, allowProposedApi:true, theme:cpTheme(), scrollback:5000});
-    CP.fit = new FitAddon.FitAddon(); CP.term.loadAddon(CP.fit);
-    CP.term.open(cpBody);
-    CP.term.onData(d => CP.id && D.pty.write(CP.id, d));
-    CP.term.attachCustomKeyEventHandler(e => {
-      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && CP.term.hasSelection()) { D.clipboard.writeText(CP.term.getSelection()); return false; }
-      if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(t => t && termSend(t, false)).catch(() => {}); return false; }
-      return true;
-    });
-    new ResizeObserver(() => cpFit()).observe(cpBody);
-  }
-  CP.term.clear(); CP.term.reset(); cpFit();
-  const win = isWin(), cmd = CP.claudePath ? (win ? `"${CP.claudePath.replace(/\//g, '\\')}"` : `'${CP.claudePath}'`) : '';
-  CP.proj = st.dir;
-  // Windows: node-pty takes a string as the raw command line (an array would re-quote the already quoted path → "not recognized")
-  CP.ptySize = [CP.term.cols, CP.term.rows];
-  CP.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? '/k ' + cmd : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:CP.term.cols, rows:CP.term.rows},
-    d => CP.term?.write(d), () => { CP.id = null; CP.term?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n'); });
+  if (restart && CP.act) { const k = CP.act; await termNew(k.kind, {name:k.auto ? '' : k.name}); termClose(k); return; }
+  if (!CP.tabs.length) await termNew('claude');
 }
-function termStop(){ if (CP.id) { D.pty.kill(CP.id).catch(() => {}); CP.id = null; } }
-function termSend(text, submit){ if (!CP.id) return false; D.pty.write(CP.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : '')); return true; }
+async function termNew(kind, o = {}){
+  if (!st.proj) { cpNote('Open a project first — the terminal then starts in its folder.'); return null; }
+  try { await loadXterm(); } catch(e) { cpNote('The terminal component could not be loaded.'); return null; }
+  if (!D.pty || !(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return null; }
+  if (kind === 'claude') await findClaude();
+  CP.proj = st.dir;
+  const t = {key:++CP.seq, kind, name:o.name || '', auto:!o.name, named:!!o.name, buf:'', started:Date.now()};
+  t.el = document.createElement('div'); t.el.className = 'cptp'; cpBody.appendChild(t.el);
+  CP.tabs.push(t); termSelect(t, true);
+  t.term = new Terminal({fontFamily:'"JetBrains Mono", Consolas, monospace', fontSize:13, lineHeight:1.15, cursorBlink:true, allowProposedApi:true, theme:cpTheme(), scrollback:5000});
+  t.fit = new FitAddon.FitAddon(); t.term.loadAddon(t.fit);
+  t.term.open(t.el);
+  t.term.onData(d => { if (t.id) D.pty.write(t.id, d); termTrack(t, d); });
+  t.term.attachCustomKeyEventHandler(e => {
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && t.term.hasSelection()) { D.clipboard.writeText(t.term.getSelection()); return false; }
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(x => x && termSendTo(t, x, false)).catch(() => {}); return false; }
+    return true;
+  });
+  try { t.fit.fit(); } catch(e) {}
+  const win = isWin(), claude = kind === 'claude' && CP.claudePath;
+  let cmd = claude ? (win ? `"${CP.claudePath.replace(/\//g, '\\')}"` : `'${CP.claudePath}'`) : '';
+  if (claude && o.resume) cmd += ' --resume ' + o.resume.replace(/[^\w-]/g, '');
+  if (kind === 'claude' && !claude) t.kind = 'shell';
+  if (!t.name) t.name = t.kind === 'claude' ? 'New chat' : shellTabName();
+  renderTermTabs();
+  // Windows: node-pty takes a string as the raw command line (an array would re-quote the already quoted path → "not recognized")
+  t.ptySize = [t.term.cols, t.term.rows];
+  t.id = await D.pty.spawn({file:win ? 'cmd.exe' : undefined, args:win ? (cmd ? '/k ' + cmd : []) : (cmd ? ['-lc', cmd + '; exec $SHELL'] : []), cwd:st.dir, cols:t.term.cols, rows:t.term.rows},
+    d => t.term?.write(d), () => { t.id = null; t.term?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n'); });
+  return t;
+}
+function shellTabName(){
+  const base = 'cmd · ' + (st.proj || 'terminal'); let n = 1, name = base;
+  while (CP.tabs.some(x => x.name === name)) name = base + ' ' + (++n);
+  return name;
+}
+function termSelect(t, quiet){
+  CP.act = t;
+  CP.tabs.forEach(x => x.el.classList.toggle('on', x === t));
+  cpBody.querySelector('.cptempty')?.remove();
+  if (!quiet) renderTermTabs();
+  requestAnimationFrame(() => { cpFit(); if (!quiet) t.term?.focus(); });
+}
+function termClose(t){
+  if (t.id) D.pty.kill(t.id).catch(() => {}); t.id = null;
+  try { t.term?.dispose(); } catch(e) {}
+  t.el.remove();
+  const i = CP.tabs.indexOf(t); if (i < 0) return;
+  CP.tabs.splice(i, 1);
+  if (CP.act === t) { CP.act = null; const n = CP.tabs[Math.min(i, CP.tabs.length - 1)]; if (n) termSelect(n); }
+  renderTermTabs();
+}
+function termRename(t, name, auto){ name = (name || '').trim(); if (!name) return; t.name = name; if (!auto) t.auto = false; renderTermTabs(); }
+function renderTermTabs(){
+  const box = $('#cpTabs'); if (!box) return;
+  box.innerHTML = CP.tabs.map(t => `<div class="cpt${t === CP.act ? ' on' : ''}" data-k="${t.key}" title="${esc(t.name)} — ${t.kind === 'claude' ? 'Claude Code' : 'terminal'}&#10;Double-click to rename · middle-click to close"><span class="cpti ${t.kind}">${t.kind === 'claude' ? '✳' : '&gt;_'}</span><span class="cptn">${esc(t.name)}</span><button class="cptx" data-x="${t.key}" title="Close tab">✕</button></div>`).join('')
+    + `<button class="cptadd" title="New tab — Claude Code chat or terminal">+</button>`;
+  if (!CP.tabs.length && !cpBody.querySelector('.cptempty')) {
+    const e = document.createElement('div'); e.className = 'cptempty';
+    e.innerHTML = '<span>No terminal open</span><div style="display:flex;gap:6px"><button class="btn" data-new="claude">✳ Claude Code</button><button class="btn" data-new="shell">&gt;_ Terminal</button></div>';
+    cpBody.appendChild(e);
+  }
+  box.querySelector('.cpt.on')?.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+async function termAddMenu(){
+  const list = (await cpSessions()).slice(0, 12);
+  popupMenu([
+    {label:'New Claude Code chat', click:() => termNew('claude')},
+    {label:'Continue a Claude Code chat', enabled:list.length > 0, submenu:list.length ? list.map(x => ({label:(x.title.length > 60 ? x.title.slice(0, 58) + '…' : x.title) + '   · ' + cpAgo(x.mtime), click:() => termNew('claude', {resume:x.id, name:shortName(x.title)})})) : [{label:'No earlier chats', enabled:false}]},
+    {type:'separator'},
+    {label:'New terminal (' + (isWin() ? 'cmd' : 'shell') + ')', click:() => termNew('shell')}
+  ]);
+}
+$('#cpTabs').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]'); if (x) { const t = CP.tabs.find(t => t.key === +x.dataset.x); if (t) termClose(t); return; }
+  if (e.target.closest('.cptadd')) return termAddMenu();
+  const el = e.target.closest('.cpt'); if (el) { const t = CP.tabs.find(t => t.key === +el.dataset.k); if (t && t !== CP.act) termSelect(t); else t?.term?.focus(); }
+});
+$('#cpTabs').addEventListener('auxclick', e => { if (e.button !== 1) return; const el = e.target.closest('.cpt'); const t = el && CP.tabs.find(t => t.key === +el.dataset.k); if (t) { e.preventDefault(); termClose(t); } });
+$('#cpTabs').addEventListener('dblclick', async e => {
+  const el = e.target.closest('.cpt'); const t = el && CP.tabs.find(t => t.key === +el.dataset.k); if (!t) return;
+  const n = await ask('Rename tab', '', t.name, t.name); if (n) termRename(t, n);
+});
+cpBody.addEventListener('click', e => { const b = e.target.closest('.cptempty [data-new]'); if (b) termNew(b.dataset.new); });
+// a short tab name from the first prompt typed into a Claude Code tab (kept for the life of the tab)
+function termTrack(t, d){
+  if (t.kind !== 'claude' || t.named) return;
+  const s = d.replace(/\x1b\[200~([\s\S]*?)\x1b\[201~/g, (m, x) => x.replace(/[\r\n]+/g, ' ')).replace(/\x1b\[[0-9;?]*[A-Za-z~]|\x1bO[A-Za-z]|\x1b[\s\S]?/g, '');
+  for (const ch of s) {
+    if (ch === '\r' || ch === '\n') {
+      const line = t.buf.trim(); t.buf = '';
+      if (line.length >= 3 && /\p{L}/u.test(line) && !line.startsWith('/') && !line.startsWith('!')) { t.named = true; if (t.auto) termRename(t, shortName(line), true); return; }
+    }
+    else if (ch === '\x7f' || ch === '\b') t.buf = t.buf.slice(0, -1);
+    else if (ch === '\x15' || ch === '\x03') t.buf = '';
+    else if (ch >= ' ') t.buf += ch;
+  }
+}
+function shortName(text){
+  let s = String(text || '').replace(/\s+/g, ' ').trim();
+  s = s.split(/(?<=[.!?])\s/)[0];
+  const FILL = /^(?:(?:hey|hi|hallo|hello|moin|ok|okay|also|ja|genau|so|bitte|please|pls|kannst|könntest|koenntest|kann|could|can|would|will|you|du|ich|i|möchte|moechte|want|need|brauche|würde|wuerde|gerne|gern|mal|einfach|mir|me|uns|let's|lets)[\s,.:;!]+)+/i;
+  s = s.replace(FILL, '').replace(/^(?:bitte|please)\s+/i, '').replace(/^(?:(?:dass|that|the|a|an|die|der|das|den|dem|ein|eine|einen|mal|bitte|please)\s+)+/i, '');
+  const words = s.replace(/[^\p{L}\p{N}\s\-_.\/\\#+]/gu, ' ').split(/\s+/).filter(Boolean);
+  let out = '';
+  for (const w of words) { const n = (out + ' ' + w).trim(); if (n.length > 28 && out) break; out = n; if (out.split(' ').length >= 4) break; }
+  out = out.replace(/(?:\s+(?:und|and|oder|or|in|im|of|to|zu|mit|with|for|für|fuer|the|die|der|das|den|dem|des|ein|eine|a|an|auf|on|von|from|bei|at|dass|that|bitte|please))+$/i, '');
+  out = (out || 'Chat').slice(0, 32);
+  return out[0].toUpperCase() + out.slice(1);
+}
+function termStop(){ [...CP.tabs].forEach(termClose); CP.act = null; }
+function termSendTo(t, text, submit){ if (!t?.id) return false; D.pty.write(t.id, '\x1b[200~' + text.replace(/\r\n/g, '\n') + '\x1b[201~' + (submit ? '\r' : '')); return true; }
+function termSend(text, submit){ const t = CP.act?.kind === 'claude' ? CP.act : CP.tabs.find(x => x.kind === 'claude') || CP.act; return termSendTo(t, text, submit); }
 function cpStop(){ termStop(); ccStop(); }
 const cpStart = () => CP.termMode ? termStart() : cpReady();
 
@@ -5434,7 +5713,7 @@ const IMGC = new Map();
 async function imgHtml(ref, from){
   ref = ref.trim();
   const fromDir = from && from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : '';
-  const bases = [...new Set([cwdDir(), st.dir, join(st.dir, fromDir)])], exts = /\.[A-Za-z]{2,4}$/.test(ref) ? [''] : ['.pdf', '.png', '.jpg', '.jpeg', '.eps'];
+  const bases = [...new Set([cwdDir(), ...GPATHS.map(g => join(cwdDir(), g)), st.dir, join(st.dir, fromDir)])], exts = /\.[A-Za-z]{2,4}$/.test(ref) ? [''] : ['.pdf', '.png', '.jpg', '.jpeg', '.eps'];
   for (const b of bases) for (const x of exts) {
     const p = join(b, ref + x);
     if (!(await D.fs.exists(p).catch(() => false))) continue;
@@ -5626,7 +5905,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
