@@ -8,7 +8,8 @@
 <script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
 <style>
 /* Cortex shell: holds one editor (iframe) per open project. It has no bar of its own — the project tabs are
-   drawn into the toolbar of the visible project (in side-by-side view into the left one). */
+   drawn into the toolbar of the visible project. Side by side, both projects cover the whole window, one above the
+   other, and splitClips() cuts out what is to be seen of each (#42). */
 #frames{position:absolute;inset:0;background:var(--bg)}
 #swov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.28);backdrop-filter:blur(2px);animation:fadeIn .14s}
 #swov.stay,#swov.stay .swbox{animation:none}
@@ -27,7 +28,9 @@
 #frames.dragging iframe{pointer-events:none}
 /* dialog host: a project-less editor instance, shown only while one of its dialogs (Settings, New project, Overleaf) is open */
 #dlghost{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:transparent;display:none}
-#frames.split iframe.focus{outline:2px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:-2px}
+#frames.split iframe{background:transparent;transition:none}
+#sfoc{position:absolute;bottom:0;pointer-events:none;display:none;z-index:4;border:2px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+#frames.split #sfoc{display:block}
 .swit{cursor:pointer}
 /* no Windows title bar: it slides down from above while the mouse touches the top edge of the window */
 #tbz{position:fixed;left:0;right:0;top:0;height:5px;z-index:200;display:none}
@@ -44,7 +47,7 @@ body.frameless #tbz{display:block}body.frameless #tbar{display:flex}
 </style>
 </head>
 <body>
-<div id="frames"><div id="sgut"></div></div>
+<div id="frames"><div id="sgut"></div><div id="sfoc"></div></div>
 <div id="tbz"></div>
 <div id="tbar"><div class="tt"><img src="build/icon.png" alt=""><span id="tbt">Cortex</span></div>
 <button id="tbMin" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
@@ -78,11 +81,10 @@ const HOME_SVG = '<svg class="ic" viewBox="0 0 24 24" style="width:18px;height:1
 const stripHtml = () => `<button class="ib pthome${homeOn ? ' on' : ''}" data-home="1" title="Home (Ctrl+Shift+H)" aria-label="Home">${HOME_SVG}</button><span style="width:1px;height:18px;background:var(--line2);flex:none;margin:0 3px"></span>` + tabs.map(t => `<div class="pt${t.id === active && !homeOn ? ' on' : ''}${sel.has(t.id) && sel.size > 1 ? ' sel' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.dir || 'New tab')}${tabs.length > 1 ? ' — Ctrl+click another tab, then right-click → Side by side' : ''}"><span class="dot ${esc(t.status || '')}"></span><span class="nm">${esc(t.name || 'New project')}</span><button class="x" data-x="1" title="Close (Ctrl+W)">✕</button></div>`).join('')
   + '<button class="ib ptplus" data-plus="1" title="Home: open or create a project (Ctrl+T)"><svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></button>';
 function render(){
-  const host = homeOn ? 'home' : split ? split[0] : active;
   const docs = tabs.map(t => [t.id, fdoc(t)]); docs.push(['home', homeDoc()]);
   for (const [id, d] of docs) {
     const box = d?.getElementById('ptabs'); if (!box) continue;
-    const show = id === host;
+    const show = homeOn ? id === 'home' : split ? split.includes(id) : id === active;
     d.body.classList.toggle('strip', show);
     if (show) { const h = stripHtml(); if (box._h !== h) { box.innerHTML = h; box._h = h; box.querySelectorAll('.pt').forEach(el => { if (!seenTabs.has(el.dataset.id)) { el.classList.add('new'); seenTabs.add(el.dataset.id); } }); } bindStrip(box); } else if (box.childElementCount) { box.innerHTML = ''; box._h = ''; }
   }
@@ -96,7 +98,7 @@ function bindStrip(box){
     if (e.target.closest('[data-x]')) return closeTab(id);
     if (e.ctrlKey || e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); if (!sel.size) sel.add(active); render(); return; }
     if (e.shiftKey) { const a = tabs.findIndex(t => t.id === active), b = tabs.findIndex(t => t.id === id); sel = new Set(tabs.slice(Math.min(a, b), Math.max(a, b) + 1).map(t => t.id)); render(); return; }
-    if (split?.includes(id)) { active = id; sel = new Set([id]); render(); treeOwner(); emb(byId(id))?.focus(); return; }
+    if (split?.includes(id)) { focused(id); emb(byId(id))?.focus(); return; }
     activate(id);
   });
   box.addEventListener('auxclick', e => { const el = e.target.closest('.pt'); if (el && e.button === 1) closeTab(el.dataset.id); });
@@ -124,15 +126,35 @@ function tabMenu(id, ctrl){
 function layoutFrames(){
   const fr = $('#frames'); fr.classList.toggle('split', !!split && !homeOn);
   homeFrame?.classList.toggle('vis', homeOn);
-  const w = S.splitW || 50;
   for (const t of tabs) {
     const vis = !homeOn && (split ? split.includes(t.id) : t.id === active);
     t.frame.classList.toggle('vis', vis);
-    if (split && vis) { const left = split[0] === t.id; t.frame.style.left = left ? '0' : w + '%'; t.frame.style.width = (left ? w : 100 - w) + '%'; }
-    else { t.frame.style.left = '0'; t.frame.style.width = '100%'; }
+    if (!split || !vis) t.frame.style.clipPath = t.frame.style.zIndex = '';
   }
-  $('#sgut').style.left = w + '%';
+  if (split && !homeOn) splitGeo();
 }
+/* side by side (#42): one toolbar and one file panel, always those of the project you work in */
+let geo = null;
+function splitGeo(){
+  const W = innerWidth, sp = S.splitSide ||= {hidden:false, w:240}, side = sp.hidden ? 0 : Math.min(sp.w, Math.round(W * .35));
+  const top = emb(byId(split[0]))?.topH?.() || 46, mid = Math.round(Math.max(side + 240, Math.min(W - 240, side + (W - side) * (S.splitW || 50) / 100)));
+  geo = {W, H:innerHeight, side, top, mid};
+  emb(byId(split[0]))?.setRegion(side, W - mid, side); emb(byId(split[1]))?.setRegion(mid, 0, side);
+  $('#sgut').style.left = mid + 'px'; $('#sgut').style.top = top + 'px';
+  splitClips();
+}
+function splitClips(){
+  if (!split || homeOn || !geo) return; const {W, H, side, top, mid} = geo;
+  split.forEach((id, i) => {
+    const t = byId(id); if (!t) return; const on = id === active, l = i ? mid : side, r = i ? W : mid;
+    const R = [[l, top, r, H]]; if (on) R.push([0, 0, W, top], [0, top, side, H]);
+    const f = emb(t)?.floats?.() || []; if (f !== 'all') R.push(...f);
+    t.frame.style.zIndex = on ? 2 : 1;
+    const p = f === 'all' ? 'none' : `path("${R.map(([a, b, c, d]) => `M${a} ${b}H${c}V${d}H${a}Z`).join('')}")`; if (t.clip !== p || !t.frame.style.clipPath) { t.clip = p; t.frame.style.clipPath = p; }
+    if (on) Object.assign($('#sfoc').style, {left:l + 'px', top:top + 'px', width:r - l - 4 + 'px'});
+  });
+}
+window.addEventListener('resize', () => { if (split) layoutFrames(); });
 function newTab(proj, opts = {}){
   if (!proj) { dialog(opts.flag === 'ol' ? 'ol' : opts.flag === 'set' ? 'settings' : 'new'); return null; }   // a tab always holds a project; dialogs live in the host
   const id = 't' + (++nid);
@@ -219,21 +241,15 @@ function setSplit(pair){
   const old = split; split = pair;
   for (const t of tabs) { const on = !!pair?.includes(t.id); if (on || old?.includes(t.id)) emb(t)?.setSplit(on, on ? (pair[0] === t.id ? 'left' : 'right') : ''); }
   if (pair) { active = pair[0]; sel = new Set(pair); homeOn = false; }
-  render(); layoutFrames(); treeOwner();
+  geo = null; render(); layoutFrames();
 }
 $('#sgut').addEventListener('pointerdown', e => {
   const g = e.currentTarget; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); $('#frames').classList.add('dragging');
-  const mv = ev => { S.splitW = Math.max(25, Math.min(75, ev.clientX / innerWidth * 100)); layoutFrames(); };
+  const mv = ev => { S.splitW = Math.max(25, Math.min(80, (ev.clientX - geo.side) / (geo.W - geo.side) * 100)); layoutFrames(); };
   const up = () => { g.classList.remove('drag'); $('#frames').classList.remove('dragging'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); save(); };
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
-// side-by-side: the one file tree (left) shows the project you are working in
-function treeOwner(){
-  for (const t of tabs) t.frame.classList.toggle('focus', !!split && t.id === active);
-  if (!split) return; const host = byId(split[0]);
-  emb(host)?.setTreeOwner(active === split[0] ? null : emb(byId(active)));
-}
-function focused(id){ if (homeOn) return; if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); render(); treeOwner(); }
+function focused(id){ if (homeOn) return; if (!split || !split.includes(id) || active === id) return; active = id; sel = new Set([id]); mru = [id, ...mru.filter(x => x !== id)]; render(); splitClips(); const t = byId(id); document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; }
 /* Ctrl+Shift+Tab like Alt+Tab in Windows: while Ctrl is held, a list of the open projects shows (most recently used
    first); every further Shift+Tab moves to the next one, releasing Ctrl opens it. Holding Tab does not race through. */
 let mru = [], sw = null;
@@ -258,10 +274,10 @@ function tbInit(){
   const show = () => { clearTimeout(t); t = 0; $('#tbt').textContent = document.title || 'Cortex'; bar.classList.add('on'); watch(); };
   // not maximized (#30): Windows keeps the top few pixels for resizing the window, so the page gets no mouse events
   // there – ask for the cursor instead. Resizing from the top edge keeps working.
-  const EDGE = 8; let asking = false;
+  const EDGE = 8; let asking = false, maxd = false; window.addEventListener('resize', () => { maxd = false; });
   const atEdge = async () => {
-    if (asking || bar.classList.contains('on')) return; asking = true;
-    const c = await D.window.cursor?.().catch(() => null); asking = false;
+    if (asking || maxd || bar.classList.contains('on')) return; asking = true;
+    const c = await D.window.cursor?.().catch(() => null); asking = false; maxd = !!c?.max;
     if (c && !c.max && c.x >= 0 && c.x < c.w && c.y >= 0 && c.y < EDGE) show();
   };
   setInterval(() => { if (document.hasFocus()) atEdge(); }, 150);
@@ -307,7 +323,10 @@ window.CortexShell = {
   settingsSaved(){ for (const t of tabs) emb(t)?.settingsChanged?.(); },
   findTab, homeOn:() => homeOn,
   newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
-  treeChanged(id){ if (split && id === active && id !== split[0]) emb(byId(split[0]))?.renderTree(); }
+  // the file panel was folded or resized in one project: the other one follows
+  splitLay(id){ if (!split) return; layoutFrames(); if (id) for (const x of split) if (x !== id) emb(byId(x))?.relayout(); },
+  // something opened above the panels; a dialog of the other project brings that project to the front
+  splitClip(id, all){ if (all && split?.includes(id) && id !== active) focused(id); splitClips(); }
 };
 
 document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') swEnd(true); });

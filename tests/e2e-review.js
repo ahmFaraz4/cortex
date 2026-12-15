@@ -1,4 +1,4 @@
-// Cortex – end-to-end run of Review mode in the real app (development only, needs Electron and an X server).
+// Cortex – end-to-end run of Review mode in the real app (development only, needs Electron; on Linux an X server).
 //   xvfb-run -a node tests/e2e-review.js [outdir]
 // Starts tests/fake-overleaf.js as overleaf.com and a local bare Git repository as git.overleaf.com (the fake writes
 // every change of its documents into that repository, like Overleaf's Git bridge), clones the project, then drives the
@@ -12,7 +12,7 @@ const R = path.join(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-e2e-shots-')));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-e2e-')), HOME = path.join(TMP, 'home'), REMOTES = path.join(TMP, 'remotes'), WORK = path.join(TMP, 'ol-work');
 const PROJ = path.join(HOME, 'Projects', 'Fake');
-const git = (cwd, ...a) => cp.execFileSync('git', ['-c', 'user.name=Overleaf', '-c', 'user.email=ol@example.org', ...a], {cwd, encoding:'utf8', stdio:['ignore', 'pipe', 'pipe']});
+const git = (cwd, ...a) => cp.execFileSync('git', ['-c', 'user.name=Overleaf', '-c', 'user.email=ol@example.org', '-c', 'core.autocrlf=false', ...a], {cwd, encoding:'utf8', stdio:['ignore', 'pipe', 'pipe']});
 let failed = 0; const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what); if (!ok) failed++; };
 
 (async () => {
@@ -44,9 +44,9 @@ let failed = 0; const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAI
     Object.assign(s, {theme, last:PROJ.replace(/\\/g, '/'), auto:false, ...extraSettings});
     fs.writeFileSync(settings, JSON.stringify(s, null, 2));
     const file = path.join(TMP, name + '.js'); fs.writeFileSync(file, `const PROJ = ${JSON.stringify(PROJ.replace(/\\/g, '/'))};\n` + PAGE + '\n' + script);
-    const env = {...process.env, CORTEX_TEST_GIT_TOKEN:'olp_e2e_dummy_token_123', CORTEX_HOME:HOME, CORTEX_OVERLEAF_WEB:site, CORTEX_OVERLEAF_BASE:'file://' + REMOTES, CORTEX_TEST:file, CORTEX_SHOT:path.join(OUT, name + '.png'), CORTEX_QUIT:'1'};
+    const env = {...process.env, CORTEX_TEST_GIT_TOKEN:'olp_e2e_dummy_token_123', CORTEX_HOME:HOME, CORTEX_OVERLEAF_WEB:site, CORTEX_OVERLEAF_BASE:'file://' + (REMOTES.startsWith('/') ? '' : '/') + REMOTES.replace(/\\/g, '/'), CORTEX_TEST:file, CORTEX_SHOT:path.join(OUT, name + '.png'), CORTEX_QUIT:'1'};
     return new Promise(res => {
-      const p = cp.spawn(path.join(R, 'node_modules', '.bin', 'electron'), [R, '--no-sandbox', '--password-store=basic', '--disable-gpu'], {env});
+      const p = cp.spawn(require('electron'), [R, '--no-sandbox', '--password-store=basic', '--disable-gpu'], {env});
       let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
       const t = setTimeout(() => p.kill(), 240000);
       // Cortex may ask before closing (changes not on Overleaf yet): after the screenshot it is simply ended
@@ -107,7 +107,7 @@ const frame = () => [...document.querySelectorAll('iframe')].map(f => f.contentW
 async function ready(){
   await until(() => window.CortexShell); window.CortexShell.openProject(PROJ);
   const W = await until(frame), C = W.__cortex;
-  await until(() => C.OLS.status && C.OLS.status.linked && !C.OLS.busy && !C.st.compiling);
+  await until(() => C.OLS.status && C.OLS.status.linked && !C.OLS.busy && !C.st.compiling && !W.document.querySelector('#ta').readOnly);
   return {W, C, d:W.document, ta:W.document.querySelector('#ta')};
 }
 // answer a confirm dialog of the page, if one comes

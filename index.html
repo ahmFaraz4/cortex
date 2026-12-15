@@ -147,6 +147,11 @@ body.panedrag .dropov{display:block}
 #sidez{position:fixed;left:0;width:6px;z-index:34;display:none}
 body.sidepeekable #sidez{display:block}
 .peek{display:flex!important;position:fixed;left:0;z-index:36;transform:translateX(-102%);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;border-right:1px solid var(--line)}
+.sslot{position:fixed!important;left:0;bottom:0;top:46px;width:var(--sw);z-index:4;border-right:1px solid var(--line)}
+html.sbs,html.sbs body{background:transparent}
+#sgrip{position:fixed;left:calc(var(--sw) - 6px);top:46px;bottom:0;width:6px;cursor:col-resize;z-index:6;display:none}
+html.sbs #sgrip{display:block}#sgrip:hover,#sgrip.drag{background:color-mix(in srgb,var(--acc) 45%,transparent)}
+html.sbs #toast{left:var(--rc)}
 .peek.on{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.peek{transition:none}}
 #tree{flex:1;overflow:auto;padding:0 8px 10px}
@@ -203,7 +208,7 @@ body.sidepeekable #sidez{display:block}
 #hl{position:relative;z-index:1;cursor:text;counter-reset:ln;color:var(--ink)}
 /* wrapped lines hang at the indentation of their first line (--ind = leading whitespace in ch) */
 /* the lines sit in blocks; only blocks near the screen have their lines in the page (see "blocks of lines") */
-#hl .ck{position:relative;margin:0 -20px 0 -60px;padding:0 20px 0 60px;contain:layout paint style}
+#hl .ck{position:relative;margin:0 -20px 0 -60px;padding:0 20px 0 60px;contain:layout paint}   /* not "style": that would restart the line numbers on every line */
 #hl .ln,#fhl .ln{position:relative;min-height:1.6em;padding-left:calc(var(--ind,0) * 1ch);text-indent:calc(var(--ind,0) * -1ch)}
 #hl .ln::before{text-indent:0;counter-increment:ln;content:counter(ln);position:absolute;left:-60px;width:42px;text-align:right;color:var(--mut);opacity:.5;font-size:.88em}
 #hl .ln.cur{background-color:var(--cur);margin-left:-60px;padding-left:calc(60px + var(--ind,0) * 1ch);margin-right:-20px;padding-right:20px}
@@ -747,7 +752,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
   <button class="ib" id="setBtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
-<div id="sidez"></div>
+<div id="sidez"></div><div id="sgrip"></div>
 <div id="wrap">
   <aside id="side" class="pane" data-pane="side">
     <div class="dropov" data-for="side"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
@@ -1877,11 +1882,9 @@ function outline(){
   if (!b || b.kind !== 'text') { o.innerHTML = ''; return; }
   const items = []; const re = /^\s*\\(part|chapter|section|subsection|subsubsection|frametitle|begin\{frame\}\{)\*?(?:\[[^\]]*\])?\{?([^}\n]*)/;
   b.text.split('\n').forEach((l, i) => { const m = re.exec(l); if (m && m[2].trim()) items.push({lvl:{part:0,chapter:0,section:1,subsection:2,subsubsection:3}[m[1]] ?? 1, t:m[2].trim(), ln:i+1}); });
-  if (treeOwner) return;
   o.innerHTML = items.length ? items.map(x => `<div class="o" data-ln="${x.ln}" style="padding-left:${8 + x.lvl * 12}px">${esc(x.t)}</div>`).join('') : '<div class="o" style="cursor:default">No sections in this file</div>';
-  if (st.split) SHELL?.treeChanged?.(TAB);
 }
-$('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (!d) return; if (treeOwner) treeOwner.outlineClick(+d.dataset.ln); else gotoLine(+d.dataset.ln); });
+$('#outline').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (!d) return; gotoLine(+d.dataset.ln); });
 
 /* find */
 function findOpen(){ if (st.pdfTab) return pfindOpen(); $('#find').classList.add('open'); const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) $('#fq').value = sel; $('#fq').focus(); $('#fq').select(); fcount(); }
@@ -2616,21 +2619,11 @@ function renderTree(){
     const kind = e === 'tex' ? 'tex' : e === 'bib' ? 'bib' : IMG[e] ? 'img' : '';
     return `<div class="row${st.cur === n.rel ? ' on' : ''}" data-rel="${esc(n.rel)}" draggable="true" title="${IMG[e] || e === 'pdf' ? 'Drag into the editor to insert it as a figure' : e === 'tex' ? 'Drag into the editor to insert \\input' : ''}" style="padding-left:${pad}px"><span class="car"></span>${ic(IMG[e] ? 'img' : 'file', kind)}<span class="nm">${esc(n.name)}</span>${n.rel === st.main ? '<span class="main">MAIN</span>' : ''}<span class="acts">${e === 'tex' && n.rel !== st.main ? `<button data-a="main" title="Set as main document"><svg class="ic" viewBox="0 0 24 24">${ICON.star}</svg></button>` : ''}<button data-a="ren" title="Rename"><svg class="ic" viewBox="0 0 24 24">${ICON.ren}</svg></button><button data-a="del" title="Move to Trash"><svg class="ic" viewBox="0 0 24 24">${ICON.del}</svg></button></span></div>`;
   }).join('');
-  if (treeOwner) { $('#tree').innerHTML = treeOwner.treeHtml(); $('#outline').innerHTML = treeOwner.outlineHtml(); return; }
   $('#tree').innerHTML = st.proj ? rows(st.tree, 0) || '<div class="dz">Empty project</div>' : '<div class="dz">Open or create a project</div>';
-  if (st.split) SHELL?.treeChanged?.(TAB);
-}
-let treeOwner = null;
-function setTreeOwner(o){
-  treeOwner = o || null;
-  const lab = $('#sideProj'); if (lab) lab.textContent = treeOwner ? '· ' + (treeOwner.name() || '') : (st.split ? '· ' + (st.proj || '') : '');
-  if (!treeOwner) outline();
-  renderTree();
 }
 async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); renderTabs(); }
 $('#tree').addEventListener('click', async e => {
   const row = e.target.closest('.row'); if (!row) return;
-  if (treeOwner) return treeOwner.treeClick(row.dataset.rel, e.target.closest('[data-a]')?.dataset.a);
   const rel = row.dataset.rel, a = e.target.closest('[data-a]')?.dataset.a;
   if (a === 'del') return delPath(rel, !!row.dataset.dir);
   if (a === 'ren') return renamePath(rel);
@@ -2797,10 +2790,10 @@ $('#tree').addEventListener('dragend', () => { treeDrag = null; document.querySe
 $('#tree').addEventListener('dragstart', e => {
   const row = e.target.closest('.row[data-rel]'); if (!row) return;
   const rel = row.dataset.rel;
-  treeDrag = {rel, owner:treeOwner};
+  treeDrag = {rel};
   if (row.dataset.dir) { e.dataTransfer.setData('text/x-cortex-dir', rel); e.dataTransfer.effectAllowed = 'move'; return; }
   e.dataTransfer.setData('text/x-cortex-file', rel);
-  e.dataTransfer.setData('text/plain', treeOwner ? treeOwner.dragText(rel) : dragTextFor(rel));
+  e.dataTransfer.setData('text/plain', dragTextFor(rel));
   e.dataTransfer.effectAllowed = 'copyMove';
 });
 // the path to write into \includegraphics{…}: relative to the main file, shortened by a matching \graphicspath entry
@@ -2976,7 +2969,6 @@ async function importFiles(files, dirRel){
   if (base) st.exp.add(base);
   await refreshTree(); toast(files.length + ' file' + (files.length > 1 ? 's' : '') + ' added' + (base ? ' to ' + base : ''));
 }
-['nfBtn', 'ndBtn', 'upBtn', 'rvBtn', 'rfBtn'].forEach(id => $('#' + id).addEventListener('click', e => { if (treeOwner) { e.stopImmediatePropagation(); treeOwner.sideBtn(id); } }, true));
 $('#nfBtn').onclick = () => st.proj && newEntry(false);
 $('#ndBtn').onclick = () => st.proj && newEntry(true);
 $('#upBtn').onclick = () => st.proj && $('#upIn').click();
@@ -3002,15 +2994,15 @@ side.addEventListener('dragover', e => {
 side.addEventListener('drop', e => {
   if (!treeDrag || !e.target.closest('#tree') || !['text/x-cortex-file', 'text/x-cortex-dir'].some(t => e.dataTransfer?.types?.includes(t))) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const dir = treeDropDir(e), {rel, owner} = treeDrag; treeDrag = null;
+  const dir = treeDropDir(e), {rel} = treeDrag; treeDrag = null;
   document.querySelectorAll('.row.drop,#tree.drop').forEach(r => r.classList.remove('drop'));
   if (!treeDropOk(dir, rel)) return;
   const to = join(dir, rel.split('/').pop());
-  (owner || {movePath}).movePath(rel, to);
+  movePath(rel, to);
 }, true);
 side.addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); e.target.closest('.row[data-dir]')?.classList.add('drop'); });
 side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); });
-side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) (treeOwner || {importFiles}).importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
+side.addEventListener('drop', e => { e.preventDefault(); const row = e.target.closest('.row[data-dir]'); document.querySelectorAll('.row.drop').forEach(r => r.classList.remove('drop')); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files], row ? row.dataset.rel : undefined); });
 
 /* ============ compile ============ */
 function setStatus(cls, txt){ const s = $('#status'); s.className = cls; $('#stxt').textContent = txt; tellShell(); }
@@ -4318,7 +4310,7 @@ const paneShown = p => !PANE[p].classList.contains('gone') && !PANE[p].classList
 function paneFront(p){
   if (p === 'pv' && (dockOn() || st.pdfWin)) return;
   const L = LAY(), g = paneGrp(L, p); if (!g && p !== 'side' || paneShown(p)) return;
-  if (g) g.on = p; if (paneFolded(L, p)) { L.sideHidden = false; peekOff(true); }
+  if (g) g.on = p; if (paneFolded(L, p)) { setFold(L, false); peekOff(true); }
   layout(true); saveLay();
 }
 // put pane p next to pane t: where = left | right | top | bottom
@@ -4345,6 +4337,7 @@ function LAY(){
   const L = S.layouts[k];
   if (L.sideHidden === undefined) L.sideHidden = false;
   if (L.dock === undefined) L.dock = false;
+  if (st.split) L.sideHidden = splitSide().hidden;
   if (!isSplit(L.tree)) {
     const order = (L.order || PANES).filter(p => PANES.includes(p)); for (const p of PANES) if (!order.includes(p)) order.push(p);
     const sz = {side:{px:L.sw || 240}, ed:100 - (L.pw || 42), pv:L.pw || 42, cl:{px:L.cw || 360}, rv:{px:300}};
@@ -4357,7 +4350,9 @@ function LAY(){
 }
 const dockOn = () => !!((LAY().dock || st.split) && !st.pdfWin);
 let saveLayT; const saveLay = () => { clearTimeout(saveLayT); saveLayT = setTimeout(saveS, 400); };
-const paneVisible = (p, dock, L) => p === 'side' ? !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : p === 'rv' ? !!L.review && rvLinked() : true;
+const splitSide = () => S.splitSide ||= {hidden:false, w:240};                 // side by side there is one file panel for both projects
+function setFold(L, v){ L.sideHidden = v; if (st.split) { splitSide().hidden = v; SHELL.splitLay(TAB); } }
+const paneVisible = (p, dock, L) => p === 'side' ? true : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : p === 'rv' ? !!L.review && rvLinked() : true;
 let GUTS = [];
 const PGT = {side:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files',
   rv:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>Review',
@@ -4388,7 +4383,7 @@ function layout(anim){
   const build = (n, path) => {
     if (isGrp(n)) {
       const on = n.tabs.filter(p => vis.includes(p)), side = n.tabs.includes('side'), folded = side && L.sideHidden;
-      if (on.length < 2) return on.length && !folded ? PANE[on[0]] : null;
+      if (on.length < 2) return on.length && !folded && !(st.split && on[0] === 'side') ? PANE[on[0]] : null;
       let box = BOX.get(path + 'g'); if (!box) { box = document.createElement('div'); box.innerHTML = '<div class="ptabs"></div>'; BOX.set(path + 'g', box); }
       box.classList.add('pgrp'); box.classList.toggle('gone', folded); used.add(path + 'g');
       const front = on.includes(n.on) ? n.on : on[0], strip = box.firstChild, key = on.join() + front;
@@ -4396,10 +4391,10 @@ function layout(anim){
       on.forEach((p, i) => { const e = PANE[p]; if (box.children[i + 1] !== e) box.insertBefore(e, box.children[i + 1] || null); e.classList.toggle('behind', p !== front); e.style.flex = '1 1 0px'; e.style.minWidth = e.style.minHeight = '0'; ingrp.add(p); });
       while (box.children.length > on.length + 1) wrapEl.appendChild(box.lastElementChild);
       if (side) SIDEBOX = box;
-      if (folded) { if (box.parentNode !== wrapEl) wrapEl.appendChild(box); return null; }
+      if (folded || side && st.split) { if (box.parentNode !== wrapEl) wrapEl.appendChild(box); return null; }
       return box;
     }
-    if (!isSplit(n)) return vis.includes(n) && !(n === 'side' && L.sideHidden) ? PANE[n] : null;
+    if (!isSplit(n)) return vis.includes(n) && !(n === 'side' && (L.sideHidden || st.split)) ? PANE[n] : null;
     const kids = []; n.k.forEach((c, i) => { const e = build(c, path + '.' + i); if (e) kids.push({e, i}); });
     if (!kids.length) return null;
     if (kids.length === 1) return kids[0].e;
@@ -4415,6 +4410,9 @@ function layout(anim){
     return box;
   };
   const root = build(L.tree, 'r');
+  const slot = st.split && !L.sideHidden ? SIDEBOX : null;         // side by side: the file panel has its fixed place at the window's left edge
+  if (slot && slot.parentNode !== wrapEl) wrapEl.appendChild(slot);
+  for (const e of [PANE.side, ...BOX.values()]) e.classList.toggle('sslot', e === slot);
   for (const [k, box] of BOX) if (!used.has(k)) { [...box.children].forEach(x => { if (x.matches('.pane,.pgrp')) wrapEl.appendChild(x); }); box.remove(); BOX.delete(k); }
   for (const p of PANES) {
     if (p === 'pv' && dock) { PANE[p].classList.remove('gone'); continue; }
@@ -4438,7 +4436,7 @@ function layout(anim){
   setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); rvSoon(); }, 60);
   if (typeof peekSync === 'function' && PEEK) peekSync();
 }
-function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; peekOff(true); layout(true); saveLay(); }
+function toggleSide(force){ const L = LAY(); setFold(L, force ?? !L.sideHidden); peekOff(true); layout(true); saveLay(); }
 /* the hidden sidebar peeks in while the mouse touches the left window edge (#21) and slides away again when the
    mouse leaves it or the window (#22); it lies over the editor, so nothing else moves */
 var PEEK = {on:false, t:0, poll:0, hold:false};
@@ -4498,6 +4496,22 @@ wrapEl.addEventListener('pointerdown', e => {
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
 
+$('#sgrip').addEventListener('pointerdown', e => {
+  const g = e.currentTarget; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag');
+  const mv = ev => { splitSide().w = Math.round(Math.max(170, Math.min(innerWidth * .35, ev.clientX + 3))); SHELL.splitLay(); };
+  const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); saveS(); };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+});
+// side by side: what floats above the panels may reach into the other project's half, so the shell has to know its place
+function floats(){
+  if ($('#iswov') || $('.ovghost') || ['#ov', '#ov2', '#gate'].some(q => $(q).getClientRects().length)) return 'all';
+  return ['#ac', '#hov', '#acprev', '.olpop', '#toast.on'].map(q => document.querySelector(q)?.getBoundingClientRect()).filter(r => r?.width).map(r => [r.left - 24, r.top - 16, r.right + 24, r.bottom + 32]);
+}
+if (EMBED && !HOST) {
+  let t = 0, was = ''; const tell = () => { if (!st.split || t) return; t = requestAnimationFrame(() => { t = 0; const f = floats(), k = JSON.stringify(f); if (k !== was) { was = k; SHELL.splitClip(TAB, f === 'all'); } }); };
+  const mo = new MutationObserver(tell); mo.observe(document.body, {childList:true});
+  setTimeout(() => { for (const q of ['#ov', '#ov2', '#gate', '#ac', '#hov', '#acprev', '#toast']) if ($(q)) mo.observe($(q), {attributes:true, attributeFilter:['class', 'style'], childList:true}); }, 0);
+}
 $('#sideBtn').onclick = () => toggleSide();
 $('#hideSide').onclick = () => toggleSide(true);
 $('#layBtn').onclick = resetLayout;
@@ -4712,14 +4726,12 @@ async function confirmClose(){
 }
 window.__cortexEmbed = {
   closePending:() => closePending(), confirmClose:() => confirmClose(),
-  setSplit(on, pos){ st.split = !!on; st.splitPos = on ? pos || 'left' : ''; st.pdfTab = false; if (!on) setTreeOwner(null); else if (pos === 'left') setTreeOwner(null); layout(true); if (!on) setTimeout(() => { if (st.pdf) PDFV?.fit(); }, 300); },
-  // side-by-side: the left project shows ONE file tree for whichever project is being edited
-  setTreeOwner:o => setTreeOwner(o), renderTree:() => renderTree(),
-  treeHtml:() => $('#tree').innerHTML, outlineHtml:() => $('#outline').innerHTML,
-  treeClick(rel, a){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel); if (!row) return; (a ? row.querySelector(`[data-a="${a}"]`) : row.querySelector('.nm'))?.click(); },
-  outlineClick:ln => gotoLine(ln), sideBtn:id => $('#' + id)?.click(),
-  sideMenu(rel, x, y){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel) || $('#tree'); row.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:x, clientY:y})); },
-  dragText:rel => dragTextFor(rel), importFiles:(files, dir) => importFiles(files, dir), movePath:(a, b) => movePath(a, b),
+  // side by side (#42): both projects cover the whole window, one above the other, and the shell cuts out of each what
+  // is to be seen: of the active one the toolbar, the file panel and its half, of the other one only its half
+  setSplit(on, pos){ st.split = !!on; st.splitPos = on ? pos || 'left' : ''; st.pdfTab = false; document.documentElement.classList.toggle('sbs', st.split);
+    if (!on) { wrapEl.style.left = wrapEl.style.right = ''; } layout(true); if (!on) setTimeout(() => { if (st.pdf) PDFV?.fit(); }, 300); },
+  setRegion(l, r, side){ const R = document.documentElement.style; wrapEl.style.left = l + 'px'; wrapEl.style.right = r + 'px'; R.setProperty('--sw', side + 'px'); R.setProperty('--rc', (l + innerWidth - r) / 2 + 'px'); },
+  relayout:() => layout(true), topH:() => Math.round(wrapEl.getBoundingClientRect().top), floats:() => floats(),
   applyTheme, flush:async () => { edTabsSave(); await flushSave(); }, dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
   focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
@@ -4885,7 +4897,6 @@ function menuFor(t, e){
 document.addEventListener('contextmenu', e => {
   if (!D?.Menu) return;
   const t = e.target;
-  if (treeOwner && t.closest?.('#tree')) { e.preventDefault(); treeOwner.sideMenu(t.closest('.row')?.dataset.rel, e.clientX, e.clientY); return; }
   if (t === ta) return;                                              // editor has its own menu
   if (t.matches('input, select, textarea') ) return;               // text fields keep the system menu (it has Paste)
   if (t.closest('#gate')) return;
