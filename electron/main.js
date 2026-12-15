@@ -482,7 +482,8 @@ const OL = (() => {
    project, exactly like the Editing→Reviewing switch in the Overleaf editor does, and leaves it on.
    Note: the strict CSP above is installed on session.defaultSession only, so it does not touch this partition. */
 const OLWEB = (() => {
-  const SITE = 'https://www.overleaf.com';
+  // CORTEX_OVERLEAF_WEB: local stand-in for overleaf.com in end-to-end tests (development builds only)
+  const SITE = (DEV && process.env.CORTEX_OVERLEAF_WEB) || 'https://www.overleaf.com';
   const SSO_POPUP = /(^|\.)(overleaf\.com|google\.com|orcid\.org|apple\.com|microsoftonline\.com|live\.com)$/i;
   let ses = null, loginWin = null, loginP = null;
   const S = () => {
@@ -492,23 +493,9 @@ const OLWEB = (() => {
     ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
     return ses;
   };
-  const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-  const meta = (html, name) => {
-    const tag = new RegExp(`<meta[^>]*\\bname=["']${name}["'][^>]*>`, 'i').exec(html); if (!tag) return null;
-    const c = /\bcontent="([^"]*)"/i.exec(tag[0]) || /\bcontent='([^']*)'/i.exec(tag[0]);
-    return c ? unesc(c[1]) : null;
-  };
-  const go = (url, {timeout = 30000, ...init} = {}) => {
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
-    return S().fetch(url, {credentials:'include', redirect:'follow', cache:'no-store', ...init, signal:ac.signal}).finally(() => clearTimeout(t));
-  };
-  // an HTML page of overleaf.com with the session; signedIn = not bounced to /login and a user id in the page
-  async function page(pathname){
-    const r = await go(SITE + pathname, {headers:{Accept:'text/html'}});
-    const html = await r.text(), final = new URL(r.url || SITE + pathname);
-    const userId = meta(html, 'ol-user_id') || '';
-    return {status:r.status, html, signedIn:!/^\/login\b/.test(final.pathname) && /^[0-9a-f]{24}$/i.test(userId), userId, email:meta(html, 'ol-usersEmail') || '', csrf:meta(html, 'ol-csrfToken') || ''};
-  }
+  // protocol (pages, real-time service, comments, tracked changes): electron/overleaf-web.js
+  const web = require('./overleaf-web.js').createOverleafWeb({fetch:(u, o) => S().fetch(u, o), site:SITE, log:line => OL.log(line)});
+  const {go, page, socket, meta} = web;
   // the e-mail shown in Settings (no secret); the session itself is only the partition's cookies
   const infoFile = path.join(DATA, '.electron', 'overleaf-web.json');
   const remember = email => { try { if (email) fs.writeFileSync(infoFile, JSON.stringify({email})); else fs.rmSync(infoFile, {force:true}); } catch(e) {} };
@@ -524,52 +511,9 @@ const OLWEB = (() => {
     catch(e) { return {signedIn:null, error:String(e?.message || e)}; }    // offline: unknown
   }
 
-  // Overleaf's real-time service (socket.io 0.9, xhr-polling transport) delivers the project's current per-user track
-  // changes map in "joinProjectResponse" – it is not in the HTML page. Needed because the track_changes route takes the
-  // whole map (the Overleaf editor itself always sends {...everyone, me:true}); sending only {me:true} could wipe
-  // colleagues' Review settings.
-  async function socket(projectId, wsUrl){
-    const u = new URL(wsUrl || '/socket.io', SITE), base = u.origin + u.pathname.replace(/\/+$/, '');
-    const q = () => `projectId=${projectId}&t=${Date.now()}`;
-    const hs = await go(`${base}/1/?${q()}`);
-    const hsText = await hs.text();
-    if (!hs.ok) throw new Error(`real-time handshake HTTP ${hs.status}`);
-    const [sid, , , transports = ''] = hsText.split(':');
-    if (!sid || !transports.split(',').includes('xhr-polling')) throw new Error('real-time handshake: ' + hsText.slice(0, 120));
-    const url = `${base}/1/xhr-polling/${sid}`;
-    const decode = s => {
-      if (s.charAt(0) !== '�') return s ? [s] : [];
-      const out = []; let i = 1;
-      while (i < s.length) { const j = s.indexOf('�', i); if (j < 0) break; const n = +s.slice(i, j); out.push(s.substr(j + 1, n)); i = j + 1 + n + 1; }
-      return out;
-    };
-    const queue = [];
-    async function next(deadline){
-      while (!queue.length) {
-        if (Date.now() > deadline) throw new Error('real-time: no answer in time');
-        const r = await go(`${url}?${q()}`, {timeout:Math.max(2000, Math.min(25000, deadline - Date.now()))});
-        if (!r.ok) throw new Error(`real-time poll HTTP ${r.status}`);
-        for (const pkt of decode(await r.text())) {
-          const m = /^(\d):([^:]*):([^:]*):?([\s\S]*)$/.exec(pkt); if (!m) continue;
-          if (m[1] === '0') throw new Error('real-time: disconnected');
-          if (m[1] === '7') throw new Error('real-time error: ' + m[4]);
-          if (m[1] === '5') { try { queue.push(JSON.parse(m[4])); } catch(e) {} }
-        }
-      }
-      return queue.shift();
-    }
-    async function waitFor(name, ms){
-      const deadline = Date.now() + ms;
-      for (;;) {
-        const ev = await next(deadline);
-        if (ev?.name === 'connectionRejected') throw new Error('Overleaf refused the connection: ' + JSON.stringify(ev.args?.[0]?.message || ev.args?.[0] || ''));
-        if (ev?.name === name) return ev.args?.[0];
-      }
-    }
-    const close = () => go(`${url}?disconnect=1&${q()}`, {timeout:5000}).then(r => r.text()).catch(() => {});
-    return {waitFor, close};
-  }
-
+  // The project's current per-user track changes map only comes with "joinProjectResponse" of the real-time service – it is
+  // not in the HTML page. Needed because the track_changes route takes the whole map (the Overleaf editor itself always
+  // sends {...everyone, me:true}); sending only {me:true} could wipe colleagues' Review settings.
   // → {state:'ok'} | {state:'notsignedin'} | {state:'failed', detail}
   async function ensureReview(projectId){
     if (!/^[0-9a-f]{24}$/i.test(String(projectId || ''))) return {state:'failed', detail:'Unknown Overleaf project id.'};
@@ -627,13 +571,24 @@ const OLWEB = (() => {
   }
   async function logout(){
     if (loginWin && !loginWin.isDestroyed()) loginWin.close();
-    await S().clearStorageData();
+    await S().clearStorageData(); web.forget();
     remember('');
     await S().clearCache().catch(() => {});
     return {signedIn:false};
   }
-  return {state, login, logout, ensureReview};
+  return {state, login, logout, ensureReview, web};
 })();
+// comments and tracked changes: the project id always comes from the folder's Git remote, never from the page
+async function olPid(dir){
+  const s = await OL.api.status(ex(dir)); if (!s.linked || !s.projectId) throw Object.assign(new Error('This project is not connected to Overleaf.'), {code:'notlinked'});
+  return s.projectId;
+}
+const olCall = fn => async (e, dir, ...a) => { const id = await olPid(dir); try { return await fn(id, ...a); } catch(err) { return {state:'failed', code:'unreachable', detail:String(err?.message || err)}; } };
+h('ol:review', olCall(id => OLWEB.web.review(id)));
+h('ol:thread', olCall((id, o) => OLWEB.web.threadAction(id, o)));
+h('ol:accept', olCall((id, docId, ids) => OLWEB.web.accept(id, docId, ids)));
+h('ol:reject', olCall((id, docId, ids) => OLWEB.web.reject(id, docId, ids)));
+h('ol:comment', olCall((id, o) => OLWEB.web.comment(id, o)));
 h('ol:webState', () => OLWEB.state());
 h('ol:webLogin', () => OLWEB.login());
 h('ol:webLogout', () => OLWEB.logout());
