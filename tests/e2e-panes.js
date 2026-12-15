@@ -26,7 +26,12 @@ const RUN1 = LIB + `
   r.term = vis(x, '#cpTerm') && !vis(x, '#cpChat') && !vis(x, '#cpIn'); r.oneTerm = C.CP.tabs.length; r.kind = C.CP.act.kind;
   r.termFocus = !!x.d.activeElement.closest('#cpTermBody');
   x.d.querySelector('#cpTermBtn').click(); await sleep(200); r.chat = vis(x, '#cpChat'); x.d.querySelector('#cpTermBtn').click(); await sleep(200); r.back = vis(x, '#cpTerm');
-  const pty = C.CP.act.id;
+  const pty = C.CP.act.id, seen = () => { const b = C.CP.act.term.buffer.active; let t = ''; for (let i = 0; i < b.length; i++) t += b.getLine(i).translateToString(true); return t; };
+  // files dropped on the terminal arrive as paths, "Fix with Claude" sends its prompt there
+  { const dt = new x.W.DataTransfer(); dt.setData('text/x-cortex-file', 'chapters/intro.tex'); x.d.querySelector('#claude').dispatchEvent(new x.W.DragEvent('drop', {bubbles:true, cancelable:true, dataTransfer:dt})); }
+  await sleep(700); r.dropPath = /chapters.intro\\.tex/.test(seen());
+  C.st.issues = [{type:'error', msg:'Undefined control sequence', file:'main.tex', line:3}]; x.d.querySelector('#cpFix').click(); await sleep(1500);
+  r.fix = /Undefined control sequence/.test(seen()) && C.CP.act.id === pty && vis(x, '#cpTerm');
   // Review in Ctrl+Tab without ever opening it
   r.names = await pick(x, 'Review'); r.rvOpened = vis(x, '#rv'); r.lastKeyRv = x.d.querySelector('#rv').classList.contains('act');
   // merge Review into the file panel
@@ -69,7 +74,7 @@ const RUN3 = LIB + ` const x = await ready(), r = {}; r.strip = strip(x); r.pane
   const a = await setup(), eq = (r, o) => { for (const [k, v] of Object.entries(o)) check(r[k] === v, `${k}: ${JSON.stringify(r[k])}`); };
   console.log('Run 1'); const r = await a.run(RUN1, {shot:OUT && path.join(OUT, 'panes-dark.png'), settings:{theme:'dark'}});
   if (r.error) { console.log(r); failed++; } else {
-    eq(r, {noStrip:'', term:true, oneTerm:1, kind:'claude', termFocus:true, chat:true, back:true, rvOpened:true, lastKeyRv:true, drop1:true, s1:'side,rv*', rvFront:true, folded:true, unfolded:true, unfoldBySwitch:true, tree:true, rvShortcutFront:true, rvClosed:true, rvAgain:'side,rv*', drop2:true, pdfFront:true, pvbar:true, alive:true, clFront:true, edTab:false, out:true, s3:'side,rv*', both:true, peek:true, peekOff:true, pdfEd:true, pdfInEd:true, reset:''});
+    eq(r, {noStrip:'', term:true, oneTerm:1, kind:'claude', termFocus:true, chat:true, back:true, dropPath:true, fix:true, rvOpened:true, lastKeyRv:true, drop1:true, s1:'side,rv*', rvFront:true, folded:true, unfolded:true, unfoldBySwitch:true, tree:true, rvShortcutFront:true, rvClosed:true, rvAgain:'side,rv*', drop2:true, pdfFront:true, pvbar:true, alive:true, clFront:true, edTab:false, out:true, s3:'side,rv*', both:true, peek:true, peekOff:true, pdfEd:true, pdfInEd:true, reset:''});
     check(/pv,cl\*/.test(r.s2), 's2 ' + r.s2); check(r.four.split(',').length === 4, 'four ' + r.four); check(!/pv/.test(r.s4), 's4 ' + r.s4); check(r.names.some(n => /Review/.test(n)), 'Review in the switcher');
   }
   console.log('Run 2 – restart'); const r2 = await a.run(RUN2, {shot:OUT && path.join(OUT, 'panes-light.png'), settings:{theme:'light'}}); if (r2.error) console.log(r2);

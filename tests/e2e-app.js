@@ -10,7 +10,7 @@ const frames = () => [...document.querySelectorAll('iframe')].map(f => f.content
 async function ready(dir){
   await until(() => window.CortexShell); window.CortexShell.openProject(dir || PROJ);
   const W = await until(() => frames().find(w => w.__cortex.st.dir === (dir || PROJ))), C = W.__cortex;
-  C.CP.claudePath = 'C:/Windows/System32/whoami.exe';               // never start the real Claude Code in a test
+  C.CP.claudePath = 'C:/Windows/System32/sort.exe';                 // never start the real Claude Code in a test; this one only echoes what is sent
   await until(() => C.OLS.status && !C.OLS.busy && !C.st.compiling && !W.document.querySelector('#ta').readOnly);
   return {W, C, d:W.document, ta:W.document.querySelector('#ta')};
 }
