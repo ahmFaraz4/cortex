@@ -56,19 +56,28 @@ const safeLinks = w => {
   w.webContents.on('will-frame-navigate', ev => { if (!ev.url.startsWith('app://')) { ev.preventDefault(); if (/^https?:|^mailto:/.test(ev.url)) shell.openExternal(ev.url); } });
 };
 const statePath = path.join(DATA, '.electron', 'window.json');
-function loadState(){ try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch(e) { return {width:1440, height:900}; } }
-function saveState(){ if (!win || win.isDestroyed()) return; try { const b = win.getNormalBounds(); fs.writeFileSync(statePath, JSON.stringify({...b, max:win.isMaximized()})); } catch(e) {} }
+// size and position of the main window: electron/winstate.js (a window snapped to half the screen is remembered as maximized)
+const WS = require('./winstate.js');
+let winTrack = null, winSaveT = 0;
+function loadState(){ try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch(e) { return null; } }
+function saveState(){ if (!win || win.isDestroyed() || !winTrack) return; try { fs.writeFileSync(statePath, JSON.stringify(winTrack.state())); } catch(e) {} }
+const workAreaOf = b => screen.getDisplayMatching(b).workArea;
 
 function createWindow(){
-  const s = loadState();
+  const primary = screen.getPrimaryDisplay().workArea, others = screen.getAllDisplays().map(d => d.workArea).filter(a => a.x !== primary.x || a.y !== primary.y);
+  const s = WS.restore(loadState(), [primary, ...others]);
   win = new BrowserWindow({
-    x:s.x, y:s.y, width:s.width || 1440, height:s.height || 900, minWidth:960, minHeight:600,
+    ...s.bounds, minWidth:960, minHeight:600,
     title:'Cortex', backgroundColor:'#111315', show:false, autoHideMenuBar:true,
     frame:false,                     // no Windows title bar: shell.html slides its own one down from the top edge
     icon:path.join(APP_DIR, 'build', 'icon.png'),
     webPreferences:WEBPREFS
   });
-  if (s.max) win.maximize();
+  if (s.maximize) win.maximize();
+  winTrack = WS.tracker(win, workAreaOf, s.bounds, s.maximize);
+  // remembered while the window floats freely; written shortly after every change too, so a crash keeps it
+  const track = () => { clearTimeout(winSaveT); winSaveT = setTimeout(() => { if (!win.isDestroyed()) { winTrack.update(); saveState(); } }, 400); };   // after maximize / snap animations
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) win.on(ev, track);
   win.setMenuBarVisibility(false);
   win.once('ready-to-show', () => (DEV && process.env.CORTEX_TEST) ? win.showInactive() : win.show());   // test runs open in the background
   win.on('close', saveState);
