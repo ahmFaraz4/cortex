@@ -154,6 +154,24 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   await w.__ev('openFile("chapters/01_einleitung.tex")'); await sleep(200);
   console.log('13. unfinished:', [String.raw`Text \section`, String.raw`Text \textbf{abc`, 'Text $x+', 'Fertiger Satz.', String.raw`\item`, String.raw`a \\`].map(t => JSON.stringify(t) + '=' + ul(t)).join(' '));
   ta.value = good; ta.dispatchEvent(new w.Event('input')); await sleep(400);
+  // 14b. open tabs come back per project (#31): order, active file, caret; missing files are skipped
+  const must = (ok, what) => { console.log('   ', ok ? 'ok  ' : 'FAIL', what); if (!ok) { console.log('TEST FAIL', what); process.exit(1); } };
+  console.log('13b. Tabs per project:');
+  fs.writeFileSync(V + '/gone.tex', 'x\n');
+  w.__ev('closeTabs(null)');
+  for (const f of ['references.bib', 'chapters/01_einleitung.tex', 'gone.tex', 'main.tex', 'preamble.tex']) await w.__ev(`openFile("${f}")`);
+  await w.__ev('openFile("chapters/01_einleitung.tex")'); ta.setSelectionRange(7, 12);
+  await w.__ev(`openProject(${JSON.stringify(HOME + '/Uni/Alt/Bericht')})`);
+  must(w.__ev('st.open.join()') === 'bericht.tex', 'another project only opens its own main file');
+  fs.rmSync(V + '/gone.tex');
+  await w.__ev(`openProject(${JSON.stringify(V)})`); await sleep(50);
+  must(w.__ev('st.open.join()') === 'references.bib,chapters/01_einleitung.tex,main.tex,preamble.tex', 'same tabs in the same order, missing file skipped');
+  must(w.__ev('st.cur') === 'chapters/01_einleitung.tex' && ta.value === good, 'last active tab is open again');
+  must(ta.selectionStart === 7 && ta.selectionEnd === 12, 'caret / selection restored');
+  w.__ev('closeTabs(null)'); await sleep(250);
+  must(!w.__ev('S.edTabs[st.dir]'), 'no tabs left → nothing remembered');
+  await w.__ev(`openProject(${JSON.stringify(V)})`); await sleep(50);
+  must(w.__ev('st.open.join()') === 'main.tex', 'falls back to the main file');
   // 14. close project
   await w.__ev('closeProject()'); await sleep(100);
   console.log('14. Close project:', $('#projName').textContent, '| last:', JSON.stringify(w.__ev('S.last')), '| dialog:', !!$('#pN'), '| tabs:', w.__ev('st.open.length'));

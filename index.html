@@ -2440,21 +2440,53 @@ $('#tree').addEventListener('click', async e => {
   }
   else { st.sel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''; openFile(rel); }
 });
+// read a project file into a buffer (null: cannot be read)
+async function loadBuf(rel, quiet){
+  const e = extOf(rel), p = join(st.dir, rel);
+  try {
+    if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'); return {kind:'text', text:t, saved:t}; }
+    if (IMG[e]) { const d = await D.fs.readFile(p, 'base64'); return {kind:'image', src:`data:${IMG[e]};base64,${d}`}; }
+    return {kind:e === 'pdf' ? 'pdf' : 'binary'};
+  } catch(err) { if (!quiet) toast('Cannot open ' + rel + ': ' + err.message); return null; }
+}
+/* open editor tabs per project (#31), next to the PDF pane's tabs (S.pdfRefs): which files are open, in which order,
+   the active one, and caret + scroll position of each. Saved on every tab change, so it also survives a crash. */
+function edTabsSave(){
+  if (!st.dir || !st.tabsReady) return;
+  S.edTabs = S.edTabs || {};
+  const pos = {};
+  for (const r of st.open) {
+    const b = st.bufs[r]; if (b?.kind !== 'text') continue;
+    const live = r === st.cur && ta.value === b.text, top = live ? (eds.clientHeight ? eds.scrollTop : st.edTop ?? b.scroll) : b.scroll;
+    const p = [Math.round(top || 0), live ? ta.selectionStart : b.selA || 0, live ? ta.selectionEnd : b.selB || 0];
+    if (p.some(x => x)) pos[r] = p;
+  }
+  const n = {open:[...st.open], cur:st.cur, pos}, k = JSON.stringify(n);
+  if (JSON.stringify(S.edTabs[st.dir]) === k) return;
+  if (n.open.length) S.edTabs[st.dir] = n; else delete S.edTabs[st.dir];
+  saveS();
+}
+async function edTabsRestore(){
+  const dir = st.dir, m = S.edTabs?.[dir];
+  for (const r of Array.isArray(m?.open) ? m.open : []) {
+    if (typeof r !== 'string' || st.bufs[r] || !(await D.fs.exists(join(dir, r)).catch(() => false))) continue;   // gone meanwhile: skip it
+    const b = await loadBuf(r, true); if (st.dir !== dir) return; if (!b) continue;
+    const p = m.pos?.[r];
+    if (b.kind === 'text' && Array.isArray(p)) { b.scroll = +p[0] || 0; b.selA = Math.min(+p[1] || 0, b.text.length); b.selB = Math.min(+p[2] || 0, b.text.length); }
+    st.bufs[r] = b; st.open.push(r);
+  }
+  await openFile(st.open.includes(m?.cur) ? m.cur : st.open[st.open.length - 1] || st.main);
+  if (st.dir === dir) { st.tabsReady = true; edTabsSave(); }
+}
+let edTabsT = 0; const edTabsSoon = () => { clearTimeout(edTabsT); edTabsT = setTimeout(edTabsSave, 150); };   // renderTabs runs while typing: only note it there
+setInterval(edTabsSave, 5000);                    // caret and scroll position while you only read
+window.addEventListener('pagehide', edTabsSave);
 async function openFile(rel){
   await flushSave();
   const prev = st.bufs[st.cur];
   if (prev && prev.kind === 'text') { prev.scroll = eds.clientHeight ? eds.scrollTop : st.edTop ?? prev.scroll; prev.selA = ta.selectionStart; prev.selB = ta.selectionEnd; }
   let b = st.bufs[rel];
-  if (!b) {
-    const e = extOf(rel), p = join(st.dir, rel);
-    try {
-      if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'); b = {kind:'text', text:t, saved:t}; }
-      else if (IMG[e]) { const d = await D.fs.readFile(p, 'base64'); b = {kind:'image', src:`data:${IMG[e]};base64,${d}`}; }
-      else if (e === 'pdf') b = {kind:'pdf'};
-      else b = {kind:'binary'};
-    } catch(err) { toast('Cannot open ' + rel + ': ' + err.message); return; }
-    st.bufs[rel] = b;
-  }
+  if (!b) { b = await loadBuf(rel); if (!b) return; st.bufs[rel] = b; }
   if (!st.open.includes(rel)) st.open.push(rel);
   st.cur = rel; showBuf(); renderTabs(); renderTree(); mruSoon();
 }
@@ -2523,6 +2555,7 @@ function colorMenu(key){
   return {label:'Change color', submenu:[...TABCOL.map(([n, c]) => ({label:n, type:'radio', checked:cur === c, click:() => setTabColor(key, c)})), sep, {label:'No color', type:'radio', checked:!cur, click:() => setTabColor(key, '')}]};
 }
 function renderTabs(){
+  edTabsSoon();
   if (typeof dragPane !== 'undefined' && dragPane) { tabsLater = true; return; }   // never remove the element being dragged
   const t = $('#tabs');
   const pdfT = dockOn() ? `<div class="tab pdft${st.pdfTab ? ' on' : ''}" data-pdf="1" draggable="true" data-pane-drag="pv" title="PDF — drag it out to place it beside the editor or into its own window"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><i class="tdot" style="background:var(--ok)"></i>PDF${st.split ? '' : '<button class="x" data-undock="1" title="Show the PDF beside the editor again">⇥</button>'}</div>` : '';
@@ -3509,6 +3542,7 @@ function resetProjectState(){
   st.epoch++; clearTimeout(compT); clearTimeout(saveT);
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
+  edTabsSave(); st.tabsReady = false;
   st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = ''; st.tree = [];
   st.issues = []; st.lineErr = {}; PDFV?.clear(); ptReset(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = '';
   st.kpse = undefined; st.kpseMiss = new Set(); st.buildDirs = ''; st.lastFatal = false; st.lastLog = ''; st.fmtKey = '';
@@ -3561,7 +3595,7 @@ async function openProject(path){
   ta.readOnly = true;                                           // no typing until we know whether Overleaf has to be fetched first
   let olRes = null;
   try {
-    await openFile(st.main);
+    await edTabsRestore();
     scanProject();
     await olRefresh();
     // Overleaf-linked: fetch + merge first (editor locked meanwhile), then the first compile sees the merged files
@@ -4415,7 +4449,7 @@ window.__cortexEmbed = {
   outlineClick:ln => gotoLine(ln), sideBtn:id => $('#' + id)?.click(),
   sideMenu(rel, x, y){ const row = [...document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === rel) || $('#tree'); row.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:x, clientY:y})); },
   dragText:rel => dragTextFor(rel), importFiles:(files, dir) => importFiles(files, dir), movePath:(a, b) => movePath(a, b),
-  applyTheme, flush:() => flushSave(), dir:() => st.dir, name:() => st.proj,
+  applyTheme, flush:async () => { edTabsSave(); await flushSave(); }, dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
   focus(){ if (st.bufs[st.cur]?.kind === 'text' && !ov.classList.contains('open')) ta.focus({preventScroll:true}); },
   openProject:p => openProject(p), projectsDlg:() => projectsDlg(), newProjectDlg:() => newProjectDlg(), settingsDlg:() => settingsDlg(),
