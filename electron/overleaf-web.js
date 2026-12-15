@@ -11,6 +11,9 @@
 // Message contents and cookies are never logged.
 'use strict';
 
+const path = require('path');
+// review.js lives next to index.html (one copy for the page and for this file); diff / merge of texts
+const RT = require(path.join(__dirname, '..', 'review.js'));
 const ID = /^[0-9a-f]{24}$/i;
 const CAN_EDIT = /^(owner|readAndWrite)$/;                 // may accept / reject; 'review' may only comment
 const CSRF_TTL = 4 * 60000, MAX_DOCS = 80;
@@ -37,6 +40,18 @@ function docPaths(root){
   walk(root?.[0], ''); return out;
 }
 const userName = u => u ? [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.email || '' : '';
+const usersOf = proj => { const users = {}; for (const u of [proj?.owner, ...(proj?.members || [])]) if (u?._id) users[u._id] = userName(u); return users; };
+// one document as the Review panel shows it: its text and its comments / tracked changes with positions in that text
+function fileData(docId, src, users, threads){
+  const f = {docId, text:src.text, readonly:!!src.readonly, comments:[], changes:[]};
+  for (const c of src.comments) if (typeof c?.op?.c === 'string' && typeof c.op.p === 'number' && (!threads || threads[c.op.t || c.id])) f.comments.push({threadId:c.op.t || c.id, p:c.op.p, text:c.op.c});
+  for (const c of src.changes) {
+    const kind = typeof c?.op?.i === 'string' ? 'ins' : typeof c?.op?.d === 'string' ? 'del' : ''; if (!kind || typeof c.op.p !== 'number') continue;
+    const uid = String(c.metadata?.user_id || '');
+    f.changes.push({id:c.id, kind, p:c.op.p, text:kind === 'ins' ? c.op.i : c.op.d, userId:uid, author:users[uid] || 'Unknown', ts:+new Date(c.metadata?.ts) || 0});
+  }
+  return f;
+}
 
 /* Reject = put the document back. All positions refer to the same text; the ops are applied one after the other, so
    they go from the end of the document to its start. At the same position the deleted text belongs in front of the
@@ -192,7 +207,7 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
       const [th, rg] = await Promise.all([api(projectId, 'GET', '/threads'), api(projectId, 'GET', '/ranges')]);
       if (th.state !== 'ok') return th; if (rg.state !== 'ok') return rg;
       if (!isThreads(th.json) || !Array.isArray(rg.json)) return fail(UNSUPPORTED, 'unsupported');
-      const users = {}; for (const u of [j.proj.owner, ...(j.proj.members || [])]) if (u?._id) users[u._id] = userName(u);
+      const users = usersOf(j.proj);
       const threads = {}; for (const [id, t] of Object.entries(th.json)) if (t?.messages?.length) threads[id] = normThread(t, users);
       const files = {}; let nc = 0, nt = 0, n = 0;
       for (const d of rg.json) {
@@ -200,14 +215,8 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
         if (!(d.ranges.comments?.length || d.ranges.changes?.length)) continue;
         // text and ranges from one answer, so the positions are exact; without it the plain /ranges answer is used
         let x = null; if (n++ < MAX_DOCS) { try { x = await joinDoc(j.io, d.id); } catch(e) { log('review: document not readable – ' + (e.refused ? 'refused' : 'connection')); } }
-        const src = x && !x.unsupported ? x : {text:null, comments:d.ranges.comments || [], changes:d.ranges.changes || []};
-        const f = {docId:d.id, text:src.text, readonly:!!x?.unsupported, comments:[], changes:[]};
-        for (const c of src.comments) if (typeof c?.op?.c === 'string' && typeof c.op.p === 'number' && threads[c.op.t || c.id]) f.comments.push({threadId:c.op.t || c.id, p:c.op.p, text:c.op.c});
-        for (const c of src.changes) {
-          const kind = typeof c?.op?.i === 'string' ? 'ins' : typeof c?.op?.d === 'string' ? 'del' : ''; if (!kind || typeof c.op.p !== 'number') continue;
-          const uid = String(c.metadata?.user_id || '');
-          f.changes.push({id:c.id, kind, p:c.op.p, text:kind === 'ins' ? c.op.i : c.op.d, userId:uid, author:users[uid] || 'Unknown', ts:+new Date(c.metadata?.ts) || 0});
-        }
+        const src = x && !x.unsupported ? x : {text:null, readonly:!!x?.unsupported, comments:d.ranges.comments || [], changes:d.ranges.changes || []};
+        const f = fileData(d.id, src, users, threads);
         if (f.comments.length || f.changes.length) files[path] = f;
         nc += f.comments.length; nt += f.changes.length;
       }
@@ -254,8 +263,9 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
   }
 
   // sends one edit of a document and waits until Overleaf has applied it
-  async function submit(io, docId, version, op){
-    await io.call('applyOtUpdate', docId, {doc:docId, op, v:version});
+  // meta {tc} = tracked: Overleaf records the edit as a suggestion (tc is the seed of the new change ids)
+  async function submit(io, docId, version, op, meta){
+    await io.call('applyOtUpdate', docId, {doc:docId, op, v:version, ...(meta ? {meta} : {})});
     await io.until(() => {
       const bad = io.take(e => e?.name === 'otUpdateError'); if (bad) throw new Error('Overleaf did not apply the change: ' + String(bad.args?.[0]?.message || bad.args?.[0] || ''));
       return io.take(e => e?.name === 'otUpdateApplied' && e.args?.[0]?.doc === docId && !e.args[0].op);   // without op = our own
@@ -272,8 +282,10 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
         const docId = docOf(j); if (!docId) return fail('This file was not found in the Overleaf project.', 'gone');
         const x = await joinDoc(j.io, docId); if (x.unsupported) return fail(UNSUPPORTED, 'unsupported');
         const p = await plan(x, j, i, docId); if (p.done) return p.done;
-        await submit(j.io, docId, x.version, p.op);
-        return {state:'ok', ...p.result};
+        await submit(j.io, docId, x.version, p.op, p.meta);
+        // after: read the document again on the same connection (its new ranges); a failure there does not undo the edit
+        const more = p.after ? await p.after(j.io, docId).catch(() => ({})) : {};
+        return {state:'ok', ...p.result, ...more};
       } catch(e) { last = String(e?.message || e); log('review: edit failed, attempt ' + (i + 1)); }
       finally { j.io.close(); }
     }
@@ -281,6 +293,32 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
     const j = await join(projectId); if (j.state !== 'ok') return fail(last);
     try { const x = await joinDoc(j.io, docOf(j)); const p = x.unsupported ? {} : await plan(x, j, 2, docOf(j)); if (p.done?.state === 'ok') return p.done; } catch(e) {} finally { j.io.close(); }
     return fail(last);
+  }
+
+  // the document right after an edit, as the Review panel shows it
+  const readBack = (j, docId) => async io => {
+    await io.call('leaveDoc', docId).catch(() => {});
+    const y = await joinDoc(io, docId); if (y.unsupported) return {};
+    return {file:fileData(docId, y, usersOf(j.proj)), users:usersOf(j.proj), userId:j.userId, permission:j.permission};
+  };
+
+  /* Review mode: your own edits of `file` as tracked changes. base = the text before them (common ancestor with
+     Overleaf), text = the text now. Overleaf's text may have moved on (colleagues): their edits are kept and only yours
+     are sent, merged in (review.js merge3). → {state:'ok', sent, conflicts, file?} | {state:'notsignedin'} | failed */
+  async function track(projectId, {file, base, text} = {}){
+    if (!ID.test(String(projectId || '')) || typeof file !== 'string' || !file || typeof base !== 'string' || typeof text !== 'string') return fail('Invalid request.');
+    if (base === text) return {state:'ok', sent:0, conflicts:0};
+    const seed = newId().slice(0, 18);                        // 18 hex characters, Overleaf adds a 6-digit counter per change
+    const r = await edit(projectId, j => Object.keys(j.paths).find(id => j.paths[id] === file), (x, j, attempt, docId) => {
+      if (j.permission === 'readOnly') return {done:fail('Your Overleaf account may only read this project.', 'noaccess')};
+      // an earlier attempt whose answer got lost may have arrived after all: then it is not sent again
+      if (attempt && RT.contains(base, text, x.text)) return {done:{state:'ok', sent:0, conflicts:0}};
+      const m = RT.merge3(base, text, x.text);
+      if (m.text === x.text) return {done:{state:'ok', sent:0, conflicts:m.conflicts}};
+      const op = RT.trackOps(x.text, m.text, x.changes, j.userId);
+      return {op, meta:{tc:seed}, result:{sent:op.length, conflicts:m.conflicts}, after:readBack(j, docId)};
+    });
+    log(`review: tracked edit → ${r.state}${r.sent ? ' (' + r.sent + ' ops)' : ''}${r.conflicts ? ', overlapping a colleague' : ''}`); return r;
   }
 
   // → {state:'ok', n, text} – text is the document as it should be on Overleaf now
@@ -302,19 +340,21 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
     if (!ID.test(String(projectId || '')) || typeof text !== 'string' || typeof quote !== 'string' || !quote || !Number.isInteger(p) || text.slice(p, p + quote.length) !== quote) return fail('Select the text for the comment first.');
     if (typeof content !== 'string' || !content.trim()) return fail('The comment is empty.');
     const threadId = newId(); let posted = false;
-    const r = await edit(projectId, j => Object.keys(j.paths).find(id => j.paths[id] === file), async (x, j) => {
+    const r = await edit(projectId, j => Object.keys(j.paths).find(id => j.paths[id] === file), async (x, j, attempt, docId) => {
       if (j.permission === 'readOnly') return {done:fail('Your Overleaf account may only read this project.', 'noaccess')};
       if (x.comments.some(c => (c.op.t || c.id) === threadId)) return {done:{state:'ok', threadId}};
-      if (x.text !== text) return {done:{state:'outofsync'}};
+      // Overleaf's text may differ a little (a colleague typed meanwhile): the quoted text is looked up there
+      const at = x.text === text ? p : RT.anchor(text, x.text, [{p, text:quote}], RT.lineHunks)[0].a;
+      if (at == null || x.text.slice(at, at + quote.length) !== quote) return {done:{state:'outofsync'}};
       if (!posted) { const m = await api(projectId, 'POST', `/thread/${threadId}/messages`, {content}); if (m.state !== 'ok') return {done:m}; posted = true; }
-      return {op:[{c:quote, p, t:threadId}], result:{threadId}};
+      return {op:[{c:quote, p:at, t:threadId}], result:{threadId}, after:readBack(j, docId)};
     });
     // the message exists but its place in the text does not: take it back
     if (r.state !== 'ok' && posted) { const j = await join(projectId).catch(() => null); if (j?.state === 'ok') { j.io.close(); const d = Object.keys(j.paths).find(id => j.paths[id] === file); if (d) await api(projectId, 'DELETE', `/doc/${d}/thread/${threadId}`).catch(() => {}); } }
     log(`review: new comment → ${r.state}`); return r;
   }
 
-  return {go, page, socket, meta, review, threadAction, accept, reject, comment, forget:() => csrf.clear()};
+  return {go, page, socket, meta, review, threadAction, accept, reject, comment, track, forget:() => csrf.clear()};
 }
 
 module.exports = {createOverleafWeb, rejectOps, newId, docPaths};

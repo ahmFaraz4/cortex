@@ -64,6 +64,14 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 #olBtn.busy svg{animation:olspin 1s linear infinite}
 #olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}.olgrp.warn #olBadge{background:var(--warn)}
 @media (max-width:1100px){.oltx small{display:none}}@media (max-width:900px){.oltx{display:none}}
+/* Edit / Review switch (Overleaf projects): Review = your edits become tracked changes (suggestions) */
+.olmode{display:flex;align-items:stretch;height:34px;border:1px solid var(--line);border-radius:11px;background:var(--field);padding:2px;gap:2px;flex:none}
+.olmode button{border:0;background:transparent;border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
+.olmode button:hover{color:var(--ink)}.olmode button.on{background:var(--raise);color:var(--ink);box-shadow:var(--sh1)}
+.olmode button[data-m=review].on{background:color-mix(in srgb,var(--rvins) 18%,var(--raise));color:var(--rvins)}
+.olmode .ic{width:15px;height:15px}
+.olmode .pend{font-size:10px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--rvins);color:#fff;display:inline-flex;align-items:center;justify-content:center}.olmode .pend:empty{display:none}.olmode .pend.w{background:var(--warn)}
+@media (max-width:1000px){.olmode .lbl{display:none}}
 .olpop{position:fixed;z-index:60;width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh3);padding:14px;font-size:12.5px;animation:popIn .2s var(--spring)}
 .oph{display:flex;gap:10px;align-items:center;margin-bottom:10px}.opdot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}.opdot.pend{background:var(--acc)}.opdot.warn{background:var(--warn)}
 .olpop dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0 0 12px}.olpop dt{color:var(--mut)}.olpop dd{margin:0;overflow-wrap:anywhere}.olpop .mono{font:11.5px var(--mono)}
@@ -339,7 +347,9 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 .rvq{color:var(--mut);font-size:11.5px;overflow-wrap:anywhere}.rvq mark{background:light-dark(rgba(255,204,0,.32),rgba(227,179,65,.26));color:var(--ink);border-radius:3px;padding:0 2px}
 .rvm .h{display:flex;align-items:center;gap:6px}.rvm .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvm .h span{color:var(--mut);font-size:11.5px;white-space:nowrap}.rvm .h .mn{margin-left:auto}
 .rvm .t{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text}
-.rvm .t.ins{text-decoration:underline 2px var(--c)}.rvm .t.del{text-decoration:line-through;text-decoration-color:var(--err)}
+.rvm .t.ins{color:var(--rvins);text-decoration:underline 2px var(--rvins);text-underline-offset:2px}.rvm .t.del{color:var(--rvdel);text-decoration:line-through;text-decoration-color:var(--rvdel)}
+.rvc.loc .rvm .h .st{margin-left:auto;font-size:10.5px;padding:0 6px;border-radius:6px;background:var(--field);color:var(--mut)}.rvc.loc .rvm .h .st.w{color:var(--warn)}
+.rvadd{display:flex;gap:6px;padding:0 10px 8px}.rvadd .btn{flex:1;justify-content:center;min-height:30px;font-size:12.5px}
 .mn{border:0;background:transparent;color:var(--mut);border-radius:6px;padding:0 5px;line-height:18px}.mn:hover{background:var(--hov);color:var(--ink)}
 .rvc textarea{width:100%;resize:none;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:5px 8px;font-size:12.5px;line-height:1.4;min-height:30px;max-height:180px;outline:0;cursor:text;user-select:text}.rvc textarea:focus{border-color:var(--acc)}
 .rva{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rva .btn{min-height:24px;padding:1px 9px;font-size:12px;box-shadow:none}
@@ -549,23 +559,24 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 ::highlight(br3){color:light-dark(#0b62c4,#62b6ff)}
 ::highlight(brx){color:light-dark(#cf222e,#ff6b6b);background-color:light-dark(rgba(207,34,46,.16),rgba(255,107,107,.22))}
 ::highlight(brm){background-color:light-dark(rgba(9,105,218,.2),rgba(98,182,255,.28))}
-/* Overleaf review: comments yellow, tracked insertions in the author's colour (6 slots), deletions as a small wedge */
-:root{--rv0:light-dark(#1a7f37,#4ac26b);--rv1:light-dark(#0969da,#58a6ff);--rv2:light-dark(#8250df,#bc8cff);--rv3:light-dark(#0f7b8a,#39c5cf);--rv4:light-dark(#bc4c00,#f0883e);--rv5:light-dark(#bf3989,#f778ba);--rvc:light-dark(#d4a300,#e3b341)}
+/* Overleaf review: comments yellow, added text green and underlined, removed text red and struck through. Removed text
+   is not part of the file (the text of #hl must stay the file's text), so it is drawn over the editor (#olw): a red mark
+   where it was, and the struck-through text after the end of that screen line, where it covers nothing */
+:root{--rv0:light-dark(#1a7f37,#4ac26b);--rv1:light-dark(#0969da,#58a6ff);--rv2:light-dark(#8250df,#bc8cff);--rv3:light-dark(#0f7b8a,#39c5cf);--rv4:light-dark(#bc4c00,#f0883e);--rv5:light-dark(#bf3989,#f778ba);--rvc:light-dark(#d4a300,#e3b341);--rvins:light-dark(#1a7f37,#4ac26b);--rvdel:light-dark(#cf222e,#ff6b6b)}
 ::highlight(olc){background-color:light-dark(rgba(255,204,0,.32),rgba(227,179,65,.26))}
 ::highlight(olcs){background-color:light-dark(rgba(255,187,0,.62),rgba(227,179,65,.5))}
-::highlight(oli0){background-color:light-dark(rgba(26,127,55,.14),rgba(74,194,107,.2));text-decoration:underline 2px light-dark(#1a7f37,#4ac26b)}
-::highlight(oli1){background-color:light-dark(rgba(9,105,218,.13),rgba(88,166,255,.2));text-decoration:underline 2px light-dark(#0969da,#58a6ff)}
-::highlight(oli2){background-color:light-dark(rgba(130,80,223,.13),rgba(188,140,255,.2));text-decoration:underline 2px light-dark(#8250df,#bc8cff)}
-::highlight(oli3){background-color:light-dark(rgba(15,123,138,.14),rgba(57,197,207,.2));text-decoration:underline 2px light-dark(#0f7b8a,#39c5cf)}
-::highlight(oli4){background-color:light-dark(rgba(188,76,0,.13),rgba(240,136,62,.2));text-decoration:underline 2px light-dark(#bc4c00,#f0883e)}
-::highlight(oli5){background-color:light-dark(rgba(191,57,137,.13),rgba(247,120,186,.2));text-decoration:underline 2px light-dark(#bf3989,#f778ba)}
+::highlight(oli){background-color:light-dark(rgba(26,127,55,.13),rgba(74,194,107,.17));text-decoration:underline 2px var(--rvins);text-underline-offset:2px}
+::highlight(olis){background-color:light-dark(rgba(26,127,55,.3),rgba(74,194,107,.36));text-decoration:underline 2px var(--rvins);text-underline-offset:2px}
 #olw{position:absolute;inset:0;pointer-events:none;z-index:1}
-#olw i{position:absolute;width:0;border-left:2px solid var(--c)}
-#olw i::before{content:"";position:absolute;left:-5px;top:-2px;border:4px solid transparent;border-top:6px solid var(--c);border-bottom:0}
-#olw i.sel{border-left-width:3px;filter:drop-shadow(0 0 3px var(--c))}
+#olw i{position:absolute;width:0;border-left:2px solid var(--rvdel)}
+#olw i::before{content:"";position:absolute;left:-4px;top:-1px;border:3px solid transparent;border-top:4px solid var(--rvdel);border-bottom:0}
+#olw i.sel{border-left-width:3px;filter:drop-shadow(0 0 3px var(--rvdel))}
+#olw .dl{position:absolute;display:flex;align-items:center;gap:5px;white-space:nowrap}
+#olw .dl b{font:500 .84em/1.3 var(--mono);white-space:pre;max-width:30ch;overflow:hidden;text-overflow:ellipsis;padding:0 5px;border-radius:5px;color:var(--rvdel);text-decoration:line-through;text-decoration-color:var(--rvdel);background:color-mix(in srgb,var(--rvdel) 12%,transparent);border:1px solid color-mix(in srgb,var(--rvdel) 30%,transparent)}
+#olw .dl b.sel{max-width:60ch;border-color:var(--rvdel);box-shadow:0 0 0 1px var(--rvdel)}
 .hvrv{display:flex;flex-direction:column;gap:4px;max-width:420px}.hvrv+.hvrv{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .hvrv .h{display:flex;align-items:center;gap:6px}.hvrv .h span{color:var(--mut);font-size:11.5px}
-.hvrv .t{white-space:pre-wrap;overflow-wrap:anywhere}.hvrv .t.del{text-decoration:line-through;text-decoration-color:var(--err)}
+.hvrv .t{white-space:pre-wrap;overflow-wrap:anywhere}.hvrv .t.ins{color:var(--rvins);text-decoration:underline 2px var(--rvins)}.hvrv .t.del{color:var(--rvdel);text-decoration:line-through;text-decoration-color:var(--rvdel)}.hvrv .hint{color:var(--mut);font-size:11.5px}
 .hvrv button{align-self:flex-start;border:0;background:transparent;color:var(--acc);padding:0;font-size:12px}
 .rvdot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--mut));flex:none;display:inline-block}
 ::highlight(gsty){text-decoration:underline wavy #2fb37a;text-decoration-skip-ink:none;text-underline-offset:3px}
@@ -711,8 +722,9 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
     <button class="btn pri" id="compileBtn" title="Recompile (Ctrl+Enter / Ctrl+S)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="lbl">Recompile</span></button>
     <button class="btn ghost" id="cleanBtn" title="Remove the build files and compile from scratch">Clean</button>
   </div>
+  <div id="olMode" class="olmode" style="display:none" role="group" aria-label="Edit or review"><button data-m="edit" title="Edit: your changes are normal edits — they reach Overleaf with the next sync"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span class="lbl">Edit</span></button><button data-m="review" title="Review: every change you make is a tracked change (a suggestion) — shown at once and sent to Overleaf right away, like Reviewing mode in Overleaf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M4 12h6M4 17h9"/><path d="m14 15 2.5 2.5L21 12"/></svg><span class="lbl">Review</span><span class="pend"></span></button></div>
   <div id="olGrp" class="olgrp" style="display:none"><button class="olmain" id="olBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="oltx"><b>Overleaf</b><small id="olSub"></small></span><b id="olBadge"></b></button><button class="olmore" id="olMore" title="Overleaf project info"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
-  <button class="btn ghost" id="rvwBtn" title="Overleaf comments and tracked changes (Ctrl+Shift+R)" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></svg><span class="lbl">Review</span><span class="cnt"></span></button>
+  <button class="btn ghost" id="rvwBtn" title="Review panel: Overleaf comments and tracked changes (Ctrl+Shift+R)" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></svg><span class="lbl">Comments</span><span class="cnt"></span></button>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
   <button class="btn ghost" id="claudeBtn" title="Claude (Ctrl+J)" style="display:none"><span class="cplogo">✳</span><span class="lbl">Claude</span></button>
   <span class="tbsep"></span>
@@ -787,6 +799,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
       <select id="rvS" title="Comment state"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">Open + resolved</option></select>
       <select id="rvK" title="Type"><option value="all">All types</option><option value="c">Comments</option><option value="t">Changes</option></select>
       <select id="rvA" title="Author"><option value="">All authors</option></select></div>
+    <div class="rvadd"><button class="btn" id="rvAdd" title="Select text in the editor, then click here (or right-click the selection, or Ctrl+Shift+M)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M12 7.5v5M9.5 10h5"/></svg>Add comment</button></div>
     <div id="rvInfo"></div>
     <div id="rvList"></div>
     <div class="dropov" data-for="rv"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
@@ -1351,7 +1364,8 @@ function selectRange(a, b){
 }
 function onInput(){
   const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
-  b.text = ta.value; RV.typed = true; revealPend = true; goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
+  if (rvlOn()) rvlTouch(st.cur, b.text);                                     // Review mode: the text before your first unsent edit
+  b.text = ta.value; RV.typed = true; revealPend = true; if (RVL.files[st.cur]) rvlSoon(); goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
 }
 let outlineT; const scheduleOutline = () => { clearTimeout(outlineT); outlineT = setTimeout(outline, 300); };
 ta.addEventListener('input', onInput);
@@ -2368,23 +2382,7 @@ window.cortexFlush = () => flushSave();
    b.saved is the text Cortex last read/wrote (the common base). When the file on disk differs from it, the changes
    on disk and the unsaved changes in the editor are combined line by line (three-way merge). Where both touched the
    same lines, the version on disk wins and the editor's lines are copied to the clipboard, so nothing is lost. */
-function lineHunks(a, b){
-  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
-  let s = 0; while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
-  const A = a.slice(p, a.length - s), B = b.slice(p, b.length - s);
-  if (!A.length && !B.length) return [];
-  if (A.length * B.length > 2.5e6 || !A.length || !B.length) return [{s:p, e:p + A.length, lines:B}];
-  const n = A.length, m = B.length, L = new Uint16Array((n + 1) * (m + 1)), W = m + 1;     // LCS table (from the end)
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * W + j] = A[i] === B[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
-  const out = []; let i = 0, j = 0, cur = null;
-  const flush = () => { if (cur) { out.push(cur); cur = null; } };
-  while (i < n || j < m) {
-    if (i < n && j < m && A[i] === B[j]) { flush(); i++; j++; }
-    else if (j < m && (i >= n || L[i * W + j + 1] >= L[(i + 1) * W + j])) { cur = cur || {s:p + i, e:p + i, lines:[]}; cur.lines.push(B[j++]); }
-    else { cur = cur || {s:p + i, e:p + i, lines:[]}; i++; cur.e = p + i; }
-  }
-  flush(); return out;
-}
+function lineHunks(a, b){ return CortexReview.lineHunks(a, b); }   // review.js
 function merge3(base, mine, theirs){
   if (mine === base) return {text:theirs, lost:''};
   if (theirs === base || theirs === mine) return {text:mine, lost:''};
@@ -2420,6 +2418,7 @@ function setBufText(rel, b, text){
 function mergeDisk(rel, b, disk, who){
   if (disk === b.saved) return false;
   const r = merge3(b.saved, b.text, disk);
+  if (rvlOn() && r.text !== b.text) { rvlTouch(rel, b.text); rvlSoon(); }    // Review mode: Claude's or another program's edits are suggestions too
   b.saved = disk; setBufText(rel, b, r.text); b.dirty = b.text !== b.saved;
   if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
   return true;
@@ -3986,8 +3985,8 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   ${ck('sV', S.showBuild, 'Show build folder in file tree', '')}
   <h3>Overleaf</h3>
   <div class="fld"><label>Git token</label><div class="locrow" style="align-items:center"><span class="hint" id="sOls" style="flex:1"></span><button class="btn" id="sOlSet">Enter token…</button><button class="btn ghost" id="sOlDel">Remove</button></div><span class="hint">Needed to sync projects with Overleaf (Overleaf → Account settings → Git integration). Stored encrypted with your Windows account, never in project files. Cortex only goes online for this when you click the Overleaf button.</span></div>
-  ${ck('sOlRv', S.olReview !== false, 'Upload changes as tracked changes (Review)', 'colleagues see your edits as suggestions they can accept or reject')}
-  ${ck('sOlSh', rvShow(), 'Show Overleaf comments and changes in the editor', 'comments yellow, tracked changes in the colour of their author; needs the Overleaf sign-in below')}
+  ${ck('sOlSh', rvShow(), 'Show Overleaf comments and changes in the editor', 'comments yellow, added text green, removed text red; needs the Overleaf sign-in below. Your own suggestions are always shown.')}
+  <div class="hint" style="margin:-4px 0 10px">Tracked changes: switch between <b>Edit</b> and <b>Review</b> in the toolbar of an Overleaf project. In Review mode every change you make is a suggestion in Overleaf.</div>
   <div class="fld"><label>Overleaf account</label><div class="locrow" style="align-items:center"><span class="hint" id="sOlw" style="flex:1"></span><button class="btn" id="sOlIn">Sign in…</button><button class="btn ghost" id="sOlOut">Sign out</button></div><span class="hint">For Review, Cortex switches “Track changes” on for your own account in the Overleaf project before uploading, and leaves it on. That needs a one-time Overleaf sign-in (in a Cortex window; Google, ORCID and institution logins work). Cortex never sees your password; the sign-in stays in Cortex until you sign out.</span></div>
   <h3>Updates</h3>
   <div class="fld"><label>Cortex <b id="sUv" style="color:var(--ink)"></b></label><div class="locrow" style="align-items:center"><button class="btn" id="sUp">Check for updates</button><span class="hint" id="sUs"></span></div><div class="upbar" id="sUbar"><i id="sUb"></i></div><span class="hint">Updates come from the Cortex releases on GitHub. Usually only Cortex's own files are downloaded (a few MB) and no installer runs, so shortcuts and the taskbar pin stay as they are. Cortex only restarts when you click “Restart &amp; update”. Projects and settings are kept.</span></div>
@@ -4486,6 +4485,7 @@ function closePending(){
 async function confirmClose(){
   if (!st.proj) return true;
   await flushSave();
+  if (rvlWaiting()) await rvlFlush().catch(() => {});                   // Review mode: suggestions still waiting go out now
   if (!olOn()) return true;
   await olRefresh();
   const s = OLS.status; if (!s?.linked) return true;
@@ -5381,7 +5381,6 @@ const olOn = () => !!D?.overleaf;
 const olAgo = t => { if (!t) return 'never'; const s = (Date.now() - t) / 1000; return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
 function olState(s){
   if (s.merging) return {cls:'warn', sub:'Conflicts to resolve', badge:'!'};
-  if (s.lastError?.code === 'review' && s.localChanges + s.unpushedCommits) return {cls:'pend', sub:'Not uploaded — Review needs Overleaf sign-in', badge:'!'};
   if (s.lastError) return {cls:'warn', sub:'Last sync failed — retry', badge:'!'};
   const n = s.localChanges + s.unpushedCommits;
   if (n) return {cls:'pend', sub:`${s.localChanges || s.unpushedCommits} change${(s.localChanges || s.unpushedCommits) > 1 ? 's' : ''} to upload`, badge:String(s.localChanges || s.unpushedCommits)};
@@ -5415,12 +5414,11 @@ function olInfo(redraw){
     <dt>Not uploaded</dt><dd>${s.localChanges} changed file${s.localChanges === 1 ? '' : 's'}${s.unpushedCommits ? ` + ${s.unpushedCommits} saved change set${s.unpushedCommits > 1 ? 's' : ''}` : ''}</dd>
     ${s.lastError ? `<dt>Last error</dt><dd style="color:var(--err)">${esc(s.lastError.code)} · ${esc(olAgo(s.lastError.at))}</dd>` : ''}
     <dt>Folder</dt><dd class="mono">${esc(tilde(st.dir))}</dd></dl>
-    <label class="switch olrvt" title="Comments are marked yellow, tracked changes in the colour of their author"><input type="checkbox" id="olShT"${rvShow() ? ' checked' : ''}><i></i><span>Show Overleaf comments and changes</span></label>
-    <label class="switch olrvt" title="On: your uploads appear in Overleaf as suggestions (Review) that colleagues can accept or reject. Off: normal edits."><input type="checkbox" id="olRvT"${S.olReview !== false ? ' checked' : ''}><i></i><span>Upload as tracked changes (Review)</span></label>
+    <label class="switch olrvt" title="Comments are marked yellow, added text green, removed text red"><input type="checkbox" id="olShT"${rvShow() ? ' checked' : ''}><i></i><span>Show Overleaf comments and changes</span></label>
+    <div class="hint" style="margin:8px 0 2px">${rvlOn() ? '<b>Review mode</b>: your changes are suggestions (tracked changes), sent to Overleaf right away.' : '<b>Edit mode</b>: your changes are normal edits, uploaded with the next sync.'} Switch with <b>Edit / Review</b> in the toolbar.</div>
     <div class="opb"><button class="btn pri" data-o="sync">${s.merging ? 'Resolve conflicts' : 'Sync now'}</button><button class="btn" data-o="web">Open in Overleaf</button><button class="btn ghost" data-o="dir">Show folder</button></div>
     <div class="hint" style="margin-top:8px">Sync downloads your colleagues’ changes and uploads yours. Nothing is overwritten — collisions are shown to you.</div>`;
   p.querySelector('#olShT').onchange = e => rvSetShow(e.target.checked);
-  p.querySelector('#olRvT').onchange = e => { S.olReview = e.target.checked; saveS(); toast(S.olReview ? 'Overleaf: uploads appear as tracked changes (Review)' : 'Overleaf: uploads are normal edits (no Review)'); };
   p.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; p.remove();
     if (o === 'sync') olSync(); else if (o === 'web') D.shell.openExternal(url).catch(() => {}); else D.shell.openPath(st.dir).catch(() => {}); };
   if (!redraw) setTimeout(() => document.addEventListener('mousedown', function off(e){ const q = $('#olPop'); if (!q) return document.removeEventListener('mousedown', off, true); if (!q.contains(e.target) && !e.target.closest('#olMore')) { q.remove(); document.removeEventListener('mousedown', off, true); } }, true), 0);
@@ -5461,33 +5459,30 @@ function olLock(on, msg){
   }, true);
 })();
 // quiet = start-up sync when a project is opened: no "up to date" toast, no token dialog, offline never blocks.
-// untracked = one-time "Upload without review" (skips switching Overleaf's track changes on).
-// Returns 'ok' | 'conflict' | 'review' | 'offline' | 'notoken' | 'error' | null (not run).
-async function olSync(cont, quiet, untracked){
+// Review mode: your suggestions are sent to Overleaf first (rvlFlush); while that does not work nothing is synced,
+// because Git would upload them as normal edits.
+// Returns 'ok' | 'conflict' | 'review' (suggestions not sent) | 'offline' | 'notoken' | 'error' | null (not run).
+async function olSync(cont, quiet){
   if (!olOn() || !st.proj || OLS.busy) return null;
   if (!cont && OLS.status?.merging) { olConflictDlg(); return 'conflict'; }
   if (!(await D.overleaf.tokenState().catch(() => ({}))).saved) {
     if (!quiet) { olTokenDlg(() => olSync(cont)); return null; }
     setStatus('', 'Overleaf: no token saved – click the Overleaf button to set one up'); return 'notoken';
   }
+  const notSent = () => { if (quiet) toast('Overleaf: not synced — your suggestions (Review) could not be sent yet: ' + rvlWhy().toLowerCase()); else setTimeout(rvlDlg, 0); setStatus('', 'Overleaf: suggestions not sent yet'); return 'review'; };
+  if (rvlWaiting() && !(await rvlFlush())) return notSent();
+  if (OLS.busy || !st.proj) return null;
   const dir = st.dir, b = $('#olBtn'); OLS.busy = true; b.classList.add('busy'); b.disabled = true; $('#olSub').textContent = 'Syncing…';
   olLock(true, quiet ? 'Fetching latest changes from Overleaf…' : 'Syncing with Overleaf…');   // no typing while files may change underneath
   setStatus('run', quiet ? 'Fetching latest changes from Overleaf…' : 'Syncing with Overleaf…');
   let res = 'error';
   try {
     await flushSave();
-    const r = await D.overleaf.sync(dir, {review:S.olReview !== false, untracked:!!untracked});
+    // typed in the moment before the lock: that is sent too (the editor is locked now)
+    if (rvlWaiting() && !(await rvlFlush())) { res = 'review'; return notSent(); }
+    const r = await D.overleaf.sync(dir);
     if (dir !== st.dir) return null;                                     // project was switched meanwhile
-    if (r.state === 'review') {
-      // colleagues' changes are merged, but nothing was uploaded: Review (track changes) could not be switched on
-      res = 'review';
-      await olReload(true);
-      if (r.changed.length) toast(`Overleaf: ${r.changed.length} file${r.changed.length > 1 ? 's' : ''} updated from Overleaf`);
-      setStatus('', 'Overleaf: your changes are not uploaded yet (Review)');
-      if (quiet) toast(r.reason === 'notsignedin' ? 'Overleaf: your changes were not uploaded — sign in to Overleaf so they arrive as tracked changes. Click the Overleaf button.' : 'Overleaf: your changes were not uploaded — Review could not be switched on. Click the Overleaf button to retry.');
-      else setTimeout(() => olReviewDlg(r), 0);                          // after the finally below has unlocked everything
-      if (r.changed.length && !quiet) compile();
-    } else if (r.state === 'conflict') {
+    if (r.state === 'conflict') {
       res = 'conflict';
       OLS.status = {...(OLS.status || {}), merging:true, conflicts:r.conflicts};    // blocks compiling right away
       await olReload(true);                                              // all open buffers: conflict files now hold markers
@@ -5509,7 +5504,7 @@ async function olSync(cont, quiet, untracked){
     else { setStatus('err', 'Overleaf sync failed'); olError(e, () => olSync(cont)); }
   }
   finally { OLS.busy = false; b.classList.remove('busy'); b.disabled = false; olLock(false); olRefresh(); }
-  if (res === 'ok' || res === 'review') rvRefresh(true);                  // local text = Overleaf's text now
+  if (res === 'ok') rvRefresh(true);                                     // local text = Overleaf's text now
   return res;
 }
 function olError(e, retry){
@@ -5523,28 +5518,12 @@ function olError(e, retry){
   d.querySelector('#olR')?.addEventListener('click', () => { closeModal2(); retry(); });
   d.querySelector('#olTk')?.addEventListener('click', () => olTokenDlg(retry));
 }
-// Review (tracked changes) could not be switched on in Overleaf: nothing was uploaded, the user decides
-function olReviewDlg(r){
-  const signin = r.reason === 'notsignedin';
-  const d = modal2(`<h2>Upload as tracked changes</h2><div class="bd">
-    <p style="margin:0 0 10px;line-height:1.55">${signin ? 'Cortex uploads your changes as tracked changes (Review). Sign in to Overleaf once so Cortex can switch Review on.' : esc(r.message || 'Cortex could not switch Review (track changes) on in Overleaf.')}</p>
-    <p class="hint" style="margin:0 0 10px">Nothing has been uploaded. Your changes are saved in Cortex${r.changed?.length ? ' and your colleagues’ changes are already merged in' : ''}; they are uploaded with the next sync.</p>
-    ${r.detail ? `<details><summary class="hint" style="cursor:pointer">Technical details</summary><pre class="oldet">${esc(r.detail)}</pre></details>` : ''}</div>
-    <div class="ft"><button class="btn" id="olRvC" style="margin-right:auto">Cancel</button><button class="btn" id="olRvU" title="Upload this time without Review: your changes appear in Overleaf as normal edits">Upload without review</button>${signin ? '' : '<button class="btn" id="olRvT">Try again</button>'}<button class="btn pri" id="olRvS">${signin ? 'Sign in…' : 'Sign in again…'}</button></div>`);
-  d.querySelector('#olRvC').onclick = () => { closeModal2(); toast('Nothing uploaded — your changes stay in Cortex and go up with the next sync'); };
-  d.querySelector('#olRvU').onclick = () => { closeModal2(); olSync(false, false, true); };
-  d.querySelector('#olRvT')?.addEventListener('click', () => { closeModal2(); olSync(); });
-  d.querySelector('#olRvS').onclick = async () => {
-    closeModal2();
-    const s = await olWebLogin(); if (s?.signedIn) olSync();
-  };
-}
 // one-time Overleaf web sign-in in its own window (Google / ORCID / institution SSO work there); Cortex never sees the password
 async function olWebLogin(){
   setStatus('', 'Sign in to Overleaf in the window that opened…');
   const s = await D.overleaf.webLogin().catch(e => ({signedIn:false, error:e.message}));
-  if (s?.signedIn) { toast('Signed in to Overleaf' + (s.email ? ' as ' + s.email : '')); setStatus('ok', 'Signed in to Overleaf'); }
-  else { toast(s?.error ? 'Overleaf sign-in failed: ' + s.error : 'Not signed in to Overleaf — nothing was uploaded'); setStatus('', 'Ready'); }
+  if (s?.signedIn) { toast('Signed in to Overleaf' + (s.email ? ' as ' + s.email : '')); setStatus('ok', 'Signed in to Overleaf'); if (RVL.err?.state === 'notsignedin') { RVL.err = null; rvlSoon(); } }
+  else { toast(s?.error ? 'Overleaf sign-in failed: ' + s.error : 'Not signed in to Overleaf'); setStatus('', 'Ready'); }
   return s;
 }
 function olTokenDlg(then){
@@ -5659,9 +5638,8 @@ async function olSettings(d){
   d.querySelector('#sOlSet').onclick = () => olTokenDlg(draw);
   d.querySelector('#sOlDel').onclick = async () => { await D.overleaf.clearToken().catch(() => {}); toast('Overleaf token removed from this computer'); draw(); };
   draw();
-  // Review switch: taken over with the dialog's Save (capture listener runs before Save's own handler); Cancel discards it
-  const rv = d.querySelector('#sOlRv');
-  d.querySelector('#sO')?.addEventListener('click', () => { if (rv) S.olReview = rv.checked; const sh = d.querySelector('#sOlSh'); if (sh && sh.checked !== rvShow()) rvSetShow(sh.checked); }, true);
+  // taken over with the dialog's Save (capture listener runs before Save's own handler); Cancel discards it
+  d.querySelector('#sO')?.addEventListener('click', () => { const sh = d.querySelector('#sOlSh'); if (sh && sh.checked !== rvShow()) rvSetShow(sh.checked); }, true);
   const w = d.querySelector('#sOlw'), bIn = d.querySelector('#sOlIn'), bOut = d.querySelector('#sOlOut');
   const drawWeb = async () => {
     w.textContent = 'Checking…'; w.style.color = ''; bOut.style.display = 'none';
@@ -5684,12 +5662,13 @@ const rvShow = () => S.olShow !== false;
 const rvLinked = () => !!(D?.overleaf?.review && st.proj && OLS.status?.linked);
 const rvLF = t => t.replace(/\r\n?/g, '\n');
 const rvCol = uid => `var(--rv${RV.slot[uid] ?? 0})`;
-function rvReset(){ Object.assign(RV, {compose:null, edit:null, draft:{}, pend:0, tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvClear(); }
-function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli0', 'oli1', 'oli2', 'oli3', 'oli4', 'oli5']) CSS.highlights.delete(k); const w = $('#olw'); if (w) w.textContent = ''; }
+function rvReset(){ Object.assign(RV, {compose:null, edit:null, draft:{}, pend:0, tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvlReset(); rvClear(); }
+function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli', 'olis']) CSS.highlights.delete(k); const w = $('#olw'); if (w) { w.textContent = ''; w._h = ''; } }
 function rvSetShow(on){ S.olShow = !!on; saveS(); rvPaint(); if (on && !RV.data) rvRefresh(); }
 async function rvLoad(){                                             // the result of last time, until Overleaf has answered
   if (!rvLinked()) return; const dir = st.dir, tok = RV.tok;
   try { const c = JSON.parse(await D.fs.readFile(join(dir, '.cortex-review.json'), 'utf8')); if (tok === RV.tok && !RV.data && c?.v === 1 && c.projectId === OLS.status?.projectId && c.files && c.threads) { RV.data = c; RV.state = 'cache'; rvChanged(); } } catch(e) {}
+  await rvlLoad(dir, tok);
 }
 const rvSave = () => { const d = RV.data; if (d && st.dir) D.fs.writeFile(join(st.dir, '.cortex-review.json'), JSON.stringify(d), 'utf8').catch(() => {}); };
 async function rvRefresh(quiet){
@@ -5716,19 +5695,25 @@ function rvPlace(rel, cur){
 }
 // files that are not shown right now (for the overview)
 async function rvOthers(){
-  const tok = RV.tok, d = RV.data; if (!d) return; const F = {};
-  for (const rel of Object.keys(d.files)) { let t = st.bufs[rel]?.text; if (typeof t !== 'string') t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (tok !== RV.tok || d !== RV.data) return; F[rel] = rvPlace(rel, t == null ? null : rvLF(t)); }
+  const tok = RV.tok, d = RV.data; const F = {};
+  for (const rel of rvFiles()) {
+    let t = st.bufs[rel]?.text; if (typeof t !== 'string') t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (tok !== RV.tok || d !== RV.data) return;
+    if (d?.files[rel]) F[rel] = rvPlace(rel, t == null ? null : rvLF(t));
+    if (rel !== RV.file) rvlCalc(rel, t);
+  }
   RV.F = F; rvDraw();
 }
 const rvAlive = it => it.kind !== 'c' || !!RV.data?.threads[it.ref.threadId];
-const rvItems = rel => (rel === RV.file ? RV.items : RV.F[rel] || []).filter(rvAlive);
-const rvFind = id => { for (const rel of Object.keys(RV.data?.files || {})) { const it = rvItems(rel).find(x => x.id === id); if (it) return it; } return null; };
+// Overleaf's items of a file (placed in the local text) and your own edits that are not on Overleaf yet
+const rvItems = rel => [...(RV.data ? (rel === RV.file ? RV.items : RV.F[rel] || []).filter(rvAlive) : []), ...(RVL.items[rel] || [])];
+const rvFiles = () => [...new Set([...Object.keys(RV.data?.files || {}), ...Object.keys(RVL.files)])];
+const rvFind = id => { for (const rel of rvFiles()) { const it = rvItems(rel).find(x => x.id === id); if (it) return it; } return null; };
 // called after every paint of the editor
 let rvLostT = 0;
 function rvTrack(){
   const typed = RV.typed; RV.typed = false;
-  if (!RV.data && !RV.compose) { if (RV.items.length) { RV.items = []; RV.file = null; rvClear(); } return; }
   const v = ta.value, cur = st.bufs[st.cur]?.kind === 'text' ? st.cur : null;
+  if (!RV.data && !RV.compose) { if (RV.items.length) { RV.items = []; rvClear(); } RV.file = cur; RV.text = v; rvlCalc(cur, v); rvSoon(); return; }
   if (RV.compose && RV.compose.rel === cur && RV.compose.cur !== v) { if (typed) CortexReview.shift([RV.compose], RV.compose.cur, v, ta.selectionEnd); else Object.assign(RV.compose, CortexReview.anchor(RV.compose.cur, v, [{p:RV.compose.a ?? -1, text:RV.compose.cur.slice(RV.compose.a ?? 0, RV.compose.b ?? 0)}], lineHunks)[0]); RV.compose.cur = v; }
   if (RV.file !== cur || RV.stale || (!typed && v !== RV.text)) {
     if (RV.file && RV.file !== cur) RV.F[RV.file] = RV.items;
@@ -5739,7 +5724,7 @@ function rvTrack(){
     if (lost !== n) rvDraw();
     if (lost) { clearTimeout(rvLostT); rvLostT = setTimeout(rvFound, 700); }
   }
-  RV.text = v; rvSoon();
+  RV.text = v; rvlCalc(cur, v); rvSoon();
 }
 // text that came back (undo, paste): its marker comes back too
 function rvFound(){
@@ -5749,38 +5734,213 @@ function rvFound(){
 }
 let rvT = 0; function rvSoon(){ if (!rvT) rvT = requestAnimationFrame(() => { rvT = 0; rvPaint(); }); }
 const rvMarked = it => it.a != null && rvAlive(it) && !(it.kind === 'c' && RV.data.threads[it.ref.threadId].resolved);
+// what is marked in the editor: Overleaf's items (unless hidden in the Overleaf card) and always your own unsent edits
+const rvShown = () => RV.file !== st.cur ? [] : [...(RV.data && rvShow() ? RV.items : []), ...(RVL.items[RV.file] || [])];
 function rvPaint(){
   if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
-  const C = RV.compose?.rel === RV.file && RV.compose?.a != null ? RV.compose : null;
-  if (!RV.data || !rvShow() || RV.file !== st.cur || !(RV.items.length || C)) return rvClear();
+  const C = RV.compose?.rel === RV.file && RV.compose?.a != null ? RV.compose : null, L = rvShown();
+  if (RV.file !== st.cur || !(L.length || C)) return rvClear();
   const vis = visLines(); if (!vis) return;
-  const v0 = lineStartOf(vis[0]), v1 = vis[1] + 1 >= hl.children.length ? ta.value.length : lineStartOf(vis[1] + 1), H = {olc:new Highlight(), olcs:new Highlight()};
+  const v0 = lineStartOf(vis[0]), v1 = vis[1] + 1 >= hl.children.length ? ta.value.length : lineStartOf(vis[1] + 1), H = {};
   let w = $('#olw'); if (!w) { w = document.createElement('div'); w.id = 'olw'; codeEl.appendChild(w); }
-  const box = codeEl.getBoundingClientRect(), W = [];
+  const box = codeEl.getBoundingClientRect(), W = [], rows = new Map();
   const add = (k, a, b) => { try { const [la, ca] = posToLC(Math.max(a, v0)), [lb, cb] = posToLC(Math.min(b, v1)), p = hlPoint(la, ca), q = hlPoint(lb, cb), r = document.createRange(); r.setStart(p.node, p.off); r.setEnd(q.node, q.off); (H[k] = H[k] || new Highlight()).add(r); } catch(e) {} };
-  for (const it of RV.items) {
+  for (const it of L) {
     if (!rvMarked(it) || it.b < v0 || it.a > v1) continue;
-    if (it.kind === 'del') { const r = rectAt(it.a); if (r && r.height) W.push(`<i${it.id === RV.sel ? ' class="sel"' : ''} style="--c:${rvCol(it.ref.userId)};left:${(r.left - box.left - 1).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px"></i>`); }
-    else if (it.b > it.a) add(it.kind === 'c' ? (it.id === RV.sel ? 'olcs' : 'olc') : 'oli' + (RV.slot[it.ref.userId] ?? 0), it.a, it.b);
+    // removed text is not in the file: a red mark at its place, the struck-through text after the end of the screen line
+    if (it.kind === 'del') {
+      const r = rectAt(it.a); if (!r || !r.height) continue;
+      W.push(`<i${it.id === RV.sel ? ' class="sel"' : ''} style="left:${(r.left - box.left - 1).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px"></i>`);
+      const li = posToLC(it.a)[0], key = li + ':' + Math.round(r.top);
+      if (!rows.has(key)) rows.set(key, {li, r, L:[]}); rows.get(key).L.push(it);
+    }
+    else if (it.b > it.a) add(it.kind === 'c' ? (it.id === RV.sel ? 'olcs' : 'olc') : it.id === RV.sel ? 'olis' : 'oli', it.a, it.b);
   }
   if (C) add('olcs', C.a, C.b);
-  for (const k of ['olc', 'olcs', 'oli0', 'oli1', 'oli2', 'oli3', 'oli4', 'oli5']) if (H[k]?.size) CSS.highlights.set(k, H[k]); else CSS.highlights.delete(k);
+  for (const {li, r, L: D0} of rows.values()) {
+    let right = r.left; try { const g = document.createRange(); g.selectNodeContents(hl.children[li]); for (const q of g.getClientRects()) if (Math.abs(q.top - r.top) < r.height / 2) right = Math.max(right, q.right); } catch(e) {}
+    W.push(`<span class="dl" style="left:${(right - box.left + 12).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px">${D0.map(it => `<b${it.id === RV.sel ? ' class="sel"' : ''}>${esc(rvCut(it.text.replace(/\r?\n/g, '↵'), 200))}</b>`).join('')}</span>`);
+  }
+  for (const k of ['olc', 'olcs', 'oli', 'olis']) if (H[k]?.size) CSS.highlights.set(k, H[k]); else CSS.highlights.delete(k);
   const html = W.join(''); if (w._h !== html || !html) { w._h = html; w.innerHTML = html; }
 }
 eds.addEventListener('scroll', rvSoon, {passive:true});
 // marked items at a text position; with mouse coordinates a deletion marker needs the mouse close to it
 function rvAt(pos, x, y){
-  if (!RV.data || !rvShow() || RV.file !== st.cur) return [];
-  return RV.items.filter(it => rvMarked(it) && (it.kind !== 'del' ? pos >= it.a && pos <= it.b : x == null ? pos === it.a : Math.abs(pos - it.a) <= 1 && (r => r && Math.abs(r.left - x) < 8 && y >= r.top - 3 && y <= r.bottom + 3)(rectAt(it.a))));
+  return rvShown().filter(it => rvMarked(it) && (it.kind !== 'del' ? pos >= it.a && pos <= it.b : x == null ? pos === it.a : Math.abs(pos - it.a) <= 1 && (r => r && Math.abs(r.left - x) < 8 && y >= r.top - 3 && y <= r.bottom + 3)(rectAt(it.a))));
 }
 const rvCut = (t, n = 160) => t.length > n ? t.slice(0, n).trimEnd() + '…' : t;
 function rvHover(it){
   const head = (uid, name, ts, what) => `<div class="h"><i class="rvdot" style="--c:${rvCol(uid)}"></i><b>${esc(name)}</b><span title="${esc(new Date(ts).toLocaleString())}">${esc(olAgo(ts))}${what}</span></div>`;
   let h;
   if (it.kind === 'c') { const m = RV.data.threads[it.ref.threadId].messages, n = m.length - 1; h = head(m[0].userId, m[0].author, m[0].ts, '') + `<div class="t">${esc(rvCut(m[0].content, 500))}</div>` + (n ? `<span class="hint">${n} repl${n === 1 ? 'y' : 'ies'}</span>` : ''); }
-  else h = head(it.ref.userId, it.ref.author, it.ref.ts, it.kind === 'ins' ? ' · inserted' : ' · deleted') + `<div class="t ${it.kind}">${esc(rvCut(it.text, 500))}</div>`;
+  else h = head(it.ref.userId, it.ref.author, it.ref.ts, it.kind === 'ins' ? ' · inserted' : ' · deleted') + `<div class="t ${it.kind}">${esc(rvCut(it.text, 500))}</div>` + (it.local ? `<span class="hint">Your suggestion · ${esc(rvlState(it.rel).toLowerCase())}</span>` : '');
   return `<div class="hvrv">${h}<button data-rv="${esc(it.id)}">Show in Review panel</button></div>`;
 }
+
+/* ---- Review mode (Edit / Review switch): Cortex tracks your own edits like Overleaf's "Reviewing" mode ----
+   Per file Cortex keeps the text from before your first edit that is not on Overleaf yet (base; in
+   .cortex-review-local.json, which is never uploaded). Everything between base and the text now is your suggestion:
+   shown at once in the editor and the panel, and sent to Overleaf as tracked changes a moment later
+   (electron/overleaf-web.js track: merged with what colleagues changed meanwhile). After that base = the sent text.
+   Offline the edits wait and go out later. The Git sync only runs when nothing is waiting, so an edit never reaches
+   Overleaf twice or as a normal edit. Edit mode is unchanged: edits go up with the Git sync. */
+const RVL = {files:{}, items:{}, memo:{}, t:0, first:0, retry:0, rt:0, err:null, sending:'', q:Promise.resolve(), sig:{}};
+const rvlOn = () => rvLinked() && S.olMode?.[st.dir] === 'review';
+const rvMeId = () => RV.data?.userId || 'me';
+function rvlReset(){ clearTimeout(RVL.t); clearTimeout(RVL.rt); Object.assign(RVL, {files:{}, items:{}, memo:{}, first:0, retry:0, err:null, sending:'', sig:{}}); rvlBadge(); }
+function rvlTouch(rel, old){ if (!rel || RVL.files[rel] || st.bufs[rel]?.kind !== 'text' || typeof old !== 'string') return; RVL.files[rel] = {base:old, ts:Date.now()}; rvlSave(); }
+async function rvlText(rel){ const b = st.bufs[rel]; if (b?.kind === 'text') return b.text; return D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); }
+function rvlSave(){
+  const dir = st.dir, f = join(dir, '.cortex-review-local.json'), L = {};
+  for (const [rel, e] of Object.entries(RVL.files)) L[rel] = {base:e.base, ts:e.ts};
+  if (Object.keys(L).length) D.fs.writeFile(f, JSON.stringify({v:1, projectId:OLS.status?.projectId || '', files:L}), 'utf8').catch(() => {});
+  else D.fs.rm(f, {force:true}).catch(() => {});
+}
+async function rvlLoad(dir, tok){
+  let c = null; try { c = JSON.parse(await D.fs.readFile(join(dir, '.cortex-review-local.json'), 'utf8')); } catch(e) {}
+  if (tok !== RV.tok || !c || c.v !== 1 || c.projectId !== OLS.status?.projectId || typeof c.files !== 'object') return;
+  for (const [rel, e] of Object.entries(c.files)) if (typeof e?.base === 'string' && !RVL.files[rel]) RVL.files[rel] = {base:e.base, ts:+e.ts || Date.now()};
+  RV.stale = true; rvTrack(); rvOthers(); rvDraw();
+  if (Object.keys(RVL.files).length) rvlSoon();                         // edits from last time (offline) go out now
+}
+// your own unsent edits of a file as review items (cached: recomputed only when the text or the base changed)
+function rvlCalc(rel, text){
+  const e = rel && RVL.files[rel];
+  if (!e || typeof text !== 'string') { if (RVL.items[rel]?.length) { RVL.items[rel] = []; rvlChanged(rel); } return; }
+  const m = RVL.memo[rel]; if (m && m.b === e.base && m.t === text) return;
+  RVL.memo[rel] = {b:e.base, t:text};
+  const who = {userId:rvMeId(), author:RV.data?.users?.[RV.data.userId] || 'You', ts:e.ts, id:null};
+  RVL.items[rel] = CortexReview.pending(e.base, text).map(x => ({id:`l:${x.kind}:${x.bp}`, kind:x.kind, local:true, a:x.a, b:x.b, p:x.a, text:x.text, rel, ref:who, bp:x.bp, d:x.d, i:x.i}));
+  rvlChanged(rel);
+}
+let rvlDrawT = 0;
+function rvlChanged(rel){
+  const sig = (RVL.items[rel] || []).map(i => i.id + ':' + i.text.length).join(',');
+  if (sig === RVL.sig[rel]) return; RVL.sig[rel] = sig;
+  clearTimeout(rvlDrawT); rvlDrawT = setTimeout(() => { rvDraw(); rvSoon(); }, 200); rvlBadge();
+}
+const rvlWaiting = () => Object.keys(RVL.files).length;
+const rvlWhy = () => !RVL.err ? '' : RVL.err.state === 'notsignedin' ? 'Not signed in to Overleaf' : RVL.err.code === 'unreachable' ? 'Overleaf is not reachable' : RVL.err.detail || 'Overleaf did not answer as expected';
+const rvlState = rel => RVL.sending === rel ? 'Sending…' : RVL.err ? (RVL.err.state === 'notsignedin' ? 'Waiting for sign-in' : 'Waiting — will retry') : rvlOn() ? 'Not sent yet' : 'Not sent (Edit mode)';
+function rvlBadge(){
+  const g = $('#olMode'); if (!g) return;
+  const on = rvLinked(); g.style.display = on ? '' : 'none'; if (!on) return;
+  const rv = rvlOn(), n = rvlWaiting();
+  g.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'review') === rv));
+  const p = g.querySelector('.pend'); p.textContent = n ? String(n) : ''; p.classList.toggle('w', !!RVL.err);
+  p.title = n ? `Your suggestions in ${n} file${n > 1 ? 's are' : ' is'} not on Overleaf yet${RVL.err ? ' — ' + rvlWhy() : ' — sending in a moment'}` : '';
+}
+// send soon: 1.2 s after the last keystroke, at the latest 6 s after the first one
+function rvlSoon(){
+  clearTimeout(RVL.t); rvlBadge();
+  if (!rvlOn() || !rvlWaiting() || RVL.err?.state === 'notsignedin') return;
+  if (!RVL.first) RVL.first = Date.now();
+  RVL.t = setTimeout(() => rvlFlush(), Date.now() - RVL.first > 6000 ? 0 : 1200);
+}
+// one send at a time; → true when nothing is waiting any more
+function rvlFlush(){ const p = RVL.q.then(() => rvlSend()); RVL.q = p.catch(() => {}); return p; }
+async function rvlSend(){
+  clearTimeout(RVL.t); RVL.first = 0;
+  const dir = st.dir, tok = RV.tok; let fail = null;
+  if (!rvLinked()) return !rvlWaiting();
+  for (const rel of Object.keys(RVL.files)) {
+    const e = RVL.files[rel]; if (!e) continue;
+    const text = await rvlText(rel); if (tok !== RV.tok) return false;
+    if (RVL.files[rel] !== e) continue;
+    if (text == null || text === e.base) { delete RVL.files[rel]; rvlSave(); rvlCalc(rel, text); continue; }      // file gone, or nothing left
+    RVL.sending = rel; rvlBadge(); rvlRedraw(rel);
+    const r = await D.overleaf.track(dir, {file:rel, base:rvLF(e.base), text:rvLF(text)}).catch(x => ({state:'failed', code:'unreachable', detail:x.message}));
+    RVL.sending = ''; if (tok !== RV.tok) return false;
+    if (r.state !== 'ok' && r.code === 'gone') {
+      // not on Overleaf yet (a new file): it is uploaded by the next sync as it is, like a new file in Overleaf's Review mode
+      if (RVL.files[rel] === e) { delete RVL.files[rel]; rvlSave(); rvlCalc(rel, text); }
+      toast(`${rel} is not on Overleaf yet — it will be uploaded with the next sync`); continue;
+    }
+    if (r.state !== 'ok') { fail = r; break; }
+    if (RVL.files[rel] === e) { e.base = text; if ((await rvlText(rel)) === text && RVL.files[rel] === e) delete RVL.files[rel]; rvlSave(); }
+    rvlCalc(rel, await rvlText(rel));
+    if (r.conflicts) toast(`Some of your changes in ${rel.split('/').pop()} overlap a colleague's — they are in Overleaf as suggestions, please check`);
+    rvlGot(rel, r);
+  }
+  RVL.err = fail; clearTimeout(RVL.rt);
+  if (fail) {
+    if (fail.state !== 'notsignedin') { RVL.retry++; RVL.rt = setTimeout(() => { if (rvlWaiting()) rvlFlush(); }, Math.min(120, 10 * 2 ** Math.min(RVL.retry, 4)) * 1000); }
+    else { RV.state = RV.data ? 'notsignedin' : RV.state; }
+  } else RVL.retry = 0;
+  rvlBadge(); rvlRedraw();
+  return !fail && !rvlWaiting();
+}
+function rvlRedraw(){ rvDraw(); rvSoon(); }
+// Overleaf's answer holds the document's new comments and changes (with their ids): the panel shows them at once
+function rvlGot(rel, r){
+  if (!r.file || !RV.data) { if (r.sent) rvRefresh(true); return; }
+  const d = RV.data; Object.assign(d.users, r.users || {}); if (!d.userId) d.userId = r.userId;
+  if (r.file.comments.length || r.file.changes.length) d.files[rel] = r.file; else delete d.files[rel];
+  RV.rev++; rvSave(); rvChanged();
+}
+// a change to a buffer (or file) that is not your suggestion: positions in the text now, [{a, b, t}]
+async function rvlApply(rel, E){
+  if (!E.length) return;
+  const put = t => { let x = t; for (const e of [...E].sort((p, q) => q.a - p.a)) x = x.slice(0, e.a) + e.t + x.slice(e.b); return x; };
+  const b = st.bufs[rel];
+  if (b?.kind === 'text') { setBufText(rel, b, put(b.text)); b.dirty = b.text !== b.saved; renderTabs(); scheduleSave(); return; }
+  const t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (t != null) await D.fs.writeFile(join(st.dir, rel), put(t), 'utf8').catch(() => {});
+}
+// reject your own unsent edit: the text goes back to what it was there
+async function rvlRevert(L){
+  const by = new Map(); for (const i of L) { if (!by.has(i.rel)) by.set(i.rel, []); by.get(i.rel).push(i); }
+  for (const [rel, I] of by) { await rvlApply(rel, I.filter(i => i.a != null).map(i => i.kind === 'ins' ? {a:i.a, b:i.b, t:''} : {a:i.a, b:i.a, t:i.text})); rvlCalc(rel, await rvlText(rel)); }
+  rvlSoon(); toast(`${L.length} change${L.length > 1 ? 's' : ''} undone`);
+}
+// accept your own unsent edit: it becomes part of base, i.e. a normal edit that goes up with the next Git sync
+async function rvlAccept(L){
+  const by = new Map(); for (const i of L) { if (!by.has(i.rel)) by.set(i.rel, []); by.get(i.rel).push(i); }
+  for (const [rel, I] of by) {
+    const e = RVL.files[rel]; if (!e) continue;
+    const at = new Map(); for (const i of I) { const x = at.get(i.bp) || {d:i.d, i:i.i, ins:false, del:false}; x[i.kind] = true; at.set(i.bp, x); }
+    let base = e.base; for (const bp of [...at.keys()].sort((a, b) => b - a)) { const x = at.get(bp); if (base.slice(bp, bp + x.d.length) !== x.d) continue; base = base.slice(0, bp) + (x.ins ? x.i : '') + (x.del ? '' : x.d) + base.slice(bp + x.d.length); }
+    e.base = base; const t = await rvlText(rel); if (t === base) delete RVL.files[rel]; rvlSave(); rvlCalc(rel, t);
+  }
+  rvlBadge(); rvDraw(); rvSoon(); toast(`${L.length} change${L.length > 1 ? 's' : ''} accepted — uploaded as a normal edit with the next sync`);
+}
+// everything waiting becomes a normal edit (Git sync); used for "Upload as normal edits" and when leaving Review mode
+function rvlFold(){ RVL.files = {}; RVL.err = null; clearTimeout(RVL.rt); rvlSave(); for (const rel of Object.keys(RVL.items)) rvlCalc(rel, null); rvlBadge(); rvDraw(); rvSoon(); }
+async function rvlSetMode(m){
+  if (!rvLinked() || OLS.busy) return;
+  if ((m === 'review') === rvlOn()) return;
+  const dir = st.dir;
+  if (m === 'review') {
+    S.olMode = {...(S.olMode || {}), [dir]:'review'}; saveS(); rvlBadge();
+    toast('Review: your changes are now suggestions (tracked changes) in Overleaf');
+    const w = await D.overleaf.webState().catch(() => null); if (dir !== st.dir) return;
+    if (w?.signedIn === false && await confirmDlg('Sign in to Overleaf', 'In Review mode Cortex sends your changes to Overleaf as tracked changes. For that it needs your Overleaf sign-in (once, in a window of overleaf.com). Until then your changes are kept and marked in the editor.', 'Sign in…')) { const s2 = await olWebLogin(); if (s2?.signedIn) { RVL.err = null; rvlSoon(); } }
+    if (!rvLive()) rvRefresh(true);
+    return;
+  }
+  // Review → Edit: what is waiting is sent first; if that is not possible the user decides
+  if (rvlWaiting() && !(await rvlFlush())) {
+    if (dir !== st.dir) return;
+    const n = rvlWaiting();
+    if (!(await confirmDlg('Your suggestions are not on Overleaf yet', `Your changes in ${n} file${n > 1 ? 's' : ''} could not be sent as tracked changes (${rvlWhy().toLowerCase() || 'not sent yet'}). If you switch to Edit now they become normal edits and are uploaded with the next sync — not as suggestions. Otherwise stay in Review: they are sent as soon as Overleaf is reachable.`, 'Make them normal edits'))) return;
+    rvlFold();
+  }
+  const o = {...(S.olMode || {})}; delete o[dir]; S.olMode = o; saveS(); rvlBadge();
+  toast('Edit: your changes are normal edits again (uploaded with the next sync)');
+}
+// the Git sync needs everything sent first; when that does not work the user decides
+function rvlDlg(){
+  const signin = RVL.err?.state === 'notsignedin', n = rvlWaiting();
+  const d = modal2(`<h2>Your suggestions are not on Overleaf yet</h2><div class="bd">
+    <p style="margin:0 0 10px;line-height:1.55">In Review mode your changes go to Overleaf as tracked changes before Cortex syncs. ${n} file${n > 1 ? 's have' : ' has'} changes that could not be sent: ${esc(rvlWhy() || 'unknown reason')}.</p>
+    <p class="hint" style="margin:0 0 10px">Nothing was synced or uploaded. Your changes are saved in Cortex and stay marked; they are sent as soon as it works.</p></div>
+    <div class="ft"><button class="btn" id="rlC" style="margin-right:auto">Cancel</button><button class="btn" id="rlU" title="Upload them now as normal edits (not as suggestions)">Upload as normal edits</button>${signin ? '' : '<button class="btn" id="rlT">Try again</button>'}<button class="btn pri" id="rlS">${signin ? 'Sign in…' : 'Sign in again…'}</button></div>`);
+  d.querySelector('#rlC').onclick = closeModal2;
+  d.querySelector('#rlU').onclick = () => { closeModal2(); rvlFold(); olSync(); };
+  d.querySelector('#rlT')?.addEventListener('click', () => { closeModal2(); RVL.err = null; olSync(); });
+  d.querySelector('#rlS').onclick = async () => { closeModal2(); const s2 = await olWebLogin(); if (s2?.signedIn) { RVL.err = null; olSync(); } };
+}
+$('#olMode').onclick = e => { const b = e.target.closest('[data-m]'); if (b) rvlSetMode(b.dataset.m); };
 
 /* ---- Review panel: the current file or all files, filters, thread actions, accept / reject, new comments ---- */
 Object.assign(RV, {tab:'file', fS:'open', fK:'all', fA:'', col:new Set(), draft:{}, edit:null, compose:null, pend:0});
@@ -5789,13 +5949,14 @@ const rvList = $('#rvList');
 const RVEDIT = /^(owner|readAndWrite)$/;
 const rvLive = () => RV.state === 'ok';                                    // actions need a fresh answer from Overleaf, never the cache
 const rvCanC = () => rvLive() && RV.data.permission !== 'readOnly';
-const rvCanE = it => rvLive() && RVEDIT.test(RV.data.permission) && !RV.data.files[it.rel]?.readonly;
+const rvCanE = it => it.local || (rvLive() && RVEDIT.test(RV.data.permission) && !RV.data.files[it.rel]?.readonly);
 function rvToggle(on){
   if (!rvLinked()) { toast('Review shows Overleaf comments and changes — this project is not connected to Overleaf'); return; }
   const L = LAY(); L.review = on ?? !L.review; layout(true); saveLay();
   if (L.review) { rvDraw(); if (!rvLive()) rvRefresh(true); }
 }
 function rvBadge(){
+  rvlBadge();
   const b = $('#rvwBtn'); if (!b) return; const on = rvLinked(), was = b.style.display !== 'none';
   b.style.display = on ? '' : 'none';
   if (on !== was && st.proj && LAY().review) { layout(); rvDraw(); }
@@ -5805,7 +5966,7 @@ function rvBadge(){
 function rvPass(it){
   const t = it.kind === 'c' && RV.data.threads[it.ref.threadId];
   if (RV.fK === 'c' && !t || RV.fK === 't' && t) return false;
-  if (t ? (RV.fS === 'open' && t.resolved || RV.fS === 'resolved' && !t.resolved) : RV.fS === 'resolved') return false;
+  if (t ? (RV.fS === 'open' && t.resolved || RV.fS === 'resolved' && !t.resolved) : RV.fS === 'resolved' && !it.local) return false;
   return !RV.fA || (t ? t.messages.some(m => m.userId === RV.fA) : it.ref.userId === RV.fA);
 }
 const rvSort = L => [...L].sort((x, y) => (x.a ?? x.p) - (y.a ?? y.p) || (x.kind === 'c') - (y.kind === 'c'));
@@ -5814,6 +5975,11 @@ const rvDot = uid => `<i class="rvdot" style="--c:${rvCol(uid)}"></i>`;
 const rvBox = (k, v, ph) => `<textarea data-k="${esc(k)}" rows="1" placeholder="${esc(ph)}" spellcheck="false">${esc(v || '')}</textarea>`;
 function rvCard(it){
   const id = esc(it.id), sel = it.id === RV.sel;
+  if (it.local) {                                                          // your own edit in Review mode, not on Overleaf yet
+    const st0 = rvlState(it.rel);
+    return `<div class="rvc loc${sel ? ' sel' : ''}" data-id="${id}" style="--c:${rvCol(it.ref.userId)}"><div class="rvm"><div class="h">${rvDot(it.ref.userId)}<b>${esc(it.ref.author)}</b>${rvTime(it.ref.ts)}<span>${it.kind === 'ins' ? 'Inserted' : 'Deleted'}</span><span class="st${/^Waiting/.test(st0) ? ' w' : ''}" title="${esc(rvlWhy())}">${esc(st0)}</span></div><div class="t ${it.kind}">${esc(rvCut(it.text, 400))}</div></div>
+      <div class="rva"><button class="btn" data-a="accept" title="Keep it as a normal edit (no suggestion)">Accept</button><button class="btn" data-a="reject" title="Undo this change in the text">Reject</button></div></div>`;
+  }
   if (it.kind !== 'c') {
     const dis = rvCanE(it) ? '' : ' disabled title="' + esc(rvNo(it)) + '"';
     return `<div class="rvc${sel ? ' sel' : ''}" data-id="${id}" style="--c:${rvCol(it.ref.userId)}"><div class="rvm"><div class="h">${rvDot(it.ref.userId)}<b>${esc(it.ref.author)}</b>${rvTime(it.ref.ts)}<span>${it.kind === 'ins' ? 'Inserted' : 'Deleted'}</span></div><div class="t ${it.kind}">${esc(rvCut(it.text, 400))}</div></div>
@@ -5840,19 +6006,20 @@ function rvDraw(){
   $('#rvS').value = RV.fS; $('#rvK').value = RV.fK; $('#rvRe').disabled = RV.busy; $('#rvExp').disabled = !RV.data; rvInfo();
   const d = RV.data, A = new Map();
   if (d) { for (const t of Object.values(d.threads)) for (const m of t.messages) A.set(m.userId, m.author); for (const f of Object.values(d.files)) for (const c of f.changes) A.set(c.userId, c.author); }
+  for (const L of Object.values(RVL.items)) for (const i of L) A.set(i.ref.userId, i.ref.author);
   if (RV.fA && !A.has(RV.fA)) RV.fA = '';
   $('#rvA').innerHTML = '<option value="">All authors</option>' + [...A].sort((x, y) => x[1].localeCompare(y[1])).map(([id, n]) => `<option value="${esc(id)}"${id === RV.fA ? ' selected' : ''}>${esc(n)}</option>`).join('');
   let h = '';
   const C = RV.compose;
   if (C) h += `<div class="rvc new sel" style="--c:var(--rvc)"><div class="rvq">New comment on <mark>${esc(C.a == null ? '(the text was removed)' : rvCut(C.cur.slice(C.a, C.b).replace(/\s+/g, ' ')))}</mark></div>${rvBox('new', C.text, 'Comment… (Enter sends, Shift+Enter: new line)')}<div class="rva"><button class="btn pri" data-a="newok"${C.busy ? ' disabled' : ''}>Comment</button><button class="btn" data-a="newno">Cancel</button></div></div>`;
   const group = L => { const on = rvSort(L.filter(i => i.a != null)), off = rvSort(L.filter(i => i.a == null)); return on.map(rvCard).join('') + (off.length ? `<div class="rvsub">Unlocated — the text was changed or removed here</div>` + off.map(rvCard).join('') : ''); };
-  const bulk = (rel, L) => { const ch = L.filter(i => i.kind !== 'c'); return ch.length > 1 && rvCanE({rel}) ? `<div class="rva"><button class="btn" data-a="allok" data-f="${esc(rel)}">Accept all ${ch.length}</button><button class="btn" data-a="allno" data-f="${esc(rel)}">Reject all ${ch.length}</button></div>` : ''; };
-  if (!d) h += `<div class="rvnone">${RV.busy ? 'Loading…' : 'Comments and tracked changes of the Overleaf project appear here.'}</div>`;
+  const bulk = (rel, L) => { const ch = L.filter(i => i.kind !== 'c' && rvCanE(i)); return ch.length > 1 ? `<div class="rva"><button class="btn" data-a="allok" data-f="${esc(rel)}">Accept all ${ch.length}</button><button class="btn" data-a="allno" data-f="${esc(rel)}">Reject all ${ch.length}</button></div>` : ''; };
+  if (!d && !rvFiles().length) h += `<div class="rvnone">${RV.busy ? 'Loading…' : 'Comments and tracked changes of the Overleaf project appear here.'}</div>`;
   else if (RV.tab === 'file') { const L = rvItems(st.cur).filter(rvPass); h += L.length ? bulk(st.cur, L) + group(L) : `<div class="rvnone">${st.cur ? 'No matching comments or changes in this file.' : 'No file open.'}</div>`; }
   else {
     let n = 0, ch = 0, g = '';
-    for (const rel of Object.keys(d.files).sort()) {
-      const L = rvItems(rel).filter(rvPass); if (!L.length) continue; const c = L.filter(i => i.kind === 'c').length, t = L.length - c, col = RV.col.has(rel); n++; if (rvCanE({rel})) ch += t;
+    for (const rel of rvFiles().sort()) {
+      const L = rvItems(rel).filter(rvPass); if (!L.length) continue; const c = L.filter(i => i.kind === 'c').length, t = L.length - c, col = RV.col.has(rel); n++; ch += L.filter(i => i.kind !== 'c' && rvCanE(i)).length;
       g += `<div class="rvf${col ? ' col' : ''}" data-file="${esc(rel)}"><span class="ar">▼</span><span class="n" title="${esc(rel)}">${esc(rel)}</span><span class="k">${[c && `${c} comment${c > 1 ? 's' : ''}`, t && `${t} change${t > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</span></div>` + (col ? '' : bulk(rel, L) + group(L));
     }
     h += n ? (n > 1 && ch > 1 ? `<div class="rva"><button class="btn" data-a="allok">Accept all ${ch} changes in the project</button></div>` : '') + g : '<div class="rvnone">No matching comments or changes in this project.</div>';
@@ -5927,6 +6094,7 @@ const rvDrop = (rel, ids) => { const f = RV.data.files[rel], S0 = new Set(ids); 
 // L: change items of one or more files. Accepting leaves the text as it is, so no sync is needed.
 async function rvAccept(L){
   L = L.filter(i => i.kind !== 'c' && rvCanE(i)); if (!L.length) return;
+  const own = L.filter(i => i.local); if (own.length) rvlAccept(own); L = L.filter(i => !i.local); if (!L.length) return;
   const by = new Map(); for (const i of L) { if (!by.has(i.rel)) by.set(i.rel, []); by.get(i.rel).push(i.ref.id); }
   const tok = RV.tok, dir = st.dir; let n = 0;
   for (const [rel, ids] of by) {
@@ -5946,6 +6114,8 @@ async function rvSynced(why){
 }
 async function rvReject(L){
   L = L.filter(i => i.kind !== 'c' && rvCanE(i)); if (!L.length || RV.rej) return;
+  const own = L.filter(i => i.local); if (own.length) await rvlRevert(own); L = L.filter(i => !i.local); if (!L.length) return;
+  if (rvlOn()) return rvRejectLive(L);
   const rel = L[0].rel, ids = L.filter(i => i.rel === rel).map(i => i.ref.id), docId = RV.data.files[rel].docId, tok = RV.tok, dir = st.dir;
   RV.rej = true;
   try {
@@ -5960,6 +6130,25 @@ async function rvReject(L){
     for (let i = 0; i < 3 && !done; i++) { if (i) await sleep(2500); if (tok !== RV.tok) return; const x = await olSync(false, true); if (tok !== RV.tok) return; done = await has(); if (x !== 'ok') break; }
     toast(done ? `${ids.length} change${ids.length > 1 ? 's' : ''} rejected` : 'Rejected in Overleaf — sync once more in a moment to get the new text');
     setStatus('ok', 'Rejected in Overleaf'); if (done) compile();
+  } finally { RV.rej = false; }
+}
+/* Review mode: reject without a Git sync. Your own waiting edits of the file are sent first; then Overleaf rejects, and the
+   editor does the same at once (inserted text goes, deleted text comes back) – a normal edit, it is already done there. */
+async function rvRejectLive(L){
+  const rel = L[0].rel; L = L.filter(i => i.rel === rel);
+  const ids = L.map(i => i.ref.id), docId = RV.data.files[rel].docId, tok = RV.tok, dir = st.dir;
+  RV.rej = true;
+  try {
+    if (!(await rvlFlush()) && RVL.files[rel]) return toast('Not rejected — your own changes in this file could not be sent to Overleaf yet (' + rvlWhy().toLowerCase() + ')');
+    if (tok !== RV.tok) return;
+    setStatus('run', 'Rejecting in Overleaf…');
+    const r = await D.overleaf.reject(dir, docId, ids).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
+    if (r.state !== 'ok') { setStatus('err', 'Not rejected'); rvFail(r, 'Not rejected'); if (r.code === 'gone') rvRefresh(true); return; }
+    const now = ids.map(id => rvFind('t:' + id)).filter(it => it && it.a != null);
+    await rvlApply(rel, now.map(it => it.kind === 'ins' ? {a:it.a, b:it.b, t:''} : {a:it.a, b:it.a, t:it.text}));
+    RV.rev++; if (RV.data.files[rel]) rvDrop(rel, ids); rvDraw(); rvSoon();
+    toast(`${ids.length} change${ids.length > 1 ? 's' : ''} rejected`); setStatus('ok', 'Rejected in Overleaf');
+    rvRefresh(true); if (S.auto) scheduleCompile();
   } finally { RV.rej = false; }
 }
 async function rvBulk(rel, accept){
@@ -5982,8 +6171,15 @@ async function rvNewOk(){
   for (let i = 0; i < 2; i++) {
     if (st.cur !== C.rel) await openFile(C.rel); if (tok !== RV.tok || RV.compose !== C) return;
     if (C.a == null || C.a === C.b) return stop('The text for this comment was removed');
+    if (RVL.files[C.rel]) await rvlFlush();                               // the commented text may contain your own new words
+    if (tok !== RV.tok || RV.compose !== C) return;
     const r = await D.overleaf.comment(dir, {file:C.rel, text:C.cur, p:C.a, quote:C.cur.slice(C.a, C.b), content}).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
-    if (r.state === 'ok') { RV.compose = null; RV.rev++; RV.sel = 'c:' + r.threadId; toast('Comment added in Overleaf'); rvDraw(); rvSoon(); await rvRefresh(true); return; }
+    if (r.state === 'ok') {
+      RV.compose = null; RV.rev++; RV.sel = 'c:' + r.threadId; toast('Comment added in Overleaf');
+      // shown at once like every other comment; the refresh afterwards brings Overleaf's own copy
+      if (r.file && RV.data) { RV.data.files[C.rel] = r.file; RV.data.threads[r.threadId] = {resolved:false, resolvedAt:null, resolvedBy:'', messages:[{id:'', content, ...rvMe()}]}; rvChanged(); }
+      rvDraw(); rvSoon(); await rvRefresh(true); return;
+    }
     if (r.state !== 'outofsync') { stop(); return rvFail(r, 'Comment not added'); }
     if (i) return stop('Your text still differs from Overleaf — sync and try again');
     if (!(await confirmDlg('Sync with Overleaf first?', 'This file differs from Overleaf. It has to be the same there, so the comment ends up at the right place.', 'Sync and comment')) || await olSync() !== 'ok') return stop();
@@ -6007,6 +6203,8 @@ async function rvExport(){
   try { await D.fs.mkdir(b, {recursive:true}).catch(() => {}); await D.fs.writeFile(f, CortexReview.csv(RV.data), 'utf8'); const p = await D.dialog.saveCopy(f, {title:'Export comments and changes', name:st.proj + ' review.csv', filters:[{name:'CSV table', extensions:['csv']}]}); if (p) toast('Saved: ' + tilde(p)); }
   catch(e) { toast('Export failed: ' + e.message); }
 }
+$('#rvAdd').addEventListener('mousedown', e => e.preventDefault());       // the editor keeps its selection
+$('#rvAdd').onclick = () => rvNew();
 $('#rvwBtn').onclick = () => rvToggle(); $('#rvX').onclick = () => rvToggle(false); $('#rvRe').onclick = () => rvRefresh(); $('#rvExp').onclick = rvExport;
 document.querySelector('#rv .rvseg').onclick = e => { const t = e.target.closest('[data-t]'); if (t) { RV.tab = t.dataset.t; rvList.scrollTop = 0; rvDraw(); } };
 for (const [id, k] of [['#rvS', 'fS'], ['#rvK', 'fK'], ['#rvA', 'fA']]) $(id).onchange = e => { RV[k] = e.target.value; rvDraw(); };
@@ -6374,7 +6572,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

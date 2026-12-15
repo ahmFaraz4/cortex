@@ -59,12 +59,18 @@ Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt 
 
 **Wenn ihr dieselbe Stelle geändert habt:** Es wird nichts überschrieben. Ein Dialog zeigt die betroffenen Dateien; pro Datei „Keep mine“, „Take Overleaf’s“, „Compare“ oder „Edit myself“ (die Stellen sind mit `<<<<<<<` / `=======` / `>>>>>>>` markiert, danach „Mark as resolved“). Bei Bildern kann man beide behalten (`bild.overleaf.png`). „Abort sync“ stellt deinen Stand exakt wieder her; „Later“ schließt den Dialog (bis zur Entscheidung wird nicht kompiliert).
 
-**Kommentare und Änderungen (Review):** Nach jedem Abgleich zeigt der Editor die Overleaf-Kommentare (gelb) und die nachverfolgten Änderungen (Farbe je Person, Löschungen als kleine Marke). Der Knopf **Review** (Strg+Umschalt+R) öffnet die Liste: antworten, erledigen, wieder öffnen, löschen, Änderungen annehmen oder ablehnen, als CSV exportieren. Text markieren + Strg+Umschalt+M = neuer Kommentar. Nötig ist die einmalige Anmeldung unter **Einstellungen → Overleaf account**; ohne Internet bleibt der letzte Stand lesbar. Cortex nutzt dafür die Schnittstellen des Overleaf-Editors – sie sind nicht offiziell und können sich ändern; der Datei-Abgleich hängt nicht davon ab.
+**Kommentare und Änderungen (Review):** Der Editor zeigt die Overleaf-Kommentare **gelb**, eingefügten Text **grün unterstrichen** und gelöschten Text **rot durchgestrichen** (eine rote Marke an der Stelle, der gelöschte Text steht hinter dem Zeilenende – er gehört ja nicht mehr zur Datei). Der Knopf **Comments** (Strg+Umschalt+R) öffnet das Review-Panel: antworten, erledigen, wieder öffnen, löschen, Änderungen annehmen oder ablehnen, als CSV exportieren. Neuer Kommentar: Text markieren und im Panel auf **Add comment** klicken (oder Rechtsklick auf die Markierung, oder Strg+Umschalt+M). Nötig ist die einmalige Anmeldung unter **Einstellungen → Overleaf account**; ohne Internet bleibt der letzte Stand lesbar.
+
+**Edit / Review:** Der Schalter in der Werkzeugleiste (bei Overleaf-Projekten) bestimmt, wie deine Änderungen ankommen – wie „Editing“ und „Reviewing“ in Overleaf.
+- **Edit** (Standard): deine Änderungen sind normale Änderungen und kommen mit dem nächsten Abgleich (Knopf **Overleaf**) hoch.
+- **Review**: jede Änderung, die du in Cortex machst, ist ein **Vorschlag** (nachverfolgte Änderung). Sie ist sofort im Editor und im Panel markiert und wird eine Sekunde später als Vorschlag zu Overleaf geschickt – deine Kollegen sehen sie dort und können sie annehmen oder ablehnen. Hat jemand das Dokument inzwischen geändert, bleiben seine Änderungen erhalten; geschickt wird nur deine. Offline (oder ohne Overleaf-Anmeldung) warten die Vorschläge – die Zahl am Schalter zeigt, in wie vielen Dateien – und gehen raus, sobald es wieder geht, auch nach einem Neustart. Solange etwas wartet, synchronisiert der Knopf **Overleaf** nicht, damit nichts als normale Änderung oder doppelt ankommt; der Dialog bietet dann „Try again“, „Sign in…“ oder „Upload as normal edits“. Rückgängig (Strg+Z) nimmt auch einen schon geschickten Vorschlag zurück. Eigene, noch nicht geschickte Vorschläge: **Accept** macht sie zur normalen Änderung, **Reject** stellt den Text wieder her. Fremde Vorschläge ablehnen ändert im Review-Modus sofort auch den Text im Editor. Neue Dateien kommen wie in Overleaf ohne Nachverfolgung mit dem nächsten Abgleich hoch.
+
+Cortex nutzt für Kommentare und Vorschläge die Schnittstellen des Overleaf-Editors – sie sind nicht offiziell und können sich ändern; der Datei-Abgleich hängt nicht davon ab. Getestet ist das gegen einen nachgebauten Overleaf-Server (`tests/fake-overleaf.js`), nicht gegen das echte overleaf.com.
 
 **Sicherheit:**
 - Deine Änderungen werden vor jedem Abgleich als Git-Commit gesichert, zusätzlich zeigt eine Sicherungsmarke (`refs/cortex/backup/…`, die letzten 30) auf deinen Stand. Es gibt kein Überschreiben auf Overleaf (kein Force-Push) und kein Zurücksetzen lokaler Dateien.
 - Der Token liegt nur verschlüsselt (Windows-DPAPI) in `~/Cortex/.electron/overleaf-token.bin` – nicht in Einstellungen, Projektdateien, `.git/config` oder Logs. „Remove“ in den Einstellungen löscht ihn.
-- `build/` und `.cortex.json` werden nie zu Overleaf hochgeladen (lokal in `.git/info/exclude`, die `.gitignore` des Projekts bleibt unverändert).
+- `build/`, `.cortex.json` und die Review-Zwischenstände (`.cortex-review.json`, `.cortex-review-local.json`) werden nie zu Overleaf hochgeladen (lokal in `.git/info/exclude`, die `.gitignore` des Projekts bleibt unverändert).
 - Protokoll für Fehlersuche (ohne Token): `~/Cortex/.electron/overleaf.log`.
 
 **Häufige Meldungen:** *Token rejected* → neuen Token erzeugen. *Project not found* → Link prüfen bzw. ob das Projekt mit dir geteilt ist. *Cannot be reached* → offline, einfach später erneut. *A colleague changed the project at the same moment* → nochmal auf Overleaf klicken.
@@ -103,7 +109,8 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
 | `electron/overleaf.js` | Overleaf-Sync (Git-Bridge): Klonen, Abgleich, Konflikte, Token-Speicher – ohne Electron testbar |
 | `electron/overleaf-web.js` | Overleaf-Review: Kommentare und nachverfolgte Änderungen lesen und bearbeiten – ohne Electron testbar |
-| `review.js` | Findet die Stellen der Kommentare und Änderungen im lokalen Text |
+| `review.js` | Findet die Stellen der Kommentare und Änderungen im lokalen Text; Text-Diff und Drei-Wege-Abgleich für den Review-Modus |
+| `electron/winstate.js` | Fenstergröße und -position beim Start (ein an die Bildschirmhälfte angedocktes Fenster gilt als maximiert) |
 | `electron/preload.js` | Brücke: stellt `claude.use("desktop")` mit derselben API wie im Artifact bereit |
 | `electron/boot.js` | Start-Einstieg: startet `main.js` aus der Installation oder aus einem heruntergeladenen App-Update |
 | `electron/appupdate.js` | App-Updates ohne Installer: Pack-Format, Manifest, Prüfsummen, Auswahl/Rückfall, Aufräumen – ohne Electron testbar |
@@ -113,7 +120,9 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `scripts/` | Hilfsskripte (Vendor-Dateien, Icon, Vorlagen, Artifact) |
 | `tests/test.js` | Headless-Test (jsdom + echtes TeX) |
 | `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
-| `tests/overleaf-web.test.js`, `tests/review.test.js` | Overleaf-Review gegen einen nachgestellten Overleaf-Server (`tests/fake-overleaf.js`) und die Stellensuche |
+| `tests/overleaf-web.test.js`, `tests/review.test.js` | Overleaf-Review gegen einen nachgestellten Overleaf-Server (`tests/fake-overleaf.js`), Stellensuche, Diff und Abgleich |
+| `tests/e2e-review.js` | Review-Modus in der echten App (Electron, z. B. unter `xvfb-run`) gegen `tests/fake-overleaf.js` und ein lokales Bare-Repo; nicht Teil von `npm test` |
+| `tests/winstate.test.js` | Fensterposition beim Start (angedockt, maximiert, zweiter Bildschirm) |
 | `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
 
 ### Kurz erklärt: Git und GitHub

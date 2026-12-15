@@ -2,9 +2,7 @@
 // Run: node --test tests/review.test.js
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const {anchor, shift, slots, csv} = require('../review.js');
-const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const lineHunks = new Function(src.slice(src.indexOf('function lineHunks('), src.indexOf('function merge3(')) + '; return lineHunks;')();
+const {anchor, shift, slots, csv, lineHunks} = require('../review.js');      // the editor uses the same lineHunks
 
 const base = 'Intro line\nThe dose is measured here.\nSome other text with dose in it.\n\nFinal paragraph about the result.\n';
 const at = (s, del) => ({p:base.indexOf(s), text:s, del});
@@ -67,4 +65,47 @@ test('author colours are stable and different', () => {
 test('CSV: quoting, order, no formulas', () => {
   const d = {files:{'a.tex':{text:'x\nfoo bar', comments:[{threadId:'t', p:6, text:'bar'}], changes:[{kind:'del', p:2, text:'=1+1', author:'A', ts:0}]}}, threads:{t:{resolved:true, messages:[{author:'B; "C"', ts:0, content:'line 1\nline 2'}]}}};
   const L = csv(d); assert.ok(L.startsWith('﻿File;Line;')); assert.ok(L.includes("a.tex;2;Deletion;'=1+1;A;;;")); assert.ok(L.includes('a.tex;2;Comment;bar;"B; ""C""";;"line 1\nline 2";yes')); assert.ok(L.indexOf('Deletion') < L.indexOf('Comment'));
+});
+
+/* ---------------- Review mode: diff, merge and pending edits ---------------- */
+const RV = require('../review.js');
+test('diff: exact, whole words for replacements, never half a character, large texts by lines', () => {
+  const ok = (a, b) => { const e = RV.diff(a, b); assert.equal(RV.apply(a, e), b); return e; };
+  assert.deepEqual(ok('Die Messung war gut.', 'Die Messung war sehr gut.'), [{p:16, d:'', i:'sehr '}]);
+  assert.deepEqual(ok('Die Messung war gut.', 'Die Daten waren gut.'), [{p:4, d:'Messung', i:'Daten'}, {p:15, d:'', i:'en'}]);
+  assert.deepEqual(ok('foo bar', 'foo baz'), [{p:4, d:'bar', i:'baz'}]);
+  assert.deepEqual(ok('a😀b', 'a😁b'), [{p:1, d:'😀', i:'😁'}]); assert.deepEqual(ok('a 😀 b', 'a 😁 b'), [{p:2, d:'😀', i:'😁'}]); assert.deepEqual(ok('x😀', 'x😀😀'), [{p:3, d:'', i:'😀'}]);
+  assert.deepEqual(ok('Grüße', ''), [{p:0, d:'Grüße', i:''}]);
+  let big = ''; for (let i = 0; i < 4000; i++) big += 'Zeile ' + i + ' mit Text\n';
+  ok(big, big.split('\n').map((l, i) => i % 3 ? l : l + '!').join('\n'));
+  ok(big, big.replace('Zeile 7 ', 'Line 7 ').replace('Zeile 3999', 'Z'));
+  for (let n = 0; n < 500; n++) { const r = k => Array.from({length:k}, () => 'ab c\nä'[Math.random() * 6 | 0]).join(''), a = r(30), b = r(30); ok(a, b); assert.equal(RV.apply(a, RV.diff(a, b, true)), b); }
+});
+test('merge3: separate edits combine, identical ones once, conflicts keep mine and are counted', () => {
+  assert.deepEqual(RV.merge3('a b c d', 'a X c d', 'a b c Y'), {text:'a X c Y', conflicts:0});
+  assert.deepEqual(RV.merge3('a b c d', 'a X c d', 'a X c d'), {text:'a X c d', conflicts:0});
+  assert.deepEqual(RV.merge3('a b c d', 'a X c d', 'a Z c d'), {text:'a X c d', conflicts:1});
+  assert.deepEqual(RV.merge3('ab', 'aXb', 'aYb'), {text:'aYXb', conflicts:0});
+  assert.deepEqual(RV.merge3('Die Messung war gut.', 'Die Messung war sehr gut.', 'Die Messung war sehr gut. Neu.'), {text:'Die Messung war sehr gut. Neu.', conflicts:0});
+  // edits far apart from each other never lose anything
+  const al = 'abcdefghijklmnopqrstuvwxyz  \n', r = k => Array.from({length:k}, () => al[Math.random() * al.length | 0]).join('');
+  for (let n = 0; n < 300; n++) { const b = r(200), m = b.slice(0, 50) + 'MINE' + b.slice(50), t = b.slice(0, 150) + 'THEIRS' + b.slice(150); assert.equal(RV.merge3(b, m, t).text, b.slice(0, 50) + 'MINE' + b.slice(50, 150) + 'THEIRS' + b.slice(150)); }
+});
+test('contains: tells whether an update that got no answer arrived after all', () => {
+  const b = 'Die Messung war gut.', m = 'Die erste Messung war gut.';
+  assert.equal(RV.contains(b, m, m), true); assert.equal(RV.contains(b, m, m + ' Neu.'), true);
+  assert.equal(RV.contains(b, m, b), false); assert.equal(RV.contains(b, m, b + ' Neu.'), false);
+  assert.equal(RV.contains(b, 'Die war gut.', 'Die war gut.'), true); assert.equal(RV.contains(b, 'Die war gut.', b), false);
+});
+test('pending: own edits as items in the current text; trackOps: ops from the end, u:true only for own deletions', () => {
+  assert.deepEqual(RV.pending('Die Messung war gut.', 'Die Daten war sehr gut.'), [
+    {kind:'del', a:4, b:4, text:'Messung', bp:4, d:'Messung', i:'Daten'}, {kind:'ins', a:4, b:9, text:'Daten', bp:4, d:'Messung', i:'Daten'},
+    {kind:'ins', a:14, b:19, text:'sehr ', bp:16, d:'', i:'sehr '}]);
+  const ops = RV.trackOps('Die Messung war gut.', 'Die Daten war sehr gut.');
+  assert.deepEqual(ops, [{p:16, i:'sehr '}, {p:4, d:'Messung'}, {p:4, i:'Daten'}]);
+  let t = 'Die Messung war gut.'; for (const o of ops) t = o.d != null ? t.slice(0, o.p) + t.slice(o.p + o.d.length) : t.slice(0, o.p) + o.i + t.slice(o.p);
+  assert.equal(t, 'Die Daten war sehr gut.');
+  const ch = [{op:{d:'sehr ', p:16}, metadata:{user_id:'me'}}];
+  assert.deepEqual(RV.trackOps('Die Messung war gut.', 'Die Messung war sehr gut.', ch, 'me'), [{p:16, i:'sehr ', u:true}]);
+  assert.deepEqual(RV.trackOps('Die Messung war gut.', 'Die Messung war sehr gut.', ch, 'other'), [{p:16, i:'sehr '}]);
 });

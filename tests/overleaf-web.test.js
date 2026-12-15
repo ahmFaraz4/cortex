@@ -79,13 +79,17 @@ test('reject: read-only and review members, vanished changes, newer document for
   for (const permission of ['readOnly', 'review']) { const x = await setup(t, {permission}); assert.equal((await x.web.reject(P, D1, [C(1)])).code, 'noaccess'); assert.equal(x.rt('applyOtUpdate').length, 0); }
   const x = await setup(t); assert.equal((await x.web.reject(P, D1, [C(99)])).code, 'gone'); x.S.docs[D1].type = 'history-ot'; assert.equal((await x.web.reject(P, D1, [C(1)])).code, 'unsupported'); assert.equal(x.rt('applyOtUpdate').length, 0);
 });
-test('new comment: exactly at the selected text; only when the local text equals Overleaf', async t => {
+test('new comment: exactly at the selected text; found again when Overleaf\'s text moved a little, else refused', async t => {
   const x = await setup(t), {S, web} = x, text = S.docs[D1].text, p = text.indexOf('Grüße');
   const r = await web.comment(P, {file:'main.tex', text, p, quote:'Grüße', content:'Schöner Anfang'}); assert.equal(r.state, 'ok', r.detail);
   const c = S.docs[D1].comments.find(c => c.id === r.threadId); assert.deepEqual(c.op, {c:'Grüße', p, t:r.threadId}); assert.equal(S.threads[r.threadId].messages[0].content, 'Schöner Anfang'); assert.equal(S.docs[D1].text, text);
   assert.ok(!S.log.some(l => l.nonAscii), 'packets are plain ASCII');
-  const n = Object.keys(S.threads).length;
-  assert.equal((await web.comment(P, {file:'main.tex', text:'x' + text, p:p + 1, quote:'Grüße', content:'a'})).state, 'outofsync');
+  // the local text has one more line in front (not uploaded yet): the comment lands on the same words on Overleaf
+  const q = text.indexOf('Messung'), moved = await web.comment(P, {file:'main.tex', text:'% neu\n' + text, p:q + 6, quote:'Messung', content:'b'});
+  assert.equal(moved.state, 'ok'); assert.equal(S.docs[D1].comments.find(c => c.id === moved.threadId).op.p, q);
+  assert.equal(moved.file.docId, D1); assert.ok(moved.file.comments.some(c => c.threadId === moved.threadId && c.p === q), 'the new ranges come back');
+  const n = Object.keys(S.threads).length, other = text.replace('Grüße', 'Hallo');
+  assert.equal((await web.comment(P, {file:'main.tex', text:other, p:other.indexOf('Hallo'), quote:'Hallo', content:'a'})).state, 'outofsync');
   assert.equal((await web.comment(P, {file:'nope.tex', text, p, quote:'Grüße', content:'a'})).code, 'gone');
   assert.equal((await web.comment(P, {file:'main.tex', text, p:p + 1, quote:'Grüße', content:'a'})).state, 'failed');
   assert.equal(Object.keys(S.threads).length, n, 'no message without a place in the text');
@@ -113,4 +117,58 @@ test('rejectOps: rejecting every change of randomly edited texts restores the or
     }
     assert.equal(rejectOps(cur, L).text, orig, JSON.stringify({cur, L}));
   }
+});
+
+/* ---------------- Review mode: own edits as tracked changes ---------------- */
+const updates = x => x.rt('applyOtUpdate').map(l => l.args[1]);
+test('track: an insertion arrives as a tracked change with an id from the seed, and the new ranges come back', async t => {
+  const x = await setup(t), {S, web} = x, base = S.docs[D1].text, text = base.replace('Die Messung', 'Die zweite Messung');
+  const r = await web.track(P, {file:'main.tex', base, text});
+  assert.equal(r.state, 'ok', r.detail); assert.equal(r.sent, 1); assert.equal(S.docs[D1].text, text);
+  const u = updates(x)[0]; assert.match(u.meta.tc, /^[0-9a-f]{18}$/); assert.deepEqual(u.op, [{p:base.indexOf('Messung'), i:'zweite '}]);
+  const ch = S.docs[D1].changes.find(c => c.op.i === 'zweite '); assert.equal(ch.id, u.meta.tc + '000001'); assert.equal(ch.metadata.user_id, ME);
+  assert.ok(r.file.changes.some(c => c.id === ch.id && c.kind === 'ins' && c.userId === ME && c.author === 'Test User' && r.file.text.substr(c.p, 7) === 'zweite '));
+  assert.equal(r.file.text, text); assert.equal(r.userId, ME);
+  assert.ok(!S.log.some(l => l.nonAscii), 'plain ASCII'); assert.ok(!/zweite|Messung/.test(x.lines.join('\n')), 'no text in the log');
+  assert.deepEqual(await web.track(P, {file:'main.tex', base:text, text}), {state:'ok', sent:0, conflicts:0}, 'nothing to send');
+});
+test('track: deletions, deleting your own suggestion, and undo of a deletion (u:true)', async t => {
+  const x = await setup(t), {S, web} = x, t0 = S.docs[D1].text;
+  // delete a word: a tracked deletion, the text is gone from the document
+  const t1 = t0.replace('Die Messung', 'Die');
+  assert.equal((await web.track(P, {file:'main.tex', base:t0, text:t1})).state, 'ok');
+  const del = S.docs[D1].changes.find(c => c.op.d === ' Messung' || c.op.d === 'Messung ' ); assert.ok(del, JSON.stringify(S.docs[D1].changes)); assert.equal(S.docs[D1].text, t1);
+  // undo: the same text comes back at the same place → the deletion disappears, no insertion is recorded
+  assert.equal((await web.track(P, {file:'main.tex', base:t1, text:t0})).state, 'ok');
+  assert.equal(S.docs[D1].text, t0); assert.ok(!S.docs[D1].changes.some(c => c.op.d && /Messung/.test(c.op.d)), 'deletion gone'); assert.ok(!S.docs[D1].changes.some(c => c.op.i && /Messung/.test(c.op.i)), 'no insertion');
+  assert.equal(updates(x)[1].op[0].u, true);
+  // type a word and remove it again: the suggestion simply disappears (no deletion of text that was never accepted)
+  const t2 = t0.replace('Daten', 'Daten heute'); await web.track(P, {file:'main.tex', base:t0, text:t2});
+  const n = S.docs[D1].changes.length; await web.track(P, {file:'main.tex', base:t2, text:t0});
+  assert.equal(S.docs[D1].text, t0); assert.equal(S.docs[D1].changes.length, n - 1); assert.ok(!S.docs[D1].changes.some(c => /heute/.test(c.op.i || c.op.d || '')));
+});
+test('track: a colleague changed the document meanwhile – both edits stay, only yours is sent', async t => {
+  const x = await setup(t), {S, web} = x, base = S.docs[D1].text, mine = base.replace('Die Messung', 'Die erste Messung');
+  S.edit(D1, [{p:base.indexOf('\\end{document}'), i:'Anhang.\n'}]);                     // Anna, untracked, in the browser
+  const r = await web.track(P, {file:'main.tex', base, text:mine});
+  assert.equal(r.state, 'ok'); assert.equal(r.conflicts, 0);
+  assert.equal(S.docs[D1].text, mine.replace('\\end{document}', 'Anhang.\n\\end{document}'));
+  assert.deepEqual(updates(x)[0].op.map(o => o.i), ['erste ']);
+});
+test('track: a lost answer is never sent twice; a refused update is retried after reading again', async t => {
+  let x = await setup(t), base = x.S.docs[D1].text, text = base.replace('gut.', 'gut. Sehr gut.');
+  x.S.faults.lost = 1; let r = await x.web.track(P, {file:'main.tex', base, text});
+  assert.equal(r.state, 'ok'); assert.equal(updates(x).length, 1); assert.equal(x.S.docs[D1].text.split('Sehr gut.').length, 2);
+  x = await setup(t); base = x.S.docs[D1].text; text = base + '% Ende\n';
+  x.S.faults.otError = 1; r = await x.web.track(P, {file:'main.tex', base, text}); assert.equal(r.state, 'ok'); assert.equal(updates(x).length, 2); assert.equal(x.S.docs[D1].text, text);
+  x = await setup(t); base = x.S.docs[D1].text; x.S.faults.otError = 9; r = await x.web.track(P, {file:'main.tex', base, text:base + 'x'});
+  assert.equal(r.state, 'failed'); assert.equal(x.S.docs[D1].text, base); assert.equal(updates(x).length, 2);
+});
+test('track: read-only refused, reviewers may suggest, not signed in, unknown file, invalid input', async t => {
+  let x = await setup(t, {permission:'readOnly'}), base = x.S.docs[D1].text;
+  assert.equal((await x.web.track(P, {file:'main.tex', base, text:base + 'x'})).code, 'noaccess'); assert.equal(updates(x).length, 0);
+  x = await setup(t, {permission:'review'}); assert.equal((await x.web.track(P, {file:'main.tex', base, text:base + 'x'})).state, 'ok'); assert.ok(x.S.docs[D1].changes.some(c => c.op.i === 'x'));
+  x = await setup(t, {signedIn:false}); assert.deepEqual(await x.web.track(P, {file:'main.tex', base, text:base + 'x'}), {state:'notsignedin'});
+  x = await setup(t); assert.equal((await x.web.track(P, {file:'neu.tex', base:'', text:'x'})).code, 'gone');
+  assert.equal((await x.web.track('nope', {file:'main.tex', base, text:base + 'x'})).state, 'failed'); assert.equal((await x.web.track(P, {file:'main.tex', base:1, text:''})).state, 'failed');
 });

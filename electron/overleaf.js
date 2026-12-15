@@ -13,10 +13,10 @@
 //   - the token is never written to disk by this module (no remote URL with credentials, no git config);
 //     it reaches git per command through environment config (GIT_CONFIG_*), and is redacted from all messages
 //
-// Review: with sync({review:true}) nothing is pushed unless the injected beforePush hook first switched Overleaf's
-// track changes on for the user (so the upload arrives as tracked changes); otherwise sync returns state 'review'.
+// Review mode (tracked changes) does not go through Git: Cortex sends those edits itself (overleaf-web.js track), and
+// the page syncs only once they have arrived – what Git uploads is always a normal edit.
 //
-// The module is plain Node (no Electron) so it can be tested headless; token storage and the review hook are injected.
+// The module is plain Node (no Electron) so it can be tested headless; token storage is injected.
 'use strict';
 const cp = require('child_process'), fs = require('fs'), fsp = require('fs/promises'), path = require('path'), os = require('os');
 
@@ -46,8 +46,6 @@ const MESSAGES = {
   unresolved:'There are still unresolved conflicts. Resolve every file first or abort the sync.',
   markers:'This file still contains conflict markers (<<<<<<< ======= >>>>>>>). Remove them, save, and mark the file as resolved again.',
   badref:'This is not a valid Overleaf project link or ID. Paste the address from the browser (https://www.overleaf.com/project/…) or the Git link.',
-  review:'Cortex uploads your changes as tracked changes (Review). Sign in to Overleaf once so Cortex can switch Review on.',
-  reviewfailed:'Cortex could not switch Review (track changes) on in Overleaf, so your changes were not uploaded yet.',
   unknown:'Git reported an error.'
 };
 const err = (code, detail) => new SyncError(code, MESSAGES[code] || MESSAGES.unknown, detail);
@@ -87,9 +85,6 @@ function createOverleaf(o = {}){
   const urlFor = id => `${base}/${id}`;
   const tokens = o.tokenStore || {get:async () => null};
   const log = o.log || (() => {});
-  // beforePush({projectId, dir}) → {state:'ok'|'notsignedin'|'failed', detail?}: switches Overleaf's track changes on
-  // for the user before anything is uploaded (main.js does it through the Overleaf web session; injected to stay Electron-free)
-  const beforePush = o.beforePush || null;
   const locks = new Set();
   let gitBin = o.gitPath || null;
 
@@ -239,12 +234,8 @@ function createOverleaf(o = {}){
       localChanges:dirty, unpushedCommits:ahead, lastSync:meta.lastSync || null, lastError:meta.lastError || null};
   }
 
-  // Full sync: commit local → fetch → merge → (review hook) → push. Returns {state:'ok'|'conflict'|'review', …}.
-  // review: before uploading, beforePush must switch track changes on in Overleaf; if that is not possible nothing is
-  //   pushed and {state:'review', reason:'notsignedin'|'failed'} comes back – the local commit and the merge of the
-  //   colleagues' changes stay (a normal, consistent repository that is simply ahead), so the next sync pushes them.
-  // untracked: one-time "upload without review" – skips the hook.
-  async function sync({dir, message, review = false, untracked = false, _beforePush} = {}){
+  // Full sync: commit local → fetch → merge → push. Returns {state:'ok'|'conflict', …}.
+  async function sync({dir, message, _beforePush} = {}){
     return withLock(dir, async () => {
       if (!(await isLinked(dir))) throw err('notlinked');
       const token = await needToken();
@@ -288,18 +279,6 @@ function createOverleaf(o = {}){
           const head = await rev(dir, 'HEAD'), rem = await rev(dir, `refs/remotes/${REMOTE}/${br}`);
           const ahead = head ? (rem ? await count(dir, `${rem}..HEAD`) : await count(dir, 'HEAD')) : 0;
           if (!ahead) break;
-          if (review && !untracked && attempt === 0) {
-            // track changes stays on afterwards: Overleaf applies Git-bridge updates asynchronously
-            let h;
-            try { h = beforePush ? await beforePush({projectId:await projectId(dir), dir}) : {state:'failed', detail:'Review mode is not available in this build.'}; }
-            catch(e) { h = {state:'failed', detail:String(e?.message || e)}; }
-            if (!h || h.state !== 'ok') {
-              const reason = h?.state === 'notsignedin' ? 'notsignedin' : 'failed';
-              await writeMeta(dir, {lastError:{code:'review', at:Date.now()}});
-              return {state:'review', code:'review', reason, message:MESSAGES[reason === 'notsignedin' ? 'review' : 'reviewfailed'],
-                detail:h?.detail || '', committed, pushed:0, ahead, changed, backupRef};
-            }
-          }
           if (_beforePush && attempt === 0) await _beforePush();             // test hook: simulate a colleague pushing now
           try { await git(['push', '-q', REMOTE, `HEAD:refs/heads/${br}`], {cwd:dir, token, net:true}); pushed = ahead; break; }
           catch(e) { if (e.code === 'rejected' && attempt < 2) continue; throw e; }

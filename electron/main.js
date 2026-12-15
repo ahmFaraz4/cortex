@@ -475,20 +475,18 @@ h('upd:install', async () => {
 // see electron/overleaf.js; the token is kept encrypted with Windows DPAPI (safeStorage), never in settings or the project
 const OL = (() => {
   const {createOverleaf, fileTokenStore} = require('./overleaf.js');
-  const tokens = fileTokenStore(path.join(DATA, '.electron', 'overleaf-token.bin'), safeStorage);
+  // CORTEX_TEST_GIT_TOKEN: token kept in memory for end-to-end runs on machines without a keyring (development only)
+  const memToken = DEV && process.env.CORTEX_TEST_GIT_TOKEN;
+  const tokens = memToken ? {available:() => true, get:async () => memToken, set:async () => {}, clear:async () => {}, has:async () => true} : fileTokenStore(path.join(DATA, '.electron', 'overleaf-token.bin'), safeStorage);
   const logFile = path.join(DATA, '.electron', 'overleaf.log');
   const log = line => { try { fs.appendFileSync(logFile, new Date().toISOString() + ' ' + line + '\n'); if (fs.statSync(logFile).size > 1e6) fs.renameSync(logFile, logFile + '.old'); } catch(e) {} };
   // CORTEX_OVERLEAF_BASE: local stand-in for git.overleaf.com in end-to-end tests (development builds only)
-  return {api:createOverleaf({tokenStore:tokens, log, baseUrl:(DEV && process.env.CORTEX_OVERLEAF_BASE) || undefined,
-    beforePush:({projectId}) => OLWEB.ensureReview(projectId).catch(e => ({state:'failed', detail:String(e?.message || e)}))}), tokens, log};
+  return {api:createOverleaf({tokenStore:tokens, log, baseUrl:(DEV && process.env.CORTEX_OVERLEAF_BASE) || undefined}), tokens, log};
 })();
 
-/* Overleaf web session – only for "upload as tracked changes (Review)".
-   Git pushes become tracked changes in Overleaf when track changes is on for the pushing user (Overleaf applies the
-   Git-bridge snapshot with that user's id). The Git token cannot switch that, so the user signs in to overleaf.com once
-   in an embedded window; its cookies live only in the separate partition persist:overleaf (never read by Cortex, no
-   password ever passes through Cortex). Before a push Cortex turns track changes ON for the user's own account in that
-   project, exactly like the Editing→Reviewing switch in the Overleaf editor does, and leaves it on.
+/* Overleaf web session – for comments and tracked changes (Review). The Git token cannot reach them, so the user signs
+   in to overleaf.com once in an embedded window; its cookies live only in the separate partition persist:overleaf
+   (never read by Cortex, no password ever passes through Cortex). Everything Cortex does there is in overleaf-web.js.
    Note: the strict CSP above is installed on session.defaultSession only, so it does not touch this partition. */
 const OLWEB = (() => {
   // CORTEX_OVERLEAF_WEB: local stand-in for overleaf.com in end-to-end tests (development builds only)
@@ -504,7 +502,7 @@ const OLWEB = (() => {
   };
   // protocol (pages, real-time service, comments, tracked changes): electron/overleaf-web.js
   const web = require('./overleaf-web.js').createOverleafWeb({fetch:(u, o) => S().fetch(u, o), site:SITE, log:line => OL.log(line)});
-  const {go, page, socket, meta} = web;
+  const {page} = web;
   // the e-mail shown in Settings (no secret); the session itself is only the partition's cookies
   const infoFile = path.join(DATA, '.electron', 'overleaf-web.json');
   const remember = email => { try { if (email) fs.writeFileSync(infoFile, JSON.stringify({email})); else fs.rmSync(infoFile, {force:true}); } catch(e) {} };
@@ -518,38 +516,6 @@ const OLWEB = (() => {
     }
     try { const p = await page('/project'); remember(p.signedIn ? p.email : ''); return p.signedIn ? {signedIn:true, email:p.email, verified:true} : {signedIn:false}; }
     catch(e) { return {signedIn:null, error:String(e?.message || e)}; }    // offline: unknown
-  }
-
-  // The project's current per-user track changes map only comes with "joinProjectResponse" of the real-time service – it is
-  // not in the HTML page. Needed because the track_changes route takes the whole map (the Overleaf editor itself always
-  // sends {...everyone, me:true}); sending only {me:true} could wipe colleagues' Review settings.
-  // → {state:'ok'} | {state:'notsignedin'} | {state:'failed', detail}
-  async function ensureReview(projectId){
-    if (!/^[0-9a-f]{24}$/i.test(String(projectId || ''))) return {state:'failed', detail:'Unknown Overleaf project id.'};
-    const p = await page('/project/' + projectId);
-    if (!p.signedIn) { remember(''); return {state:'notsignedin'}; }
-    remember(p.email);
-    if (p.status === 403 || p.status === 404) return {state:'failed', detail:`Your Overleaf account has no access to this project (HTTP ${p.status}).`};
-    if (!p.csrf) return {state:'failed', detail:'The Overleaf project page did not contain a CSRF token.'};
-    const io = await socket(projectId, meta(p.html, 'ol-wsUrl'));
-    try {
-      const join = await io.waitFor('joinProjectResponse', 30000);
-      const proj = join?.project || {}, tcs = proj.trackChangesState;
-      if (join?.permissionsLevel === 'readOnly') return {state:'failed', detail:'You can only view this Overleaf project.'};
-      if (tcs === true || (tcs && typeof tcs === 'object' && tcs[p.userId] === true)) { OL.log('review: track changes already on'); return {state:'ok'}; }
-      if (proj.features && proj.features.trackChanges === false) return {state:'failed', detail:'Track changes is not available for this project on Overleaf (it depends on the project owner’s plan).'};
-      const members = {};
-      if (tcs && typeof tcs === 'object') for (const [k, v] of Object.entries(tcs)) if (k !== '__guests__') members[k] = v;
-      members[p.userId] = true;
-      const r = await go(`${SITE}/project/${projectId}/track_changes`, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json', 'X-Csrf-Token':p.csrf}, body:JSON.stringify({on_for:members})});
-      if (r.status === 401) return {state:'notsignedin'};
-      if (!r.ok) return {state:'failed', detail:`Overleaf answered HTTP ${r.status} when switching track changes on.`};
-      // confirmation: Overleaf broadcasts the new map to everyone in the project (including this connection)
-      const upd = await io.waitFor('toggle-track-changes', 8000).catch(() => undefined);
-      if (upd !== undefined && !(upd === true || upd?.[p.userId] === true)) return {state:'failed', detail:'Overleaf did not switch track changes on for your account.'};
-      OL.log('review: track changes switched on' + (upd === undefined ? ' (no confirmation event)' : ''));
-      return {state:'ok'};
-    } finally { io.close(); }
   }
 
   // one-time sign-in in a normal window (the user may use Google / ORCID / institution SSO, so navigation stays free)
@@ -585,7 +551,7 @@ const OLWEB = (() => {
     await S().clearCache().catch(() => {});
     return {signedIn:false};
   }
-  return {state, login, logout, ensureReview, web};
+  return {state, login, logout, web};
 })();
 // comments and tracked changes: the project id always comes from the folder's Git remote, never from the page
 async function olPid(dir){
@@ -598,6 +564,8 @@ h('ol:thread', olCall((id, o) => OLWEB.web.threadAction(id, o)));
 h('ol:accept', olCall((id, docId, ids) => OLWEB.web.accept(id, docId, ids)));
 h('ol:reject', olCall((id, docId, ids) => OLWEB.web.reject(id, docId, ids)));
 h('ol:comment', olCall((id, o) => OLWEB.web.comment(id, o)));
+// Review mode: own edits of one file as tracked changes ({file, base, text}; see overleaf-web.js track)
+h('ol:track', olCall((id, o) => OLWEB.web.track(id, o)));
 h('ol:webState', () => OLWEB.state());
 h('ol:webLogin', () => OLWEB.login());
 h('ol:webLogout', () => OLWEB.logout());
@@ -608,8 +576,8 @@ h('ol:git', async () => !!(await OL.api.findGit()));
 h('ol:parse', (e, ref) => OL.api.parseProjectRef(ref));
 h('ol:clone', (e, ref, dir) => OL.api.clone({ref, dir:ex(dir)}));
 h('ol:status', (e, dir) => OL.api.status(ex(dir)));
-// opts.review: upload as tracked changes (Settings, default on); opts.untracked: one-time "upload without review"
-h('ol:sync', (e, dir, opts = {}) => OL.api.sync({dir:ex(dir), review:!!opts.review, untracked:!!opts.untracked}));
+// uploads are normal edits; Review mode sends its tracked edits itself (ol:track) before the page syncs
+h('ol:sync', (e, dir) => OL.api.sync({dir:ex(dir)}));
 h('ol:resolve', (e, dir, file, choice) => OL.api.resolve({dir:ex(dir), file, choice}));
 h('ol:abort', (e, dir) => OL.api.abort({dir:ex(dir)}));
 h('ol:versions', (e, dir, file) => OL.api.versions({dir:ex(dir), file}));

@@ -23,6 +23,8 @@ const desktop = {
     exists:async p => fs.existsSync(ex(p)), copyFile:async (a, b) => fsp.copyFile(ex(a), ex(b)), mkdir:async (p, o) => fsp.mkdir(ex(p), o), rm:async (p, o) => fsp.rm(ex(p), o), rename:async (a, b) => fsp.rename(ex(a), ex(b)),
   },
   childProcess:{spawn:(cmd, args, o) => {
+    // TeX Live 2023 (Ubuntu) puts the -recorder file of a run with -fmt=./build/… under build/./build/: give it that folder
+    if (o.cwd && /-fmt=\.\/build\/.*-output-directory=build/.test(cmd)) fs.mkdirSync(path.join(ex(o.cwd), 'build', 'build'), {recursive:true});
     const p = cp.spawn(cmd, args, {cwd:o.cwd && ex(o.cwd), shell:true});
     const w = {stdout:{on:(e, f) => p.stdout.on('data', d => f(d.toString()))}, stderr:{on:(e, f) => p.stderr.on('data', d => f(d.toString()))},
       on:(e, f) => p.on(e, f), kill:async () => p.kill()};
@@ -198,6 +200,64 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
     desktop.overleaf.review = async () => ({state:'notsignedin'}); await until(() => !w.__ev('RV.busy')); await w.__ev('rvRefresh(true)'); ok('not signed in: saved copy stays, actions off', w.document.querySelectorAll('#rvList .rvc').length > 0 && [...w.document.querySelectorAll('#rvList [data-a=resolve]')].every(b => b.disabled) && /Not signed in/.test($('#rvInfo').textContent));
     ok('saved copy on disk', JSON.parse(fs.readFileSync(R + '/.cortex-review.json', 'utf8')).v === 1);
     await w.__ev('flushSave()'); delete desktop.overleaf; await w.__ev('olRefresh()'); ok('project without Overleaf: no button, no panel', $('#rvwBtn').style.display === 'none' && $('#rv').classList.contains('gone'));
+  }
+  // 13d. Review mode (Edit / Review switch): own edits tracked at once, sent as tracked changes, sync waits for them
+  console.log('13d. Review mode');
+  {
+    const ok = (n, c) => must(c, n);
+    const R = HOME + '/Uni/ReviewMode'; fs.mkdirSync(R, {recursive:true});
+    const text0 = '\\documentclass{article}\n\\begin{document}\nDie Messung war gut.\nZweite Zeile.\n\\end{document}\n', ME = 'aa0000000000000000000001', D1 = 'dd0000000000000000000001';
+    fs.writeFileSync(R + '/main.tex', text0);
+    const calls = [], tracked = [];
+    let trackAnswer = null, onOverleaf = text0;
+    const data = () => ({state:'ok', projectId:'5f0000000000000000000001', userId:ME, permission:'owner', users:{[ME]:'Test User'}, fetchedAt:Date.now(), threads:{}, files:{}});
+    desktop.overleaf = {status:async () => ({linked:true, projectId:'5f0000000000000000000001', localChanges:0, unpushedCommits:0}), tokenState:async () => ({saved:true}), webState:async () => ({signedIn:true}),
+      review:async () => data(), sync:async () => { calls.push('sync'); return {state:'ok', changed:[], pushed:0, committed:0}; },
+      track:async (d, o) => { tracked.push(o); if (trackAnswer) return trackAnswer; const id = 'ab'.repeat(9) + '000001'; onOverleaf = o.text; const k = o.text.indexOf('erste '); return {state:'ok', sent:1, conflicts:0, userId:ME, users:{[ME]:'Test User'}, file:{docId:D1, text:o.text, comments:[], changes:k < 0 ? [] : [{id, kind:'ins', p:k, text:'erste ', userId:ME, author:'Test User', ts:Date.now()}]}}; },
+      reject:async (d, doc, ids) => { calls.push(['reject', ids]); return {state:'ok', n:ids.length, text:''}; }};
+    await w.__ev(`openProject(${JSON.stringify(R)})`); await until(() => !w.__ev('st.compiling'), 60000); await w.__ev('olRefresh()'); await sleep(50);
+    const ta = $('#ta'), type = (from, to) => { const p = ta.value.indexOf(from); ta.value = ta.value.slice(0, p) + to + ta.value.slice(p + from.length); ta.setSelectionRange(p + to.length, p + to.length); ta.dispatchEvent(new w.Event('input')); };
+    const mode = () => [...w.document.querySelectorAll('#olMode button')].find(b => b.classList.contains('on'))?.dataset.m, items = () => JSON.parse(w.__ev('JSON.stringify(rvItems("main.tex").filter(i => i.local).map(i => [i.kind, i.text]))'));
+    ok('Edit / Review switch visible, Edit is on', $('#olMode').style.display === '' && mode() === 'edit');
+    ok('old option is gone (info card, settings)', !w.document.querySelector('#olRvT') && !/sOlRv|Upload as tracked changes/.test(w.document.documentElement.innerHTML));
+    ok('panel has a visible "Add comment" button', !!$('#rvAdd') && /Add comment/.test($('#rvAdd').textContent));
+    type('Zweite', 'Andere'); await sleep(50); ok('Edit mode: nothing is tracked', !items().length && !w.__ev('Object.keys(RVL.files).length'));
+    await w.__ev('flushSave()'); fs.writeFileSync(R + '/main.tex', text0); await w.__ev('olReload(true)'); onOverleaf = text0;
+    await w.__ev('rvlSetMode("review")'); ok('switch to Review', mode() === 'review' && w.__ev('S.olMode[st.dir]') === 'review');
+    trackAnswer = {state:'failed', code:'unreachable', detail:'offline'};
+    type('Die Messung', 'Die erste Messung'); await sleep(50);
+    ok('own insertion shown at once (before any sending)', JSON.stringify(items()) === '[["ins","erste "]]' && tracked.length === 0);
+    type('Zweite ', ''); await sleep(50);
+    ok('own deletion shown at once', JSON.stringify(items()) === '[["ins","erste "],["del","Zweite "]]');
+    w.__ev('rvToggle(true)'); await sleep(250);
+    ok('panel shows them like Overleaf changes (author, inserted / deleted, accept / reject)', w.document.querySelectorAll('#rvList .rvc.loc').length === 2 && /Test User|You/.test($('#rvList').textContent) && /Inserted/.test($('#rvList').textContent) && /Deleted/.test($('#rvList').textContent) && $('#rvList .rvc.loc [data-a=reject]'));
+    ok('kept on disk for later (never uploaded)', JSON.parse(fs.readFileSync(R + '/.cortex-review-local.json', 'utf8')).files['main.tex'].base === text0);
+    ok('offline: not sent, waiting', !(await w.__ev('rvlFlush()')) && tracked.length === 1 && $('#olMode .pend').textContent === '1' && $('#olMode .pend').classList.contains('w'));
+    await until(() => !w.__ev('OLS.busy')); calls.length = 0;
+    const rs = await w.__ev('olSync(false, true)'); ok('Git sync refused while suggestions wait (would upload them untracked): ' + rs, rs === 'review' && !calls.includes('sync'));
+    trackAnswer = null;
+    ok('online: sent as one tracked edit against the text before', await w.__ev('rvlFlush()') && tracked[1].base === text0 && tracked[1].text === ta.value && !w.__ev('Object.keys(RVL.files).length'));
+    await sleep(100); const shown = w.__ev('JSON.stringify(rvItems("main.tex").map(i => [i.kind, i.text, !!i.local]))');
+    ok('local file removed, Overleaf\'s change (with id) shown instead: ' + shown, !fs.existsSync(R + '/.cortex-review-local.json') && JSON.parse(shown).some(x => x[0] === 'ins' && x[1] === 'erste ' && !x[2]));
+    ok('then the Git sync runs', await w.__ev('olSync(false, true)') === 'ok' && calls.includes('sync'));
+    // undo / reject / accept of own edits that are not sent yet
+    trackAnswer = {state:'failed', code:'unreachable', detail:'offline'};
+    type('war gut', 'war sehr gut'); await sleep(50);
+    await w.__ev(`rvReject(rvItems('main.tex').filter(i => i.local))`); await sleep(50);
+    ok('reject own unsent edit: the text goes back, nothing left', !ta.value.includes('sehr') && !items().length);
+    type('war gut', 'war richtig gut'); await sleep(50);
+    await w.__ev(`rvAccept(rvItems('main.tex').filter(i => i.local))`); await sleep(50);
+    ok('accept own unsent edit: text stays, becomes a normal edit', ta.value.includes('richtig gut') && !items().length && !w.__ev('Object.keys(RVL.files).length'));
+    // leaving Review mode with waiting edits asks first; "make them normal edits" folds them
+    type('Andere', 'Noch eine'); await sleep(50);
+    const sw = w.__ev('rvlSetMode("edit")'); await until(() => !!w.document.querySelector('#cO'), 5000); ok('leaving Review with unsent edits asks', /not on Overleaf yet/.test(w.document.querySelector('.dlg h2')?.textContent || ''));
+    w.document.querySelector('#cO').click(); await sw;
+    ok('…and they become normal edits in Edit mode', mode() === 'edit' && !w.__ev('Object.keys(RVL.files).length') && !items().length);
+    ok('Add comment without selection explains what to do', (w.__ev('ta.setSelectionRange(3, 3)'), $('#rvAdd').click(), /Select the text/.test($('#toast').textContent)));
+    ta.setSelectionRange(ta.value.indexOf('Messung'), ta.value.indexOf('Messung') + 7); $('#rvAdd').click(); await sleep(50);
+    ok('Add comment with a selection opens the comment box', !!w.document.querySelector('#rvList [data-k=new]'));
+    w.__ev('RV.compose = null; rvDraw()');
+    await w.__ev('flushSave()');
   }
   await w.__ev('closeProject()'); await sleep(100);
   console.log('14. Close project:', $('#projName').textContent, '| last:', JSON.stringify(w.__ev('S.last')), '| dialog:', !!$('#pN'), '| tabs:', w.__ev('st.open.length'));

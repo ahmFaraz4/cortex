@@ -1,5 +1,6 @@
 // A small stand-in for overleaf.com: project page, /threads, /ranges, comment and accept routes, and the real-time
-// service (socket.io 0.9, xhr-polling) with joinProjectResponse, joinDoc and applyOtUpdate. Used by overleaf-web.test.js
+// service (socket.io 0.9, xhr-polling) with joinProjectResponse, joinDoc, leaveDoc and applyOtUpdate (also tracked:
+// meta.tc). S.edit(docId, op) changes a document like a colleague in the browser would. Used by overleaf-web.test.js
 // and for end-to-end runs of the app (node tests/fake-overleaf.js <port>; CORTEX_OVERLEAF_WEB=http://127.0.0.1:<port>).
 'use strict';
 const http = require('http');
@@ -37,24 +38,49 @@ function fakeOverleaf(o = {}){
     for (const [id, d] of Object.entries(S.docs)) { const parts = d.path.split('/'), name = parts.pop(); let f = root; for (const p of parts) { let n = f.folders.find(x => x.name === p); if (!n) f.folders.push(n = {name:p, docs:[], folders:[]}); f = n; } f.docs.push({_id:id, name}); }
     return [root];
   };
-  // what Overleaf's document-updater does with an update, as far as these tests need it
-  function apply(d, op){
-    let t = d.text;
+  // what Overleaf's document-updater does with an update, as far as these tests need it. meta.tc = track changes:
+  // insertions become insert changes (ids: the 18-character seed + a 6-digit counter), deleted text becomes a delete
+  // change, except text that was itself a tracked insertion (it simply goes); u:true puts back a tracked deletion.
+  function apply(d, op, meta = {}, user = ME){
+    let t = d.text, n = 0; const tc = typeof meta.tc === 'string' ? meta.tc : '';
+    const id = () => tc + (++n).toString(16).padStart(6, '0'), md = () => ({user_id:user, ts:new Date().toISOString()});
     for (const x of op) {
       if (x.i != null) {
-        t = t.slice(0, x.p) + x.i + t.slice(x.p); let used = false;
+        if (x.p > t.length) throw new Error('Insert out of range');
+        t = t.slice(0, x.p) + x.i + t.slice(x.p); let used = false, into = null;
         for (const c of [...d.changes]) {
           if (c.op.d != null && c.op.p === x.p && x.u && !used && c.op.d.startsWith(x.i)) { used = true; c.op.d = c.op.d.slice(x.i.length); c.op.p += x.i.length; if (!c.op.d) d.changes.splice(d.changes.indexOf(c), 1); }
+          else if (c.op.i != null && c.op.p < x.p && x.p <= c.op.p + c.op.i.length) { if (tc && c.metadata.user_id === user) { c.op.i = c.op.i.slice(0, x.p - c.op.p) + x.i + c.op.i.slice(x.p - c.op.p); into = c; } else if (x.p < c.op.p + c.op.i.length) { c.op.i = c.op.i.slice(0, x.p - c.op.p) + x.i + c.op.i.slice(x.p - c.op.p); into = c; } }
           else if (c.op.p >= x.p) c.op.p += x.i.length;
         }
         for (const c of d.comments) if (c.op.p >= x.p) c.op.p += x.i.length; else if (x.p < c.op.p + c.op.c.length) c.op.c = c.op.c.slice(0, x.p - c.op.p) + x.i + c.op.c.slice(x.p - c.op.p);
+        if (tc && !used && !into) d.changes.push({id:id(), op:{i:x.i, p:x.p}, metadata:md()});
       } else if (x.d != null) {
         if (t.slice(x.p, x.p + x.d.length) !== x.d) throw new Error('Delete component \'' + x.d + '\' does not match');
-        t = t.slice(0, x.p) + t.slice(x.p + x.d.length); const n = x.d.length;
-        d.changes = d.changes.filter(c => !(c.op.i != null && c.op.p >= x.p && c.op.p + c.op.i.length <= x.p + n));
-        for (const L of [d.changes, d.comments]) for (const c of L) if (c.op.p >= x.p + n) c.op.p -= n;
+        const p = x.p, L = x.d.length, e = p + L;
+        t = t.slice(0, p) + t.slice(e);
+        // characters that belong to a tracked insertion are not "real" text: they are not recorded as deleted
+        const inIns = k => d.changes.some(c => c.op.i != null && k >= c.op.p && k < c.op.p + c.op.i.length);
+        const real = [...x.d].map((ch, k) => tc && !inIns(p + k) ? ch : '');
+        const marks = tc ? d.changes.filter(c => c.op.d != null && c.metadata.user_id === user && c.op.p >= p && c.op.p <= e) : [];
+        for (const c of [...d.changes]) {
+          if (c.op.i != null) {
+            const a = Math.max(p, c.op.p), b = Math.min(e, c.op.p + c.op.i.length);
+            if (b > a) c.op.i = c.op.i.slice(0, a - c.op.p) + c.op.i.slice(b - c.op.p);
+            if (!c.op.i) { d.changes.splice(d.changes.indexOf(c), 1); continue; }
+            c.op.p = c.op.p < p ? c.op.p : c.op.p >= e ? c.op.p - L : p;
+          } else if (!marks.includes(c)) c.op.p = c.op.p >= e ? c.op.p - L : Math.min(c.op.p, p);
+        }
+        for (const c of d.comments) { const a = Math.max(p, c.op.p), b = Math.min(e, c.op.p + c.op.c.length); if (b > a) c.op.c = c.op.c.slice(0, a - c.op.p) + c.op.c.slice(b - c.op.p); c.op.p = c.op.p >= e ? c.op.p - L : Math.min(c.op.p, p); }
+        if (tc) {
+          // one deletion at p: own deletion markers inside the range and the deleted text, in text order
+          let s2 = ''; for (let k = 0; k <= L; k++) { for (const c of marks) if (c.op.p - p === k) s2 += c.op.d; if (k < L) s2 += real[k]; }
+          d.changes = d.changes.filter(c => !marks.includes(c));
+          if (s2) d.changes.push({id:id(), op:{d:s2, p}, metadata:md()});
+        } else d.changes = d.changes.filter(c => !(c.op.i != null && !c.op.i));
       } else { if (t.slice(x.p, x.p + x.c.length) !== x.c) throw new Error('Comment does not match'); d.comments.push({id:x.t, op:{c:x.c, p:x.p, t:x.t}}); }
     }
+    d.changes.sort((a, b) => a.op.p - b.op.p);
     d.text = t; d.v++;
   }
   function event(c, id, {name, args}){
@@ -68,12 +94,15 @@ function fakeOverleaf(o = {}){
       c.docs.add(args[0]);
       return ack(null, d.text.split('\n').map(enc), d.v, [], {comments:d.comments.map(x => ({...x, op:op(x.op)})), changes:d.changes.map(x => ({...x, op:op(x.op)}))}, 'sharejs-text-ot', {canSkipLeaveDoc:true});
     }
+    if (name === 'leaveDoc') { c.docs.delete(args[0]); return ack(null); }
     if (name === 'applyOtUpdate') {
       if (!c.docs.has(args[0])) return ack({message:'not authorized'});
       const bad = Object.keys(args[1]).find(k => !['doc', 'op', 'v', 'meta', 'lastV', 'hash', 'dupIfSource'].includes(k)); if (bad) return ack({message:'Unrecognized key: ' + bad});
       const f = S.faults;
       if (f.otError) { f.otError--; ack(); emit(c, 'otUpdateError', 'Delete component does not match', {}); return send(c, '0::'); }
-      try { const t0 = d.text; apply(d, args[1].op); if (d.text !== t0) S.onText?.(); } catch(e) { ack(); emit(c, 'otUpdateError', e.message, {}); return send(c, '0::'); }
+      if (args[1].v > d.v) { ack(); emit(c, 'otUpdateError', 'Version from the future', {}); return send(c, '0::'); }
+      if (args[1].v < d.v && !S.transform) { ack(); emit(c, 'otUpdateError', 'Delete component does not match', {}); return send(c, '0::'); }   // no OT here: an old version is refused
+      try { const t0 = d.text; apply(d, args[1].op, args[1].meta, ME); if (d.text !== t0) S.onText?.(); } catch(e) { ack(); emit(c, 'otUpdateError', e.message, {}); return send(c, '0::'); }
       if (f.lost) { f.lost--; return send(c, '0::'); }                       // applied, but the connection breaks first
       ack(); return emit(c, 'otUpdateApplied', {v:args[1].v, doc:args[0]});
     }
@@ -111,6 +140,8 @@ function fakeOverleaf(o = {}){
       json(404);
     });
   });
+  // a colleague edits in the Overleaf editor (untracked unless meta.tc is given)
+  S.edit = (docId, op, meta, user = ANNA) => { apply(S.docs[docId], op, meta, user); S.onText?.(); };
   return {S, server, listen:port => new Promise(r => server.listen(port || 0, '127.0.0.1', () => r('http://127.0.0.1:' + server.address().port))), close:() => { server.closeAllConnections?.(); server.close(); }};
 }
 module.exports = {fakeOverleaf, ids:{P, ME, ANNA, D1, D2, D3, T, C, M}};
