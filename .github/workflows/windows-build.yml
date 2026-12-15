@@ -1,0 +1,35 @@
+# Builds the Windows installer and the portable exe on a Windows machine and keeps them as a download of the run
+# (Actions → this run → Artifacts). Nothing is published: no GitHub release, so installed copies are not offered it.
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: ['update-*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # tests/test.js needs TeX and the private template, so it runs on the developer's machine only
+      - name: Tests
+        run: node --test tests/overleaf.test.js tests/appupdate.test.js tests/shell.test.js tests/overleaf-web.test.js tests/review.test.js tests/winstate.test.js
+      - name: Build (installer + portable, --publish never)
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cortex-windows-${{ github.sha }}
+          path: |
+            dist/Cortex-Setup-*.exe
+            dist/Cortex-*-portable.exe
+          if-no-files-found: error
+          retention-days: 30
