@@ -6,6 +6,7 @@ const path = require('path'), fs = require('fs'), fsp = require('fs/promises'), 
 const {pathToFileURL} = require('url');
 
 const DEV = !app.isPackaged;
+const TESTRUN = DEV && !!process.env.CORTEX_TEST;
 const HOME = (DEV && process.env.CORTEX_HOME) || os.homedir();   // CORTEX_HOME: isolated test home (development only)
 const DATA = path.join(HOME, 'Cortex');                  // all app data lives in ~/Cortex (settings, dictionary, templates)
 // started through electron/boot.js: it may run this file from an app update in ~/Cortex/.electron/app-updates/<version>/
@@ -73,13 +74,14 @@ function createWindow(){
     icon:path.join(APP_DIR, 'build', 'icon.png'),
     webPreferences:WEBPREFS
   });
-  if (s.maximize) win.maximize();
+  if (s.maximize && !TESTRUN) win.maximize();
   winTrack = WS.tracker(win, workAreaOf, s.bounds, s.maximize);
   // remembered while the window floats freely; written shortly after every change too, so a crash keeps it
   const track = () => { clearTimeout(winSaveT); winSaveT = setTimeout(() => { if (!win.isDestroyed()) { winTrack.update(); saveState(); } }, 400); };   // after maximize / snap animations
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) win.on(ev, track);
   win.setMenuBarVisibility(false);
-  win.once('ready-to-show', () => (DEV && process.env.CORTEX_TEST) ? win.showInactive() : win.show());   // test runs open in the background
+  // test runs stay out of the way: invisible (but still painted), never focused, not in the taskbar, mouse clicks go through
+  win.once('ready-to-show', () => { if (!TESTRUN) return win.show(); win.setFocusable(false); win.setOpacity(0); win.setIgnoreMouseEvents(true); win.setSkipTaskbar(true); win.showInactive(); });
   win.on('close', saveState);
   safeLinks(win);
   if (DEV) { win.webContents.on("render-process-gone", (e, d) => console.log("[gone]", JSON.stringify(d))); win.webContents.on("did-navigate", (e, u) => console.log("[nav]", u)); win.webContents.on("did-frame-navigate", (e, u, c, t, main) => console.log("[fnav]", main, u)); }

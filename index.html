@@ -95,8 +95,17 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 #wrap{position:absolute;top:46px;bottom:0;left:0;right:0;display:flex;background:var(--panel)}
 .split{display:flex;min-width:0;min-height:0;overflow:hidden}
 .split.s-row{flex-direction:row}.split.s-col{flex-direction:column}
-.pane{display:flex;flex-direction:column;overflow:hidden;position:relative;background:var(--panel);min-width:0;min-height:0}
-.pane.gone{display:none}
+.pane{display:flex;flex-direction:column;overflow:clip;position:relative;background:var(--panel);min-width:0;min-height:0}
+.pane.gone,.pgrp.gone,.pane.behind,#pv.behind,#rv.behind{display:none}
+/* several panes in one area: a strip of pills on top, one pane in front (#40) */
+.pgrp{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--side)}
+.ptabs{display:flex;gap:3px;padding:6px 8px 5px;flex-shrink:0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);background:var(--side)}
+.ptabs::-webkit-scrollbar{display:none}
+.pgt{display:flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;border:1px solid transparent;color:var(--mut);font-size:12px;font-weight:600;cursor:grab;white-space:nowrap;flex-shrink:0;transition:background .15s,color .15s}
+.pgt:hover{color:var(--ink);background:var(--field)}
+.pgt.on{color:var(--ink);background:var(--raise);border-color:var(--line)}
+.pgt svg{width:14px;height:14px}.pgt.on svg{color:var(--acc)}
+.pgrp #pvbar{flex-shrink:0}
 .pane.enter{animation:paneIn .35s var(--spring)}
 .gut{position:relative;cursor:col-resize;background:var(--panel);z-index:3;flex:0 0 9px}
 .gut.h{cursor:row-resize}
@@ -126,6 +135,7 @@ body.panedrag .dropov{display:block}
 .dropov [data-z=tab]{display:none;left:28%;right:28%;top:30%;bottom:30%}
 .dropov.three [data-z=top],.dropov.three [data-z=bottom]{height:30%}
 .dropov.three [data-z=tab]{display:block}
+.dropov.self [data-z=tab]{display:none}
 .dropov .dprev{position:absolute;inset:0;margin:8px;pointer-events:none;border-radius:14px;border:2px dashed var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 30px color-mix(in srgb,var(--acc) 16%,transparent);display:flex;align-items:center;justify-content:center;color:var(--acc);font:600 12.5px var(--ui);font-style:normal;opacity:0;transition:all .18s var(--ease)}
 .dropov[data-hl] .dprev{opacity:1}
 .dropov[data-hl=left] .dprev{right:50%}.dropov[data-hl=right] .dprev{left:50%}
@@ -136,9 +146,9 @@ body.panedrag .dropov{display:block}
 /* hidden file sidebar: touching the left edge slides it in over the editor (#21) */
 #sidez{position:fixed;left:0;width:6px;z-index:34;display:none}
 body.sidepeekable #sidez{display:block}
-#side.peek{display:flex!important;position:fixed;left:0;z-index:36;transform:translateX(-102%);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;border-right:1px solid var(--line)}
-#side.peek.on{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.35)}
-@media (prefers-reduced-motion:reduce){#side.peek{transition:none}}
+.peek{display:flex!important;position:fixed;left:0;z-index:36;transform:translateX(-102%);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;border-right:1px solid var(--line)}
+.peek.on{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.peek{transition:none}}
 #tree{flex:1;overflow:auto;padding:0 8px 10px}
 .row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),transform .2s var(--spring),box-shadow .2s}
 .row:hover{background:var(--hov);transform:translateX(2px)}
@@ -363,6 +373,7 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 #cpChat>*{flex-shrink:0}   /* long chats scroll; cards (overflow:hidden) must never be squeezed to a line */
 #cpTerm{flex:1;min-height:0;display:none;flex-direction:column}
 #claude.term #cpTerm{display:flex}
+#claude.term #cpHist{display:none}
 #cpTabs{display:flex;gap:4px;padding:2px 8px 6px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;align-items:center}
 #cpTabs::-webkit-scrollbar{display:none}
 .cpt{display:flex;align-items:center;gap:6px;max-width:190px;min-width:0;padding:3px 4px 3px 6px;border-radius:9px;border:1px solid transparent;background:color-mix(in srgb,var(--field) 70%,transparent);color:var(--mut);font-size:12px;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s}
@@ -659,6 +670,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #iswov .swic.tb.t-home{--c:#475569}
 #iswov .swic.tb.t-img{--c:#2f7cf6}
 #iswov .swic.tb.t-bib{--c:#d99a06}
+#iswov .swic.tb.t-rv{--c:#b8860b}
 #iswov .swic.tb.t-txt{--c:#5b6576;font-size:8.5px}
 #iswov .swcd.sq{border-radius:3px}
 #iswov .swd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);vertical-align:middle}
@@ -801,14 +813,14 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
       <select id="rvA" title="Author"><option value="">All authors</option></select></div>
     <div class="rvadd"><button class="btn" id="rvAdd" title="Select text in the editor, then click here (or right-click the selection, or Ctrl+Shift+M)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M12 7.5v5M9.5 10h5"/></svg>Add comment</button></div>
     <div id="rvInfo"></div>
-    <div id="rvList"></div>
+    <div id="rvList" tabindex="-1" style="outline:none"></div>
     <div class="dropov" data-for="rv"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
-  <section id="claude" class="pane gone" data-pane="cl">
+  <section id="claude" class="pane gone term" data-pane="cl">
     <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="cl" title="Drag to move the Claude panel"><span class="cplogo">✳</span>Claude</span></b>
       <button class="cpttl" id="cpHist" title="Chat history — continue an earlier chat"><span id="cpTitle">New chat</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <button class="ib" id="cpNew" title="New chat"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button class="ib" id="cpTermBtn" title="Switch to the Claude Code terminal"><svg class="ic" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 17h7"/></svg></button>
+      <button class="ib on" id="cpTermBtn" title="Switch between the Claude Code terminal and the chat"><svg class="ic" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 17h7"/></svg></button>
       <button class="ib" id="cpX" title="Hide (Ctrl+J)">✕</button></div>
     <div id="cpMsg" style="display:none"></div>
     <div id="cpChat"></div>
@@ -3247,9 +3259,9 @@ async function ptSwitch(id){
 }
 async function ptOpen(path, u8, name){
   if (!st.proj) return toast('Open a project first');
-  if (path) { const have = PT.list.find(t => t.path === path); if (have) return ptSwitch(have.id); }
+  if (path) { const have = PT.list.find(t => t.path === path); if (have) { paneFront('pv'); return ptSwitch(have.id); } }
   const t = {id:'x' + (++PT.n), path:path || '', name:name || baseName(path || 'document.pdf'), u8:u8 || null, host:null, v:null};
-  PT.list.push(t); ptSave(); return ptSwitch(t.id);
+  PT.list.push(t); ptSave(); paneFront('pv'); return ptSwitch(t.id);
 }
 function ptClose(id){
   const t = ptGet(id); if (!t) return;
@@ -3394,6 +3406,7 @@ async function forwardSearch(){
   const pm = /Page:(\d+)/.exec(res.out), ym = /\ny:([\d.]+)/.exec(res.out);
   if (!pm) return toast('SyncTeX found no PDF position (compile first)');
   if (st.pdfWin) return panelSend({type:'show', page:+pm[1], y:ym ? +ym[1] : 0});
+  paneFront('pv');
   if (PT.cur !== 'main') await ptSwitch('main');
   if (LAY().dock && !st.pdfTab) showPdfTab(true);
   PDFV?.showPos(+pm[1], ym ? +ym[1] : 0);
@@ -3663,7 +3676,7 @@ async function openProject(path){
   } finally { if (!OLS.busy) ta.readOnly = false; }
   if (st.dir !== path) return;                                  // another project was opened while syncing
   compile();
-  if (CP.open) cpStart();
+  if (CP.open && paneShown('cl')) cpStart();
   if (OLS.status?.merging && olRes !== 'conflict') olConflictDlg();
 }
 
@@ -4107,9 +4120,11 @@ function setPane(p){
 }
 // most recently used tabs (#16): a quick Ctrl+Tab goes back to the tab you used before, so it flips between two
 const TMRU = [];
+const pvTabbed = () => !dockOn() && !st.pdfWin && !!paneGrp(LAY(), 'pv');
 function curKey(){
-  if (lastPane === 'cl') return 'cl:cl';
-  if (lastPane === 'pv' && PT.list.length) return 'pv:' + PT.cur;
+  if (lastPane === 'cl' || lastPane === 'rv') return lastPane + ':' + lastPane;
+  if (lastPane === 'side' && paneGrp(LAY(), 'side')) return 'side:side';
+  if (lastPane === 'pv' && (PT.list.length || pvTabbed())) return 'pv:' + PT.cur;
   if (st.pdfTab && dockOn()) return 'ed:__pdf';
   return st.cur ? 'ed:' + st.cur : '';
 }
@@ -4138,10 +4153,18 @@ const PANES = ['side', 'ed', 'pv', 'cl', 'rv'];
 const PANEPX = {side:240, cl:360, rv:300};
 setTimeout(() => setPane(), 0);   // the editor starts as the active pane
 const isSplit = n => n && typeof n === 'object' && Array.isArray(n.k);
-function treeLeaves(n, out = []){ if (isSplit(n)) n.k.forEach(c => treeLeaves(c, out)); else if (n) out.push(n); return out; }
-function treeFind(n, p, parent = null, i = -1){ if (n === p) return {parent, i}; if (isSplit(n)) for (let j = 0; j < n.k.length; j++) { const r = treeFind(n.k[j], p, n, j); if (r) return r; } return null; }
+// A leaf can also be an area with several panes as tabs (#40): {tabs:['side', 'rv'], on:'rv'}. The editor is never in one.
+const isGrp = n => n && typeof n === 'object' && Array.isArray(n.tabs);
+const GRPANE = ['side', 'pv', 'cl', 'rv'];
+function treeLeaves(n, out = []){ if (isSplit(n)) n.k.forEach(c => treeLeaves(c, out)); else if (isGrp(n)) out.push(...n.tabs); else if (n) out.push(n); return out; }
+function treeFind(n, p, parent = null, i = -1){ if (n === p || isGrp(n) && n.tabs.includes(p)) return {parent, i, n}; if (isSplit(n)) for (let j = 0; j < n.k.length; j++) { const r = treeFind(n.k[j], p, n, j); if (r) return r; } return null; }
 function treeRemove(L, p){
   const f = treeFind(L.tree, p); if (!f) return null;
+  if (isGrp(f.n)) {                                      // only its tab goes; an area with one pane left is a plain pane again
+    const i = f.n.tabs.indexOf(p); f.n.tabs.splice(i, 1); if (f.n.on === p) f.n.on = f.n.tabs[Math.max(0, i - 1)];
+    if (f.n.tabs.length === 1) f.parent.k[f.i] = f.n.tabs[0];
+    return null;
+  }
   if (!f.parent) { L.tree = null; return null; }
   const size = f.parent.s[f.i]; f.parent.k.splice(f.i, 1); f.parent.s.splice(f.i, 1);
   if (f.parent.k.length === 1) {                         // a split with one child left collapses into that child
@@ -4151,20 +4174,38 @@ function treeRemove(L, p){
   }
   return size;
 }
+// put pane p as a tab into the area of pane t
+function treeMerge(L, t, p){
+  if (t === p || !GRPANE.includes(t) || !GRPANE.includes(p) || paneGrp(L, t)?.tabs.includes(p)) return;
+  treeRemove(L, p); const f = treeFind(L.tree, t); if (!f?.parent) return;
+  if (isGrp(f.n)) { f.n.tabs.push(p); f.n.on = p; } else f.parent.k[f.i] = {tabs:[t, p], on:p};
+}
+const paneGrp = (L, p) => { const n = treeFind(L.tree, p)?.n; return isGrp(n) ? n : null; };
+// the file panel's area is collapsed (Ctrl+B): every pane in it is hidden with it
+const paneFolded = (L, p) => L.sideHidden && (p === 'side' || !!paneGrp(L, p)?.tabs.includes('side'));
+// is the pane really on screen: open, not collapsed and in front of its area?
+const paneShown = p => !PANE[p].classList.contains('gone') && !PANE[p].classList.contains('behind') && !paneFolded(LAY(), p);
+// bring a pane to the front of its area (and the area back, if it is collapsed)
+function paneFront(p){
+  if (p === 'pv' && (dockOn() || st.pdfWin)) return;
+  const L = LAY(), g = paneGrp(L, p); if (!g && p !== 'side' || paneShown(p)) return;
+  if (g) g.on = p; if (paneFolded(L, p)) { L.sideHidden = false; peekOff(true); }
+  layout(true); saveLay();
+}
 // put pane p next to pane t: where = left | right | top | bottom
 function treeInsert(L, t, p, where){
   const dir = where === 'left' || where === 'right' ? 'row' : 'col', before = where === 'left' || where === 'top';
   const fixedFor = q => dir === 'row' && PANEPX[q] ? {px:PANEPX[q]} : null;
   if (!L.tree) { L.tree = {d:'row', k:[p], s:[1]}; return; }
   const f = treeFind(L.tree, t); if (!f) { L.tree.k.push(p); L.tree.s.push(fixedFor(p) || 1); return; }
-  if (!f.parent) { L.tree = {d:dir, k:before ? [p, t] : [t, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]}; return; }
+  if (!f.parent) { L.tree = {d:dir, k:before ? [p, f.n] : [f.n, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]}; return; }
   const par = f.parent, cur = par.s[f.i];
   if (par.d === dir) {                                    // same direction: becomes a sibling, sharing t's space
     let mine = fixedFor(p);
     if (!mine) { if (typeof cur === 'number') { par.s[f.i] = cur / 2; mine = cur / 2; } else mine = 1; }
     par.k.splice(before ? f.i : f.i + 1, 0, p); par.s.splice(before ? f.i : f.i + 1, 0, mine);
   } else {                                                // other direction: t's slot is split in two
-    par.k[f.i] = {d:dir, k:before ? [p, t] : [t, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]};
+    par.k[f.i] = {d:dir, k:before ? [p, f.n] : [f.n, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]};
   }
 }
 // older settings had a flat order + widths: turn them into a tree once
@@ -4180,14 +4221,27 @@ function LAY(){
     const sz = {side:{px:L.sw || 240}, ed:100 - (L.pw || 42), pv:L.pw || 42, cl:{px:L.cw || 360}, rv:{px:300}};
     L.tree = {d:'row', k:order, s:order.map(p => sz[p])};
   }
+  if (treeLeaves(L.tree).some((p, i, a) => a.indexOf(p) !== i || !PANES.includes(p)) || paneGrp(L, 'ed')) L.tree = LAYDEF().tree;   // a damaged layout: start over
   const have = treeLeaves(L.tree);
   for (const p of PANES) if (!have.includes(p)) { if (p === 'rv' && have.includes('ed')) treeInsert(L, 'ed', 'rv', 'right'); else { L.tree.k.push(p); L.tree.s.push(PANEPX[p] ? {px:PANEPX[p]} : 40); } }
   return L;
 }
 const dockOn = () => !!((LAY().dock || st.split) && !st.pdfWin);
 let saveLayT; const saveLay = () => { clearTimeout(saveLayT); saveLayT = setTimeout(saveS, 400); };
-const paneVisible = (p, dock, L) => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : p === 'rv' ? !!L.review && rvLinked() : true;
+const paneVisible = (p, dock, L) => p === 'side' ? !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : p === 'rv' ? !!L.review && rvLinked() : true;
 let GUTS = [];
+const PGT = {side:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files',
+  rv:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>Review',
+  pv:'<svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDF', cl:'<span class="cplogo">✳</span>Claude'};
+let SIDEBOX = PANE.side;        // what Ctrl+B hides and the window edge slides in: the file panel or the whole area it is in
+wrapEl.addEventListener('click', e => { const t = e.target.closest('[data-pgt]'); if (t) paneFocus(t.dataset.pgt); });
+// show a pane wherever it is and put the keyboard focus into it
+async function paneFocus(p){
+  if (p === 'cl') { if (!CP.open || !paneShown('cl')) await toggleClaude(true); else cpFocus(); }
+  else if (p === 'rv') { if (!rvOpen() || !paneShown('rv')) rvToggle(true); rvList.focus({preventScroll:true}); }
+  else { paneFront(p); document.activeElement?.blur?.(); }
+  setPane(p);
+}
 const BOX = new Map();          // split path → its container (reused, so nothing is moved needlessly: scroll positions stay)
 function flexOf(el, size, d, forceFlex){
   if (!forceFlex && size && typeof size === 'object' && size.px) { el.style.flex = `0 0 ${Math.round(size.px)}px`; el.style.minWidth = el.style.minHeight = ''; }
@@ -4199,10 +4253,24 @@ function layout(anim){
   else { pvEl.classList.remove('docked'); if (st.pdfTab) st.pdfTab = false; if (pvEl.parentNode === edpane) wrapEl.appendChild(pvEl); }
   edpane.classList.toggle('showpdf', dock && st.pdfTab);
   const vis = PANES.filter(p => paneVisible(p, dock, L) && !(p === 'pv' && dock));
-  const hadFocus = document.activeElement, used = new Set();
+  const hadFocus = document.activeElement, used = new Set(), ingrp = new Set();
   GUTS = [];
+  SIDEBOX = PANE.side;
   const build = (n, path) => {
-    if (!isSplit(n)) return vis.includes(n) ? PANE[n] : null;
+    if (isGrp(n)) {
+      const on = n.tabs.filter(p => vis.includes(p)), side = n.tabs.includes('side'), folded = side && L.sideHidden;
+      if (on.length < 2) return on.length && !folded ? PANE[on[0]] : null;
+      let box = BOX.get(path + 'g'); if (!box) { box = document.createElement('div'); box.innerHTML = '<div class="ptabs"></div>'; BOX.set(path + 'g', box); }
+      box.classList.add('pgrp'); box.classList.toggle('gone', folded); used.add(path + 'g');
+      const front = on.includes(n.on) ? n.on : on[0], strip = box.firstChild, key = on.join() + front;
+      if (strip.dataset.key !== key) { strip.dataset.key = key; strip.innerHTML = on.map(p => `<span class="pgt${p === front ? ' on' : ''}" data-pgt="${p}" draggable="true" data-pane-drag="${p}" title="Drag onto the edge of a panel to place it there">${PGT[p]}</span>`).join(''); }
+      on.forEach((p, i) => { const e = PANE[p]; if (box.children[i + 1] !== e) box.insertBefore(e, box.children[i + 1] || null); e.classList.toggle('behind', p !== front); e.style.flex = '1 1 0px'; e.style.minWidth = e.style.minHeight = '0'; ingrp.add(p); });
+      while (box.children.length > on.length + 1) wrapEl.appendChild(box.lastElementChild);
+      if (side) SIDEBOX = box;
+      if (folded) { if (box.parentNode !== wrapEl) wrapEl.appendChild(box); return null; }
+      return box;
+    }
+    if (!isSplit(n)) return vis.includes(n) && !(n === 'side' && L.sideHidden) ? PANE[n] : null;
     const kids = []; n.k.forEach((c, i) => { const e = build(c, path + '.' + i); if (e) kids.push({e, i}); });
     if (!kids.length) return null;
     if (kids.length === 1) return kids[0].e;
@@ -4214,14 +4282,15 @@ function layout(anim){
       want.push(x.e); x.e._flex = () => flexOf(x.e, n.s[x.i], n.d, !anyFlex && j === kids.length - 1); x.e._flex();
     });
     for (let q = 0; q < want.length; q++) if (box.children[q] !== want[q]) box.insertBefore(want[q], box.children[q] || null);
-    while (box.children.length > want.length) { const x = box.lastElementChild; if (x.classList.contains('pane')) wrapEl.appendChild(x); else x.remove(); }
+    while (box.children.length > want.length) { const x = box.lastElementChild; if (x.matches('.pane,.pgrp')) wrapEl.appendChild(x); else x.remove(); }
     return box;
   };
   const root = build(L.tree, 'r');
-  for (const [k, box] of BOX) if (!used.has(k)) { [...box.children].forEach(x => { if (x.classList.contains('pane')) wrapEl.appendChild(x); }); box.remove(); BOX.delete(k); }
+  for (const [k, box] of BOX) if (!used.has(k)) { [...box.children].forEach(x => { if (x.matches('.pane,.pgrp')) wrapEl.appendChild(x); }); box.remove(); BOX.delete(k); }
   for (const p of PANES) {
     if (p === 'pv' && dock) { PANE[p].classList.remove('gone'); continue; }
-    const el = PANE[p], was = !el.classList.contains('gone'), on = vis.includes(p);
+    const el = PANE[p], was = !el.classList.contains('gone'), on = vis.includes(p) && (ingrp.has(p) || !paneFolded(L, p));
+    if (!ingrp.has(p)) el.classList.remove('behind');
     el.classList.toggle('gone', !on);
     if (!on) { el.style.flex = ''; if (el.parentNode !== wrapEl) wrapEl.appendChild(el); }
     if (anim && !was && on) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
@@ -4236,6 +4305,7 @@ function layout(anim){
   $('#claudeBtn')?.classList.toggle('on', CP.open);
   $('#rvwBtn')?.classList.toggle('on', rvOpen());
   renderTabs();
+  if (CP.open && CP.termMode && st.proj && CP.proj !== st.dir && !ta.readOnly && paneShown('cl')) termStart();   // its tab came to the front for the first time
   setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); rvSoon(); }, 60);
   if (typeof peekSync === 'function' && PEEK) peekSync();
 }
@@ -4252,7 +4322,7 @@ function peekSync(){
 function peekShow(){
   if (!peekable()) return;
   clearTimeout(PEEK.t); PEEK.t = 0;
-  const s = PANE.side, r = wrapEl.getBoundingClientRect(), f = treeFind(LAY().tree, 'side'), w = f?.parent?.s?.[f.i]?.px || 260;
+  const s = SIDEBOX, r = wrapEl.getBoundingClientRect(), f = treeFind(LAY().tree, 'side'), w = f?.parent?.s?.[f.i]?.px || 260;
   Object.assign(s.style, {top:r.top + 'px', height:r.height + 'px', width:w + 'px'});
   if (!s.classList.contains('peek')) { s.classList.add('peek'); void s.offsetWidth; }
   s.classList.add('on'); PEEK.on = true;
@@ -4264,15 +4334,15 @@ function peekOff(now){
   clearTimeout(PEEK.t); PEEK.t = 0;
   if (!now && PEEK.on && (PEEK.hold || ov.classList.contains('open') || ov2.classList.contains('open'))) { PEEK.t = setTimeout(() => peekOff(), 600); return; }   // a menu or dialog from it is open
   clearInterval(PEEK.poll); const was = PEEK.on; PEEK.on = false;
-  const s = PANE.side; s.classList.remove('on');
+  const s = SIDEBOX; s.classList.remove('on');
   const done = () => { if (!PEEK.on) { s.classList.remove('peek'); s.style.top = s.style.height = s.style.width = ''; } };
   if (now || !was) done(); else setTimeout(done, 260);
 }
 $('#sidez').addEventListener('mouseenter', peekShow);
-PANE.side.addEventListener('mouseenter', () => { if (PEEK.on) { clearTimeout(PEEK.t); PEEK.t = 0; } });
-PANE.side.addEventListener('mouseleave', () => { if (PEEK.on) peekHide(); });
-PANE.side.addEventListener('contextmenu', () => { if (PEEK.on) { PEEK.hold = true; clearTimeout(PEEK.t); PEEK.t = 0; } });
-document.addEventListener('mousemove', e => { if (PEEK.hold) { PEEK.hold = false; if (!PANE.side.contains(e.target)) peekHide(); } }, true);
+wrapEl.addEventListener('mouseover', e => { if (PEEK.on && SIDEBOX.contains(e.target)) { clearTimeout(PEEK.t); PEEK.t = 0; } });
+wrapEl.addEventListener('mouseout', e => { if (PEEK.on && SIDEBOX.contains(e.target) && !SIDEBOX.contains(e.relatedTarget)) peekHide(); });
+wrapEl.addEventListener('contextmenu', e => { if (PEEK.on && SIDEBOX.contains(e.target)) { PEEK.hold = true; clearTimeout(PEEK.t); PEEK.t = 0; } });
+document.addEventListener('mousemove', e => { if (PEEK.hold) { PEEK.hold = false; if (!SIDEBOX.contains(e.target)) peekHide(); } }, true);
 document.documentElement.addEventListener('mouseleave', () => { if (PEEK.on) peekHide(); });
 window.addEventListener('resize', () => peekSync());
 function resetLayout(){
@@ -4339,7 +4409,7 @@ document.addEventListener('dragstart', e => {
   dragPane = h.dataset.paneDrag;
   e.dataTransfer.setData('text/x-cortex-pane', dragPane); e.dataTransfer.effectAllowed = 'move';
   document.body.classList.add('panedrag');
-  document.querySelectorAll('.dropov').forEach(o => { const f = o.dataset.for; o.style.display = (f === dragPane || PANE[f].classList.contains('gone') || (f === 'pv' && dockOn())) ? 'none' : ''; o.classList.toggle('three', f === 'ed' && dragPane === 'pv'); delete o.dataset.hl; });
+  document.querySelectorAll('.dropov').forEach(o => { const f = o.dataset.for; const own = f === dragPane && paneGrp(LAY(), f)?.tabs.length > 1; o.style.display = (f === dragPane && !own || PANE[f].classList.contains('gone') || (f === 'pv' && dockOn())) ? 'none' : ''; o.classList.toggle('three', f !== 'ed' || dragPane === 'pv'); o.classList.toggle('self', own || !!paneGrp(LAY(), f)?.tabs.includes(dragPane)); delete o.dataset.hl; });
 });
 document.addEventListener('dragover', e => {
   if (!dragPane) return; const z = e.target.closest?.('.dropov [data-z]'), ov = z?.closest('.dropov');
@@ -4355,13 +4425,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.b
 window.addEventListener('blur', () => setTimeout(() => { if (!dragPane) endPaneDrag(); }, 50));
 document.addEventListener('drop', e => {
   if (!dragPane) { endPaneDrag(); return; } const z = e.target.closest?.('.dropov [data-z]'); if (!z) { endPaneDrag(); return; }
-  e.preventDefault(); const target = z.closest('.dropov').dataset.for, where = z.dataset.z, p = dragPane;
+  e.preventDefault(); let target = z.closest('.dropov').dataset.for; const where = z.dataset.z, p = dragPane;
   endPaneDrag();
   const L = LAY();
-  if (where === 'tab') { setDock(true); return; }
+  if (where === 'tab' && target === 'ed') { setDock(true); return; }
   if (p === 'pv' && dockOn()) L.dock = false;
-  if (p === target) return;
-  treeRemove(L, p); treeInsert(L, target, p, where);
+  if (p === target) target = paneGrp(L, p)?.tabs.find(x => x !== p);      // dragged out of its own area: placed beside the rest of it
+  if (!target) return;
+  if (where === 'tab') treeMerge(L, target, p); else { treeRemove(L, p); treeInsert(L, target, p, where); }
   layout(true); saveLay();
 });
 document.addEventListener('dragend', e => {
@@ -4416,6 +4487,7 @@ function tellShell(){ SHELL?.tabUpdate(TAB, {name:st.proj, dir:st.dir, status:$(
 const TB_SVG = {
   img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>',
   bib:'<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  rv:'<svg viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>',
   proj:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   home:'<svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'
 };
@@ -4425,6 +4497,8 @@ function typeBadge(ic){
   if (k === 'pdf') return {cls:'tb t-pdf', html:'PDF', name:'PDF built from your LaTeX'};
   if (k === 'pdfx') return {cls:'tb t-pdfx', html:'PDF<i class="ext">↗</i>', name:'External PDF'};
   if (k === 'ai') return {cls:'tb t-ai', html:'✳', name:'Claude'};
+  if (k === 'review') return {cls:'tb t-rv', html:TB_SVG.rv, name:'Review'};
+  if (k === 'files') return {cls:'tb t-proj', html:TB_SVG.proj, name:'File tree'};
   if (k === 'proj') return {cls:'tb t-proj', html:TB_SVG.proj, name:'Project'};
   if (k === 'home') return {cls:'tb t-home', html:TB_SVG.home, name:'Home'};
   if (k === 'bib') return {cls:'tb t-bib', html:TB_SVG.bib, name:'Bibliography'};
@@ -4438,9 +4512,11 @@ function innerTabCycle(back){
     const list = [];
     const ed = [...(dockOn() ? [{id:'__pdf', label:'PDF', sub:'PDF of this project', ic:'pdf', col:'var(--ok)'}] : []), ...st.open.map(r => ({id:r, label:r.split('/').pop(), sub:r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : st.proj, ic:extOf(r) || 'txt', dirty:st.bufs[r]?.dirty, col:tabColor('f:' + r)}))];
     ed.forEach(x => list.push({...x, kind:'ed', group:'Editor tabs' + (st.proj ? ' · ' + st.proj : '')}));
-    if (PT.list.length) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf', col:'var(--ok)'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdfx', col:tabColor(ptKey(t)) || 'var(--mut)', sq:true}))]
+    if (PT.list.length || pvTabbed()) [{id:'main', label:st.proj || 'Project', sub:'PDF built from your LaTeX', ic:'pdf', col:'var(--ok)'}, ...PT.list.map(t => ({id:t.id, label:t.name.replace(/\.pdf$/i, ''), sub:t.path ? tilde(t.path) : 'PDF', ic:'pdfx', col:tabColor(ptKey(t)) || 'var(--mut)', sq:true}))]
       .forEach(x => list.push({...x, kind:'pv', group:'PDF tabs'}));
-    if (st.proj && (D?.pty || D?.native)) list.push({id:'cl', label:'Claude', sub:CP.open ? (CC.title || 'New chat') : 'Open the Claude panel', ic:'ai', kind:'cl', group:'Claude'});
+    if (st.proj && (D?.pty || D?.native)) list.push({id:'cl', label:'Claude', sub:!CP.open ? 'Open the Claude panel' : CP.termMode ? CP.act?.name || 'Claude Code' : CC.title || 'New chat', ic:'ai', kind:'cl', group:'Panels'});
+    if (rvLinked()) list.push({id:'rv', label:'Review', sub:'Overleaf comments and changes', ic:'review', kind:'rv', group:'Panels'});
+    if (st.proj && paneGrp(LAY(), 'side')) list.push({id:'side', label:'Files', sub:'File tree and outline', ic:'files', kind:'side', group:'Panels'});
     if (EMBED && SHELL?.tabList) {
       for (const t of SHELL.tabList()) if (t.id !== TAB) list.push({id:t.id, label:t.name || 'New project', sub:t.dir ? tilde(t.dir) : '', ic:'proj', kind:'proj', group:'Projects'});
       list.push({id:'home', label:'Home', sub:'Recent projects, new project, Overleaf', ic:'home', kind:'proj', group:'Projects'});
@@ -4467,8 +4543,8 @@ function iswEnd(commit){
   if (!ISW) return; const {list, i} = ISW; ISW = null; $('#iswov')?.remove();
   if (!commit) return; const {id, kind} = list[i];
   if (kind === 'proj') return id === 'home' ? SHELL.showHome() : SHELL.activate(id);
-  if (kind === 'cl') { (async () => { if (!CP.open) await toggleClaude(true); else if (CP.termMode) CP.term?.focus(); else cpQ.focus(); setPane('cl'); })(); return; }
-  if (kind === 'pv') { lastPane = 'pv'; setPane('pv'); return ptSwitch(id); }
+  if (kind === 'cl' || kind === 'rv' || kind === 'side') return paneFocus(kind);
+  if (kind === 'pv') { paneFront('pv'); lastPane = 'pv'; setPane('pv'); return ptSwitch(id); }
   setPane('ed');
   if (id === '__pdf') return showPdfTab(true);
   if (st.pdfTab) showPdfTab(false);
@@ -4615,7 +4691,7 @@ function menuFor(t, e){
     {label:'Close others', click:() => closeTabs(rel)},
     {label:'Close all', click:() => closeTabs(null)},
     sep,
-    {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); if (LAY().sideHidden) toggleSide(false); renderTree(); }},
+    {label:'Reveal in file tree', click:() => { rel.split('/').slice(0, -1).reduce((a, x) => { const r = join(a, x); st.exp.add(r); return r; }, ''); paneFront('side'); renderTree(); }},
     {label:'Copy path', click:() => copyText(rel)},
     {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})},
     sep, colorMenu('f:' + rel)
@@ -4700,7 +4776,7 @@ document.addEventListener('contextmenu', e => {
      questions from Claude (AskUserQuestion) and plans (plan mode) are answered right in the chat
    - thinking, tool calls with diffs, interrupts (Stop / Esc), /commands and @file mentions
    Messages, pasted images, text and files go to it as content blocks straight from memory. */
-const CP = {open:false, tabs:[], act:null, seq:0, loaded:false, proj:null, claudePath:undefined, termMode:false,
+const CP = {open:false, tabs:[], act:null, seq:0, loaded:false, proj:null, claudePath:undefined, termMode:true,
   get id(){ return this.act?.id || null; }, get term(){ return this.act?.term || null; }};
 const cpEl = $('#claude'), cpBody = $('#cpTermBody'), cpMsg = $('#cpMsg'), cpChat = $('#cpChat'), cpQ = $('#cpQ');
 const CC = {proc:null, sid:null, resume:null, busy:false, pending:0, buf:'', err:'', atts:[], streamed:new Set(), live:null, liveText:'', tools:new Map(), typing:null, dir:'',
@@ -4713,12 +4789,14 @@ function cpTheme(){
   return {background:v('--side') || '#131816', foreground:v('--ink') || '#e8efec', cursor:v('--acc') || '#3ecf8e', selectionBackground:'rgba(127,127,127,.35)'};
 }
 async function findClaude(force){ if (CP.claudePath === undefined || force) CP.claudePath = await D.claude.find().catch(() => null); return CP.claudePath; }
-async function toggleClaude(force){
+const cpFocus = () => CP.termMode ? CP.term?.focus() : cpQ.focus();
+async function toggleClaude(force, keep){
   if (!D?.pty && !D?.native) return toast('The Claude panel is available in the Cortex Windows app.');
-  CP.open = force ?? !CP.open;
+  CP.open = force ?? !(CP.open && paneShown('cl'));      // behind another tab or collapsed: the shortcut brings it to the front
   S.claudeOpen = CP.open; saveS();
   layout(true);
-  if (CP.open) { if (CP.termMode) await termStart(); else { await cpReady(); cpQ.focus(); } }
+  if (CP.open && !keep) paneFront('cl');
+  if (CP.open && paneShown('cl')) { await cpStart(); cpFocus(); }
 }
 async function cpReady(){
   if (!st.proj) { cpNote('Open a project first — Claude then works in its folder.'); return false; }
@@ -5185,19 +5263,26 @@ $('#cpMode').onchange = async e => {
 };
 $('#cpHist').onclick = () => cpHistMenu();
 cpModelsUI();
-$('#cpNew').onclick = () => cpNewChat();
+$('#cpNew').onclick = () => CP.termMode ? termNew('claude') : cpNewChat();
 $('#cpImg').onclick = () => $('#cpImgIn').click();
-$('#cpImgIn').onchange = async e => { for (const f of e.target.files) await attachFile(f); e.target.value = ''; cpQ.focus(); };
+$('#cpImgIn').onchange = async e => { const L = [...e.target.files]; e.target.value = ''; if (!termPaths(L.map(f => D.files?.pathFor(f)))) for (const f of L) await attachFile(f); cpFocus(); };
 cpEl.addEventListener('dragover', e => { const t = e.dataTransfer?.types || []; if (t.includes('Files') || t.includes('text/x-cortex-file')) { e.preventDefault(); cpEl.classList.add('drop'); } });
 cpEl.addEventListener('dragleave', e => { if (!cpEl.contains(e.relatedTarget)) cpEl.classList.remove('drop'); });
 cpEl.addEventListener('drop', async e => {
   const rel = e.dataTransfer.getData('text/x-cortex-file');
   if (!rel && !e.dataTransfer.files.length) return;
   e.preventDefault(); cpEl.classList.remove('drop');
-  if (rel) await attachPath(join(st.dir, rel)); else for (const f of e.dataTransfer.files) await attachFile(f);
-  if (CP.termMode) toast('Attachments go to the chat — switch back from the terminal to send them');
-  cpQ.focus();
+  const L = [...e.dataTransfer.files];
+  if (!termPaths(rel ? [rel] : L.map(f => D.files?.pathFor(f)))) { if (rel) await attachPath(join(st.dir, rel)); else for (const f of L) await attachFile(f); }
+  cpFocus();
 });
+// terminal: files are handed over as paths (Claude Code reads them itself); false in the chat view
+function termPaths(paths){
+  if (!CP.termMode) return false;
+  const L = paths.filter(Boolean).map(p => { p = isWin() ? p.replace(/\//g, '\\') : p; return /\s/.test(p) ? `"${p}"` : p; });
+  if (!L.length || !termSend(L.join(' ') + ' ', false)) toast('Open a Claude Code tab first, then drop the files again');
+  return true;
+}
 // "Fix with Claude": error message, file, line, source context and log excerpt
 async function fixWithClaude(it){
   it = it || st.issues.find(i => i.type === 'error');
@@ -5209,7 +5294,7 @@ async function fixWithClaude(it){
   const log = (st.lastLog || '').split(/\r?\n/); const k = Math.max(0, log.findIndex(l => it && l.includes(it.msg.slice(0, 30))));
   const excerpt = log.slice(Math.max(0, k - 2), k + 12).join('\n').slice(0, 2500);
   const msg = `My LaTeX project does not compile. Please fix the error directly in the files.\n\nError: ${it ? it.msg : firstLog}\nFile: ${file}${line ? `, line ${line}` : ''}\n` + (src ? `\nSource around the line:\n${src}\n` : '') + (excerpt ? `\nLog excerpt:\n${excerpt}\n` : '') + `\nThe main document is ${st.main}; the build runs pdflatex with output in build/.`;
-  if (!CP.open) await toggleClaude(true);
+  if (!CP.open || !paneShown('cl')) await toggleClaude(true);
   if (CP.termMode) {
     let t = CP.act?.kind === 'claude' ? CP.act : CP.tabs.find(x => x.kind === 'claude'), fresh = false;
     if (!t) { t = await termNew('claude', {name:'Fix compile error'}); fresh = true; } else termSelect(t);
@@ -5223,7 +5308,7 @@ async function fixWithClaude(it){
 $('#cpFix').onclick = () => fixWithClaude();
 $('#claudeBtn').onclick = () => toggleClaude();
 $('#cpX').onclick = () => toggleClaude(false);
-$('#cpTermBtn').onclick = async () => { CP.termMode = !CP.termMode; cpEl.classList.toggle('term', CP.termMode); $('#cpTermBtn').classList.toggle('on', CP.termMode); if (CP.termMode) { await termStart(); CP.term?.focus(); } else { cpReady(); cpQ.focus(); } };
+$('#cpTermBtn').onclick = async () => { CP.termMode = !CP.termMode; cpEl.classList.toggle('term', CP.termMode); $('#cpTermBtn').classList.toggle('on', CP.termMode); cpEl.querySelector('.cphist')?.remove(); await cpStart(); cpFocus(); };
 
 /* classic terminal mode (node-pty + xterm.js) */
 function loadXterm(){
@@ -5247,12 +5332,13 @@ function cpFit(){
 }
 /* terminal tabs: several Claude Code chats and plain shells side by side, each with its own xterm + pty */
 new ResizeObserver(() => cpFit()).observe(cpBody);
-async function termStart(restart){
+let termStarting = null;                                  // two callers at once (project opened + panel shown) must not open two tabs
+const termStart = restart => termStarting ||= termStart0(restart).finally(() => { termStarting = null; });
+async function termStart0(restart){
   if (!st.proj) { cpNote('Open a project first — Claude Code then starts in its folder.'); return; }
   if (CP.proj && CP.proj !== st.dir) termStop();          // another project in this window: its terminals end
   if (CP.tabs.length && !restart) { renderTermTabs(); cpFit(); return; }
   await findClaude(restart);
-  if (!CP.claudePath) cpNote(`<b>Claude Code is not installed.</b> Install it once, then switch the terminal off and on again:<br><code>irm https://claude.ai/install.ps1 | iex</code>`);
   if (restart && CP.act) { const k = CP.act; await termNew(k.kind, {name:k.auto ? '' : k.name}); termClose(k); return; }
   if (!CP.tabs.length) await termNew('claude');
 }
@@ -5260,7 +5346,11 @@ async function termNew(kind, o = {}){
   if (!st.proj) { cpNote('Open a project first — the terminal then starts in its folder.'); return null; }
   try { await loadXterm(); } catch(e) { cpNote('The terminal component could not be loaded.'); return null; }
   if (!D.pty || !(await D.pty.available())) { cpNote('Terminal support is missing in this build.'); return null; }
-  if (kind === 'claude') await findClaude();
+  if (kind === 'claude') {
+    await findClaude(!CP.claudePath);
+    cpNote(!CP.claudePath ? `<b>Claude Code is not installed.</b> Install it once (PowerShell), then open a new Claude Code tab with <b>+</b>:<br><code>irm https://claude.ai/install.ps1 | iex</code>`
+      : await D.claude.online().catch(() => true) ? '' : '<b>No internet connection.</b> Claude needs the internet — everything else in Cortex keeps working offline.');
+  }
   CP.proj = st.dir;
   const t = {key:++CP.seq, kind, name:o.name || '', auto:!o.name, named:!!o.name, buf:'', started:Date.now()};
   t.el = document.createElement('div'); t.el.className = 'cptp'; cpBody.appendChild(t.el);
@@ -5271,7 +5361,7 @@ async function termNew(kind, o = {}){
   t.term.onData(d => { if (t.id) D.pty.write(t.id, d); termTrack(t, d); });
   t.term.attachCustomKeyEventHandler(e => {
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && t.term.hasSelection()) { D.clipboard.writeText(t.term.getSelection()); return false; }
-    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(x => x && termSendTo(t, x, false)).catch(() => {}); return false; }
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(x => x ? termSendTo(t, x, false) : t.id && t.kind === 'claude' && D.pty.write(t.id, isWin() ? '\x1bv' : '\x16')).catch(() => {}); return false; }   // no text: Claude Code takes the picture itself (Alt+V on Windows)
     return true;
   });
   try { t.fit.fit(); } catch(e) {}
@@ -5952,7 +6042,7 @@ const rvCanC = () => rvLive() && RV.data.permission !== 'readOnly';
 const rvCanE = it => it.local || (rvLive() && RVEDIT.test(RV.data.permission) && !RV.data.files[it.rel]?.readonly);
 function rvToggle(on){
   if (!rvLinked()) { toast('Review shows Overleaf comments and changes — this project is not connected to Overleaf'); return; }
-  const L = LAY(); L.review = on ?? !L.review; layout(true); saveLay();
+  const L = LAY(); L.review = on ?? !(L.review && paneShown('rv')); layout(true); saveLay(); if (L.review) paneFront('rv');
   if (L.review) { rvDraw(); if (!rvLive()) rvRefresh(true); }
 }
 function rvBadge(){
@@ -6045,7 +6135,7 @@ async function rvGo(id){                                                   // pa
   if (now.a == null) return toast('This text was changed or removed in your version');
   selectRange(now.a, now.b); rvSelect(id);
 }
-function rvReveal(id){ if (!rvOpen()) rvToggle(true); RV.tab = 'file'; rvSelect(id, true); }   // editor → panel
+function rvReveal(id){ if (!rvOpen() || !paneShown('rv')) rvToggle(true); RV.tab = 'file'; rvSelect(id, true); }   // editor → panel
 // clicking or moving the caret into a marked text selects its card; the list follows the editor while it is not used itself
 let rvCt = 0, rvSt = 0;
 ta.addEventListener('mouseup', () => rvCaret()); ta.addEventListener('keyup', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) rvCaret(); });
@@ -6162,7 +6252,7 @@ function rvNew(){
   if (!rvLinked()) return toast('Comments need a project that is connected to Overleaf');
   const a = ta.selectionStart, b = ta.selectionEnd; if (st.bufs[st.cur]?.kind !== 'text' || a === b) return toast('Select the text you want to comment on first');
   if (RV.data && rvLive() && RV.data.permission === 'readOnly') return toast('Your Overleaf account may only read this project');
-  RV.compose = {rel:st.cur, a, b, cur:ta.value, text:''}; RV.tab = 'file'; if (!rvOpen()) rvToggle(true); rvDraw(); rvSoon(); rvList.scrollTop = 0; rvList.querySelector('[data-k=new]')?.focus();
+  RV.compose = {rel:st.cur, a, b, cur:ta.value, text:''}; RV.tab = 'file'; if (!rvOpen() || !paneShown('rv')) rvToggle(true); rvDraw(); rvSoon(); rvList.scrollTop = 0; rvList.querySelector('[data-k=new]')?.focus();
 }
 async function rvNewOk(){
   const C = RV.compose, tok = RV.tok, dir = st.dir; if (!C || C.busy) return; const content = C.text.trim(); if (!content) return;
@@ -6639,7 +6729,7 @@ async function start(){
   updListen();
   const qp = new URLSearchParams(location.search);
   const want = EMBED ? qp.get('proj') : S.last;
-  if (want && await D.fs.exists(abs(want)).catch(() => false)) { await openProject(want); if (S.claudeOpen) toggleClaude(true); }
+  if (want && await D.fs.exists(abs(want)).catch(() => false)) { await openProject(want); if (S.claudeOpen) toggleClaude(true, true); }
   else if (EMBED) SHELL.closeTab(TAB);                             // never keep a tab without a project (Home shows the dialogs)
   else projectsDlg();
 }
