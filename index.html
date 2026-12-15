@@ -13,6 +13,7 @@
 <script src="vendor/pdfjs/pdf_viewer.js"></script>
 <script src="uitheme.js"></script>
 <script src="viewer.js"></script>
+<script src="review.js"></script>
 <script>try { const s = JSON.parse(localStorage.getItem('cortex') || '{}'); CortexTheme.apply(s, document.documentElement, true); } catch(e) {}</script>
 <style>
 /* Cortex editor window. Look and tokens: theme.css (UI styles), uitheme.js (editor colour schemes). */
@@ -526,6 +527,25 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 ::highlight(br3){color:light-dark(#0b62c4,#62b6ff)}
 ::highlight(brx){color:light-dark(#cf222e,#ff6b6b);background-color:light-dark(rgba(207,34,46,.16),rgba(255,107,107,.22))}
 ::highlight(brm){background-color:light-dark(rgba(9,105,218,.2),rgba(98,182,255,.28))}
+/* Overleaf review: comments yellow, tracked insertions in the author's colour (6 slots), deletions as a small wedge */
+:root{--rv0:light-dark(#1a7f37,#4ac26b);--rv1:light-dark(#0969da,#58a6ff);--rv2:light-dark(#8250df,#bc8cff);--rv3:light-dark(#0f7b8a,#39c5cf);--rv4:light-dark(#bc4c00,#f0883e);--rv5:light-dark(#bf3989,#f778ba);--rvc:light-dark(#d4a300,#e3b341)}
+::highlight(olc){background-color:light-dark(rgba(255,204,0,.32),rgba(227,179,65,.26))}
+::highlight(olcs){background-color:light-dark(rgba(255,187,0,.62),rgba(227,179,65,.5))}
+::highlight(oli0){background-color:light-dark(rgba(26,127,55,.14),rgba(74,194,107,.2));text-decoration:underline 2px light-dark(#1a7f37,#4ac26b)}
+::highlight(oli1){background-color:light-dark(rgba(9,105,218,.13),rgba(88,166,255,.2));text-decoration:underline 2px light-dark(#0969da,#58a6ff)}
+::highlight(oli2){background-color:light-dark(rgba(130,80,223,.13),rgba(188,140,255,.2));text-decoration:underline 2px light-dark(#8250df,#bc8cff)}
+::highlight(oli3){background-color:light-dark(rgba(15,123,138,.14),rgba(57,197,207,.2));text-decoration:underline 2px light-dark(#0f7b8a,#39c5cf)}
+::highlight(oli4){background-color:light-dark(rgba(188,76,0,.13),rgba(240,136,62,.2));text-decoration:underline 2px light-dark(#bc4c00,#f0883e)}
+::highlight(oli5){background-color:light-dark(rgba(191,57,137,.13),rgba(247,120,186,.2));text-decoration:underline 2px light-dark(#bf3989,#f778ba)}
+#olw{position:absolute;inset:0;pointer-events:none;z-index:1}
+#olw i{position:absolute;width:0;border-left:2px solid var(--c)}
+#olw i::before{content:"";position:absolute;left:-5px;top:-2px;border:4px solid transparent;border-top:6px solid var(--c);border-bottom:0}
+#olw i.sel{border-left-width:3px;filter:drop-shadow(0 0 3px var(--c))}
+.hvrv{display:flex;flex-direction:column;gap:4px;max-width:420px}.hvrv+.hvrv{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.hvrv .h{display:flex;align-items:center;gap:6px}.hvrv .h span{color:var(--mut);font-size:11.5px}
+.hvrv .t{white-space:pre-wrap;overflow-wrap:anywhere}.hvrv .t.del{text-decoration:line-through;text-decoration-color:var(--err)}
+.hvrv button{align-self:flex-start;border:0;background:transparent;color:var(--acc);padding:0;font-size:12px}
+.rvdot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--mut));flex:none;display:inline-block}
 ::highlight(gsty){text-decoration:underline wavy #2fb37a;text-decoration-skip-ink:none;text-underline-offset:3px}
 .places{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .places .btn{min-height:28px;padding:2px 10px;font-size:12.5px}
@@ -954,7 +974,7 @@ function paint(){
   curLine = -1; markCur();
   if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
-  brSchedule();
+  brSchedule(); rvTrack();
   if ($('#find').classList.contains('open')) scheduleFhl();
   if (GR.files[st.cur]?.length) { grValidate(); grPaint(); } else if (window.CSS?.highlights?.has('gram')) grPaint();
 }
@@ -1272,7 +1292,7 @@ codeEl.addEventListener('mousemove', e => { const on = e.clientX - hl.getBoundin
 codeEl.addEventListener('mouseleave', () => hl.classList.remove('gh'));
 ta.addEventListener('focus', () => drawSel());
 ta.addEventListener('blur', () => caretEl.classList.remove('on'));
-if (window.ResizeObserver) new ResizeObserver(() => drawSel()).observe(eds);
+if (window.ResizeObserver) new ResizeObserver(() => { drawSel(); rvSoon(); }).observe(eds);
 function insert(s){
   ta.focus();
   if (!document.execCommand('insertText', false, s)) { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); onInput(); }
@@ -1295,7 +1315,7 @@ function selectRange(a, b){
 }
 function onInput(){
   const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
-  b.text = ta.value; revealPend = true; goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
+  b.text = ta.value; RV.typed = true; revealPend = true; goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
 }
 let outlineT; const scheduleOutline = () => { clearTimeout(outlineT); outlineT = setTimeout(outline, 300); };
 ta.addEventListener('input', onInput);
@@ -1612,15 +1632,19 @@ const brLine = p => { const nl = BR.nl; let lo = 0, hi = nl.length - 1; while (l
 function brRange(p){ const li = brLine(p), c = p - BR.nl[li], a = hlPoint(li, c), b = hlPoint(li, c + 1); if (!a || !b) return null; const r = document.createRange(); r.setStart(a.node, a.off); r.setEnd(b.node, b.off); return r; }
 let brT = 0;
 function brSchedule(){ if (!brT) brT = requestAnimationFrame(() => { brT = 0; brPaint(); }); }
+// first and last line on screen (index, with a small margin)
+function visLines(){
+  const kids = hl.children, n = kids.length; if (!n || !eds.clientHeight) return null;
+  const box = eds.getBoundingClientRect();
+  const vTop = i => { while (i < n && kids[i].classList.contains('fh')) i++; return i < n ? kids[i].getBoundingClientRect().top : Infinity; };
+  const find = y => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (vTop(m) <= y) lo = m; else hi = m - 1; } return lo; };
+  return [Math.max(0, find(box.top) - 3), Math.min(n - 1, find(box.bottom) + 3)];
+}
 function brPaint(){
   if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
   if (!brOn()) { for (const k of ['br1', 'br2', 'br3', 'brx', 'brm']) CSS.highlights.delete(k); return; }
   brSync();
-  const kids = hl.children, n = kids.length; if (!n || !eds.clientHeight) return;
-  const box = eds.getBoundingClientRect();
-  const vTop = i => { while (i < n && kids[i].classList.contains('fh')) i++; return i < n ? kids[i].getBoundingClientRect().top : Infinity; };
-  const find = y => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (vTop(m) <= y) lo = m; else hi = m - 1; } return lo; };
-  const L0 = Math.max(0, find(box.top) - 3), L1 = Math.min(n - 1, find(box.bottom) + 3);
+  const vis = visLines(); if (!vis) return; const [L0, L1] = vis;
   const a = BR.nl[L0] ?? 0, b = L1 + 1 < BR.nl.length ? BR.nl[L1 + 1] : BR.v.length;
   let k = 0, hi = BR.pos.length; while (k < hi) { const m = (k + hi) >> 1; if (BR.pos[m] < a) k = m + 1; else hi = m; }
   const H = {1:new Highlight(), 2:new Highlight(), 3:new Highlight(), x:new Highlight()};
@@ -3542,7 +3566,7 @@ function resetProjectState(){
   st.epoch++; clearTimeout(compT); clearTimeout(saveT);
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
-  edTabsSave(); st.tabsReady = false;
+  edTabsSave(); st.tabsReady = false; rvReset();
   st.bufs = {}; st.open = []; st.cur = null; st.exp = new Set(); st.sel = ''; st.tree = [];
   st.issues = []; st.lineErr = {}; PDFV?.clear(); ptReset(); st.pdf = null; st.pdfM = 0; st.fmtFail = false; st.fmtBad = ''; st.bcfDone = ''; st.bibtexDone = '';
   st.kpse = undefined; st.kpseMiss = new Set(); st.buildDirs = ''; st.lastFatal = false; st.lastLog = ''; st.fmtKey = '';
@@ -3597,7 +3621,7 @@ async function openProject(path){
   try {
     await edTabsRestore();
     scanProject();
-    await olRefresh();
+    await olRefresh(); await rvLoad();
     // Overleaf-linked: fetch + merge first (editor locked meanwhile), then the first compile sees the merged files
     if (OLS.status?.linked && !OLS.busy) olRes = await olSync(false, true).catch(() => null);
   } finally { if (!OLS.busy) ta.readOnly = false; }
@@ -3926,6 +3950,7 @@ Siehe <span class="k">\\cref</span><span class="a">{eq:dosis}</span> und <span c
   <h3>Overleaf</h3>
   <div class="fld"><label>Git token</label><div class="locrow" style="align-items:center"><span class="hint" id="sOls" style="flex:1"></span><button class="btn" id="sOlSet">Enter token…</button><button class="btn ghost" id="sOlDel">Remove</button></div><span class="hint">Needed to sync projects with Overleaf (Overleaf → Account settings → Git integration). Stored encrypted with your Windows account, never in project files. Cortex only goes online for this when you click the Overleaf button.</span></div>
   ${ck('sOlRv', S.olReview !== false, 'Upload changes as tracked changes (Review)', 'colleagues see your edits as suggestions they can accept or reject')}
+  ${ck('sOlSh', rvShow(), 'Show Overleaf comments and changes in the editor', 'comments yellow, tracked changes in the colour of their author; needs the Overleaf sign-in below')}
   <div class="fld"><label>Overleaf account</label><div class="locrow" style="align-items:center"><span class="hint" id="sOlw" style="flex:1"></span><button class="btn" id="sOlIn">Sign in…</button><button class="btn ghost" id="sOlOut">Sign out</button></div><span class="hint">For Review, Cortex switches “Track changes” on for your own account in the Overleaf project before uploading, and leaves it on. That needs a one-time Overleaf sign-in (in a Cortex window; Google, ORCID and institution logins work). Cortex never sees your password; the sign-in stays in Cortex until you sign out.</span></div>
   <h3>Updates</h3>
   <div class="fld"><label>Cortex <b id="sUv" style="color:var(--ink)"></b></label><div class="locrow" style="align-items:center"><button class="btn" id="sUp">Check for updates</button><span class="hint" id="sUs"></span></div><div class="upbar" id="sUbar"><i id="sUb"></i></div><span class="hint">Updates come from the Cortex releases on GitHub. Usually only Cortex's own files are downloaded (a few MB) and no installer runs, so shortcuts and the taskbar pin stay as they are. Cortex only restarts when you click “Restart &amp; update”. Projects and settings are kept.</span></div>
@@ -4171,7 +4196,7 @@ function layout(anim){
   $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
   $('#claudeBtn')?.classList.toggle('on', CP.open);
   renderTabs();
-  setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); }, 60);
+  setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); rvSoon(); }, 60);
   if (typeof peekSync === 'function' && PEEK) peekSync();
 }
 function toggleSide(force){ const L = LAY(); L.sideHidden = force ?? !L.sideHidden; peekOff(true); layout(true); saveLay(); }
@@ -5349,9 +5374,11 @@ function olInfo(redraw){
     <dt>Not uploaded</dt><dd>${s.localChanges} changed file${s.localChanges === 1 ? '' : 's'}${s.unpushedCommits ? ` + ${s.unpushedCommits} saved change set${s.unpushedCommits > 1 ? 's' : ''}` : ''}</dd>
     ${s.lastError ? `<dt>Last error</dt><dd style="color:var(--err)">${esc(s.lastError.code)} · ${esc(olAgo(s.lastError.at))}</dd>` : ''}
     <dt>Folder</dt><dd class="mono">${esc(tilde(st.dir))}</dd></dl>
+    <label class="switch olrvt" title="Comments are marked yellow, tracked changes in the colour of their author"><input type="checkbox" id="olShT"${rvShow() ? ' checked' : ''}><i></i><span>Show Overleaf comments and changes</span></label>
     <label class="switch olrvt" title="On: your uploads appear in Overleaf as suggestions (Review) that colleagues can accept or reject. Off: normal edits."><input type="checkbox" id="olRvT"${S.olReview !== false ? ' checked' : ''}><i></i><span>Upload as tracked changes (Review)</span></label>
     <div class="opb"><button class="btn pri" data-o="sync">${s.merging ? 'Resolve conflicts' : 'Sync now'}</button><button class="btn" data-o="web">Open in Overleaf</button><button class="btn ghost" data-o="dir">Show folder</button></div>
     <div class="hint" style="margin-top:8px">Sync downloads your colleagues’ changes and uploads yours. Nothing is overwritten — collisions are shown to you.</div>`;
+  p.querySelector('#olShT').onchange = e => rvSetShow(e.target.checked);
   p.querySelector('#olRvT').onchange = e => { S.olReview = e.target.checked; saveS(); toast(S.olReview ? 'Overleaf: uploads appear as tracked changes (Review)' : 'Overleaf: uploads are normal edits (no Review)'); };
   p.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; p.remove();
     if (o === 'sync') olSync(); else if (o === 'web') D.shell.openExternal(url).catch(() => {}); else D.shell.openPath(st.dir).catch(() => {}); };
@@ -5441,6 +5468,7 @@ async function olSync(cont, quiet, untracked){
     else { setStatus('err', 'Overleaf sync failed'); olError(e, () => olSync(cont)); }
   }
   finally { OLS.busy = false; b.classList.remove('busy'); b.disabled = false; olLock(false); olRefresh(); }
+  if (res === 'ok' || res === 'review') rvRefresh(true);                  // local text = Overleaf's text now
   return res;
 }
 function olError(e, retry){
@@ -5592,7 +5620,7 @@ async function olSettings(d){
   draw();
   // Review switch: taken over with the dialog's Save (capture listener runs before Save's own handler); Cancel discards it
   const rv = d.querySelector('#sOlRv');
-  d.querySelector('#sO')?.addEventListener('click', () => { if (rv) S.olReview = rv.checked; }, true);
+  d.querySelector('#sO')?.addEventListener('click', () => { if (rv) S.olReview = rv.checked; const sh = d.querySelector('#sOlSh'); if (sh && sh.checked !== rvShow()) rvSetShow(sh.checked); }, true);
   const w = d.querySelector('#sOlw'), bIn = d.querySelector('#sOlIn'), bOut = d.querySelector('#sOlOut');
   const drawWeb = async () => {
     w.textContent = 'Checking…'; w.style.color = ''; bOut.style.display = 'none';
@@ -5606,6 +5634,112 @@ async function olSettings(d){
   bOut.onclick = async () => { await D.overleaf.webLogout().catch(() => {}); toast('Signed out of Overleaf in Cortex'); drawWeb(); };
   drawWeb();
 }
+/* ============ Overleaf review: comments and tracked changes ============
+   electron/overleaf-web.js reads them from Overleaf, review.js finds their place in the local text. The last result is
+   kept in .cortex-review.json (never uploaded), so it is there offline too. Positions follow the typing; only the
+   visible lines are painted. */
+const RV = {tok:0, data:null, state:'none', detail:'', busy:false, rev:0, F:{}, file:null, text:'', items:[], slot:{}, sel:'', typed:false, stale:false};
+const rvShow = () => S.olShow !== false;
+const rvLinked = () => !!(D?.overleaf?.review && st.proj && OLS.status?.linked);
+const rvLF = t => t.replace(/\r\n?/g, '\n');
+const rvCol = uid => `var(--rv${RV.slot[uid] ?? 0})`;
+function rvReset(){ Object.assign(RV, {tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvClear(); }
+function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli0', 'oli1', 'oli2', 'oli3', 'oli4', 'oli5']) CSS.highlights.delete(k); const w = $('#olw'); if (w) w.textContent = ''; }
+function rvSetShow(on){ S.olShow = !!on; saveS(); rvPaint(); if (on && !RV.data) rvRefresh(); }
+async function rvLoad(){                                             // the result of last time, until Overleaf has answered
+  if (!rvLinked()) return; const dir = st.dir, tok = RV.tok;
+  try { const c = JSON.parse(await D.fs.readFile(join(dir, '.cortex-review.json'), 'utf8')); if (tok === RV.tok && !RV.data && c?.v === 1 && c.projectId === OLS.status?.projectId && c.files && c.threads) { RV.data = c; RV.state = 'cache'; rvChanged(); } } catch(e) {}
+}
+const rvSave = () => { const d = RV.data; if (d && st.dir) D.fs.writeFile(join(st.dir, '.cortex-review.json'), JSON.stringify(d), 'utf8').catch(() => {}); };
+async function rvRefresh(quiet){
+  if (!rvLinked() || RV.busy || (quiet && !rvShow())) return;
+  const dir = st.dir, tok = RV.tok; RV.busy = true; rvDraw();
+  let r; for (let i = 0; i < 3; i++) { const rev = RV.rev; r = await D.overleaf.review(dir).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return; if (rev === RV.rev) break; }   // something was changed from here meanwhile: ask again
+  RV.busy = false;
+  if (r.state === 'ok') { delete r.state; RV.data = {v:1, ...r}; RV.state = 'ok'; RV.detail = ''; rvSave(); }
+  else { RV.state = r.state === 'notsignedin' ? 'notsignedin' : r.code || 'failed'; RV.detail = r.detail || ''; if (!quiet) toast(rvWhy(r)); }
+  rvChanged();
+}
+const rvWhy = r => r.state === 'notsignedin' ? 'Sign in to Overleaf to see comments and changes (Settings → Overleaf)' : r.code === 'unreachable' ? 'Overleaf is not reachable right now' : r.detail || 'Overleaf did not answer as expected';
+// new data: place everything again
+function rvChanged(){
+  const d = RV.data; RV.slot = d ? CortexReview.slots(Object.values(d.files).flatMap(f => f.changes.map(c => c.userId)).concat(Object.values(d.threads).flatMap(t => t.messages.map(m => m.userId))), 6) : {};
+  RV.stale = true; rvTrack(); rvDraw(); rvOthers();
+}
+function rvPlace(rel, cur){
+  const f = RV.data?.files[rel]; if (!f) return [];
+  const L = [...f.comments.map(c => ({id:'c:' + c.threadId, kind:'c', p:c.p, text:c.text, ref:c, rel})), ...f.changes.map(c => ({id:'t:' + c.id, kind:c.kind, p:c.p, text:c.text, ref:c, rel}))];
+  const A = cur == null ? null : CortexReview.anchor(f.text, cur, L.map(x => ({p:x.p, text:x.text, del:x.kind === 'del'})), lineHunks);
+  return L.map((x, i) => ({...x, a:A ? A[i].a : null, b:A ? A[i].b : null}));
+}
+// files that are not shown right now (for the overview)
+async function rvOthers(){
+  const tok = RV.tok, d = RV.data; if (!d) return; const F = {};
+  for (const rel of Object.keys(d.files)) { let t = st.bufs[rel]?.text; if (typeof t !== 'string') t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (tok !== RV.tok || d !== RV.data) return; F[rel] = rvPlace(rel, t == null ? null : rvLF(t)); }
+  RV.F = F; rvDraw();
+}
+const rvAlive = it => it.kind !== 'c' || !!RV.data?.threads[it.ref.threadId];
+const rvItems = rel => (rel === RV.file ? RV.items : RV.F[rel] || []).filter(rvAlive);
+const rvFind = id => { for (const rel of Object.keys(RV.data?.files || {})) { const it = rvItems(rel).find(x => x.id === id); if (it) return it; } return null; };
+// called after every paint of the editor
+let rvLostT = 0;
+function rvTrack(){
+  const typed = RV.typed; RV.typed = false;
+  if (!RV.data && !RV.compose) { if (RV.items.length) { RV.items = []; RV.file = null; rvClear(); } return; }
+  const v = ta.value, cur = st.bufs[st.cur]?.kind === 'text' ? st.cur : null;
+  if (RV.compose && RV.compose.rel === cur && RV.compose.cur !== v) { if (typed) CortexReview.shift([RV.compose], RV.compose.cur, v, ta.selectionEnd); else Object.assign(RV.compose, CortexReview.anchor(RV.compose.cur, v, [{p:RV.compose.a ?? -1, text:RV.compose.cur.slice(RV.compose.a ?? 0, RV.compose.b ?? 0)}], lineHunks)[0]); RV.compose.cur = v; }
+  if (RV.file !== cur || RV.stale || (!typed && v !== RV.text)) {
+    if (RV.file && RV.file !== cur) RV.F[RV.file] = RV.items;
+    const moved = RV.file !== cur; RV.items = cur ? rvPlace(cur, v) : []; RV.file = cur; RV.stale = false; if (moved) rvDraw();
+  } else if (v !== RV.text && RV.items.length) {
+    const n = RV.items.filter(i => i.a == null).length; CortexReview.shift(RV.items, RV.text, v, ta.selectionEnd);
+    const lost = RV.items.filter(i => i.a == null).length;
+    if (lost !== n) rvDraw();
+    if (lost) { clearTimeout(rvLostT); rvLostT = setTimeout(rvFound, 700); }
+  }
+  RV.text = v; rvSoon();
+}
+// text that came back (undo, paste): its marker comes back too
+function rvFound(){
+  if (!RV.file || RV.text !== ta.value) return; const P = new Map(rvPlace(RV.file, RV.text).map(x => [x.id, x])); let n = 0;
+  for (const it of RV.items) { const p = it.a == null && P.get(it.id); if (p && p.a != null) { it.a = p.a; it.b = p.b; n++; } }
+  if (n) { rvSoon(); rvDraw(); }
+}
+let rvT = 0; function rvSoon(){ if (!rvT) rvT = requestAnimationFrame(() => { rvT = 0; rvPaint(); }); }
+const rvMarked = it => it.a != null && rvAlive(it) && !(it.kind === 'c' && RV.data.threads[it.ref.threadId].resolved);
+function rvPaint(){
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  const C = RV.compose?.rel === RV.file && RV.compose?.a != null ? RV.compose : null;
+  if (!RV.data || !rvShow() || RV.file !== st.cur || !(RV.items.length || C)) return rvClear();
+  const vis = visLines(); if (!vis) return;
+  const v0 = lineStartOf(vis[0]), v1 = vis[1] + 1 >= hl.children.length ? ta.value.length : lineStartOf(vis[1] + 1), H = {olc:new Highlight(), olcs:new Highlight()};
+  let w = $('#olw'); if (!w) { w = document.createElement('div'); w.id = 'olw'; codeEl.appendChild(w); }
+  const box = codeEl.getBoundingClientRect(), W = [];
+  const add = (k, a, b) => { try { const [la, ca] = posToLC(Math.max(a, v0)), [lb, cb] = posToLC(Math.min(b, v1)), p = hlPoint(la, ca), q = hlPoint(lb, cb), r = document.createRange(); r.setStart(p.node, p.off); r.setEnd(q.node, q.off); (H[k] = H[k] || new Highlight()).add(r); } catch(e) {} };
+  for (const it of RV.items) {
+    if (!rvMarked(it) || it.b < v0 || it.a > v1) continue;
+    if (it.kind === 'del') { const r = rectAt(it.a); if (r && r.height) W.push(`<i${it.id === RV.sel ? ' class="sel"' : ''} style="--c:${rvCol(it.ref.userId)};left:${(r.left - box.left - 1).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px"></i>`); }
+    else if (it.b > it.a) add(it.kind === 'c' ? (it.id === RV.sel ? 'olcs' : 'olc') : 'oli' + (RV.slot[it.ref.userId] ?? 0), it.a, it.b);
+  }
+  if (C) add('olcs', C.a, C.b);
+  for (const k of ['olc', 'olcs', 'oli0', 'oli1', 'oli2', 'oli3', 'oli4', 'oli5']) if (H[k]?.size) CSS.highlights.set(k, H[k]); else CSS.highlights.delete(k);
+  const html = W.join(''); if (w._h !== html || !html) { w._h = html; w.innerHTML = html; }
+}
+eds.addEventListener('scroll', rvSoon, {passive:true});
+// marked items at a text position; with mouse coordinates a deletion marker needs the mouse close to it
+function rvAt(pos, x, y){
+  if (!RV.data || !rvShow() || RV.file !== st.cur) return [];
+  return RV.items.filter(it => rvMarked(it) && (it.kind !== 'del' ? pos >= it.a && pos <= it.b : x == null ? pos === it.a : Math.abs(pos - it.a) <= 1 && (r => r && Math.abs(r.left - x) < 8 && y >= r.top - 3 && y <= r.bottom + 3)(rectAt(it.a))));
+}
+const rvCut = (t, n = 160) => t.length > n ? t.slice(0, n).trimEnd() + '…' : t;
+function rvHover(it){
+  const head = (uid, name, ts, what) => `<div class="h"><i class="rvdot" style="--c:${rvCol(uid)}"></i><b>${esc(name)}</b><span title="${esc(new Date(ts).toLocaleString())}">${esc(olAgo(ts))}${what}</span></div>`;
+  let h;
+  if (it.kind === 'c') { const m = RV.data.threads[it.ref.threadId].messages, n = m.length - 1; h = head(m[0].userId, m[0].author, m[0].ts, '') + `<div class="t">${esc(rvCut(m[0].content, 500))}</div>` + (n ? `<span class="hint">${n} repl${n === 1 ? 'y' : 'ies'}</span>` : ''); }
+  else h = head(it.ref.userId, it.ref.author, it.ref.ts, it.kind === 'ins' ? ' · inserted' : ' · deleted') + `<div class="t ${it.kind}">${esc(rvCut(it.text, 500))}</div>`;
+  return `<div class="hvrv">${h}<button data-rv="${esc(it.id)}">Show in Review panel</button></div>`;
+}
+function rvDraw(){}
 $('#olBtn').onclick = () => olSync();
 $('#olMore').onclick = () => olInfo();
 setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
@@ -5884,7 +6018,12 @@ function hovPlace(x, y){
 async function hoverAt(x, y){
   const b = st.bufs[st.cur]; if (b?.kind !== 'text' || AC) return;
   const row = document.elementFromPoint(x, y); if (!row || !eds.contains(row)) return hovHide();
-  const t = ta.value, pos = posAt(x, y), tg = hoverTarget(t, pos);
+  const t = ta.value, pos = posAt(x, y), rv = rvAt(pos, x, y);
+  if (rv.length) {
+    const id = 'rv:' + rv.map(i => i.id).join(); if (HV.key === id && hov.classList.contains('on')) return;
+    HV.key = id; HV.tok++; hov.innerHTML = rv.slice(0, 4).map(rvHover).join(''); hov.className = 'on'; hovPlace(x, y); return;
+  }
+  const tg = hoverTarget(t, pos);
   if (!tg) return hovHide();
   const id = tg.kind + ':' + (tg.key || tg.r.a + ':' + tg.r.tex.length);
   if (HV.key === id && hov.classList.contains('on')) return;
@@ -5939,7 +6078,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

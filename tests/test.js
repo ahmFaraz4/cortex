@@ -30,7 +30,7 @@ const desktop = {
   }},
 };
 global.cmds = [];
-const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(APP + '/uitheme.js', 'utf8') + '</script>').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
+const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(APP + '/uitheme.js', 'utf8') + '</script>').replace('<script src="review.js"></script>', () => '<script>' + fs.readFileSync(APP + '/review.js', 'utf8') + '</script>').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
 const dom = new JSDOM(html, {runScripts:'dangerously', pretendToBeVisual:true, url:'https://example.test/', beforeParse(w){
   w.claude = {use:async n => n === 'desktop' ? desktop : null};
   w.fetch = async u => { const f = '' + APP + '/' + u; return {ok:fs.existsSync(f), text:async () => fs.readFileSync(f, 'utf8')}; };

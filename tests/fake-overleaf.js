@@ -58,7 +58,7 @@ function fakeOverleaf(o = {}){
     d.text = t; d.v++;
   }
   function event(c, id, {name, args}){
-    S.log.push({rt:name, args});
+    S.log.push({rt:name, args}); S.pull?.();                            // pull / onText: link to a Git repository in end-to-end runs
     const ack = (...a) => send(c, `6:::${id}+${JSON.stringify(a)}`), d = S.docs[args[0]];
     if (name === 'joinDoc') {
       S.joins++;
@@ -73,7 +73,7 @@ function fakeOverleaf(o = {}){
       const bad = Object.keys(args[1]).find(k => !['doc', 'op', 'v', 'meta', 'lastV', 'hash', 'dupIfSource'].includes(k)); if (bad) return ack({message:'Unrecognized key: ' + bad});
       const f = S.faults;
       if (f.otError) { f.otError--; ack(); emit(c, 'otUpdateError', 'Delete component does not match', {}); return send(c, '0::'); }
-      try { apply(d, args[1].op); } catch(e) { ack(); emit(c, 'otUpdateError', e.message, {}); return send(c, '0::'); }
+      try { const t0 = d.text; apply(d, args[1].op); if (d.text !== t0) S.onText?.(); } catch(e) { ack(); emit(c, 'otUpdateError', e.message, {}); return send(c, '0::'); }
       if (f.lost) { f.lost--; return send(c, '0::'); }                       // applied, but the connection breaks first
       ack(); return emit(c, 'otUpdateApplied', {v:args[1].v, doc:args[0]});
     }
@@ -106,6 +106,7 @@ function fakeOverleaf(o = {}){
       if (req.method === 'POST' && (m = /^\/doc\/(\w+)\/thread\/(\w+)\/(resolve|reopen)$/.exec(r))) { const t = S.threads[m[2]]; if (m[3] === 'resolve') Object.assign(t, {resolved:true, resolved_at:new Date().toISOString(), resolved_by_user_id:ME}); else { delete t.resolved; delete t.resolved_at; } return json(204); }
       if (req.method === 'DELETE' && (m = /^\/doc\/(\w+)\/thread\/(\w+)$/.exec(r))) { delete S.threads[m[2]]; const d = S.docs[m[1]]; d.comments = d.comments.filter(c => c.id !== m[2]); return json(204); }
       if (req.method === 'POST' && (m = /^\/doc\/(\w+)\/changes\/accept$/.exec(r))) { const d = S.docs[m[1]]; d.changes = d.changes.filter(c => !b.change_ids.includes(c.id)); return json(204); }
+      if (req.method === 'POST' && r === '/track_changes') { json(204); for (const c of conns.values()) emit(c, 'toggle-track-changes', b.on_for); return; }
       json(404);
     });
   });
