@@ -1004,32 +1004,54 @@ function hiLine(l, m, cc = -1){
 // in a long chapter touches one line instead of re-rendering the whole file. Line numbers are CSS counters.
 let PV = 0, hlKeys = [];
 const HLC = new Map();   // key -> {h, m}
+const NOERR = {};
+let hlSt = null;         // the last paint: lines, guide widths, math state after each line, html; unchanged lines are taken from it
 function paint(){
   paintQ = false;
-  const lines = ta.value.split('\n');
-  const errs = st.lineErr[st.cur] || {};
-  const cs = ta.selectionStart, cLn = lineOf(cs) - 1, cCol = cs - lineStart(cs);
+  const lines = ta.value.split('\n'), n = lines.length, errs = st.lineErr[st.cur] || NOERR, T = IND().length;
+  const cs = ta.selectionStart, cLn = lineOf(cs) - 1, cCol = cs - lineStart(cs), kids = hl.children;
   if (HLC.size > 30000) HLC.clear();
-  let m = false; const keys = new Array(lines.length), cls = new Array(lines.length), htm = new Array(lines.length), gw = guideWidths(lines);
-  for (let i = 0; i < lines.length; i++) {
-    const cc = i === cLn ? cCol : -1, e = errs[i+1];
+  if (kids.length !== hlKeys.length) { hl.innerHTML = ''; hlKeys = []; hlSt = null; }
+  let P = hlSt; if (P && (P.errs !== errs || P.pv !== PV || P.T !== T || (P.n !== n && errs !== NOERR))) P = null;
+  let pa = 0, pz = 0;                                      // lines that are the same as last time, from the top and from the end
+  if (P) { const o = P.lines, m = Math.min(n, P.n); while (pa < m && o[pa] === lines[pa]) pa++; while (pz < m - pa && o[P.n - 1 - pz] === lines[n - 1 - pz]) pz++; }
+  const keep = k => P ? P[k].slice(0, pa).concat(new Array(n - pa - pz), P[k].slice(P.n - pz)) : new Array(n);
+  const keys = keep('keys'), htm = keep('htm'), gw = keep('gw'), me = keep('me');
+  let ga = pa, gz = n - pz;                                // blank lines next to the change take their guides from the lines around them
+  while (ga > 0 && !lines[ga - 1].trim()) ga--; while (gz < n && !lines[gz].trim()) gz++;
+  guideWidths(lines, ga, gz, gw);
+  const one = i => {
+    const m = i ? me[i - 1] : false, cc = i === cLn ? cCol : -1, e = errs[i + 1];
     const k = (m ? '1' : '0') + (e === 'error' ? 'E' : e ? 'W' : '-') + PV + ':' + cc + ':' + gw[i] + ':' + lines[i];
     let r = HLC.get(k); if (!r) { r = hiLine(lines[i], m, cc); HLC.set(k, r); }
-    keys[i] = k; cls[i] = 'ln' + (e === 'error' ? ' err' : e ? ' wrn' : ''); htm[i] = r.h || '&#8203;'; m = r.m;
-  }
-  const old = hlKeys, kids = hl.children;
-  if (kids.length !== old.length) { hl.innerHTML = ''; old.length = 0; }
-  let p = 0; const nOld = old.length, nNew = keys.length;
-  while (p < nOld && p < nNew && old[p] === keys[p]) p++;
-  let s = 0; while (s < nOld - p && s < nNew - p && old[nOld - 1 - s] === keys[nNew - 1 - s]) s++;
-  const ref = kids[nOld - s] || null;
-  for (let i = nOld - s - 1; i >= p; i--) kids[i].remove();
-  if (nNew - s > p) {
-    const frag = document.createDocumentFragment();
-    for (let i = p; i < nNew - s; i++) { const d = document.createElement('div'); d.className = cls[i]; d.innerHTML = htm[i]; const n = indOf(lines[i]); if (n) d.style.setProperty('--ind', n); if (gw[i]) d.style.setProperty('--gw', gw[i]); frag.appendChild(d); }
+    keys[i] = k; htm[i] = r.h || '&#8203;'; me[i] = r.m;
+  };
+  let i = ga; for (; i < n; i++) { if (i >= gz) { const q = i - n + P.n; if ((i ? me[i - 1] : false) === (q ? P.me[q - 1] : false)) break; } one(i); }   // further down only while $$ … $$ changed
+  if (P) { const q = P.cLn < pa ? P.cLn : P.cLn - P.n + n; if (q >= i && q < n || q >= 0 && q < ga) one(q); if (cLn >= i || cLn < ga) one(cLn); }                 // the line the caret left, and the one it is in
+  const old = hlKeys, nOld = old.length, oh = hlSt?.htm;
+  let p = 0; while (p < nOld && p < n && old[p] === keys[p]) p++;
+  let s = 0; while (s < nOld - p && s < n - p && old[nOld - 1 - s] === keys[n - 1 - s]) s++;
+  // a line keeps its element: taking it out and in again would make the browser number and lay out the whole file anew
+  const fill = (d, i, fresh) => {
+    const e = errs[i + 1], ind = indOf(lines[i]), g = gw[i];
+    if (fresh) d.className = 'ln' + (e === 'error' ? ' err' : e ? ' wrn' : ''); else { d.classList.toggle('err', e === 'error'); d.classList.toggle('wrn', !!e && e !== 'error'); }
+    if (fresh || oh[i] !== htm[i]) d.innerHTML = htm[i];
+    if ((d._ind || 0) !== ind) { d._ind = ind; if (ind) d.style.setProperty('--ind', ind); else d.style.removeProperty('--ind'); }
+    if ((d._gw || 0) !== g) { d._gw = g; if (g) d.style.setProperty('--gw', g); else d.style.removeProperty('--gw'); }
+  };
+  const both = Math.min(nOld, n) - p - s, upd = []; for (let j = p; j < p + both; j++) if (old[j] !== keys[j]) upd.push([kids[j], j]);
+  for (let j = nOld - s - 1; j >= p + both; j--) kids[j].remove();
+  if (n - s > p + both) {
+    const frag = document.createDocumentFragment(), ref = kids[p + both] || null;
+    for (let j = p + both; j < n - s; j++) { const d = document.createElement('div'); fill(d, j, true); frag.appendChild(d); }
     hl.insertBefore(frag, ref);
   }
-  hlKeys = keys;
+  for (const [d, j] of upd) fill(d, j);
+  hlKeys = keys; hlSt = {lines, n, errs, pv:PV, T, keys, htm, gw, me, cLn};
+  // typed inside one line that starts or ends nothing foldable: the folds are the same as before
+  const o1 = P && P.n === n && n - pa - pz <= 1 && both === n - p - s ? (n - pa - pz ? [P.lines[pa], lines[pa]] : []) : null;
+  FOLD.keep = !!o1 && FOLD.file === st.cur && FOLD.src === P.src && !o1.some(l => /\\(begin|end|part|chapter|(sub)*section|(sub)?paragraph)/.test(l)) && (!o1.length || !o1[0].trim() === !o1[1].trim());
+  hlSt.src = ta.value;
   foldApply(lines);
   hl.querySelector('.ln.cur')?.classList.remove('cur');
   curLine = -1; markCur();
@@ -1046,10 +1068,10 @@ const IND = () => ' '.repeat(S.tabSize === 2 ? 2 : 4);
 function indOf(l){ const T = IND().length; let n = 0; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === ' ') n++; else if (c === '\t') n += T - n % T; else return Math.min(n, 40); } return 0; }
 // width of the indentation guides of every line, in ch (whole indent levels only). A blank line inside an indented
 // block keeps the guides of the lines around it, so the lines do not break at empty lines.
-function guideWidths(lines){
-  const T = IND().length, n = lines.length, out = new Array(n), lvl = l => Math.floor(indOf(l) / T) * T;
-  let prev = 0;
-  for (let i = 0; i < n; i++) {
+function guideWidths(lines, from, to, out){
+  const T = IND().length, n = lines.length, lvl = l => Math.floor(indOf(l) / T) * T;
+  let prev = from ? lvl(lines[from - 1]) : 0;
+  for (let i = from; i < to; i++) {
     if (lines[i].trim()) { out[i] = prev = lvl(lines[i]); continue; }
     let j = i + 1; while (j < n && !lines[j].trim()) j++;
     const next = j < n ? lvl(lines[j]) : 0, g = Math.min(prev, next);
@@ -1100,6 +1122,7 @@ function foldRemap(b, lines){
 function foldApply(lines){
   const b = st.bufs[st.cur]; if (!b) return;
   foldRemap(b, lines);
+  if (FOLD.keep) { FOLD.src = ta.value; return; }
   if (FOLD.src !== ta.value || FOLD.file !== st.cur) { FOLD.src = ta.value; FOLD.file = st.cur; FOLD.ranges = foldRanges(lines); }
   foldDom();
 }
@@ -1140,7 +1163,7 @@ function foldReveal(){
   for (const f of [...(b?.folds || [])]) { const e = FOLD.ranges.get(f); if ((l1 > f && l1 <= e) || (l0 > f && l0 <= e)) b.folds.delete(f); }
   foldDom(); if ($('#find').classList.contains('open')) scheduleFhl();
 }
-function lineOf(pos){ let n = 1; const v = ta.value; for (let i = 0; i < pos; i++) if (v.charCodeAt(i) === 10) n++; return n; }
+function lineOf(pos){ let n = 1; const v = ta.value; for (let i = v.indexOf('\n'); i >= 0 && i < pos; i = v.indexOf('\n', i + 1)) n++; return n; }
 function markCur(){
   foldReveal();
   const pos = ta.selectionStart, v = ta.value;
@@ -6662,7 +6685,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {paint, repaint:() => { hlKeys = []; hl.innerHTML = ""; hlSt = null; FOLD.src = null; paint(); }, foldAll, RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
