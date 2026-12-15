@@ -321,7 +321,29 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 #banner.open{display:flex}
 
 /* Claude panel */
-#claude{background:var(--side)}
+#claude,#rv{background:var(--side)}
+#rv{position:relative;display:flex;flex-direction:column}#rv.gone{display:none}
+#rvwBtn .cnt{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--rvc);color:#1d1d1f;display:inline-flex;align-items:center;justify-content:center;font-weight:700}#rvwBtn .cnt:empty{display:none}
+#rvwBtn.on{background:var(--sel)}
+.rvbar{display:flex;gap:6px;padding:0 10px 8px;flex-wrap:wrap;align-items:center}
+.rvseg{display:flex;flex:1 1 100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
+.rvseg button{flex:1;border:0;background:transparent;border-radius:7px;padding:4px 8px;font-size:12px;color:var(--mut);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvseg button.on{background:var(--raise);color:var(--ink);box-shadow:var(--sh1)}
+.rvbar select{flex:1 1 80px;font-size:11.5px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:2px 4px;height:26px;color:var(--ink);text-overflow:ellipsis}
+#rvInfo{padding:0 12px 8px;font-size:11.5px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}#rvInfo.warn{color:var(--warn)}
+#rvList{flex:1;overflow:auto;padding:0 10px 14px;display:flex;flex-direction:column;gap:8px;position:relative}
+#rvList>*{flex:none}
+.rvf{display:flex;align-items:center;gap:6px;padding:6px 2px 0;font-weight:600;font-size:12px;cursor:pointer}.rvf .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvf .k{color:var(--mut);font-weight:500;font-size:11.5px;flex:1;white-space:nowrap}.rvf .ar{transition:transform .15s;color:var(--mut);font-size:10px}.rvf.col .ar{transform:rotate(-90deg)}
+.rvsub{font-size:11.5px;color:var(--mut);padding:6px 2px 0}
+.rvc{border:1px solid var(--line);border-left:3px solid var(--c,var(--line2));border-radius:10px;background:var(--raise);padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.45;cursor:pointer}
+.rvc.sel{box-shadow:0 0 0 1.5px var(--acc)}.rvc.res{opacity:.75}.rvc.new{cursor:default}
+.rvq{color:var(--mut);font-size:11.5px;overflow-wrap:anywhere}.rvq mark{background:light-dark(rgba(255,204,0,.32),rgba(227,179,65,.26));color:var(--ink);border-radius:3px;padding:0 2px}
+.rvm .h{display:flex;align-items:center;gap:6px}.rvm .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvm .h span{color:var(--mut);font-size:11.5px;white-space:nowrap}.rvm .h .mn{margin-left:auto}
+.rvm .t{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text}
+.rvm .t.ins{text-decoration:underline 2px var(--c)}.rvm .t.del{text-decoration:line-through;text-decoration-color:var(--err)}
+.mn{border:0;background:transparent;color:var(--mut);border-radius:6px;padding:0 5px;line-height:18px}.mn:hover{background:var(--hov);color:var(--ink)}
+.rvc textarea{width:100%;resize:none;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:5px 8px;font-size:12.5px;line-height:1.4;min-height:30px;max-height:180px;outline:0;cursor:text;user-select:text}.rvc textarea:focus{border-color:var(--acc)}
+.rva{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rva .btn{min-height:24px;padding:1px 9px;font-size:12px;box-shadow:none}
+.rvnone{color:var(--mut);font-size:12.5px;text-align:center;padding:26px 14px;line-height:1.5}
 #claude.drop::after{content:"Drop to attach";position:absolute;inset:8px;border:2px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,transparent);display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:600;z-index:20}
 #claude .phd select{font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:2px 6px;height:26px;color:var(--ink)}
 .cplogo{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,#d97757,#e8a07e);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px;box-shadow:0 2px 8px rgba(217,119,87,.4)}
@@ -690,6 +712,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
     <button class="btn ghost" id="cleanBtn" title="Remove the build files and compile from scratch">Clean</button>
   </div>
   <div id="olGrp" class="olgrp" style="display:none"><button class="olmain" id="olBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="oltx"><b>Overleaf</b><small id="olSub"></small></span><b id="olBadge"></b></button><button class="olmore" id="olMore" title="Overleaf project info"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <button class="btn ghost" id="rvwBtn" title="Overleaf comments and tracked changes (Ctrl+Shift+R)" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></svg><span class="lbl">Review</span><span class="cnt"></span></button>
   <div id="status"><span class="dot"></span><span id="stxt">Idle</span></div>
   <button class="btn ghost" id="claudeBtn" title="Claude (Ctrl+J)" style="display:none"><span class="cplogo">✳</span><span class="lbl">Claude</span></button>
   <span class="tbsep"></span>
@@ -754,6 +777,19 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
       <div id="issues"></div><pre id="raw"></pre>
     </div>
     <div class="dropov" data-for="pv"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
+  </section>
+  <section id="rv" class="pane gone" data-pane="rv">
+    <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="rv" title="Drag to move the Review panel">Review</span></b>
+      <button class="ib" id="rvExp" title="Export all comments and changes as a table (CSV)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></button>
+      <button class="ib" id="rvRe" title="Refresh from Overleaf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+      <button class="ib" id="rvX" title="Hide (Ctrl+Shift+R)">✕</button></div>
+    <div class="rvbar"><div class="rvseg"><button data-t="file">Current file</button><button data-t="all">Overview</button></div>
+      <select id="rvS" title="Comment state"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">Open + resolved</option></select>
+      <select id="rvK" title="Type"><option value="all">All types</option><option value="c">Comments</option><option value="t">Changes</option></select>
+      <select id="rvA" title="Author"><option value="">All authors</option></select></div>
+    <div id="rvInfo"></div>
+    <div id="rvList"></div>
+    <div class="dropov" data-for="rv"><div data-z="left"></div><div data-z="right"></div><div data-z="top"></div><div data-z="bottom"></div><div data-z="tab"></div><i class="dprev"></i></div>
   </section>
   <section id="claude" class="pane gone" data-pane="cl">
     <div class="phd"><b><span class="grip" draggable="true" data-pane-drag="cl" title="Drag to move the Claude panel"><span class="cplogo">✳</span>Claude</span></b>
@@ -1469,6 +1505,7 @@ codeEl.addEventListener('contextmenu', e => {
     if (!sug.length) items.push({label:'No spelling suggestions', enabled:false});
     items.push({label:`Add “${w.w}” to dictionary`, click:() => { addUserWord(w.w); toast(`“${w.w}” added to your dictionary`); }}, {type:'separator'});
   }
+  items.push(...rvMenu());
   const pasteKey = PLAT === 'darwin' ? '⌘V' : 'Ctrl+V';
   items.push({role:'cut'}, {role:'copy'}, D.native ? {role:'paste'} : {label:`Paste — press ${pasteKey}`, enabled:false}, {role:'selectAll'}, {type:'separator'});
   items.push({label:'Format', submenu:[
@@ -4043,6 +4080,8 @@ document.addEventListener('keydown', e => {
   const menuKeys = menuOK ? ['s', 'enter', 'o', 'l', 'n', 'b'] : [];
   if (k === 'b' && e.shiftKey) return;
   if (k === 'g' && e.shiftKey) { e.preventDefault(); grammarCheck(); return; }
+  if (k === 'r' && e.shiftKey) { e.preventDefault(); rvToggle(); return; }
+  if (k === 'm' && e.shiftKey) { e.preventDefault(); rvNew(); return; }
   if (menuKeys.includes(k) && !(k === 'n' && !e.shiftKey)) { /* handled by the app menu */ if (k !== 'n') e.preventDefault(); return; }
   if (k === 's' || k === 'enter') { e.preventDefault(); compile(); }
   else if (k === 'f') { e.preventDefault(); findOpen(); }
@@ -4091,12 +4130,13 @@ document.addEventListener('keydown', e => {
 
 /* ============ layout: per-project pane sizes & positions, movable panes, PDF as tab or in its own window ============ */
 const wrapEl = $('#wrap'), edpane = $('#edpane'), pvEl = $('#pv');
-const PANE = {side:$('#side'), ed:edpane, pv:pvEl, cl:$('#claude')};
+const PANE = {side:$('#side'), ed:edpane, pv:pvEl, cl:$('#claude'), rv:$('#rv')};
 // The layout is a tree of splits, like in VS Code: {d:'row'|'col', k:[children], s:[sizes]} with the panes
 // 'side' 'ed' 'pv' 'cl' as leaves. A size is a weight (number, shares the free space) or {px:n} (fixed width
 // or height, used for the file panel and Claude so they keep their size when the window changes).
-const LAYDEF = () => ({sideHidden:false, dock:false, tree:{d:'row', k:['side', 'ed', 'pv', 'cl'], s:[{px:240}, 58, 42, {px:360}]}});
-const PANES = ['side', 'ed', 'pv', 'cl'];
+const LAYDEF = () => ({sideHidden:false, dock:false, tree:{d:'row', k:['side', 'ed', 'rv', 'pv', 'cl'], s:[{px:240}, 58, {px:300}, 42, {px:360}]}});
+const PANES = ['side', 'ed', 'pv', 'cl', 'rv'];
+const PANEPX = {side:240, cl:360, rv:300};
 setTimeout(() => setPane(), 0);   // the editor starts as the active pane
 const isSplit = n => n && typeof n === 'object' && Array.isArray(n.k);
 function treeLeaves(n, out = []){ if (isSplit(n)) n.k.forEach(c => treeLeaves(c, out)); else if (n) out.push(n); return out; }
@@ -4115,7 +4155,7 @@ function treeRemove(L, p){
 // put pane p next to pane t: where = left | right | top | bottom
 function treeInsert(L, t, p, where){
   const dir = where === 'left' || where === 'right' ? 'row' : 'col', before = where === 'left' || where === 'top';
-  const fixedFor = q => dir === 'row' && (q === 'side' || q === 'cl') ? {px:q === 'side' ? 240 : 360} : null;
+  const fixedFor = q => dir === 'row' && PANEPX[q] ? {px:PANEPX[q]} : null;
   if (!L.tree) { L.tree = {d:'row', k:[p], s:[1]}; return; }
   const f = treeFind(L.tree, t); if (!f) { L.tree.k.push(p); L.tree.s.push(fixedFor(p) || 1); return; }
   if (!f.parent) { L.tree = {d:dir, k:before ? [p, t] : [t, p], s:before ? [fixedFor(p) || 1, 1] : [1, fixedFor(p) || 1]}; return; }
@@ -4138,16 +4178,16 @@ function LAY(){
   if (L.dock === undefined) L.dock = false;
   if (!isSplit(L.tree)) {
     const order = (L.order || PANES).filter(p => PANES.includes(p)); for (const p of PANES) if (!order.includes(p)) order.push(p);
-    const sz = {side:{px:L.sw || 240}, ed:100 - (L.pw || 42), pv:L.pw || 42, cl:{px:L.cw || 360}};
+    const sz = {side:{px:L.sw || 240}, ed:100 - (L.pw || 42), pv:L.pw || 42, cl:{px:L.cw || 360}, rv:{px:300}};
     L.tree = {d:'row', k:order, s:order.map(p => sz[p])};
   }
   const have = treeLeaves(L.tree);
-  for (const p of PANES) if (!have.includes(p)) { L.tree.k.push(p); L.tree.s.push(p === 'side' ? {px:240} : p === 'cl' ? {px:360} : 40); }
+  for (const p of PANES) if (!have.includes(p)) { if (p === 'rv' && have.includes('ed')) treeInsert(L, 'ed', 'rv', 'right'); else { L.tree.k.push(p); L.tree.s.push(PANEPX[p] ? {px:PANEPX[p]} : 40); } }
   return L;
 }
 const dockOn = () => !!((LAY().dock || st.split) && !st.pdfWin);
 let saveLayT; const saveLay = () => { clearTimeout(saveLayT); saveLayT = setTimeout(saveS, 400); };
-const paneVisible = (p, dock, L) => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : true;
+const paneVisible = (p, dock, L) => p === 'side' ? !L.sideHidden && !(st.split && st.splitPos === 'right') : p === 'pv' ? !dock && !st.pdfWin : p === 'cl' ? CP.open : p === 'rv' ? !!L.review && rvLinked() : true;
 let GUTS = [];
 const BOX = new Map();          // split path → its container (reused, so nothing is moved needlessly: scroll positions stay)
 function flexOf(el, size, d, forceFlex){
@@ -4195,6 +4235,7 @@ function layout(anim){
   if (hadFocus && hadFocus !== document.activeElement && document.contains(hadFocus)) hadFocus.focus?.({preventScroll:true});
   $('#sideBtn')?.classList.toggle('on', !L.sideHidden);
   $('#claudeBtn')?.classList.toggle('on', CP.open);
+  $('#rvwBtn')?.classList.toggle('on', rvOpen());
   renderTabs();
   setTimeout(() => { if (AC) acRender(); cpFit(); drawSel(); brSchedule(); rvSoon(); }, 60);
   if (typeof peekSync === 'function' && PEEK) peekSync();
@@ -5348,10 +5389,10 @@ function olState(s){
 }
 async function olRefresh(){
   const g = $('#olGrp'); if (!g) return;
-  if (!olOn() || !st.proj) { g.style.display = 'none'; OLS.status = null; return; }
+  if (!olOn() || !st.proj) { g.style.display = 'none'; OLS.status = null; rvBadge(); return; }
   const dir = st.dir, s = await D.overleaf.status(dir).catch(() => null);
   if (dir !== st.dir) return;
-  OLS.status = s;
+  OLS.status = s; rvBadge();
   if (!s?.linked) { g.style.display = 'none'; return; }
   g.style.display = '';
   const x = olState(s);
@@ -5643,7 +5684,7 @@ const rvShow = () => S.olShow !== false;
 const rvLinked = () => !!(D?.overleaf?.review && st.proj && OLS.status?.linked);
 const rvLF = t => t.replace(/\r\n?/g, '\n');
 const rvCol = uid => `var(--rv${RV.slot[uid] ?? 0})`;
-function rvReset(){ Object.assign(RV, {tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvClear(); }
+function rvReset(){ Object.assign(RV, {compose:null, edit:null, draft:{}, pend:0, tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvClear(); }
 function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli0', 'oli1', 'oli2', 'oli3', 'oli4', 'oli5']) CSS.highlights.delete(k); const w = $('#olw'); if (w) w.textContent = ''; }
 function rvSetShow(on){ S.olShow = !!on; saveS(); rvPaint(); if (on && !RV.data) rvRefresh(); }
 async function rvLoad(){                                             // the result of last time, until Overleaf has answered
@@ -5652,7 +5693,8 @@ async function rvLoad(){                                             // the resu
 }
 const rvSave = () => { const d = RV.data; if (d && st.dir) D.fs.writeFile(join(st.dir, '.cortex-review.json'), JSON.stringify(d), 'utf8').catch(() => {}); };
 async function rvRefresh(quiet){
-  if (!rvLinked() || RV.busy || (quiet && !rvShow())) return;
+  if (!rvLinked() || (quiet && !rvShow() && !rvOpen())) return;
+  if (RV.busy) { RV.rev++; return; }                                 // the running request is repeated, so its answer is not older than this one
   const dir = st.dir, tok = RV.tok; RV.busy = true; rvDraw();
   let r; for (let i = 0; i < 3; i++) { const rev = RV.rev; r = await D.overleaf.review(dir).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return; if (rev === RV.rev) break; }   // something was changed from here meanwhile: ask again
   RV.busy = false;
@@ -5739,7 +5781,260 @@ function rvHover(it){
   else h = head(it.ref.userId, it.ref.author, it.ref.ts, it.kind === 'ins' ? ' · inserted' : ' · deleted') + `<div class="t ${it.kind}">${esc(rvCut(it.text, 500))}</div>`;
   return `<div class="hvrv">${h}<button data-rv="${esc(it.id)}">Show in Review panel</button></div>`;
 }
-function rvDraw(){}
+
+/* ---- Review panel: the current file or all files, filters, thread actions, accept / reject, new comments ---- */
+Object.assign(RV, {tab:'file', fS:'open', fK:'all', fA:'', col:new Set(), draft:{}, edit:null, compose:null, pend:0});
+const rvOpen = () => rvLinked() && !!LAY().review;
+const rvList = $('#rvList');
+const RVEDIT = /^(owner|readAndWrite)$/;
+const rvLive = () => RV.state === 'ok';                                    // actions need a fresh answer from Overleaf, never the cache
+const rvCanC = () => rvLive() && RV.data.permission !== 'readOnly';
+const rvCanE = it => rvLive() && RVEDIT.test(RV.data.permission) && !RV.data.files[it.rel]?.readonly;
+function rvToggle(on){
+  if (!rvLinked()) { toast('Review shows Overleaf comments and changes — this project is not connected to Overleaf'); return; }
+  const L = LAY(); L.review = on ?? !L.review; layout(true); saveLay();
+  if (L.review) { rvDraw(); if (!rvLive()) rvRefresh(true); }
+}
+function rvBadge(){
+  const b = $('#rvwBtn'); if (!b) return; const on = rvLinked(), was = b.style.display !== 'none';
+  b.style.display = on ? '' : 'none';
+  if (on !== was && st.proj && LAY().review) { layout(); rvDraw(); }
+  let n = 0; if (RV.data) for (const f of Object.values(RV.data.files)) for (const c of f.comments) if (RV.data.threads[c.threadId] && !RV.data.threads[c.threadId].resolved) n++;
+  b.querySelector('.cnt').textContent = n || '';
+}
+function rvPass(it){
+  const t = it.kind === 'c' && RV.data.threads[it.ref.threadId];
+  if (RV.fK === 'c' && !t || RV.fK === 't' && t) return false;
+  if (t ? (RV.fS === 'open' && t.resolved || RV.fS === 'resolved' && !t.resolved) : RV.fS === 'resolved') return false;
+  return !RV.fA || (t ? t.messages.some(m => m.userId === RV.fA) : it.ref.userId === RV.fA);
+}
+const rvSort = L => [...L].sort((x, y) => (x.a ?? x.p) - (y.a ?? y.p) || (x.kind === 'c') - (y.kind === 'c'));
+const rvTime = ts => `<span title="${esc(new Date(ts).toLocaleString())}">${esc(olAgo(ts))}</span>`;
+const rvDot = uid => `<i class="rvdot" style="--c:${rvCol(uid)}"></i>`;
+const rvBox = (k, v, ph) => `<textarea data-k="${esc(k)}" rows="1" placeholder="${esc(ph)}" spellcheck="false">${esc(v || '')}</textarea>`;
+function rvCard(it){
+  const id = esc(it.id), sel = it.id === RV.sel;
+  if (it.kind !== 'c') {
+    const dis = rvCanE(it) ? '' : ' disabled title="' + esc(rvNo(it)) + '"';
+    return `<div class="rvc${sel ? ' sel' : ''}" data-id="${id}" style="--c:${rvCol(it.ref.userId)}"><div class="rvm"><div class="h">${rvDot(it.ref.userId)}<b>${esc(it.ref.author)}</b>${rvTime(it.ref.ts)}<span>${it.kind === 'ins' ? 'Inserted' : 'Deleted'}</span></div><div class="t ${it.kind}">${esc(rvCut(it.text, 400))}</div></div>
+      <div class="rva"><button class="btn" data-a="accept"${dis}>Accept</button><button class="btn" data-a="reject"${dis}>Reject</button></div></div>`;
+  }
+  const tid = it.ref.threadId, t = RV.data.threads[tid], dis = rvCanC() ? '' : ' disabled title="' + esc(rvNo(it)) + '"', E = RV.edit?.tid === tid ? RV.edit : null;
+  return `<div class="rvc${sel ? ' sel' : ''}${t.resolved ? ' res' : ''}" data-id="${id}" style="--c:var(--rvc)"><div class="rvq"><mark>${esc(rvCut(it.text.replace(/\s+/g, ' ')) || '(text deleted)')}</mark></div>
+    ${t.messages.map((m, i) => `<div class="rvm"><div class="h">${rvDot(m.userId)}<b>${esc(m.author)}</b>${rvTime(m.ts)}${rvCanC() && m.id && (i === 0 || m.userId === RV.data.userId) ? `<button class="mn" data-a="menu" data-m="${esc(m.id)}" title="More">…</button>` : ''}</div>${E?.mid === m.id ? rvBox('edit', E.text, 'Comment') + '<div class="rva" style="margin-top:5px"><button class="btn pri" data-a="editok">Save</button><button class="btn" data-a="editno">Cancel</button></div>' : `<div class="t">${esc(m.content)}</div>`}</div>`).join('')}
+    ${t.resolved ? `<div class="rvq">Resolved${t.resolvedBy ? ' by ' + esc(t.resolvedBy) : ''}${t.resolvedAt ? ' · ' + esc(olAgo(t.resolvedAt)) : ''}</div>` : ''}
+    ${sel && !t.resolved && rvCanC() && !E ? rvBox('r:' + tid, RV.draft[tid], 'Reply… (Enter sends, Shift+Enter: new line)') : ''}
+    <div class="rva">${t.resolved ? `<button class="btn" data-a="reopen"${dis}>Reopen</button>` : `${sel && rvCanC() && !E ? '<button class="btn pri" data-a="reply">Reply</button>' : ''}<button class="btn" data-a="resolve"${dis}>Resolve</button>`}</div></div>`;
+}
+const rvNo = it => !rvLive() ? 'Needs a connection to Overleaf — press Refresh' : RV.data.files[it.rel]?.readonly ? 'This file uses a newer Overleaf format that Cortex can only show' : 'Your Overleaf account may not do this in this project';
+function rvInfo(){
+  const d = RV.data, el = $('#rvInfo'), ago = d ? `Updated ${esc(olAgo(d.fetchedAt))}` : '';
+  const sign = '<button class="btn" data-a="signin" style="min-height:24px;padding:1px 9px;font-size:12px">Sign in to Overleaf…</button>';
+  const [w, h] = RV.busy ? [0, 'Loading from Overleaf…'] : RV.state === 'ok' ? [0, ago + (RV.data.permission === 'readOnly' ? ' · read-only access' : '')] : RV.state === 'notsignedin' ? [1, `${d ? ago + ' · ' : ''}Not signed in to Overleaf ${sign}`] : RV.state === 'cache' ? [0, ago + ' · saved copy'] : RV.state === 'none' ? [0, 'Not loaded yet — press Refresh'] : [1, `${RV.state === 'unreachable' ? 'Offline' : esc(RV.detail || 'Overleaf did not answer as expected')}${d ? ' · showing the saved copy, ' + ago.toLowerCase() : ''}`];
+  el.className = w ? 'warn' : ''; el.innerHTML = h;
+}
+function rvDraw(){
+  rvBadge(); if (!rvOpen()) return;
+  const act = rvList.contains(document.activeElement) && document.activeElement.dataset.k ? {k:document.activeElement.dataset.k, a:document.activeElement.selectionStart, b:document.activeElement.selectionEnd} : null, top = rvList.scrollTop;
+  document.querySelectorAll('#rv .rvseg button').forEach(b => b.classList.toggle('on', b.dataset.t === RV.tab));
+  $('#rvS').value = RV.fS; $('#rvK').value = RV.fK; $('#rvRe').disabled = RV.busy; $('#rvExp').disabled = !RV.data; rvInfo();
+  const d = RV.data, A = new Map();
+  if (d) { for (const t of Object.values(d.threads)) for (const m of t.messages) A.set(m.userId, m.author); for (const f of Object.values(d.files)) for (const c of f.changes) A.set(c.userId, c.author); }
+  if (RV.fA && !A.has(RV.fA)) RV.fA = '';
+  $('#rvA').innerHTML = '<option value="">All authors</option>' + [...A].sort((x, y) => x[1].localeCompare(y[1])).map(([id, n]) => `<option value="${esc(id)}"${id === RV.fA ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  let h = '';
+  const C = RV.compose;
+  if (C) h += `<div class="rvc new sel" style="--c:var(--rvc)"><div class="rvq">New comment on <mark>${esc(C.a == null ? '(the text was removed)' : rvCut(C.cur.slice(C.a, C.b).replace(/\s+/g, ' ')))}</mark></div>${rvBox('new', C.text, 'Comment… (Enter sends, Shift+Enter: new line)')}<div class="rva"><button class="btn pri" data-a="newok"${C.busy ? ' disabled' : ''}>Comment</button><button class="btn" data-a="newno">Cancel</button></div></div>`;
+  const group = L => { const on = rvSort(L.filter(i => i.a != null)), off = rvSort(L.filter(i => i.a == null)); return on.map(rvCard).join('') + (off.length ? `<div class="rvsub">Unlocated — the text was changed or removed here</div>` + off.map(rvCard).join('') : ''); };
+  const bulk = (rel, L) => { const ch = L.filter(i => i.kind !== 'c'); return ch.length > 1 && rvCanE({rel}) ? `<div class="rva"><button class="btn" data-a="allok" data-f="${esc(rel)}">Accept all ${ch.length}</button><button class="btn" data-a="allno" data-f="${esc(rel)}">Reject all ${ch.length}</button></div>` : ''; };
+  if (!d) h += `<div class="rvnone">${RV.busy ? 'Loading…' : 'Comments and tracked changes of the Overleaf project appear here.'}</div>`;
+  else if (RV.tab === 'file') { const L = rvItems(st.cur).filter(rvPass); h += L.length ? bulk(st.cur, L) + group(L) : `<div class="rvnone">${st.cur ? 'No matching comments or changes in this file.' : 'No file open.'}</div>`; }
+  else {
+    let n = 0, ch = 0, g = '';
+    for (const rel of Object.keys(d.files).sort()) {
+      const L = rvItems(rel).filter(rvPass); if (!L.length) continue; const c = L.filter(i => i.kind === 'c').length, t = L.length - c, col = RV.col.has(rel); n++; if (rvCanE({rel})) ch += t;
+      g += `<div class="rvf${col ? ' col' : ''}" data-file="${esc(rel)}"><span class="ar">▼</span><span class="n" title="${esc(rel)}">${esc(rel)}</span><span class="k">${[c && `${c} comment${c > 1 ? 's' : ''}`, t && `${t} change${t > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</span></div>` + (col ? '' : bulk(rel, L) + group(L));
+    }
+    h += n ? (n > 1 && ch > 1 ? `<div class="rva"><button class="btn" data-a="allok">Accept all ${ch} changes in the project</button></div>` : '') + g : '<div class="rvnone">No matching comments or changes in this project.</div>';
+  }
+  rvList.innerHTML = h; rvList.scrollTop = top;
+  rvList.querySelectorAll('textarea').forEach(rvGrow);
+  if (act) { const t = [...rvList.querySelectorAll('textarea')].find(x => x.dataset.k === act.k); if (t) { t.focus({preventScroll:true}); t.setSelectionRange(act.a, act.b); } }
+}
+function rvGrow(t){ t.style.height = 'auto'; t.style.height = Math.min(180, t.scrollHeight + 2) + 'px'; }
+const rvEl = id => [...rvList.querySelectorAll('.rvc')].find(x => x.dataset.id === id);
+// select an item; in the panel its card opens and scrolls into view
+function rvSelect(id, scroll){
+  RV.sel = id; const it = rvFind(id);
+  if (it && !rvPass(it)) { RV.fK = 'all'; RV.fA = ''; if (it.kind === 'c') { if (RV.fS !== 'all' && (RV.fS === 'resolved') !== RV.data.threads[it.ref.threadId].resolved) RV.fS = 'all'; } else RV.fS = 'open'; }
+  rvDraw(); rvSoon();
+  if (scroll) { const e = rvEl(id); if (e) rvList.scrollTop = Math.max(0, e.offsetTop - 40); }
+}
+async function rvGo(id){                                                   // panel → editor
+  const it = rvFind(id); if (!it) return; rvSelect(id);
+  if (st.cur !== it.rel) { if (!(await D.fs.exists(join(st.dir, it.rel)).catch(() => false))) return toast(it.rel + ' does not exist in this folder — sync with Overleaf first'); await openFile(it.rel); }
+  if (st.pdfTab) { st.pdfTab = false; layout(); }
+  const now = rvFind(id); if (!now) return;
+  if (now.a == null) return toast('This text was changed or removed in your version');
+  selectRange(now.a, now.b); rvSelect(id);
+}
+function rvReveal(id){ if (!rvOpen()) rvToggle(true); RV.tab = 'file'; rvSelect(id, true); }   // editor → panel
+// clicking or moving the caret into a marked text selects its card; the list follows the editor while it is not used itself
+let rvCt = 0, rvSt = 0;
+ta.addEventListener('mouseup', () => rvCaret()); ta.addEventListener('keyup', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) rvCaret(); });
+function rvCaret(){ clearTimeout(rvCt); rvCt = setTimeout(() => { if (!rvOpen() || RV.tab !== 'file' || ta.selectionStart !== ta.selectionEnd) return; const L = rvAt(ta.selectionStart); if (L.length && !L.some(i => i.id === RV.sel)) rvSelect(L[0].id, true); }, 120); }
+eds.addEventListener('scroll', () => { clearTimeout(rvSt); rvSt = setTimeout(() => {
+  if (!rvOpen() || RV.tab !== 'file' || PANE.rv.matches(':hover') || PANE.rv.contains(document.activeElement)) return;
+  const vis = visLines(); if (!vis) return; const p = lineStartOf(Math.min(vis[0] + 3, vis[1])), L = rvSort(rvItems(st.cur).filter(i => i.a != null && rvPass(i))), it = L.find(i => i.b >= p) || L[L.length - 1], e = it && rvEl(it.id);
+  if (e) rvList.scrollTo({top:Math.max(0, e.offsetTop - 8), behavior:'smooth'});
+}, 140); }, {passive:true});
+
+/* actions: shown at once, taken back with a message if Overleaf refuses */
+function rvFail(r, what){
+  if (r.state === 'notsignedin') { RV.state = 'notsignedin'; rvDraw(); return toast(`${what} — your Overleaf sign-in has expired`); }
+  toast(`${what}${r.code === 'unreachable' ? ' — Overleaf is not reachable' : r.detail ? ': ' + r.detail : ''}`);
+}
+async function rvThread(o, change, what){
+  if (!rvCanC()) return false;
+  const tok = RV.tok, dir = st.dir, T = RV.data.threads, old = T[o.threadId] && JSON.parse(JSON.stringify(T[o.threadId])); if (!old) return false;
+  change(T); RV.rev++; RV.pend++; rvDraw(); rvSoon();
+  const r = await D.overleaf.thread(dir, {...o, users:RV.data.users}).catch(e => ({state:'failed', detail:e.message}));
+  if (tok !== RV.tok) return false; RV.pend--; RV.rev++;
+  if (r.state === 'ok') { if (r.threads && !RV.pend) RV.data.threads = r.threads; rvSave(); }
+  else { RV.data.threads[o.threadId] = old; rvFail(r, what); }
+  rvDraw(); rvSoon(); return r.state === 'ok';
+}
+const rvMe = () => ({userId:RV.data.userId, author:RV.data.users[RV.data.userId] || 'You', ts:Date.now()});
+async function rvReply(tid){
+  const text = (RV.draft[tid] || '').trim(); if (!text) return; delete RV.draft[tid];
+  const ok = await rvThread({action:'reply', threadId:tid, content:text}, T => T[tid].messages.push({id:'', content:text, ...rvMe()}), 'Reply not sent');
+  if (!ok && RV.data && !RV.draft[tid]) { RV.draft[tid] = text; rvDraw(); }
+}
+function rvEditOk(){
+  const E = RV.edit; if (!E) return; const text = E.text.trim(); if (!text) return; RV.edit = null;
+  rvThread({action:'edit', threadId:E.tid, messageId:E.mid, content:text}, T => { const m = T[E.tid].messages.find(m => m.id === E.mid); if (m) m.content = text; }, 'Comment not changed').then(ok => { if (!ok && RV.data && !RV.edit) { RV.edit = E; rvDraw(); } });
+}
+const rvDocId = it => RV.data.files[it.rel].docId;
+const rvResolve = (it, on) => { const tid = it.ref.threadId; return rvThread({action:on ? 'resolve' : 'reopen', threadId:tid, docId:rvDocId(it)}, T => Object.assign(T[tid], {resolved:on, resolvedAt:on ? Date.now() : null, resolvedBy:on ? rvMe().author : ''}), on ? 'Not resolved' : 'Not reopened'); };
+async function rvDelThread(it){
+  const tid = it.ref.threadId, n = RV.data.threads[tid].messages.length;
+  if (await confirmDlg('Delete this comment?', `The comment${n > 1 ? ` and its ${n - 1} repl${n === 2 ? 'y' : 'ies'}` : ''} will be deleted in Overleaf for everyone. This cannot be undone.`, 'Delete')) rvThread({action:'deleteThread', threadId:tid, docId:rvDocId(it)}, T => { delete T[tid]; }, 'Comment not deleted');
+}
+async function rvDelMsg(tid, mid){
+  if (await confirmDlg('Delete this reply?', 'It will be deleted in Overleaf for everyone. This cannot be undone.', 'Delete')) rvThread({action:'deleteMessage', threadId:tid, messageId:mid}, T => { T[tid].messages = T[tid].messages.filter(m => m.id !== mid); }, 'Reply not deleted');
+}
+const rvDrop = (rel, ids) => { const f = RV.data.files[rel], S0 = new Set(ids); f.changes = f.changes.filter(c => !S0.has(c.id)); if (RV.file === rel) RV.items = RV.items.filter(i => i.kind === 'c' || !S0.has(i.ref.id)); if (RV.F[rel]) RV.F[rel] = RV.F[rel].filter(i => i.kind === 'c' || !S0.has(i.ref.id)); };
+// L: change items of one or more files. Accepting leaves the text as it is, so no sync is needed.
+async function rvAccept(L){
+  L = L.filter(i => i.kind !== 'c' && rvCanE(i)); if (!L.length) return;
+  const by = new Map(); for (const i of L) { if (!by.has(i.rel)) by.set(i.rel, []); by.get(i.rel).push(i.ref.id); }
+  const tok = RV.tok, dir = st.dir; let n = 0;
+  for (const [rel, ids] of by) {
+    const r = await D.overleaf.accept(dir, RV.data.files[rel].docId, ids).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
+    if (r.state !== 'ok') { rvFail(r, 'Not accepted'); break; }
+    RV.rev++; n += ids.length; if (RV.data.files[rel]) rvDrop(rel, ids); rvDraw(); rvSoon();
+  }
+  if (n) { rvSave(); toast(`${n} change${n > 1 ? 's' : ''} accepted`); } rvRefresh(true);
+}
+// the folder and Overleaf must hold the same text before something changes the text there
+async function rvSynced(why){
+  await flushSave(); await olRefresh(); const s = OLS.status; if (!s?.linked || OLS.busy) return false;
+  if (s.merging) { olConflictDlg(); return false; }
+  if (!(s.localChanges + s.unpushedCommits)) return true;
+  if (!(await confirmDlg('Sync with Overleaf first?', `You have changes that are not on Overleaf yet. ${why}`, 'Sync and continue'))) return false;
+  return await olSync() === 'ok';
+}
+async function rvReject(L){
+  L = L.filter(i => i.kind !== 'c' && rvCanE(i)); if (!L.length || RV.rej) return;
+  const rel = L[0].rel, ids = L.filter(i => i.rel === rel).map(i => i.ref.id), docId = RV.data.files[rel].docId, tok = RV.tok, dir = st.dir;
+  RV.rej = true;
+  try {
+    if (!(await rvSynced('They have to be uploaded before a change can be rejected, because rejecting changes the text.')) || tok !== RV.tok) return;
+    setStatus('run', 'Rejecting in Overleaf…');
+    const r = await D.overleaf.reject(dir, docId, ids).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
+    if (r.state !== 'ok') { setStatus('err', 'Not rejected'); rvFail(r, 'Not rejected'); if (r.code === 'gone') rvRefresh(true); return; }
+    RV.rev++; if (RV.data.files[rel]) rvDrop(rel, ids); rvDraw(); rvSoon();
+    // fetch the new text through the normal sync; Overleaf's Git side can be a moment behind
+    const has = async () => { const t = await D.fs.readFile(join(dir, rel), 'utf8').catch(() => null); return t != null && rvLF(t) === r.text; };
+    let done = false;
+    for (let i = 0; i < 3 && !done; i++) { if (i) await sleep(2500); if (tok !== RV.tok) return; const x = await olSync(false, true); if (tok !== RV.tok) return; done = await has(); if (x !== 'ok') break; }
+    toast(done ? `${ids.length} change${ids.length > 1 ? 's' : ''} rejected` : 'Rejected in Overleaf — sync once more in a moment to get the new text');
+    setStatus('ok', 'Rejected in Overleaf'); if (done) compile();
+  } finally { RV.rej = false; }
+}
+async function rvBulk(rel, accept){
+  const L = (rel ? [rel] : Object.keys(RV.data.files)).flatMap(x => rvItems(x)).filter(i => i.kind !== 'c' && rvPass(i) && rvCanE(i)); if (!L.length) return;
+  const n = L.length, w = `${n} change${n > 1 ? 's' : ''}`;
+  if (accept) { if (await confirmDlg(`Accept ${w}?`, `${rel ? 'In ' + rel : 'In all files'}${RV.fA ? ', only the selected author' : ''}. The text stays as it is; the change marks disappear in Overleaf for everyone. This cannot be undone.`, 'Accept all')) rvAccept(L); }
+  else if (await confirmDlg(`Reject ${w}?`, `In ${rel}${RV.fA ? ', only the selected author' : ''}: inserted text is removed and deleted text comes back, in Overleaf for everyone.`, 'Reject all')) rvReject(L);
+}
+// new comment on the selected text
+function rvNew(){
+  if (!rvLinked()) return toast('Comments need a project that is connected to Overleaf');
+  const a = ta.selectionStart, b = ta.selectionEnd; if (st.bufs[st.cur]?.kind !== 'text' || a === b) return toast('Select the text you want to comment on first');
+  if (RV.data && rvLive() && RV.data.permission === 'readOnly') return toast('Your Overleaf account may only read this project');
+  RV.compose = {rel:st.cur, a, b, cur:ta.value, text:''}; RV.tab = 'file'; if (!rvOpen()) rvToggle(true); rvDraw(); rvSoon(); rvList.scrollTop = 0; rvList.querySelector('[data-k=new]')?.focus();
+}
+async function rvNewOk(){
+  const C = RV.compose, tok = RV.tok, dir = st.dir; if (!C || C.busy) return; const content = C.text.trim(); if (!content) return;
+  const stop = m => { C.busy = false; if (RV.compose === C) rvDraw(); if (m) toast(m); };
+  C.busy = true; rvDraw();
+  for (let i = 0; i < 2; i++) {
+    if (st.cur !== C.rel) await openFile(C.rel); if (tok !== RV.tok || RV.compose !== C) return;
+    if (C.a == null || C.a === C.b) return stop('The text for this comment was removed');
+    const r = await D.overleaf.comment(dir, {file:C.rel, text:C.cur, p:C.a, quote:C.cur.slice(C.a, C.b), content}).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
+    if (r.state === 'ok') { RV.compose = null; RV.rev++; RV.sel = 'c:' + r.threadId; toast('Comment added in Overleaf'); rvDraw(); rvSoon(); await rvRefresh(true); return; }
+    if (r.state !== 'outofsync') { stop(); return rvFail(r, 'Comment not added'); }
+    if (i) return stop('Your text still differs from Overleaf — sync and try again');
+    if (!(await confirmDlg('Sync with Overleaf first?', 'This file differs from Overleaf. It has to be the same there, so the comment ends up at the right place.', 'Sync and comment')) || await olSync() !== 'ok') return stop();
+  }
+}
+function rvMenu(){
+  if (!rvLinked() || st.bufs[st.cur]?.kind !== 'text') return [];
+  const a = ta.selectionStart, b = ta.selectionEnd, M = [];
+  if (a === b) for (const it of rvAt(a).slice(0, 3)) {
+    M.push({label:it.kind === 'c' ? 'Show comment' : it.kind === 'ins' ? `Show change (inserted by ${it.ref.author})` : `Show change (deleted by ${it.ref.author})`, click:() => rvReveal(it.id)});
+    if (it.kind !== 'c') M.push({label:'Accept change', enabled:rvCanE(it), click:() => rvAccept([it])}, {label:'Reject change', enabled:rvCanE(it), click:() => rvReject([it])});
+  } else {
+    M.push({label:'Add Overleaf comment…', accelerator:'CmdOrCtrl+Shift+M', click:rvNew});
+    const L = rvShow() && RV.file === st.cur ? RV.items.filter(i => i.kind !== 'c' && i.a != null && i.b >= a && i.a <= b && rvCanE(i)) : [];
+    if (L.length) M.push({label:`Accept ${L.length} change${L.length > 1 ? 's' : ''} in selection`, click:() => rvAccept(L)}, {label:`Reject ${L.length} change${L.length > 1 ? 's' : ''} in selection`, click:() => rvReject(L)});
+  }
+  return M.length ? [...M, {type:'separator'}] : M;
+}
+async function rvExport(){
+  if (!RV.data) return; const b = buildDir(), f = join(b, 'overleaf-review.csv');           // build/ is never uploaded
+  try { await D.fs.mkdir(b, {recursive:true}).catch(() => {}); await D.fs.writeFile(f, CortexReview.csv(RV.data), 'utf8'); const p = await D.dialog.saveCopy(f, {title:'Export comments and changes', name:st.proj + ' review.csv', filters:[{name:'CSV table', extensions:['csv']}]}); if (p) toast('Saved: ' + tilde(p)); }
+  catch(e) { toast('Export failed: ' + e.message); }
+}
+$('#rvwBtn').onclick = () => rvToggle(); $('#rvX').onclick = () => rvToggle(false); $('#rvRe').onclick = () => rvRefresh(); $('#rvExp').onclick = rvExport;
+document.querySelector('#rv .rvseg').onclick = e => { const t = e.target.closest('[data-t]'); if (t) { RV.tab = t.dataset.t; rvList.scrollTop = 0; rvDraw(); } };
+for (const [id, k] of [['#rvS', 'fS'], ['#rvK', 'fK'], ['#rvA', 'fA']]) $(id).onchange = e => { RV[k] = e.target.value; rvDraw(); };
+$('#rvInfo').onclick = async e => { if (e.target.closest('[data-a=signin]')) { const s = await olWebLogin(); if (s?.signedIn) rvRefresh(); } };
+rvList.addEventListener('input', e => { const t = e.target, k = t.dataset.k; if (!k) return; rvGrow(t); if (k === 'new') { if (RV.compose) RV.compose.text = t.value; } else if (k === 'edit') { if (RV.edit) RV.edit.text = t.value; } else RV.draft[k.slice(2)] = t.value; });
+rvList.addEventListener('keydown', e => {
+  const k = e.target.dataset?.k; if (!k) return;
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); k === 'new' ? rvNewOk() : k === 'edit' ? rvEditOk() : rvReply(k.slice(2)); }
+  else if (e.key === 'Escape' && k !== 'new' && k !== 'edit') e.target.blur();
+  else if (e.key === 'Escape') { e.stopPropagation(); if (k === 'new') { if (!RV.compose?.busy) RV.compose = null; } else RV.edit = null; rvDraw(); rvSoon(); ta.focus({preventScroll:true}); }
+});
+rvList.addEventListener('click', e => {
+  const f = e.target.closest('.rvf'); if (f) { const r = f.dataset.file; RV.col.has(r) ? RV.col.delete(r) : RV.col.add(r); return rvDraw(); }
+  const b = e.target.closest('[data-a]'), card = e.target.closest('.rvc'), it = card?.dataset.id && rvFind(card.dataset.id), a = b?.dataset.a;
+  if (!b) { if (it && !e.target.closest('textarea') && getSelection().isCollapsed) rvGo(it.id); return; }
+  if (b.disabled) return;
+  if (a === 'allok' || a === 'allno') return rvBulk(b.dataset.f, a === 'allok');
+  if (a === 'newok') return rvNewOk(); if (a === 'newno') { if (!RV.compose?.busy) RV.compose = null; rvDraw(); rvSoon(); return; }
+  if (a === 'editok') return rvEditOk(); if (a === 'editno') { RV.edit = null; return rvDraw(); }
+  if (!it) return; const tid = it.ref.threadId;
+  if (a === 'accept') rvAccept([it]); else if (a === 'reject') rvReject([it]);
+  else if (a === 'reply') rvReply(tid); else if (a === 'resolve' || a === 'reopen') rvResolve(it, a === 'resolve');
+  else if (a === 'menu') {
+    const T = RV.data.threads[tid], i = T.messages.findIndex(m => m.id === b.dataset.m), m = T.messages[i]; if (!m) return; const mine = m.userId === RV.data.userId;
+    popupMenu([...(mine ? [{label:'Edit', click:() => { RV.edit = {tid, mid:m.id, text:m.content}; rvSelect(it.id); rvList.querySelector('[data-k=edit]')?.focus(); }}] : []), i ? {label:'Delete reply…', click:() => rvDelMsg(tid, m.id)} : {label:'Delete comment…', click:() => rvDelThread(it)}]);
+  }
+});
+setInterval(() => { if (rvOpen() && RV.data && !RV.busy && document.hasFocus()) rvInfo(); }, 60000);
 $('#olBtn').onclick = () => olSync();
 $('#olMore').onclick = () => olInfo();
 setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
@@ -6034,6 +6329,7 @@ async function hoverAt(x, y){
   hov.innerHTML = html; hov.className = 'on' + (tg.kind === 'math' ? ' math' : ''); hovPlace(x, y);
 }
 eds.addEventListener('mousemove', e => { if (e.buttons) return; clearTimeout(HV.t); HV.t = setTimeout(() => hoverAt(e.clientX, e.clientY), 260); });
+hov.addEventListener('click', e => { const b = e.target.closest('[data-rv]'); if (b) { hovHide(); rvReveal(b.dataset.rv); } });
 eds.addEventListener('mouseleave', e => { clearTimeout(HV.t); if (!hov.contains(e.relatedTarget)) hovHide(); });
 hov.addEventListener('mouseleave', e => { if (!eds.contains(e.relatedTarget)) hovHide(); });
 eds.addEventListener('scroll', hovHide, {passive:true});
@@ -6078,7 +6374,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

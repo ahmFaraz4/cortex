@@ -173,6 +173,32 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   await w.__ev(`openProject(${JSON.stringify(V)})`); await sleep(50);
   must(w.__ev('st.open.join()') === 'main.tex', 'falls back to the main file');
   // 14. close project
+  // 14c. Overleaf review (#32–#37): editor markers, panel, filters, actions with rollback
+  console.log('13c. Overleaf review');
+  {
+    const ok = (n, c) => must(c, n);
+    const R = HOME + '/Uni/Review'; fs.mkdirSync(R, {recursive:true});
+    const base = '\\documentclass{article}\n\\begin{document}\nOne two three four.\nAnother line.\n\\end{document}\n', ME = 'aa0000000000000000000001', AN = 'aa0000000000000000000002', T1 = 'cc0000000000000000000001', C1 = 'ee0000000000000000000001';
+    fs.writeFileSync(R + '/main.tex', '% local line\n' + base);
+    const msg = (id, u, content) => ({id, userId:u, author:u === ME ? 'Me' : 'Anna <b>', ts:1.7e12, content}), calls = [];
+    const data = () => ({state:'ok', projectId:'5f0000000000000000000001', userId:ME, permission:'owner', users:{[ME]:'Me', [AN]:'Anna <b>'}, fetchedAt:Date.now(), threads:{[T1]:{resolved:false, messages:[msg('ff0000000000000000000001', AN, '<img src=x> why?')]}},
+      files:{'main.tex':{docId:'dd0000000000000000000001', text:base, comments:[{threadId:T1, p:base.indexOf('two'), text:'two'}], changes:[{id:C1, kind:'ins', p:base.indexOf('four'), text:'four', userId:AN, author:'Anna <b>', ts:1.7e12}, {id:C1.replace(/1$/, '2'), kind:'del', p:base.indexOf('line.'), text:'old ', userId:ME, author:'Me', ts:1.7e12}]}}});
+    let answer = {state:'failed', detail:'no'};
+    desktop.overleaf = {status:async () => ({linked:true, projectId:'5f0000000000000000000001', localChanges:0, unpushedCommits:0}), tokenState:async () => ({saved:false}), review:async () => data(), thread:async (d, o) => { calls.push(['thread', o.action]); return answer; }, accept:async (d, doc, ids) => { calls.push(['accept', ids.length]); return {state:'ok'}; }};
+    await w.__ev(`openProject(${JSON.stringify(R)})`); await w.__ev('rvRefresh()'); await until(() => !w.__ev('st.compiling'), 60000);
+    const ta = $('#ta'), at = () => w.__ev('JSON.stringify(RV.items.map(i => i.a == null ? null : [i.a, i.b]))'), txt = i => { const [a, b] = JSON.parse(at())[i]; return ta.value.slice(a, b); };
+    ok('placed in a text that differs from Overleaf', txt(0) === 'two' && txt(1) === 'four' && JSON.parse(at())[2][0] === ta.value.indexOf('line.'));
+    ok('button with the number of open comments', $('#rvwBtn').style.display === '' && $('#rvwBtn .cnt').textContent === '1');
+    w.__ev('rvToggle(true)'); ok('panel opens beside the editor', !$('#rv').classList.contains('gone') && w.document.querySelectorAll('#rvList .rvc').length === 3);
+    ok('texts of others are shown as text, never as HTML', !$('#rvList img') && $('#rvList').textContent.includes('<img src=x> why?'));
+    ta.setSelectionRange(0, 0); ta.value = 'XY' + ta.value; ta.setSelectionRange(2, 2); ta.dispatchEvent(new w.Event('input')); await sleep(80); ok('markers follow the typing', txt(0) === 'two' && txt(1) === 'four');
+    $('#rvS').value = 'resolved'; $('#rvS').dispatchEvent(new w.Event('change')); ok('filter: resolved', !$('#rvList .rvc')); $('#rvS').value = 'open'; $('#rvS').dispatchEvent(new w.Event('change'));
+    const p = w.__ev(`rvResolve(rvFind('c:${T1}'), true)`); ok('resolve shows at once', w.__ev(`RV.data.threads['${T1}'].resolved`) === true); await p; ok('refused → taken back', w.__ev(`RV.data.threads['${T1}'].resolved`) === false && /Not resolved/.test($('#toast').textContent));
+    await w.__ev(`rvAccept([rvFind('t:${C1}')])`); ok('accept sends the change id', calls.some(c => c[0] === 'accept' && c[1] === 1));
+    desktop.overleaf.review = async () => ({state:'notsignedin'}); await until(() => !w.__ev('RV.busy')); await w.__ev('rvRefresh(true)'); ok('not signed in: saved copy stays, actions off', w.document.querySelectorAll('#rvList .rvc').length > 0 && [...w.document.querySelectorAll('#rvList [data-a=resolve]')].every(b => b.disabled) && /Not signed in/.test($('#rvInfo').textContent));
+    ok('saved copy on disk', JSON.parse(fs.readFileSync(R + '/.cortex-review.json', 'utf8')).v === 1);
+    await w.__ev('flushSave()'); delete desktop.overleaf; await w.__ev('olRefresh()'); ok('project without Overleaf: no button, no panel', $('#rvwBtn').style.display === 'none' && $('#rv').classList.contains('gone'));
+  }
   await w.__ev('closeProject()'); await sleep(100);
   console.log('14. Close project:', $('#projName').textContent, '| last:', JSON.stringify(w.__ev('S.last')), '| dialog:', !!$('#pN'), '| tabs:', w.__ev('st.open.length'));
   process.exit(0);

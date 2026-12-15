@@ -59,6 +59,8 @@ Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt 
 
 **Wenn ihr dieselbe Stelle geändert habt:** Es wird nichts überschrieben. Ein Dialog zeigt die betroffenen Dateien; pro Datei „Keep mine“, „Take Overleaf’s“, „Compare“ oder „Edit myself“ (die Stellen sind mit `<<<<<<<` / `=======` / `>>>>>>>` markiert, danach „Mark as resolved“). Bei Bildern kann man beide behalten (`bild.overleaf.png`). „Abort sync“ stellt deinen Stand exakt wieder her; „Later“ schließt den Dialog (bis zur Entscheidung wird nicht kompiliert).
 
+**Kommentare und Änderungen (Review):** Nach jedem Abgleich zeigt der Editor die Overleaf-Kommentare (gelb) und die nachverfolgten Änderungen (Farbe je Person, Löschungen als kleine Marke). Der Knopf **Review** (Strg+Umschalt+R) öffnet die Liste: antworten, erledigen, wieder öffnen, löschen, Änderungen annehmen oder ablehnen, als CSV exportieren. Text markieren + Strg+Umschalt+M = neuer Kommentar. Nötig ist die einmalige Anmeldung unter **Einstellungen → Overleaf account**; ohne Internet bleibt der letzte Stand lesbar. Cortex nutzt dafür die Schnittstellen des Overleaf-Editors – sie sind nicht offiziell und können sich ändern; der Datei-Abgleich hängt nicht davon ab.
+
 **Sicherheit:**
 - Deine Änderungen werden vor jedem Abgleich als Git-Commit gesichert, zusätzlich zeigt eine Sicherungsmarke (`refs/cortex/backup/…`, die letzten 30) auf deinen Stand. Es gibt kein Überschreiben auf Overleaf (kein Force-Push) und kein Zurücksetzen lokaler Dateien.
 - Der Token liegt nur verschlüsselt (Windows-DPAPI) in `~/Cortex/.electron/overleaf-token.bin` – nicht in Einstellungen, Projektdateien, `.git/config` oder Logs. „Remove“ in den Einstellungen löscht ihn.
@@ -100,6 +102,8 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `theme.css`, `uitheme.js` | UI-Stile und Editor-Farbschemata |
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
 | `electron/overleaf.js` | Overleaf-Sync (Git-Bridge): Klonen, Abgleich, Konflikte, Token-Speicher – ohne Electron testbar |
+| `electron/overleaf-web.js` | Overleaf-Review: Kommentare und nachverfolgte Änderungen lesen und bearbeiten – ohne Electron testbar |
+| `review.js` | Findet die Stellen der Kommentare und Änderungen im lokalen Text |
 | `electron/preload.js` | Brücke: stellt `claude.use("desktop")` mit derselben API wie im Artifact bereit |
 | `electron/boot.js` | Start-Einstieg: startet `main.js` aus der Installation oder aus einem heruntergeladenen App-Update |
 | `electron/appupdate.js` | App-Updates ohne Installer: Pack-Format, Manifest, Prüfsummen, Auswahl/Rückfall, Aufräumen – ohne Electron testbar |
@@ -109,6 +113,7 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `scripts/` | Hilfsskripte (Vendor-Dateien, Icon, Vorlagen, Artifact) |
 | `tests/test.js` | Headless-Test (jsdom + echtes TeX) |
 | `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
+| `tests/overleaf-web.test.js`, `tests/review.test.js` | Overleaf-Review gegen einen nachgestellten Overleaf-Server (`tests/fake-overleaf.js`) und die Stellensuche |
 | `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
 
 ### Kurz erklärt: Git und GitHub

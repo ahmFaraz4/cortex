@@ -80,6 +80,7 @@ function fakeOverleaf(o = {}){
     ack({message:'unexpected ' + name});
   }
   const server = http.createServer((req, res) => {
+    if (S.down) return req.socket.destroy();
     let body = ''; req.setEncoding('utf8'); req.on('data', x => body += x); req.on('end', () => {
       const u = new URL(req.url, 'http://x'), p = u.pathname, json = (code, x) => { res.writeHead(code, {'Content-Type':'application/json'}); res.end(x === undefined ? '' : JSON.stringify(x)); };
       let m;

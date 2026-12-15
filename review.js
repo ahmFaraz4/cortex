@@ -64,8 +64,12 @@ function anchor(base, cur, items, hunks){
 function shift(items, old, cur, caret){
   if (old === cur) return;
   const lim = Math.min(old.length, cur.length), sMax = Math.min(lim, Math.max(0, cur.length - (caret ?? 0)));
-  let s = 0; while (s < sMax && old[old.length - 1 - s] === cur[cur.length - 1 - s]) s++;
-  let p = 0; while (p < lim - s && old[p] === cur[p]) p++;
+  // whole blocks first: long texts are compared in microseconds
+  const B = 2048, o = old.length, c = cur.length;
+  let s = 0; while (s + B <= sMax && old.slice(o - s - B, o - s) === cur.slice(c - s - B, c - s)) s += B;
+  while (s < sMax && old[old.length - 1 - s] === cur[cur.length - 1 - s]) s++;
+  let p = 0; while (p + B <= lim - s && old.slice(p, p + B) === cur.slice(p, p + B)) p += B;
+  while (p < lim - s && old[p] === cur[p]) p++;
   const e = old.length - s, d = cur.length - old.length;          // old[p, e) was replaced
   for (const it of items) {
     if (it.a == null) continue;
