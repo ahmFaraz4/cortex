@@ -256,6 +256,16 @@ function tbInit(){
     if (c.x < 0 || c.y < 0 || c.x >= c.w || c.y >= c.h || c.y > 40) hide(); else { clearTimeout(t); t = 0; }
   }, 150); };
   const show = () => { clearTimeout(t); t = 0; $('#tbt').textContent = document.title || 'Cortex'; bar.classList.add('on'); watch(); };
+  // not maximized (#30): Windows keeps the top few pixels for resizing the window, so the page gets no mouse events
+  // there – ask for the cursor instead. Resizing from the top edge keeps working.
+  const EDGE = 8; let asking = false;
+  const atEdge = async () => {
+    if (asking || bar.classList.contains('on')) return; asking = true;
+    const c = await D.window.cursor?.().catch(() => null); asking = false;
+    if (c && !c.max && c.x >= 0 && c.x < c.w && c.y >= 0 && c.y < EDGE) show();
+  };
+  setInterval(() => { if (document.hasFocus()) atEdge(); }, 150);
+  document.documentElement.addEventListener('mouseleave', atEdge);
   z.addEventListener('mouseenter', show); bar.addEventListener('mouseenter', show); bar.addEventListener('mouseleave', hide);
   document.documentElement.addEventListener('mouseleave', hide);
   window.addEventListener('blur', hide);

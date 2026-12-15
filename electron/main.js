@@ -182,7 +182,7 @@ h('window:print', () => new Promise(r => win.webContents.print({}, ok => r(ok)))
 h('window:minimize', e => BrowserWindow.fromWebContents(e.sender)?.minimize());
 h('window:toggleMaximize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { if (w.isMaximized()) w.unmaximize(); else w.maximize(); } });
 // where the mouse is, relative to the window's content (the hidden title bar and sidebar slide away when it leaves)
-h('window:cursor', e => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return null; const p = screen.getCursorScreenPoint(), b = w.getContentBounds(); return {x:p.x - b.x, y:p.y - b.y, w:b.width, h:b.height}; });
+h('window:cursor', e => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return null; const p = screen.getCursorScreenPoint(), b = w.getContentBounds(); return {x:p.x - b.x, y:p.y - b.y, w:b.width, h:b.height, max:w.isMaximized() || w.isFullScreen()}; });
 h('window:toggleDevTools', e => BrowserWindow.fromWebContents(e.sender)?.webContents.toggleDevTools());
 h('window:focusMain', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 // a panel (the PDF) in its own window, e.g. for a second screen
