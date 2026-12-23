@@ -10,3 +10,6 @@ pub mod marks;
 pub mod review;
 
 pub use buffer::{denormalize, normalize, Buffer, Change, Edit, Eol, Pos, Sel, Snapshot};
+
+/// Characters matched by `\s` in the old JavaScript.
+pub fn js_space(c: char) -> bool { c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}') }
