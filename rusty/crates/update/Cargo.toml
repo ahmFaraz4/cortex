@@ -6,3 +6,10 @@ publish.workspace = true
 
 [dependencies]
 rc-core = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.10"
+ureq = { version = "3", default-features = false }
+
+# the TLS of Windows itself (its certificate store, no extra crypto library). Elsewhere there are no updates.
+[target.'cfg(windows)'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "win-system-proxy"] }
