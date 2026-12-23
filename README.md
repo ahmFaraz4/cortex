@@ -123,6 +123,8 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `tests/overleaf-web.test.js`, `tests/review.test.js` | Overleaf-Review gegen einen nachgestellten Overleaf-Server (`tests/fake-overleaf.js`), Stellensuche, Diff und Abgleich |
 | `tests/e2e-review.js` | Review-Modus in der echten App (Electron, z. B. unter `xvfb-run`) gegen `tests/fake-overleaf.js` und ein lokales Bare-Repo; nicht Teil von `npm test` |
 | `tests/e2e-save.js` | Speichern in der echten App: gleichzeitiges Speichern beim Tippen und ein fremdes Programm, das die Datei kurz leert, dürfen keinen Text kosten |
+| `tests/e2e-extern.js` | Änderungen durch Claude Code oder andere Programme: sofort sichtbar, markiert bis zum Klick, nie in der Datei |
+| `tests/e2e-hover.js` | Fehlermeldung nach 2 s Hover auf einer rot markierten Zeile (braucht TeX) |
 | `tests/winstate.test.js` | Fensterposition beim Start (angedockt, maximiert, zweiter Bildschirm) |
 | `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
 

@@ -577,6 +577,9 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 ::highlight(br2){color:light-dark(#a3369a,#e48ae4)}
 ::highlight(br3){color:light-dark(#0b62c4,#62b6ff)}
 ::highlight(brx){color:light-dark(#cf222e,#ff6b6b);background-color:light-dark(rgba(207,34,46,.16),rgba(255,107,107,.22))}
+/* changed by Claude Code or another program, until you click there (only drawn, never part of the text) */
+::highlight(ext){background-color:light-dark(rgba(217,119,87,.26),rgba(217,119,87,.36))}
+::highlight(extd){text-decoration:underline dotted 2px light-dark(#c2552f,#e58a6b);text-underline-offset:4px}
 ::highlight(brm){background-color:light-dark(rgba(9,105,218,.2),rgba(98,182,255,.28))}
 /* Overleaf review: comments yellow, added text green and underlined, removed text red and struck through. Removed text
    is not part of the file (the text of #hl must stay the file's text), so it is drawn over the editor (#olw): a red mark
@@ -717,6 +720,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #hov,#acprev{position:fixed;z-index:45;display:none;background:var(--raise);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);padding:10px 12px;max-width:min(560px,calc(100vw - 16px));max-height:min(460px,70vh);overflow:auto;font-size:12.5px;line-height:1.45;pointer-events:auto;user-select:text}
 #hov.on,#acprev.on{display:block;animation:cxPop var(--t1) var(--ease)}
 #hov.math{padding:8px 12px}
+#hov .hver{border-left:3px solid var(--err);padding:2px 0 2px 10px;white-space:pre-wrap;overflow-wrap:anywhere}#hov .hver b{color:var(--err)}#hov .hver pre{margin:4px 0 0;white-space:pre-wrap;color:var(--mut);font-size:12px}#hov .hver+*{margin-top:8px}
 #acprev{width:380px}
 .hvh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hvh b{font:600 12px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hvk{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--sel);color:var(--acc);padding:2px 7px;border-radius:6px;white-space:nowrap}
@@ -1062,7 +1066,7 @@ function blkOn(b){
 }
 function blkOff(b){ b.h = b.el.getBoundingClientRect().height || 0; b.on = false; b.sh = 0; b.el.textContent = ''; blkSize(b); }
 // marks that are tied to lines in the page follow once blocks came or went
-function hlMoved(){ if (!hlMovedT) hlMovedT = requestAnimationFrame(() => { hlMovedT = 0; drawSel(true); grPaint(); rvSoon(); brSchedule(); if ($('#find').classList.contains('open')) fhlPaint(); }); }
+function hlMoved(){ if (!hlMovedT) hlMovedT = requestAnimationFrame(() => { hlMovedT = 0; drawSel(true); grPaint(); extPaint(); rvSoon(); brSchedule(); if ($('#find').classList.contains('open')) fhlPaint(); }); }
 function blkAt(y){ let lo = 0, hi = HB.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (HB[m].el.getBoundingClientRect().top <= y) lo = m; else hi = m - 1; } return lo; }
 // build the blocks within one screen above and below the visible part
 function hlSync(){
@@ -1161,7 +1165,7 @@ function paint(){
   curLine = -1; markCur();
   if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
-  brSchedule(); rvTrack();
+  brSchedule(); rvTrack(); extPaint();
   if ($('#find').classList.contains('open')) scheduleFhl();
   if (GR.files[st.cur]?.length) { grValidate(); grPaint(); } else if (window.CSS?.highlights?.has('gram')) grPaint();
 }
@@ -2567,9 +2571,9 @@ function setBufText(rel, b, text){
 // the file on disk changed since Cortex last saw it: merge it into the buffer
 function mergeDisk(rel, b, disk, who){
   if (disk === b.saved) return false;
-  const r = merge3(b.saved, b.text, disk);
+  const r = merge3(b.saved, b.text, disk), was = b.text;
   if (rvlOn() && r.text !== b.text) { rvlTouch(rel, b.text); rvlSoon(); }    // Review mode: Claude's or another program's edits are suggestions too
-  b.saved = disk; setBufText(rel, b, r.text); b.dirty = b.text !== b.saved;
+  extNote(rel, b, was, r.text, who); b.saved = disk; setBufText(rel, b, r.text); b.dirty = b.text !== b.saved;
   if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
   return true;
 }
@@ -2605,12 +2609,99 @@ async function flushNow(){
       try { const disk = await readDisk(join(dir, rel), b); if (disk !== null) mergeDisk(rel, b, disk, CC.busy ? 'Claude' : null); } catch(e) {}
       if (b.text === b.saved) { b.dirty = false; continue; }
       const t = b.text;
-      try { await D.fs.writeFile(join(dir, rel), t, 'utf8'); b.saved = t; b.gone = false; b.dirty = b.text !== t; }
+      try { await D.fs.writeFile(join(dir, rel), t, 'utf8'); b.saved = t; b.gone = false; EXT.base.set(rel, {m:0, text:t}); b.dirty = b.text !== t; }
       catch(e) { toast('Could not save ' + rel + ': ' + e.message); }
     }
   }
   renderTabs(); const b = st.bufs[st.cur]; $('#saved').textContent = b?.kind === 'text' ? (b.dirty ? 'Unsaved…' : 'Saved') : '';
 }
+/* ---- changes made by Claude Code (in the terminal) or another program: shown at once and marked until you click there.
+   Marks live in the buffer as character ranges {a, e, del, g} (g: one changed place); they are drawn with CSS highlights,
+   so they are never part of the text, the file or Overleaf. ---- */
+const EXT = {base:new Map(), old:new Map(), g:0, run:false, tick:0};   // base: last known text of each file; old: text before the change of files that are not open
+const nlOnly = t => t.includes('\r') ? t.replace(/\r\n?/g, '\n') : t;
+const lineStarts = L => { const o = [0]; for (const l of L) o.push(o[o.length - 1] + l.length + 1); return o; };
+// H: replaced ranges {a, e, len} of the old text. Marks behind them move along, places that were edited themselves are done
+function extShift(M, H){
+  const gone = new Set(), out = [];
+  for (const m of M) { let d = 0; for (const h of H) { if (h.e <= m.a) d += h.len - (h.e - h.a); else if (h.a < m.e) gone.add(m.g); } out.push({...m, a:m.a + d, e:m.e + d}); }
+  return out.filter(m => !gone.has(m.g));
+}
+// your own typing since the marks were last looked at
+function extSync(b, v){
+  const o = b.extSrc; if (!b.ext?.length || o === v) { b.extSrc = v; return; }
+  let p = 0; while (p < o.length && p < v.length && o[p] === v[p]) p++;
+  let s = 0; while (s < o.length - p && s < v.length - p && o[o.length - 1 - s] === v[v.length - 1 - s]) s++;
+  b.ext = extShift(b.ext, [{a:p, e:o.length - s, len:v.length - s - p}]); b.extSrc = v;
+}
+// add marks for everything that differs between two texts; returns the first changed line (1-based) or 0
+function extDiff(b, was, now){
+  was = nlOnly(was); now = nlOnly(now); extSync(b, was); if (was === now) return 0;
+  const O = was.split('\n'), N = now.split('\n'), os = lineStarts(O), ns = lineStarts(N), H = [], add = []; let d = 0, first = 0;
+  for (const h of lineHunks(O, N)) {
+    const n0 = h.s + d, cnt = h.lines.length, g = ++EXT.g; first = first || n0 + 1;
+    H.push({a:os[h.s], e:os[h.e], len:ns[n0 + cnt] - ns[n0]}); d += cnt - (h.e - h.s);
+    const whole = (i, del) => add.push({a:ns[i], e:ns[i] + N[i].length, del, g});
+    if (!cnt) { whole(Math.min(n0, N.length - 1), true); continue; }                       // lines were deleted: the line that is there now
+    for (let k = 0; k < cnt; k++) {
+      const x = N[n0 + k], y = cnt === h.e - h.s ? O[h.s + k] : null; if (y === null) { whole(n0 + k, false); continue; }
+      let p = 0; while (p < x.length && p < y.length && x[p] === y[p]) p++;                // same number of lines: only the words that changed
+      let s = 0; while (s < x.length - p && s < y.length - p && x[x.length - 1 - s] === y[y.length - 1 - s]) s++;
+      let q = x.length - s; if (q <= p) { whole(n0 + k, true); continue; }
+      while (p > 0 && /[\p{L}\d]/u.test(x[p - 1])) p--; while (q < x.length && /[\p{L}\d]/u.test(x[q])) q++;
+      add.push({a:ns[n0 + k] + p, e:ns[n0 + k] + q, del:false, g});
+    }
+  }
+  b.ext = extShift(b.ext || [], H).concat(add); b.extSrc = now; return first;
+}
+const extToast = (rel, ln, who) => toast(`${who || 'Another program'} changed ${rel.split('/').pop()}${ln ? ` (line ${ln})` : ''} — marked until you click there`);
+function extNote(rel, b, was, now, who){ const ln = extDiff(b, was, now); if (ln) extToast(rel, ln, who); }
+function extOpened(rel, b){ const o = EXT.old.get(rel); if (o != null) { EXT.old.delete(rel); extDiff(b, o, b.text); } EXT.base.set(rel, {m:0, text:b.text}); }
+function extPaint(){
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  const b = st.bufs[st.cur]; if (b?.ext?.length) extSync(b, ta.value);
+  if (!b?.ext?.length) { if (CSS.highlights.has('ext')) { CSS.highlights.delete('ext'); CSS.highlights.delete('extd'); } return; }
+  const L = hlSt?.lines; if (!L || hlSt.src !== ta.value) return;                          // a repaint is due, it comes back here
+  const ls = lineStarts(L), add = new Highlight(), del = new Highlight();
+  for (const m of b.ext) for (let i = extLine(ls, m.a); i < L.length && ls[i] <= m.e; i++) {
+    if (!lineOn(i) || !L[i]) continue;
+    const p1 = hlPoint(i, Math.max(0, m.a - ls[i])), p2 = hlPoint(i, Math.min(L[i].length, m.e - ls[i])); if (!p1 || !p2) continue;
+    const r = document.createRange(); r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off); (m.del ? del : add).add(r);
+  }
+  CSS.highlights.set('ext', add); CSS.highlights.set('extd', del);
+}
+function extLine(ls, pos){ let lo = 0, hi = ls.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ls[m] <= pos) lo = m; else hi = m - 1; } return lo; }
+// a click into a changed place: seen, it looks normal again
+codeEl.addEventListener('click', () => {
+  const b = st.bufs[st.cur]; if (!b?.ext?.length) return; extSync(b, ta.value);
+  const p = caretPos(), a = lineStart(p); let e = ta.value.indexOf('\n', p); if (e < 0) e = ta.value.length;
+  const seen = new Set(b.ext.filter(m => m.a <= e && m.e >= a).map(m => m.g)); if (seen.size) { b.ext = b.ext.filter(m => !seen.has(m.g)); extPaint(); }
+});
+// Look for changes on disk: open files every second, the other .tex/.bib files of the project every three. Only the
+// time stamps are asked for; a file is read when its time stamp is new.
+async function extPoll(){
+  if (EXT.run || !st.proj || !D?.fs || document.hidden || OLS.busy || ta.readOnly || typing()) return;
+  EXT.run = true; const dir = st.dir, ep = st.epoch, stop = () => ep !== st.epoch || OLS.busy;
+  const mt = async rel => (await D.fs.stat(join(dir, rel)).catch(() => null))?.mtimeMs || 0; let any = false;
+  try {
+    for (const [rel, b] of Object.entries(st.bufs)) {
+      if (b.kind !== 'text' || b.text !== b.saved) continue;                               // unsaved: saving looks at the disk itself
+      const m = await mt(rel); if (stop()) return; if (!m || m === b.mt) continue;
+      b.mt = m; if (await checkDisk(rel, CC.busy ? 'Claude' : null)) any = true; if (stop()) return;
+      EXT.base.set(rel, {m, text:b.saved});
+    }
+    if (EXT.tick++ % 3 === 0) for (const rel of Object.keys(PROJTEXTS || {})) {
+      if (st.bufs[rel]) continue;
+      const m = await mt(rel), k = EXT.base.get(rel); if (stop()) return; if (!m || k?.m === m) continue;
+      const t = await D.fs.readFile(join(dir, rel), 'utf8').catch(() => null); if (stop()) return;
+      if (t === null || st.bufs[rel] || (!t && k?.text)) continue;                          // being written right now: next time
+      EXT.base.set(rel, {m, text:t}); if (!k || k.text === t) continue;
+      if (!EXT.old.has(rel)) EXT.old.set(rel, k.text); any = true; extToast(rel, 0, CC.busy ? 'Claude' : null);
+    }
+    if (any) { scheduleScan(); if (S.auto && !CC.busy) scheduleCompile(); }
+  } finally { EXT.run = false; }
+}
+setInterval(extPoll, 1000);
 async function readTree(rel = '', depth = 0){
   let ents = [];
   try { ents = await D.fs.readdir(join(st.dir, rel)); } catch(e) { return []; }
@@ -2660,7 +2751,7 @@ $('#tree').addEventListener('click', async e => {
 async function loadBuf(rel, quiet){
   const e = extOf(rel), p = join(st.dir, rel);
   try {
-    if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'); return {kind:'text', text:t, saved:t}; }
+    if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'), b = {kind:'text', text:t, saved:t}; extOpened(rel, b); return b; }
     if (IMG[e]) { const d = await D.fs.readFile(p, 'base64'); return {kind:'image', src:`data:${IMG[e]};base64,${d}`}; }
     return {kind:e === 'pdf' ? 'pdf' : 'binary'};
   } catch(err) { if (!quiet) toast('Cannot open ' + rel + ': ' + err.message); return null; }
@@ -2962,7 +3053,7 @@ async function fixRefs(rel, to){
     }
     if (n === t) continue;
     if (buf?.kind === 'text') { buf.text = n; buf.dirty = true; }
-    else await D.fs.writeFile(join(st.dir, f), n, 'utf8');
+    else { EXT.base.delete(f); await D.fs.writeFile(join(st.dir, f), n, 'utf8'); }
   }
   if (count) { await flushSave(); const c = st.bufs[st.cur]; if (c?.kind === 'text' && ta.value !== c.text) { const s0 = ta.selectionStart; ta.value = c.text; paint(); ta.setSelectionRange(Math.min(s0, c.text.length), Math.min(s0, c.text.length)); } }
   return count;
@@ -3758,7 +3849,7 @@ async function importReview(dir, fresh, sourceHint){
   };
 }
 function resetProjectState(){
-  st.epoch++; st.compMs = 0; clearTimeout(compT); clearTimeout(saveT);
+  st.epoch++; st.compMs = 0; EXT.base.clear(); EXT.old.clear(); clearTimeout(compT); clearTimeout(saveT);
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
   edTabsSave(); st.tabsReady = false; rvReset();
@@ -5680,6 +5771,7 @@ function olInfo(redraw){
 }
 // reload buffers whose files were changed on disk by the sync (they were saved right before, so nothing is lost)
 async function olReload(files){
+  EXT.base.clear();                                         // what came from Overleaf is not marked as changed by another program
   const all = files === true;
   for (const rel of all ? Object.keys(st.bufs) : files) {
     const b = st.bufs[rel]; if (!b) continue;
@@ -6140,7 +6232,7 @@ async function rvlApply(rel, E){
   const put = t => { let x = t; for (const e of [...E].sort((p, q) => q.a - p.a)) x = x.slice(0, e.a) + e.t + x.slice(e.b); return x; };
   const b = st.bufs[rel];
   if (b?.kind === 'text') { setBufText(rel, b, put(b.text)); b.dirty = b.text !== b.saved; renderTabs(); scheduleSave(); return; }
-  const t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (t != null) await D.fs.writeFile(join(st.dir, rel), put(t), 'utf8').catch(() => {});
+  const t = await D.fs.readFile(join(st.dir, rel), 'utf8').catch(() => null); if (t != null) { EXT.base.delete(rel); await D.fs.writeFile(join(st.dir, rel), put(t), 'utf8').catch(() => {}); }
 }
 // reject your own unsent edit: the text goes back to what it was there
 async function rvlRevert(L){
@@ -6766,6 +6858,7 @@ function hovPlace(x, y){
 async function hoverAt(x, y){
   const b = st.bufs[st.cur]; if (b?.kind !== 'text' || AC) return;
   const row = document.elementFromPoint(x, y); if (!row || !eds.contains(row)) return hovHide();
+  if (HV.key.startsWith('err:') && hov.classList.contains('on') && errAt(y)?.key === HV.key) return;   // still on the line whose error is shown
   const t = ta.value, pos = posAt(x, y), rv = rvAt(pos, x, y);
   if (rv.length) {
     const id = 'rv:' + rv.map(i => i.id).join(); if (HV.key === id && hov.classList.contains('on')) return;
@@ -6781,6 +6874,26 @@ async function hoverAt(x, y){
   if (tok !== HV.tok) return;
   hov.innerHTML = html; hov.className = 'on' + (tg.kind === 'math' ? ' math' : ''); hovPlace(x, y);
 }
+// the mouse rests for 2 s on a line marked red: the full message(s) of the last compile, above whatever card is open there
+const ERR_WAIT = 2000;
+function errAt(y){
+  if (st.bufs[st.cur]?.kind !== 'text' || !lineCount()) return null;
+  const li = lineAtY(y), r = lineOn(li)?.getBoundingClientRect(); if (!r || y < r.top || y > r.bottom || st.lineErr[st.cur]?.[li + 1] !== 'error') return null;
+  const list = st.issues.filter(it => it.type === 'error' && it.line === li + 1 && (it.file || st.main) === st.cur); return list.length ? {key:'err:' + st.cur + ':' + li, list} : null;
+}
+function errStop(){ clearTimeout(HV.et); HV.ex = null; }
+function errShow(x, y){
+  const row = document.elementFromPoint(x, y), E = !AC && row && eds.contains(row) && errAt(y); if (!E) return;
+  const card = hov.classList.contains('on') && !HV.key.startsWith('err:') ? hov.innerHTML : '';
+  HV.key = E.key; HV.tok++;
+  hov.innerHTML = E.list.slice(0, 4).map(it => `<div class="hver"><b>Error</b> ${esc(it.msg)}${it.ctx?.trim() ? `<pre>${esc(it.ctx.trimEnd())}</pre>` : ''}</div>`).join('') + card; hov.className = 'on'; hovPlace(x, y);
+}
+eds.addEventListener('mousemove', e => {
+  if (e.buttons) return errStop();
+  if (HV.ex != null && Math.abs(e.clientX - HV.ex) < 4 && Math.abs(e.clientY - HV.ey) < 4) return;   // a trembling hand still rests
+  clearTimeout(HV.et); HV.ex = e.clientX; HV.ey = e.clientY; HV.et = setTimeout(() => errShow(HV.ex, HV.ey), ERR_WAIT);
+});
+eds.addEventListener('mouseleave', errStop); eds.addEventListener('scroll', errStop, {passive:true}); eds.addEventListener('mousedown', () => { errStop(); if (HV.key.startsWith('err:')) hovHide(); }, true); ta.addEventListener('keydown', errStop);
 eds.addEventListener('mousemove', e => { if (e.buttons) return; clearTimeout(HV.t); HV.t = setTimeout(() => hoverAt(e.clientX, e.clientY), 260); });
 hov.addEventListener('click', e => { const b = e.target.closest('[data-rv]'); if (b) { hovHide(); rvReveal(b.dataset.rv); } });
 eds.addEventListener('mouseleave', e => { clearTimeout(HV.t); if (!hov.contains(e.relatedTarget)) hovHide(); });
