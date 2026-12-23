@@ -11,6 +11,19 @@ publish = false
 [workspace.dependencies]
 rc-core = { path = "crates/core" }
 rc-ui = { path = "crates/ui" }
+rc-text = { path = "crates/text" }
+rc-lang = { path = "crates/lang" }
+rc-tex = { path = "crates/tex" }
+rc-project = { path = "crates/project" }
+rc-pdf = { path = "crates/pdf" }
+rc-term = { path = "crates/term" }
+rc-overleaf = { path = "crates/overleaf" }
+rc-update = { path = "crates/update" }
+rc-editor = { path = "crates/editor" }
+rc-pdfview = { path = "crates/pdfview" }
+rc-claude-ui = { path = "crates/claude-ui" }
+rc-review-ui = { path = "crates/review-ui" }
+rc-dialogs = { path = "crates/dialogs" }
 egui = { version = "0.38", features = ["default_fonts"] }
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "x11", "wayland", "clipboard", "links", "system_fonts", "accesskit"] }
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }

@@ -1,0 +1,15 @@
+[package]
+name = "rc-claude-ui"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rc-core = { workspace = true }
+rc-ui = { workspace = true }
+rc-term = { workspace = true }
+egui = { workspace = true }
+
+[dev-dependencies]
+egui_kittest = { workspace = true }
+image = { workspace = true }

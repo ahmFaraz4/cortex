@@ -2604,6 +2604,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rc-claude-ui"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "rc-core",
+ "rc-term",
+ "rc-ui",
+]
+
+[[package]]
 name = "rc-core"
 version = "0.1.0"
 dependencies = [
@@ -2611,6 +2623,111 @@ dependencies = [
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "rc-dialogs"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "rc-core",
+ "rc-lang",
+ "rc-project",
+ "rc-tex",
+ "rc-ui",
+ "rc-update",
+]
+
+[[package]]
+name = "rc-editor"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "rc-core",
+ "rc-lang",
+ "rc-text",
+ "rc-ui",
+]
+
+[[package]]
+name = "rc-lang"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+ "rc-text",
+]
+
+[[package]]
+name = "rc-overleaf"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+ "rc-text",
+]
+
+[[package]]
+name = "rc-pdf"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+]
+
+[[package]]
+name = "rc-pdfview"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "rc-core",
+ "rc-pdf",
+ "rc-ui",
+]
+
+[[package]]
+name = "rc-project"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+ "rc-text",
+]
+
+[[package]]
+name = "rc-review-ui"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "rc-core",
+ "rc-overleaf",
+ "rc-text",
+ "rc-ui",
+]
+
+[[package]]
+name = "rc-term"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+]
+
+[[package]]
+name = "rc-tex"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
+]
+
+[[package]]
+name = "rc-text"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
 ]
 
 [[package]]
@@ -2623,6 +2740,13 @@ dependencies = [
  "parking_lot",
  "rc-core",
  "resvg",
+]
+
+[[package]]
+name = "rc-update"
+version = "0.1.0"
+dependencies = [
+ "rc-core",
 ]
 
 [[package]]
