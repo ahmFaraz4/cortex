@@ -51,3 +51,18 @@ egui/eframe 0.38 on wgpu (DX12 on Windows), PDFium through `pdfium-render` (libr
 - UI look: compare with reference screenshots of the old app in `/tmp/claude-0/s/448568151277/scratchpad/ref/` (see INDEX.md there). Render your widget headless with `egui_kittest` (see `crates/ui/tests/gallery.rs`), save PNGs to `target/shots`, and LOOK at them.
 - egui 0.38 is newer than you may remember (e.g. `App::ui`, `Id::unique`, `IdSalt`, `ctx.fonts_mut`). Read the source in `~/.cargo/registry/src/*/egui-0.38.1`.
 - Code style: compact but readable, short English comments that say why, tests next to the code.
+
+## Module owners inside shared crates
+`rc-text`: `buffer.rs` coordinator (ask before changing its API, additions are fine); `highlight.rs`, `fold.rs`, `brackets.rs` editor agent; `diff.rs`, `marks.rs`, `review.rs` Overleaf agent.
+`rc-ui`: coordinator; anybody may add a generic widget in a new file `crates/ui/src/<name>.rs` (one line in lib.rs).
+
+## Planned contracts (keep to these names so that the app crate can be written in parallel)
+- `rc_editor::EditorView` (one per open text file: scroll, folds, caches) with
+  `fn ui(&mut self, ui: &mut egui::Ui, buf: &mut rc_text::Buffer, cx: &mut EditorCx) -> Vec<EditorAction>`; `EditorCx` borrows settings, file path, language service,
+  marks (outside changes, line errors/warnings, review decorations, grammar items) and a read-only/lock flag. `goto(line, col)`, `select(range)`, `focus()` methods.
+- `rc_lang::Lang` (cheap to share, `Arc`): dictionaries load on a thread; `set_index(ProjectIndex)`; spelling, completion and hover answer synchronously and fast.
+- `rc_tex::Compiler`: owns a worker thread; `compile(CompileRequest)`, `cancel()`, `poll() -> Vec<CompileEvent>`.
+- `rc_pdf::PdfDoc` handle on a worker thread: `open(path or bytes)`, tiles/pages as `ColorImage`-like RGBA, text, links; `rc_pdfview::PdfView::ui(...) -> Vec<PdfAction>`.
+- `rc_term::Terminal` / `rc_term::Chat`; `rc_claude_ui::ClaudePanel::ui(...) -> Vec<ClaudeAction>`.
+- `rc_overleaf::{Sync, Web}`; `rc_review_ui::ReviewPanel::ui(...) -> Vec<ReviewAction>`.
+- `rc_dialogs::{Settings…Dlg}`: each dialog a struct with `fn ui(&mut self, ctx, …) -> DlgResult<T>` (`Open`, `Cancel`, `Ok(T)`); `rc_dialogs::Home::ui(...) -> Vec<HomeAction>`.
