@@ -7,3 +7,13 @@ publish.workspace = true
 [dependencies]
 rc-core = { workspace = true }
 rc-text = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+regex = { workspace = true }
+rustc-hash = "2"
+image = { workspace = true }
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+ratex-parser = "0.1"
+ratex-layout = "0.1"
+ratex-types = "0.1"
+ratex-render = { version = "0.1", features = ["embed-fonts"] }
