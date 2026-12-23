@@ -1,0 +1,33 @@
+\section{Results}
+\label{sec:results}
+\Cref{tab:periods} lists the period for four lengths. Every value is the mean
+of ten measurements; the uncertainty follows \cite{taylor1997}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Measured periods for four lengths of the string.}
+  \label{tab:periods}
+  \begin{tabular}{S[table-format=1.2] S[table-format=1.3(1)] S[table-format=1.3]}
+    \toprule
+    {Length in \si{\metre}} & {Period in \si{\second}} & {Model in \si{\second}} \\
+    \midrule
+    0.40 & 1.271(8) & 1.269 \\
+    0.60 & 1.556(9) & 1.554 \\
+    0.80 & 1.801(9) & 1.794 \\
+    1.00 & 2.004(7) & 2.006 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{decay.pdf}
+  \caption{Decay of the amplitude for $\ell = \SI{1}{\metre}$. The dashed line is
+    the envelope from \cref{eq:decay}.}
+  \label{fig:decay}
+\end{figure}
+
+\subsection{Discussion}
+The points in \cref{fig:decay} follow the envelope with
+$\gamma = \SI{0.12}{\per\second}$. The largest difference between model and
+measurement in \cref{tab:periods} is \SI{0.4}{\percent}.

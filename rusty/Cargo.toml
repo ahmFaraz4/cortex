@@ -1,12 +1,25 @@
 [workspace]
 resolver = "2"
-members = ["spike"]
+members = ["spike", "crates/*"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "UNLICENSED"
 publish = false
+
+[workspace.dependencies]
+rc-core = { path = "crates/core" }
+rc-ui = { path = "crates/ui" }
+egui = { version = "0.38", features = ["default_fonts"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "x11", "wayland", "clipboard", "links", "system_fonts", "accesskit"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+parking_lot = "0.12"
+regex = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+windows-sys = "0.61"
 
 [profile.dev]
 debug = 1

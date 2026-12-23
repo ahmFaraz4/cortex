@@ -33,9 +33,12 @@ jobs:
         shell: pwsh
         run: |
           mkdir out | Out-Null
-          $p = Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -PassThru -Wait -NoNewWindow
-          Get-Content out/spike.txt
-          exit $p.ExitCode
+          foreach ($m in 'vsync','immediate','mailbox') {
+            $env:SPIKE_PRESENT = $m
+            Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -Wait -NoNewWindow
+            Write-Output "=== $m"; Get-Content out/spike.txt; Move-Item out/spike.txt out/spike-$m.txt -Force
+          }
+          pip install -q pillow; python tools/show.py out/spike.png
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: spike, path: rusty/out, retention-days: 30}

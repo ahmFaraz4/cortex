@@ -1,0 +1,23 @@
+\section{Theory}
+\label{sec:theory}
+For a small angle $\varphi$ the equation of motion with linear damping is
+\begin{equation}
+  \label{eq:motion}
+  \frac{\diff^2 \varphi}{\diff t^2} + 2\gamma \frac{\diff \varphi}{\diff t}
+    + \omega_0^2 \varphi = 0 , \qquad \omega_0 = \sqrt{\frac{g}{\ell}} .
+\end{equation}
+
+\subsection{Solution for weak damping}
+For $\gamma < \omega_0$ the solution of \cref{eq:motion} is a decaying
+oscillation \cite{landau1976}:
+\begin{align}
+  \varphi(t) &= \varphi_0 \, e^{-\gamma t} \cos(\omega t) , \label{eq:decay} \\
+  \omega     &= \sqrt{\omega_0^2 - \gamma^2} .              \label{eq:omega}
+\end{align}
+
+\subsection{Period}
+Without damping the period becomes
+\begin{equation}
+  \label{eq:period}
+  T = 2\pi \sqrt{\frac{\ell}{g}} \left( 1 + \frac{\varphi_0^2}{16} + \dots \right) .
+\end{equation}

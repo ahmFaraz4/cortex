@@ -1,0 +1,36 @@
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+
+\title{The Damped Pendulum}
+\author{A. Author \and B. Author}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+  We measure the period and the damping of a simple pendulum and compare
+  both with the linear model. The agreement is better than \SI{2}{\percent}.
+\end{abstract}
+
+\tableofcontents
+
+% ---------------------------------------------------------------
+\input{chapters/introduction}
+\input{chapters/theory}
+\input{chapters/results}
+
+\section{Conclusion}
+\label{sec:conclusion}
+The period from \cref{eq:period} describes the data in \cref{tab:periods}
+within the uncertainty \cite{taylor1997}. A longer string would reduce the
+influence of the damping $\gamma$ further.
+
+\begin{itemize}
+  \item The amplitude decays exponentially, see \cref{fig:decay}.
+  \item The period does not depend on the mass \cite{landau1976}.
+\end{itemize}
+
+\printbibliography
+
+\end{document}

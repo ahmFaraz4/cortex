@@ -5,15 +5,15 @@ use egui::{text::{LayoutJob, TextFormat}, *};
 use std::{io::{Read, Write}, sync::{mpsc, Arc, Mutex}, time::Instant};
 
 #[derive(Clone)]
-struct Nop;
-impl EventListener for Nop { fn send_event(&self, _: TEvent) {} }
+struct Nop(mpsc::Sender<String>); // ConPTY asks for the cursor position at start and waits for the answer
+impl EventListener for Nop { fn send_event(&self, e: TEvent) { if let TEvent::PtyWrite(s) = e { let _ = self.0.send(s); } } }
 
 struct Pdf { tex: TextureHandle, size: [f32; 2], chars: Vec<(char, Rect)> }
 struct App {
     lines: Vec<String>, cache: Vec<Option<Arc<Galley>>>, caret: (usize, usize), scroll: f32,
     pdf_rx: mpsc::Receiver<(ColorImage, [f32; 2], Vec<(char, Rect)>, f64)>, pdf: Option<Pdf>, pdf_ms: f64, sel: Option<(usize, usize)>,
-    term: Arc<Mutex<Term<Nop>>>, tw: Box<dyn Write + Send>, _child: Box<dyn portable_pty::Child + Send + Sync>, _m: Box<dyn portable_pty::MasterPty + Send>,
-    auto: Option<std::path::PathBuf>, shot_rx: Option<mpsc::Receiver<Arc<ColorImage>>>, frame: usize, t0: Instant, key: Vec<f64>, adapter: String, shot: bool, math: Option<TextureHandle>,
+    term: Arc<Mutex<Term<Nop>>>, tw: Arc<Mutex<Box<dyn Write + Send>>>, _child: Box<dyn portable_pty::Child + Send + Sync>, _m: Box<dyn portable_pty::MasterPty + Send>,
+    auto: Option<std::path::PathBuf>, shot_rx: Option<mpsc::Receiver<Arc<ColorImage>>>, frame: usize, t0: Instant, key: Vec<f64>, wall: Vec<f64>, last: Instant, adapter: String, shot: bool, math: Option<TextureHandle>,
 }
 fn hi(l: &str, dark: bool) -> LayoutJob {
     let mut j = LayoutJob::default(); let f = FontId::monospace(13.5);
@@ -49,13 +49,13 @@ impl App {
         let sys = portable_pty::native_pty_system();
         let pair = sys.openpty(portable_pty::PtySize { rows: 20, cols: 60, pixel_width: 0, pixel_height: 0 }).unwrap();
         let cmd = portable_pty::CommandBuilder::new(if cfg!(windows) { "cmd.exe" } else { "/bin/bash" });
-        let child = pair.slave.spawn_command(cmd).unwrap(); let mut r = pair.master.try_clone_reader().unwrap(); let tw = pair.master.take_writer().unwrap();
-        let term = Arc::new(Mutex::new(Term::new(Config::default(), &TermSize::new(60, 20), Nop)));
+        let child = pair.slave.spawn_command(cmd).unwrap(); let mut r = pair.master.try_clone_reader().unwrap(); let tw = Arc::new(Mutex::new(pair.master.take_writer().unwrap())); let (atx, arx) = mpsc::channel::<String>(); let tw2 = tw.clone(); std::thread::spawn(move || while let Ok(s) = arx.recv() { let mut w = tw2.lock().unwrap(); let _ = w.write_all(s.as_bytes()); let _ = w.flush(); });
+        let term = Arc::new(Mutex::new(Term::new(Config::default(), &TermSize::new(60, 20), Nop(atx))));
         let (t2, c2) = (term.clone(), cc.egui_ctx.clone());
         std::thread::spawn(move || { let mut p: ansi::Processor = ansi::Processor::new(); let mut b = [0u8; 8192]; while let Ok(n) = r.read(&mut b) { if n == 0 { break } p.advance(&mut *t2.lock().unwrap(), &b[..n]); c2.request_repaint(); } });
         let math = (|| { let n = ratex_parser::parser::parse(r"\int_0^1 \frac{x^2}{\sqrt{1+x}}\,dx = \sum_{k=1}^n \alpha_k").ok()?; let lb = ratex_layout::layout(&n, &Default::default()); let dl = ratex_layout::to_display_list(&lb); let png = ratex_render::render_to_png(&dl, &ratex_render::RenderOptions { font_size: 24.0, ..Default::default() }).ok()?; let im = image::load_from_memory(&png).ok()?.to_rgba8(); Some(cc.egui_ctx.load_texture("m", ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], &im), Default::default())) })();
         let adapter = cc.wgpu_render_state.as_ref().map(|r| format!("{:?}", r.adapter.get_info())).unwrap_or_default();
-        Self { cache: vec![None; lines.len()], lines, caret: (2501, 5), scroll: 2490.0 * 22.0, pdf_rx, pdf: None, pdf_ms: 0.0, sel: None, term, tw, _child: child, _m: pair.master, auto, shot_rx: None, frame: 0, t0, key: vec![], adapter, shot: false, math }
+        Self { cache: vec![None; lines.len()], lines, caret: (2501, 5), scroll: 2490.0 * 22.0, pdf_rx, pdf: None, pdf_ms: 0.0, sel: None, term, tw, _child: child, _m: pair.master, auto, shot_rx: None, frame: 0, t0, key: vec![], wall: vec![], last: Instant::now(), adapter, shot: false, math }
     }
 }
 impl eframe::App for App {
@@ -81,14 +81,16 @@ impl eframe::App for App {
         let mut text = String::new(); { let t = self.term.lock().unwrap(); let mut row = i32::MIN; for c in t.renderable_content().display_iter { if c.point.line.0 != row { if row != i32::MIN { text.push('\n') } row = c.point.line.0; } text.push(c.c); } }
         p.text(tr.min + vec2(8.0, 8.0), Align2::LEFT_TOP, &text, FontId::monospace(12.0), Color32::LIGHT_GREEN);
         let Some(dir) = self.auto.clone() else { return }; ctx.request_repaint();
+        self.wall.push(self.last.elapsed().as_secs_f64() * 1e3); self.last = Instant::now();
         if let Some(t) = fr.info().cpu_usage { self.key.push(t as f64 * 1e3) }
-        match self.frame { 10 => { let _ = self.tw.write_all(b"echo spike-pty-ok\r\n"); let _ = self.tw.flush(); } 60..=159 => { let l = self.caret.0; self.lines[l].insert(self.caret.1, 'x'); self.caret.1 += 1; self.cache[l] = None; } 200 => { let (tx, rx) = mpsc::channel(); self.shot_rx = Some(rx); ctx.send_viewport_cmd(ViewportCommand::Screenshot(ScreenshotCallback::new(move |i| { let _ = tx.send(i); }))); } _ => {} }
+        match self.frame { 10 => { let mut w = self.tw.lock().unwrap(); let _ = w.write_all(b"echo spike-pty-ok\r\n"); let _ = w.flush(); } 60..=159 => { let l = self.caret.0; self.lines[l].insert(self.caret.1, 'x'); self.caret.1 += 1; self.cache[l] = None; } 200 => { let (tx, rx) = mpsc::channel(); self.shot_rx = Some(rx); ctx.send_viewport_cmd(ViewportCommand::Screenshot(ScreenshotCallback::new(move |i| { let _ = tx.send(i); }))); } _ => {} }
         let sh = self.shot_rx.as_ref().and_then(|r| r.try_recv().ok());
         if let Some(im) = sh && !self.shot { self.shot = true;
             image::save_buffer(dir.join("spike.png"), im.as_raw(), im.width() as u32, im.height() as u32, image::ColorType::Rgba8).unwrap();
             let sel: String = self.pdf.as_ref().map(|d| { let (a, b) = self.sel.unwrap(); d.chars[a..b].iter().map(|c| c.0).collect() }).unwrap_or_default();
             let mut k = self.key.clone(); k.sort_by(f64::total_cmp); let q = |f: f64| k[((k.len() - 1) as f64 * f) as usize];
-            let out = format!("adapter: {}\nframes: {} in {:.1}s\ncpu per frame ms: median {:.2} p95 {:.2} max {:.2}\npdf open+render+text ms: {:.1}\npdf selection: {sel:?}\npty ok: {}\nmath ok: {}\n", self.adapter, self.frame, self.t0.elapsed().as_secs_f64(), q(0.5), q(0.95), q(1.0), self.pdf_ms, text.matches("spike-pty-ok").count() >= 2, self.math.is_some());
+            let mut wl = self.wall.clone(); wl.sort_by(f64::total_cmp); let wq = |f: f64| wl[((wl.len() - 1) as f64 * f) as usize];
+            let out = format!("wall per frame ms: median {:.2} p95 {:.2}\nadapter: {}\nframes: {} in {:.1}s\ncpu per frame ms: median {:.2} p95 {:.2} max {:.2}\npdf open+render+text ms: {:.1}\npdf selection: {sel:?}\npty ok: {}\nmath ok: {}\n", wq(0.5), wq(0.95), self.adapter, self.frame, self.t0.elapsed().as_secs_f64(), q(0.5), q(0.95), q(1.0), self.pdf_ms, text.matches("spike-pty-ok").count() >= 2, self.math.is_some());
             print!("{out}"); std::fs::write(dir.join("spike.txt"), out).unwrap(); ctx.send_viewport_cmd(ViewportCommand::Close); }
         if self.t0.elapsed().as_secs() > 60 { eprintln!("timeout"); std::process::exit(2) }
     }
@@ -97,5 +99,6 @@ fn main() -> eframe::Result {
     let t0 = Instant::now(); let a: Vec<String> = std::env::args().collect();
     let auto = a.iter().position(|x| x == "--auto").map(|i| std::path::PathBuf::from(&a[i + 1])); let pdf = a.last().unwrap().clone();
     let o = eframe::NativeOptions { viewport: ViewportBuilder::default().with_inner_size([1440.0, 900.0]), renderer: eframe::Renderer::Wgpu, ..Default::default() };
+    let mut o = o; if let Ok(m) = std::env::var("SPIKE_PRESENT") { o.wgpu_options.surface.present_mode = match m.as_str() { "immediate" => eframe::wgpu::PresentMode::AutoNoVsync, "mailbox" => eframe::wgpu::PresentMode::Mailbox, _ => eframe::wgpu::PresentMode::AutoVsync }; }
     eframe::run_native("spike", o, Box::new(move |cc| Ok(Box::new(App::new(cc, auto, pdf, t0)))))
 }
