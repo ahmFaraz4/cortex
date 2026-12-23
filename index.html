@@ -313,9 +313,9 @@ html.sbs #toast{left:var(--rc)}
 .pane.act::after{content:"";position:absolute;inset:0;border:1.5px solid color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent);pointer-events:none;z-index:30;transition:opacity .15s}
 body:not(.wfocus) .pane.act::after{opacity:0}
 #pv.filedrop #pages,#pv.filedrop #xpages{outline:2px dashed var(--acc);outline-offset:-8px}
-.pvlayer{position:absolute;inset:0;overflow:auto;outline:0}
+.pvlayer{contain:strict;position:absolute;inset:0;overflow:auto;outline:0}
 .pdfViewer{padding:14px 0 30px}
-.pdfViewer .page{border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);background-clip:padding-box;overflow:hidden}
+.pdfViewer .page{contain:layout paint;border:0!important;margin:0 auto 16px!important;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.18);background-clip:padding-box;overflow:hidden}
 /* pdf.js draws the text layer at 25% opacity, which made the selection barely visible: full opacity + multiply
    (marks tint the page, the printed text stays black); a selection kept after clicking elsewhere looks the same */
 .pdfViewer .textLayer{user-select:text;cursor:text;opacity:1;mix-blend-mode:multiply}
@@ -933,7 +933,7 @@ function kpsePrefix(dirs){
 const ENG = () => st.cfg?.engine || S.engine;   // compiler: per project (.cortex.json), else the default from Settings
 const st = {proj:null, dir:'', main:'main.tex', tree:[], open:[], cur:null, bufs:{}, exp:new Set(), sel:'',
   compiling:false, pending:false, proc:null, pdf:null, pdfM:0, issues:[], lastLog:'', pdfWin:false, pdfTab:false, split:false,
-  fmtFail:false, renderTok:0, lineErr:{}, epoch:0};
+  fmtFail:false, renderTok:0, lineErr:{}, epoch:0, compMs:0, waitMs:0};
 
 /* ============ editor ============ */
 const ta = $('#ta'), hl = $('#hl'), eds = $('#edscroll');
@@ -1511,7 +1511,7 @@ function selectRange(a, b){
 function onInput(){
   const b = st.bufs[st.cur]; if (!b || b.kind !== 'text') return;
   if (rvlOn()) rvlTouch(st.cur, b.text);                                     // Review mode: the text before your first unsent edit
-  b.text = ta.value; RV.typed = true; revealPend = true; if (RVL.files[st.cur]) rvlSoon(); goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
+  typedAt = performance.now(); b.text = ta.value; RV.typed = true; revealPend = true; if (RVL.files[st.cur]) rvlSoon(); goalX = null; if (!acSuppress) acPend = true; schedulePaint(); setDirty(); scheduleSave(); scheduleOutline(); scheduleScan();
 }
 let outlineT; const scheduleOutline = () => { clearTimeout(outlineT); outlineT = setTimeout(outline, 300); };
 ta.addEventListener('input', onInput);
@@ -2497,14 +2497,20 @@ ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement 
 eds.addEventListener('scroll', () => { if (AC) acRender(); }, {passive:true});
 
 /* ============ files & buffers ============ */
-let saveT, compT;
+let saveT, compT, typedAt = -1e9;
+// Building the new PDF view shares the thread with the editor: wait for a short break in typing, at most `max` ms
+const TYPE_GAP = 350;
+const typing = () => performance.now() - typedAt < TYPE_GAP;
+async function typingPause(max = 3000){ const end = performance.now() + max; while (typing() && performance.now() < end) await sleep(50); }
 function setDirty(){ const b = st.bufs[st.cur]; if (b) { b.dirty = b.text !== b.saved; } renderTabs(); $('#saved').textContent = b?.dirty ? 'Unsaved…' : 'Saved'; }
 function scheduleSave(){ clearTimeout(saveT); saveT = setTimeout(async () => { if (OLS.busy) return scheduleSave(); await flushSave(); if (S.auto) scheduleCompile(); }, 250); }
 function scheduleCompile(){
   clearTimeout(compT);
   // Auto-compile waits while the caret line is obviously unfinished (e.g. "\section" without argument,
   // unbalanced braces) — compiling half-typed commands only produces errors. After 5 s idle it compiles anyway.
-  const wait = lineUnfinished() ? 5000 : Math.max(0, S.delay - 250);
+  // Documents that take long to compile wait longer (30 % of the last run, at most 2 s): not every short break starts a run.
+  const slow = st.compMs > 2000 ? Math.min(2000, st.compMs * .3) : 0;
+  const wait = lineUnfinished() ? 5000 : Math.max(0, Math.max(S.delay, slow) - 250);
   compT = setTimeout(() => compile(), wait);
 }
 let ARGCMD = null;
@@ -2567,23 +2573,39 @@ function mergeDisk(rel, b, disk, who){
   if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
   return true;
 }
-async function checkDisk(rel, who){
+// Saving and looking for outside changes never overlap: a file read while it is being written looks empty or old, and
+// that would be merged into the editor as if somebody had deleted the text.
+let diskQ = Promise.resolve();
+function diskLock(f){ const p = diskQ.then(f); diskQ = p.catch(() => {}); return p; }
+// The text on disk. If it differs from what Cortex knows, another program may be in the middle of writing it: wait until
+// it stays the same. A file that suddenly is empty is never taken over (null): the text in the editor is kept.
+async function readDisk(p, b){
+  let t = await D.fs.readFile(p, 'utf8'); if (t === b.saved) { b.gone = false; return t; }
+  for (let k = 0; k < 8; k++) { await sleep(k ? 120 : 60); const u = await D.fs.readFile(p, 'utf8'); if (u === t && (u || !b.saved)) break; t = u; if (b.gone && !u) break; }
+  if (t || !b.saved) { b.gone = false; return t; }
+  if (!b.gone) { b.gone = true; toast(p.split('/').pop() + ' was emptied outside Cortex — your text is kept in the editor'); }
+  return null;
+}
+const checkDisk = (rel, who) => diskLock(() => checkDiskNow(rel, who));
+async function checkDiskNow(rel, who){
   const b = st.bufs[rel]; if (b?.kind !== 'text') return false;
-  let disk; try { disk = await D.fs.readFile(join(st.dir, rel), 'utf8'); } catch(e) { return false; }
+  let disk; try { disk = await readDisk(join(st.dir, rel), b); } catch(e) { return false; }
+  if (disk === null || st.bufs[rel] !== b) return false;
   const ch = mergeDisk(rel, b, disk, who);
   if (ch) { renderTabs(); if (b.dirty) scheduleSave(); }
   return ch;
 }
 async function checkAllDisk(who){ let any = false; for (const rel of Object.keys(st.bufs)) if (await checkDisk(rel, who)) any = true; return any; }
-async function flushSave(){
-  clearTimeout(saveT);
+const flushSave = () => { clearTimeout(saveT); return diskLock(flushNow); };
+async function flushNow(){
+  const dir = st.dir;
   for (const [rel, b] of Object.entries(st.bufs)) {
     if (b.kind === 'text' && b.text !== b.saved) {
       // never overwrite changes made on disk meanwhile (Claude, Overleaf sync, other editors): merge them first
-      try { const disk = await D.fs.readFile(join(st.dir, rel), 'utf8'); mergeDisk(rel, b, disk, CC.busy ? 'Claude' : null); } catch(e) {}
+      try { const disk = await readDisk(join(dir, rel), b); if (disk !== null) mergeDisk(rel, b, disk, CC.busy ? 'Claude' : null); } catch(e) {}
       if (b.text === b.saved) { b.dirty = false; continue; }
       const t = b.text;
-      try { await D.fs.writeFile(join(st.dir, rel), t, 'utf8'); b.saved = t; b.dirty = b.text !== t; }
+      try { await D.fs.writeFile(join(dir, rel), t, 'utf8'); b.saved = t; b.gone = false; b.dirty = b.text !== t; }
       catch(e) { toast('Could not save ' + rel + ': ' + e.message); }
     }
   }
@@ -3110,7 +3132,7 @@ async function compile(clean = false){
   if (typeof OLS !== 'undefined' && OLS.status?.merging) { setStatus('err', 'Overleaf: resolve conflicts first'); return; }
   await flushSave();
   if (st.compiling) { st.pending = true; return; }
-  st.compiling = true; st.pending = false;
+  st.compiling = true; st.pending = false; st.waitMs = 0;
   $('#compileBtn').classList.add('compiling');
   const ep = st.epoch, alive = () => ep === st.epoch;
   const t0 = performance.now();
@@ -3211,8 +3233,9 @@ async function compile(clean = false){
     const log = await readLog();
     st.lastLog = raw + '\n\n===== ' + jobOf() + '.log =====\n' + log;
     parseLog(log, raw);
+    st.compMs = performance.now() - t0 - st.waitMs;        // without the waits for a break in typing
     await showPdf();
-    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    const sec = (st.compMs / 1000).toFixed(1);
     const ne = st.issues.filter(i => i.type === 'error').length, nw = st.issues.filter(i => i.type === 'warning').length;
     pdfOk = await D.fs.exists(pdfPath());
     st.lastFatal = !pdfOk || isFatal(log);
@@ -3233,7 +3256,8 @@ async function compile(clean = false){
   } finally {
     st.compiling = false; $('#compileBtn').classList.remove('compiling');
     if (alive()) renderIssues();
-    if (st.pending) { st.pending = false; setTimeout(() => compile(), 30); }
+    // still typing with auto-compile on: the next break starts the run anyway
+    if (st.pending) { st.pending = false; if (S.auto && typing()) scheduleCompile(); else setTimeout(() => compile(), 30); }
   }
 }
 function relFile(f){
@@ -3325,6 +3349,7 @@ async function showPdf(force = false){
   const p = pdfPath(); let stt;
   try { stt = await D.fs.stat(p); } catch(e) { return; }
   if (!force && stt.mtimeMs === st.pdfM && st.pdf) return;
+  if (!force && typing()) { const ep = st.epoch, t = performance.now(); await typingPause(); if (ep !== st.epoch) return; st.waitMs += performance.now() - t; }   // another project was opened meanwhile
   st.pdfM = stt.mtimeMs;
   panelSend({type:'reload', path:p});
   if (st.pdfWin && !force) { st.pdf = st.pdf || true; return; }            // the PDF is shown in its own window
@@ -3733,7 +3758,7 @@ async function importReview(dir, fresh, sourceHint){
   };
 }
 function resetProjectState(){
-  st.epoch++; clearTimeout(compT); clearTimeout(saveT);
+  st.epoch++; st.compMs = 0; clearTimeout(compT); clearTimeout(saveT);
   if (st.compiling && st.proc) { try { Promise.resolve(st.proc.kill('SIGKILL')).catch(() => {}); } catch(e) {} }
   st.pending = false;
   edTabsSave(); st.tabsReady = false; rvReset();

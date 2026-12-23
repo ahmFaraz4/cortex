@@ -134,14 +134,30 @@ h('os:homedir', () => HOME);
 h('app:version', () => VERSION);
 h('app:isPackaged', () => app.isPackaged);
 
-h('fs:readFile', async (e, p, enc) => {
+// Reads and writes of one file wait for each other, so nobody in Cortex sees a half-written file.
+const fileQ = new Map();
+function inTurn(file, fn){
+  const k = path.resolve(file).toLowerCase(), p = (fileQ.get(k) || Promise.resolve()).then(fn), done = p.catch(() => {});
+  fileQ.set(k, done); done.then(() => { if (fileQ.get(k) === done) fileQ.delete(k); });
+  return p;
+}
+// Write over the old content and cut the rest off afterwards. (fs.writeFile empties the file first; TeX, Git or Claude
+// could read it in that moment, and a crash would leave it empty.)
+async function putFile(file, buf){
+  let f; try { f = await fsp.open(file, 'r+'); } catch(err) { return fsp.writeFile(file, buf); }
+  try {
+    for (let at = 0; at < buf.length;) at += (await f.write(buf, at, buf.length - at, at)).bytesWritten;
+    await f.truncate(buf.length);
+  } finally { await f.close(); }
+}
+h('fs:readFile', (e, p, enc) => inTurn(ex(p), async () => {
   if (enc === 'base64') return (await fsp.readFile(ex(p))).toString('base64');
   if (enc) return fsp.readFile(ex(p), 'utf8');
   return new Uint8Array(await fsp.readFile(ex(p)));
-});
+}));
 h('fs:writeFile', async (e, p, data, enc) => {
-  if (enc === 'base64') return fsp.writeFile(ex(p), Buffer.from(data, 'base64'));
-  return fsp.writeFile(ex(p), typeof data === 'string' ? data : Buffer.from(data));
+  const buf = typeof data === 'string' ? Buffer.from(data, enc === 'base64' ? 'base64' : 'utf8') : Buffer.from(data);
+  return inTurn(ex(p), () => putFile(ex(p), buf));
 });
 h('fs:readdir', async (e, p) => (await fsp.readdir(ex(p), {withFileTypes:true})).map(d => ({name:d.name, isFile:d.isFile(), isDirectory:d.isDirectory(), isSymbolicLink:d.isSymbolicLink()})));
 h('fs:stat', async (e, p) => { const s = await fsp.stat(ex(p)); return {size:s.size, mtimeMs:s.mtimeMs, isFile:s.isFile(), isDirectory:s.isDirectory()}; });
