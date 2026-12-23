@@ -1,0 +1,41 @@
+# Builds and tests rustyCortex (the native Rust version in rusty/) on Windows. The installer and the portable version are
+# kept as a download of the run (artifact). No GitHub release is ever made here: installed Cortex copies look for those.
+name: rustyCortex Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [rusty-cortex]
+permissions:
+  contents: read
+concurrency:
+  group: rusty-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  spike:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: {run: {working-directory: rusty}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rusty/target
+          key: rusty-win-${{ hashFiles('rusty/Cargo.lock') }}
+          restore-keys: rusty-win-
+      - run: cargo build -p spike --release
+      - run: python tools/get-pdfium.py target/release win
+      - name: Run the spike
+        shell: pwsh
+        run: |
+          mkdir out | Out-Null
+          $p = Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -PassThru -Wait -NoNewWindow
+          Get-Content out/spike.txt
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: spike, path: rusty/out, retention-days: 30}
