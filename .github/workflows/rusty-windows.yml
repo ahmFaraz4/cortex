@@ -7,9 +7,10 @@ on:
     branches: [rusty-cortex]
 permissions:
   contents: read
+# a running build is finished; of the pushes made meanwhile only the newest one is built
 concurrency:
   group: rusty-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   CARGO_TERM_COLOR: never
 jobs:
@@ -29,16 +30,24 @@ jobs:
           restore-keys: rusty-win-
       - run: cargo build -p spike --release
       - run: python tools/get-pdfium.py target/release win
-      - name: Run the spike
+      - name: Machine
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
+          Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,TotalVisibleMemorySize
+          foreach ($t in 'makensis','choco','tlmgr','pdflatex','git','node','ffmpeg','cargo') { "$t $((Get-Command $t -ErrorAction SilentlyContinue).Source)" }
+          Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe'; cargo -V
+      - name: Present modes
         shell: pwsh
         run: |
           mkdir out | Out-Null
-          foreach ($m in 'vsync','immediate','mailbox') {
-            $env:SPIKE_PRESENT = $m
-            Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -Wait -NoNewWindow
-            Write-Output "=== $m"; Get-Content out/spike.txt; Move-Item out/spike.txt out/spike-$m.txt -Force
+          $cases = @('SPIKE_PRESENT=vsync','SPIKE_PRESENT=immediate','SPIKE_PRESENT=mailbox','SPIKE_PRESENT=vsync SPIKE_LATENCY=1','SPIKE_PRESENT=vsync SPIKE_WIDTH=400','SPIKE_PRESENT=immediate SPIKE_WIDTH=400',
+            'SPIKE_PRESENT=immediate SPIKE_WIDTH=720','SPIKE_PRESENT=immediate SPIKE_NODITHER=1','SPIKE_PRESENT=vsync WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none','SPIKE_PRESENT=vsync WGPU_DX12_PRESENTATION_SYSTEM=visual')
+          foreach ($c in $cases) {
+            $c -split ' ' | % { $k,$v = $_ -split '=',2; Set-Item "env:$k" $v }
+            Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -Wait -NoNewWindow -RedirectStandardError out/err.txt | Out-Null
+            Write-Output "=== $c"; Get-Content out/spike.txt | Select-String 'per frame|frames:'; Get-Content out/err.txt | Select-Object -First 5
+            $c -split ' ' | % { $k,$v = $_ -split '=',2; Remove-Item "env:$k" }
           }
           pip install -q pillow; python tools/show.py out/spike.png
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: spike, path: rusty/out, retention-days: 30}

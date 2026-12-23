@@ -99,6 +99,10 @@ fn main() -> eframe::Result {
     let t0 = Instant::now(); let a: Vec<String> = std::env::args().collect();
     let auto = a.iter().position(|x| x == "--auto").map(|i| std::path::PathBuf::from(&a[i + 1])); let pdf = a.last().unwrap().clone();
     let o = eframe::NativeOptions { viewport: ViewportBuilder::default().with_inner_size([1440.0, 900.0]), renderer: eframe::Renderer::Wgpu, ..Default::default() };
-    let mut o = o; if let Ok(m) = std::env::var("SPIKE_PRESENT") { o.wgpu_options.surface.present_mode = match m.as_str() { "immediate" => eframe::wgpu::PresentMode::AutoNoVsync, "mailbox" => eframe::wgpu::PresentMode::Mailbox, _ => eframe::wgpu::PresentMode::AutoVsync }; }
+    let mut o = o; let num = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<u32>().ok());
+    if let Some(l) = num("SPIKE_LATENCY") { o.wgpu_options.surface.desired_maximum_frame_latency = Some(l); }
+    if let Some(w) = num("SPIKE_WIDTH") { o.viewport = o.viewport.with_inner_size([w as f32, w as f32 * 0.625]); }
+    if num("SPIKE_NODITHER").is_some() { o.dithering = false; }
+    if let Ok(m) = std::env::var("SPIKE_PRESENT") { o.wgpu_options.surface.present_mode = match m.as_str() { "immediate" => eframe::wgpu::PresentMode::AutoNoVsync, "mailbox" => eframe::wgpu::PresentMode::Mailbox, _ => eframe::wgpu::PresentMode::AutoVsync }; }
     eframe::run_native("spike", o, Box::new(move |cc| Ok(Box::new(App::new(cc, auto, pdf, t0)))))
 }
