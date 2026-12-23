@@ -1,0 +1,6 @@
+# Function inventory: Cortex 2.0.3 → rustyCortex
+
+Built by `tools/parity.py` from `parity/*.md` (edit those). One row per function of the Electron app at commit `268d035`.
+**done** = works like the old app and was checked as stated in the last column; **partly** = works with the differences named in the row;
+**missing** = not there (and not shown as a dead button); **n/a** = has no meaning in the native app (reason in the row).
+“(better than old)” marks places where a data-loss bug of the old app was not copied on purpose.
