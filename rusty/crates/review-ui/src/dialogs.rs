@@ -10,6 +10,9 @@ use std::{collections::{BTreeMap, HashSet}, path::PathBuf};
 const SETTINGS_URL: &str = "https://www.overleaf.com/user/settings";
 fn text(ui: &mut Ui, s: &str) { let c = th(ui.ctx()).ink; para(ui, s, font(13.5), c, 21.0); ui.add_space(10.0); }
 
+/// Small print; in these windows the old app shows it like the text.
+fn hint(ui: &mut Ui, s: &str) { let c = th(ui.ctx()).ink; para(ui, s, font(13.5), c, 19.6); }
+
 /// Asks for the Git token and stores it. `Ok` = stored (show the toast "Overleaf token saved").
 #[derive(Default)]
 pub struct TokenDlg { tok: String, err: String, jobs: Option<Jobs<rc_overleaf::Result<()>>> }
@@ -21,10 +24,10 @@ impl TokenDlg {
             d.head("Overleaf Git token", ""); let fresh = d.fresh;
             d.body(|ui| {
                 text(ui, "rustyCortex syncs with Overleaf through Overleaf’s Git integration. Create a token in Overleaf under *Account settings → Git integration → Generate token* and paste it here.");
-                let w = ui.available_width(); let hint = RichText::new("olp_…").color(alpha(th(ui.ctx()).mut_(), 0.58)).font(font(14.0));
-                let r = rc_ui::field(ui, TextEdit::singleline(&mut self.tok).id(frame::inp_id("ol-token")).password(true).hint_text(hint).font(font(14.0)).min_size(vec2(0.0, 36.0)), w); ui.ctx().accesskit_node_builder(r.id, |b| b.set_label("Token"));
+                let w = ui.available_width(); let ph = RichText::new("olp_…").color(alpha(th(ui.ctx()).mut_(), 0.58)).font(font(14.0));
+                let r = rc_ui::field(ui, TextEdit::singleline(&mut self.tok).id(frame::inp_id("ol-token")).password(true).hint_text(ph).font(font(14.0)).min_size(vec2(0.0, 36.0)), w); ui.ctx().accesskit_node_builder(r.id, |b| b.set_label("Token"));
                 if fresh { r.request_focus(); } if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) { save = true; r.request_focus(); }
-                ui.add_space(12.0); frame::hint(ui, "The token is stored encrypted with your Windows account (never in settings or project files) and is only sent to Overleaf when you sync.");
+                ui.add_space(12.0); hint(ui, "The token is stored encrypted with your Windows account (never in settings or project files) and is only sent to Overleaf when you sync.");
                 ui.add_space(8.0); let c = th(ui.ctx()).err; if self.err.is_empty() { ui.add_space(16.7); } else { para(ui, &self.err, font(11.5), c, 16.7); }
             });
             match d.foot(&[B::new("Open Overleaf settings").left(), B::new("Cancel"), B::pri("Save").enabled(!busy)]) { Some(0) => { ctx.open_url(OpenUrl::new_tab(SETTINGS_URL)); DlgResult::Open } Some(1) => DlgResult::Cancel, Some(_) => { save = true; DlgResult::Open } None => DlgResult::Open }
@@ -46,11 +49,11 @@ impl ErrorDlg {
         frame::run(ctx, "ol-error", NARROW, |d| {
             d.head("Overleaf sync did not work", "");
             d.body(|ui| {
-                text(ui, &self.e.message.replace('*', "∗")); frame::hint(ui, "Your files in rustyCortex are unchanged and nothing was deleted."); ui.add_space(10.0);
+                text(ui, &self.e.message.replace('*', "∗")); hint(ui, "Your files in rustyCortex are unchanged and nothing was deleted."); ui.add_space(10.0);
                 if !self.e.detail.is_empty() {
-                    let c = th(ui.ctx()).mut_(); let g = ui.painter().layout_no_wrap("Technical details".into(), font(11.5), c); let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 16.0, 17.0), Sense::click());
+                    let c = th(ui.ctx()).ink; let g = ui.painter().layout_no_wrap("Technical details".into(), font(13.5), c); let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 16.0, 19.6), Sense::click());
                     resp.widget_info(|| WidgetInfo::labeled(Role::DisclosureTriangle, true, "Technical details")); if resp.clicked() { self.more = !self.more; }
-                    rc_ui::icon_at(ui.painter(), Rect::from_center_size(pos2(r.left() + 5.0, r.center().y), Vec2::splat(11.0)), if self.more { rc_ui::icons::CHEVRON_DOWN } else { rc_ui::icons::CHEVRON_RIGHT }, c); ui.painter().galley(pos2(r.left() + 14.0, r.center().y - g.size().y / 2.0), g, c);
+                    let o = pos2(r.left() + 4.5, r.center().y); let tri = [vec2(-2.7, -3.8), vec2(3.6, 0.0), vec2(-2.7, 3.8)].map(|v| o + if self.more { vec2(-v.y, v.x) } else { v }); ui.painter().add(Shape::convex_polygon(tri.to_vec(), c, Stroke::NONE)); ui.painter().galley(pos2(r.left() + 14.0, r.center().y - g.size().y / 2.0), g, c);
                     if resp.has_focus() { rc_ui::focus_ring(ui.painter(), r, 4); } resp.on_hover_cursor(CursorIcon::PointingHand);
                     if self.more { ui.add_space(6.0); ScrollArea::vertical().max_height(200.0).show(ui, |ui| frame::code_box(ui, &self.e.detail, 11.5, true)); }
                 }
@@ -95,7 +98,7 @@ impl CloneDlg {
                 frame::label(ui, "Overleaf project link"); let r = frame::inp(ui, "ol-link", &mut self.link, "https://www.overleaf.com/project/…");
                 if fresh { r.request_focus(); } if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) { go = true; r.request_focus(); }
                 if r.changed() { match parse_ref(&self.link) { Ok(id) => { self.msg.clear(); if !self.touched { self.name = format!("Overleaf-{}", &id[id.len() - 6..]); } } Err(e) => { self.bad = true; self.msg = if self.link.trim().is_empty() { String::new() } else { e.message }; } } }
-                ui.add_space(5.0); frame::hint(ui, "Open the project in the browser and copy the address, or use Menu → Git in Overleaf."); ui.add_space(12.0);
+                ui.add_space(5.0); hint(ui, "Open the project in the browser and copy the address, or use Menu → Git in Overleaf."); ui.add_space(12.0);
                 frame::grid2(ui, 14.0, |a, b| {
                     frame::fld(a, "Folder name", |ui| if frame::inp(ui, "ol-name", &mut self.name, "").changed() { self.touched = true; });
                     frame::fld(b, "Location", |ui| { let w = ui.available_width(); ui.horizontal(|ui| { let mut t = paths::tilde(&self.parent); frame::inp_w(ui, "ol-loc", &mut t, "", w - 92.0, false); ui.add_space(8.0);
@@ -138,14 +141,14 @@ impl ConflictDlg {
                             let w = ui.available_width(); ui.set_width(w); let beside = w - bw > 190.0; let tw = if beside { w - bw - 10.0 } else { w };
                             let kind = match c.kind { ConflictKind::BothChanged => "changed by you and on Overleaf", ConflictKind::DeletedOnOverleaf => "deleted on Overleaf, changed by you", ConflictKind::DeletedByYou => "deleted by you, changed on Overleaf" };
                             let sub = match done { Some(d) => format!("✓ {d}"), None => format!("{kind}{}", if c.binary { " · binary file" } else { "" }) };
-                            let label = |ui: &mut Ui| { ui.set_width(tw); ui.vertical(|ui| { ui.spacing_mut().item_spacing.y = 2.0; let k = th(ui.ctx()).ink; para(ui, &c.path.replace('*', "∗"), font_w(13.5, 700), k, 19.6); frame::hint(ui, &sub); }); };
+                            let label = |ui: &mut Ui| { ui.set_width(tw); ui.vertical(|ui| { ui.spacing_mut().item_spacing.y = 2.0; let k = th(ui.ctx()).ink; para(ui, &c.path.replace('*', "∗"), font_w(13.5, 700), k, 19.6); hint(ui, &sub); }); };
                             let mut row = |ui: &mut Ui| { ui.spacing_mut().item_spacing.x = 6.0; for (l, tip, k, a) in &b { let r = Btn::new(l).kind(*k).height(28.0).font_size(12.0).show(ui); r.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("{l} – {}", c.path))); let r = if tip.is_empty() { r } else { r.on_hover_text(*tip) }; if r.clicked() { hit = Some(*a); } } };
                             if beside { ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 0.0; ui.allocate_ui(vec2(tw, 30.0), label); ui.add_space(w - tw - bw + 6.0); row(ui); }); } else { label(ui); ui.add_space(8.0); ui.horizontal_wrapped(row); }
                         });
                     });
                     ui.add_space(8.0);
                 }
-                ui.add_space(8.0); frame::hint(ui, &if left > 0 { format!("{} left to decide.", plural(left, "file")) } else { "All decided — click “Finish sync” to upload the result.".into() });
+                ui.add_space(8.0); hint(ui, &if left > 0 { format!("{} left to decide.", plural(left, "file")) } else { "All decided — click “Finish sync” to upload the result.".into() });
             });
             match d.foot(&[B::new("Abort sync").left().tip("Undo this sync: your files return to how they were before. Colleagues' changes stay on Overleaf."), B::new("Later"), B::pri("Finish sync").enabled(left == 0)]) { None => DlgResult::Open, Some(0) => { hit = Some(CfAct::Abort); DlgResult::Open } Some(1) => DlgResult::Cancel, Some(_) => DlgResult::Ok(CfAct::Finish) }
         }, |c| c.esc);
@@ -216,7 +219,7 @@ fn waiting(ctx: &Context, s: &mut crate::state::State) -> bool {
     let signin = s.err == Some(rc_overleaf::Fail::NotSignedIn); let n = s.waiting(); let why = s.why(); let why = if why.is_empty() { "unknown reason" } else { why.trim_end_matches('.') };
     let r = frame::run(ctx, "ol-waiting", NARROW, |d| {
         d.head("Your suggestions are not on Overleaf yet", "");
-        d.body(|ui| { text(ui, &format!("In Review mode your changes go to Overleaf as tracked changes before rustyCortex syncs. {n} file{} changes that could not be sent: {why}.", if n == 1 { " has" } else { "s have" })); frame::hint(ui, "Nothing was synced or uploaded. Your changes are saved in rustyCortex and stay marked; they are sent as soon as it works."); });
+        d.body(|ui| { text(ui, &format!("In Review mode your changes go to Overleaf as tracked changes before rustyCortex syncs. {n} file{} changes that could not be sent: {why}.", if n == 1 { " has" } else { "s have" })); hint(ui, "Nothing was synced or uploaded. Your changes are saved in rustyCortex and stay marked; they are sent as soon as it works."); });
         let mut b = vec![B::new("Cancel").left(), B::new("Upload as normal edits").tip("Upload them now as normal edits (not as suggestions)")]; if !signin { b.push(B::new("Try again")); } b.push(B::pri(if signin { "Sign in…" } else { "Sign in again…" }));
         match d.foot(&b) { None => DlgResult::Open, Some(0) => DlgResult::Cancel, Some(1) => DlgResult::Ok(1), Some(2) if !signin => DlgResult::Ok(2), Some(_) => DlgResult::Ok(3) }
     }, |c| c.any());
@@ -227,7 +230,7 @@ fn waiting(ctx: &Context, s: &mut crate::state::State) -> bool {
 fn close(ctx: &Context, name: &str, merging: bool, n: usize) -> Option<CloseAnswer> {
     let r = frame::run(ctx, "ol-close", NARROW, |d| {
         d.head(&format!("Close “{name}”?").replace('*', "∗"), "");
-        d.body(|ui| { text(ui, &if merging { "The last sync with Overleaf is not finished — some files still collide with your colleagues’ changes.".to_string() } else { let (a, b) = if n == 1 { ("is", "it") } else { ("are", "them") }; format!("You have *{}* that {a} not on Overleaf yet. Your colleagues won’t see {b} until you sync.", plural(n, "change")) }); frame::hint(ui, "Nothing is lost if you close now: everything stays on this computer and is uploaded the next time you sync."); });
+        d.body(|ui| { text(ui, &if merging { "The last sync with Overleaf is not finished — some files still collide with your colleagues’ changes.".to_string() } else { let (a, b) = if n == 1 { ("is", "it") } else { ("are", "them") }; format!("You have *{}* that {a} not on Overleaf yet. Your colleagues won’t see {b} until you sync.", plural(n, "change")) }); hint(ui, "Nothing is lost if you close now: everything stays on this computer and is uploaded the next time you sync."); });
         match d.foot(&[B::new("Cancel").left(), B::new("Close without syncing"), B::pri(if merging { "Resolve now" } else { "Sync & close" }).focus()]) { None => DlgResult::Open, Some(0) => DlgResult::Cancel, Some(1) => DlgResult::Ok(CloseAnswer::Close), Some(_) => DlgResult::Ok(if merging { CloseAnswer::Resolve } else { CloseAnswer::Sync }) }
     }, |c| c.any());
     match r { DlgResult::Open => None, DlgResult::Cancel => Some(CloseAnswer::Cancel), DlgResult::Ok(a) => Some(a) }

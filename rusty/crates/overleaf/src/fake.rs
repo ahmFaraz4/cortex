@@ -22,7 +22,8 @@ pub struct Faults { pub ot_error: usize, /// applied, but the connection breaks 
 pub struct State {
     pub signed_in: bool, pub csrf: String, pub permission: &'static str, pub ot_stage: u8, pub reject: bool, pub bad_format: bool, /// every connection is closed
     pub down: bool, pub docs: BTreeMap<String, Doc>, pub threads: Map<String, Value>, pub log: Vec<Value>, pub faults: Faults, /// session cookie that is demanded
-    pub cookie: Option<String>,
+    pub cookie: Option<String>, /// the login page signs in at once (sets `cookie`)
+    pub login: bool,
     conns: HashMap<String, Conn>, next: usize, bridge: Option<Bridge>,
 }
 #[derive(Default)]
@@ -48,7 +49,7 @@ impl State {
         ];
         let msg = |n, s: &str, ts: i64, u: &str| json!({"id": m(n), "content": s, "timestamp": ts, "user_id": u, "user": user(u)});
         let threads = json!({t(1): {"messages": [msg(1, "Bitte prüfen", 1764590000000, ANNA), msg(2, "Mache ich", 1764593600000, ME)]}, t(2): {"messages": [msg(3, "Erledigt?", 1764500000000, ANNA)], "resolved": true, "resolved_at": "2026-12-04T09:00:00.000Z", "resolved_by_user_id": ME, "resolved_by_user": user(ME)}});
-        State { signed_in: true, csrf: "csrf-1".into(), permission: "owner", ot_stage: 0, reject: false, bad_format: false, down: false, docs: docs.map(|(k, v)| (k.to_string(), v)).into(), threads: threads.as_object().unwrap().clone(), log: vec![], faults: Faults::default(), cookie: None, conns: HashMap::new(), next: 0, bridge: None }
+        State { signed_in: true, csrf: "csrf-1".into(), permission: "owner", ot_stage: 0, reject: false, bad_format: false, down: false, docs: docs.map(|(k, v)| (k.to_string(), v)).into(), threads: threads.as_object().unwrap().clone(), log: vec![], faults: Faults::default(), cookie: None, login: false, conns: HashMap::new(), next: 0, bridge: None }
     }
     /// HTTP requests to the project so far.
     pub fn http(&self) -> Vec<Value> { self.log.iter().filter(|x| x.get("http").is_some()).cloned().collect() }
@@ -185,6 +186,7 @@ impl Shared {
             }
         }
         let signed = s.signed_in && s.cookie.as_ref().is_none_or(|c| h.get("cookie").is_some_and(|l| l.split("; ").any(|x| x == c)));
+        if p == "/login" && s.login { return (302, format!("Set-Cookie: {}; Path=/; HttpOnly\r\nLocation: /project\r\n", s.cookie.clone().unwrap_or_default()), String::new()); }
         if p == "/login" { return (200, html.into(), "<html><meta name=\"ol-csrfToken\" content=\"x\">login</html>".into()); } if !signed { return (302, "Location: /login\r\n".into(), String::new()); }
         if method == "GET" && (p == "/project" || p.strip_prefix("/project/").is_some_and(|x| x.len() == 24)) {
             if p != "/project" && !p.ends_with(P) { return (404, html.into(), format!("<meta name=\"ol-user_id\" content=\"{ME}\">")); }

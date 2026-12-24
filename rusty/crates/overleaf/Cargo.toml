@@ -27,4 +27,12 @@ ureq = { version = "3", default-features = false }
 # TLS of Windows itself, like rc-update; elsewhere only plain http to the local test server works
 [target.'cfg(windows)'.dependencies]
 ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "win-system-proxy"] }
-windows-sys = { workspace = true, features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
+windows-sys = { workspace = true, features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell"] }
+# the sign-in window, the only web view
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+
+[[test]]
+name = "login"
+harness = false
+required-features = ["fake"]

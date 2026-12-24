@@ -6,6 +6,7 @@ pub mod cookies;
 #[cfg(any(test, feature = "fake"))]
 pub mod fake;
 pub mod git;
+pub mod login;
 pub mod model;
 pub mod store;
 pub mod web;
