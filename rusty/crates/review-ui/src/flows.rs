@@ -14,7 +14,11 @@ pub enum SyncRes { /// not started
 // ---------------------------------------------------------------- state of the folder
 /// Offline look at the Git state for the button.
 pub(crate) fn status(s: &mut State) { s.status_at = now_ms() + 20000.0; if s.checking || s.busy { return; } s.checking = true; s.go(|f| { let r = status_now(f); let _ = f.ui(|s, _| s.checking = false); r.map(drop) }); }
-fn status_now(f: &F) -> R<bool> { let st = f.sv.git.status(&f.dir).ok(); f.ui(move |s, _| { if let Some(x) = st && s.status.as_ref() != Some(&x) { s.status = Some(x); s.ver += 1; } s.linked() }) }
+fn status_now(f: &F) -> R<bool> {
+    let n = f.ui(|s, _| s.next())?; let st = f.sv.git.status(&f.dir).ok();
+    // an answer that was asked for earlier must not replace a newer one
+    f.ui(move |s, _| { if n > s.status_n && let Some(x) = st { s.status_n = n; if s.status.as_ref() != Some(&x) { s.status = Some(x); s.ver += 1; } } s.linked() })
+}
 
 /// After a project was opened: what is known from last time, then fetch and merge, then the first compile.
 pub(crate) fn open(f: &F) -> R {
@@ -49,7 +53,7 @@ pub(crate) fn sync(f: &F, cont: bool, quiet: bool) -> R<SyncRes> {
     if r == SyncRes::Review { return not_sent(f); }
     Ok(r)
 }
-fn unlock(s: &mut State, c: &mut Cx) { s.busy = false; s.status_at = 0.0; c.docs.set_active(true); }
+fn unlock(s: &mut State, c: &mut Cx) { s.busy = false; s.status_n = s.next(); s.status_at = 0.0; c.docs.set_active(true); }
 fn sync_locked(f: &F, cont: bool, quiet: bool) -> R<SyncRes> {
     if !f.saved()? { return f.ui(|s, c| { unlock(s, c); s.say(Say::Err, "Overleaf sync failed"); let l = c.docs.failed().join(", "); s.toast(format!("{l} could not be saved — nothing was synced")); SyncRes::Error }); }
     // typed in the moment before the lock: that is sent too
@@ -91,7 +95,7 @@ fn take_over(s: &mut State, c: &mut Cx, new: New) {
 }
 
 // ---------------------------------------------------------------- conflicts, token
-pub(crate) fn conflicts(s: &mut State) { s.go(|f| { let l = f.sv.git.status(&f.dir).ok(); f.ui(move |s, _| { if let Some(x) = l { let (m, c) = (x.merging, x.conflicts.clone()); s.status = Some(x); if (m || !c.is_empty()) && !s.dlgs.iter().any(|d| matches!(d, Ask::Conflict(_))) { s.dlgs.push(Ask::conflict(c)); } } }) }); }
+pub(crate) fn conflicts(s: &mut State) { s.go(|f| { let l = f.sv.git.status(&f.dir).ok(); f.ui(move |s, _| { if let Some(x) = l { let (m, c) = (x.merging, x.conflicts.clone()); s.status_n = s.next(); s.status = Some(x); if (m || !c.is_empty()) && !s.dlgs.iter().any(|d| matches!(d, Ask::Conflict(_))) { s.dlgs.push(Ask::conflict(c)); } } }) }); }
 pub(crate) fn token(s: &mut State, then: impl FnOnce(&mut State) + Send + 'static) { s.dlgs.push(Ask::token(Some(Box::new(then)))); }
 /// One file decided in the conflict dialog.
 pub(crate) fn resolve(s: &mut State, file: String, ch: Choice) { s.go(move |f| {
@@ -378,6 +382,7 @@ pub(crate) enum CloseAnswer { Cancel, Close, Sync, Resolve }
 /// Before the project closes: everything is saved and waiting suggestions go out; what is left asks.
 pub(crate) fn close(f: &F) -> R { let r = close_now(f)?; if r { let w = f.ui(|s, _| s.writer.as_ref().map(|w| w.flush()))?; if let Some(w) = w { let _ = w.recv(); } } f.out(OlAction::MayClose(r)) }
 fn close_now(f: &F) -> R<bool> {
+    f.wait(|s, _| (!s.busy).then_some(()))?;                                                      // a sync that runs comes to its end first
     f.saved()?; if f.ui(|s, _| s.waiting() > 0)? { flush(f)?; } if !status_now(f)? { return Ok(true); }
     let left = |f: &F| f.ui(|s, _| s.status.as_ref().map_or((false, 0), |x| (x.merging, if x.local_changes > 0 { x.local_changes } else { x.unpushed })));
     let (merging, n) = left(f)?; if !merging && n == 0 { return Ok(true); }

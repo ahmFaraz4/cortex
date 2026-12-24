@@ -166,7 +166,7 @@ impl Draw<'_> {
     /// Dot, name, age, more; returns the rect for a button at the right end.
     fn head(&self, ui: &mut Ui, user: &str, name: &str, ts: i64, more: &str, room: f32) -> Rect {
         let t = self.t; let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 18.1), Sense::hover()); let p = ui.painter(); let y = r.center().y; p.circle_filled(pos2(r.left() + 4.0, y), 4.0, self.s.color(user, t.dark));
-        let when = p.layout_no_wrap(ago(ts, self.now), font_w(11.5, 700), t.mut_()); let m = p.layout_no_wrap(more.into(), font_w(11.5, 700), t.mut_()); let max = r.width() - 14.0 - when.size().x - 6.0 - if more.is_empty() { 0.0 } else { m.size().x + 6.0 } - room; let g = rc_ui::elided(p, name, font_w(12.5, 700), t.ed.sec, max.max(30.0));
+        let when = p.layout_no_wrap(ago(ts, self.now), font_w(11.5, 700), t.mut_()); let m = p.layout_no_wrap(more.into(), font_w(11.5, 700), t.mut_()); let max = r.width() - 14.0 - when.size().x - 6.0 - if more.is_empty() { 0.0 } else { m.size().x + 6.0 } - room; let g = rc_ui::elided(p, name, font_w(12.5, 700), t.ed.head, max.max(30.0));
         let mut x = r.left() + 14.0; for g in [g, when, m] { let w = g.size().x; if w == 0.0 { continue; } p.galley(pos2(x, y - g.size().y / 2.0), g, t.ink); x += w + 6.0; } resp.on_hover_text(date_time(ts)); r
     }
     /// Selectable text; a click on it counts as a click on the card.
@@ -207,7 +207,8 @@ impl Draw<'_> {
     /// Text box of a card: grows with its text up to 180 px. Enter sends, Shift+Enter starts a new line, Esc leaves.
     fn area(&mut self, ui: &mut Ui, key: &str, x: &mut String, hint: &str) -> Key1 {
         let t = self.t; let id = Id::unique(("rv-box", key)); let foc = ui.memory(|m| m.has_focus(id)); let mut k = Key1::None;
-        if foc { if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) { k = Key1::Enter; } else if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) { k = Key1::Esc; ui.memory_mut(|m| m.surrender_focus(id)); } }
+        if foc { // exactly Enter: consume_key would take Shift+Enter too
+            let n = ui.input_mut(|i| { let n = i.events.len(); i.events.retain(|e| !matches!(e, Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.is_none())); n - i.events.len() }); if n > 0 { k = Key1::Enter; } else if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) { k = Key1::Esc; ui.memory_mut(|m| m.surrender_focus(id)); } }
         let w = ui.available_width(); let r = Frame::new().fill(t.field).stroke(Stroke::new(1.0, if foc { t.acc } else { t.line })).corner_radius(8).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| { ui.set_width(w - 18.0);
             ScrollArea::vertical().id_salt(key).max_height(168.0).show(ui, |ui| ui.add(TextEdit::multiline(x).id(id).frame(Frame::NONE).margin(Margin::ZERO).font(font(12.5)).desired_rows(1).desired_width(w - 18.0).return_key(KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter)).hint_text(RichText::new(hint).font(font(12.5)).color(alpha(t.mut_(), 0.7))))).inner }).inner;
         if self.focus.as_deref() == Some(key) { r.request_focus(); } if r.has_focus() { self.used = true; } k

@@ -23,6 +23,8 @@ mod flows;
 mod panel;
 mod services;
 mod state;
+#[cfg(test)]
+mod tests;
 
 pub use dialogs::{CloneDlg, ErrorDlg, TokenDlg};
 pub use engine::{Cx, MenuAct, OlAction, Overleaf};

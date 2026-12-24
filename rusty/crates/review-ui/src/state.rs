@@ -39,7 +39,8 @@ type Later = Box<dyn FnOnce(&mut State, &mut Cx) + Send>;
 pub(crate) struct State {
     pub f: F, pub dir: String, pub name: String, pub writer: Option<Writer>, pub out: Vec<OlAction>, pub later: Vec<Later>, pub dlgs: Vec<Ask>,
     // sync
-    pub status: Option<Status>, pub checking: bool, pub opening: bool, pub busy: bool, pub lock: &'static str, pub status_at: f64,
+    pub status: Option<Status>, /// when it was asked for, see `next`
+    pub status_n: u64, pub checking: bool, pub opening: bool, pub busy: bool, pub lock: &'static str, pub status_at: f64,
     // Overleaf's comments and changes
     pub data: Option<Arc<Review>>, pub live: Live, pub detail: String, pub loading: bool, pub rev: u64, pub pend: usize, pub rejecting: bool,
     pub open: BTreeMap<String, Track>, pub other: BTreeMap<String, Other>, pub others_stale: bool, others_busy: bool, slot: BTreeMap<String, usize>,
@@ -54,7 +55,7 @@ fn same(a: &Snapshot, b: &Snapshot) -> bool { Arc::ptr_eq(&a.lines, &b.lines) }
 
 impl State {
     pub fn new(f: F, dir: &str, name: &str) -> State {
-        State { writer: Some(Writer::new(f.dir.clone())), f, dir: dir.into(), name: name.into(), out: vec![], later: vec![], dlgs: vec![], status: None, checking: false, opening: true, busy: false, lock: "", status_at: now_ms() + 20000.0, data: None, live: Live::None, detail: String::new(), loading: false, rev: 0, pend: 0, rejecting: false, open: Default::default(), other: Default::default(), others_stale: false, others_busy: false, slot: Default::default(), sel: String::new(), compose: None, edit: None, draft: Default::default(), show: true, ver: 1, marks: Default::default(), n: 0, caret: Default::default(), review: false, locals: Default::default(), first: None, send_at: None, retry: 0, retry_at: None, err: None, sending: String::new(), tab: Tab::File, fs: FState::Open, fk: FKind::All, fa: String::new(), closed: Default::default(), scroll_to: None, focus: None, in_use: false }
+        State { writer: Some(Writer::new(f.dir.clone())), f, dir: dir.into(), name: name.into(), out: vec![], later: vec![], dlgs: vec![], status: None, status_n: 0, checking: false, opening: true, busy: false, lock: "", status_at: now_ms() + 20000.0, data: None, live: Live::None, detail: String::new(), loading: false, rev: 0, pend: 0, rejecting: false, open: Default::default(), other: Default::default(), others_stale: false, others_busy: false, slot: Default::default(), sel: String::new(), compose: None, edit: None, draft: Default::default(), show: true, ver: 1, marks: Default::default(), n: 0, caret: Default::default(), review: false, locals: Default::default(), first: None, send_at: None, retry: 0, retry_at: None, err: None, sending: String::new(), tab: Tab::File, fs: FState::Open, fk: FKind::All, fa: String::new(), closed: Default::default(), scroll_to: None, focus: None, in_use: false }
     }
 
     /// Starts a flow.
@@ -81,7 +82,8 @@ impl State {
         let mut l: Vec<Item> = f.comments.iter().map(|c| Item { id: format!("c:{}", c.thread_id), key: c.thread_id.clone(), p: c.p, text: c.text.clone(), ..z.clone() }).collect();
         l.extend(f.changes.iter().map(|c| Item { id: format!("t:{}", c.id), kind: if c.kind == Kind::Ins { ReviewKind::Ins } else { ReviewKind::Del }, key: c.id.clone(), p: c.p, text: c.text.clone(), user: c.user_id.clone(), author: c.author.clone(), ts: c.ts, ..z.clone() }));
         if let Some(cur) = cur && !l.is_empty() {
-            let a: Vec<Anchor> = l.iter().map(|x| Anchor { p: Some(x.p), text: &x.text, del: x.kind == ReviewKind::Del }).collect(); let at = review::anchor(f.text.as_deref(), cur, &a); let n = Lines::new(cur);
+            let p = review::from_u16(f.text.as_deref().unwrap_or(cur), &l.iter().map(|x| x.p).collect::<Vec<_>>());
+            let a: Vec<Anchor> = l.iter().zip(p).map(|(x, p)| Anchor { p, text: &x.text, del: x.kind == ReviewKind::Del }).collect(); let at = review::anchor(f.text.as_deref(), cur, &a); let n = Lines::new(cur);
             for (i, x) in at.into_iter().enumerate() { l[i].at = x.map(|(a, b)| (n.pos(a), n.pos(b))); }
         }
         l
@@ -118,7 +120,7 @@ impl State {
                 if let Some(c) = self.compose.as_mut().filter(|c| c.rel == rel) {
                     match delta(&c.seen, &snap, Some(d.buf.sel.head)) {
                         Some(h) if !(h.old_end.line > h.start.line && h.new_end.line > h.start.line) => review::shift(&mut c.at, &h),
-                        _ => if let Some((a, b)) = c.at { let old = c.seen.text(); let n = Lines::new(&old); let (a, b) = (n.off(a), n.off(b)); let cur = d.buf.text(); let m = Lines::new(&cur); c.at = review::anchor(Some(&old), &cur, &[Anchor { p: Some(review::to_u16(&old, a)), text: &old[a..b], del: false }])[0].map(|(x, y)| (m.pos(x), m.pos(y))); },
+                        _ => if let Some((a, b)) = c.at { let old = c.seen.text(); let n = Lines::new(&old); let (a, b) = (n.off(a), n.off(b)); let cur = d.buf.text(); let m = Lines::new(&cur); c.at = review::anchor(Some(&old), &cur, &[Anchor { p: Some(a), text: &old[a..b], del: false }])[0].map(|(x, y)| (m.pos(x), m.pos(y))); },
                     }
                     c.seen = snap.clone();
                 }

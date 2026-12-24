@@ -121,6 +121,8 @@ impl Overleaf {
     }
     /// Comments and changes of a file, for tests and the overview.
     pub fn items(&self, rel: &str) -> Vec<Item> { self.s.items(rel).into_iter().cloned().collect() }
+    /// A window of ours or the menu of a message lies over the app.
+    pub fn dialog_open(&self) -> bool { !self.s.dlgs.is_empty() || self.menu.is_some() }
     /// Files with suggestions that are not on Overleaf yet.
     pub fn waiting(&self) -> usize { self.s.waiting() }
     /// The panel follows the text while it is not used itself: 140 ms after scrolling.
