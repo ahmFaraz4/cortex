@@ -7,7 +7,7 @@ pub mod testing;
 pub mod theme;
 pub mod widgets;
 
-pub use fonts::{mono, mono_w, ui as font, ui_w as font_w};
+pub use fonts::{code_w, mono, mono_w, ui as font, ui_w as font_w};
 pub use icons::{icon, icon_at};
 pub use menu::{Menu, MenuItem};
 pub use overlay::{modal, Toasts};

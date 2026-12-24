@@ -1,0 +1,20 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc} % input
+\begin{document}
+\section[short]{A heading with \textbf{bold}}
+Some prose with \emph{words}, math $E = mc^2 + \alpha_{i}$ and a citation \cite{einstein1905} that is long enough to wrap at the edge of the pane, as in the old editor.
+\begin{itemize}
+    \item[a)] First point -- with dashes
+    \item A second point that is also long enough so that its wrapped rows hang at the indentation of the first row & more.
+
+        \begin{tabular}{ll}
+	a tab & b \\[2mm]
+        \end{tabular}
+    (one [two {three} two] one)
+\end{itemize}
+\hypersetup{
+  pdftitle = Something,
+}
+Lone brace } here, größe Ünïcode “quotes” — dash. -> == !=
+\[ \int_0^1 x \, dx = \frac{1}{2} \]
+\end{document}

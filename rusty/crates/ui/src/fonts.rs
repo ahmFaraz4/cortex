@@ -13,6 +13,9 @@ pub fn install(ctx: &egui::Context) {
     let n = |s: &str| FontFamily::Name(s.into());
     f!(FontFamily::Proportional, "inter-400"); f!(n("ui500"), "inter-500"); f!(n("ui600"), "inter-600"); f!(n("ui700"), "inter-700");
     f!(FontFamily::Monospace, "jetbrains-mono-400"); f!(n("mono500"), "jetbrains-mono-500"); f!(n("mono700"), "jetbrains-mono-700");
+    // the editor and the terminal show code without ligatures: the same faces with the `calt` feature renamed away
+    macro_rules! c { ($fam:literal, $n:literal) => {{ let k = concat!($n, "-code"); d.font_data.insert(k.into(), Arc::new(FontData::from_owned(no_ligatures(include_bytes!(concat!("../assets/fonts/", $n, ".ttf")))))); let mut l = d.families[&FontFamily::Monospace].clone(); l[0] = k.into(); d.families.insert(n($fam), l); }} }
+    c!("code400", "jetbrains-mono-400"); c!("code500", "jetbrains-mono-500"); c!("code700", "jetbrains-mono-700");
     ctx.set_fonts(d);
 }
 /// UI font (Inter), regular.
@@ -22,4 +25,7 @@ pub fn ui_w(size: f32, weight: u16) -> FontId { match weight { 0..450 => ui(size
 pub fn mono(size: f32) -> FontId { FontId::monospace(size) }
 /// JetBrains Mono with CSS weight 400 / 500 / 700.
 pub fn mono_w(size: f32, weight: u16) -> FontId { match weight { 0..450 => mono(size), 450..600 => fam(size, "mono500"), _ => fam(size, "mono700") } }
+/// JetBrains Mono without ligatures (editor text), CSS weight 400 / 500 / 700.
+pub fn code_w(size: f32, weight: u16) -> FontId { fam(size, match weight { 0..450 => "code400", 450..600 => "code500", _ => "code700" }) }
+fn no_ligatures(b: &[u8]) -> Vec<u8> { let mut v = b.to_vec(); let at: Vec<usize> = v.windows(4).enumerate().filter(|w| w.1 == b"calt").map(|w| w.0).collect(); for i in at { v[i..i + 4].copy_from_slice(b"zzzz"); } v }
 fn fam(size: f32, n: &'static str) -> FontId { FontId::new(size, FontFamily::Name(n.into())) }

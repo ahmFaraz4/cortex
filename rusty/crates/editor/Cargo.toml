@@ -10,7 +10,11 @@ rc-ui = { workspace = true }
 rc-text = { workspace = true }
 rc-lang = { workspace = true }
 egui = { workspace = true }
+regex = { workspace = true }
+unicode-linebreak = "0.1.5"
+unicode-segmentation = "1"
 
 [dev-dependencies]
 egui_kittest = { workspace = true }
 image = { workspace = true }
+serde_json = { workspace = true }
