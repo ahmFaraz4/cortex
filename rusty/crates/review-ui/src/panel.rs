@@ -30,7 +30,7 @@ impl Overleaf {
         if hov { p.rect_filled(q, 8, t.hov); } for y in 0..3 { for x in 0..2 { p.circle_filled(pos2(q.left() + 5.0 + 4.0 * x as f32, cy - 4.0 + 4.0 * y as f32), 1.2, alpha(c, 0.55)); } } p.galley(pos2(q.left() + 16.0, cy - g.size().y / 2.0), g, c);
         let out = (grip.drag_started() || grip.dragged() || grip.drag_stopped()).then(|| grip.clone()); let cur = if grip.dragged() { CursorIcon::Grabbing } else { CursorIcon::Grab }; grip.on_hover_cursor(cur).on_hover_text("Drag to move the Review panel");
         let mut b = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(pos2(q.right(), cy - 14.0), pos2(r.right() - 8.0, cy + 14.0))).layout(Layout::right_to_left(Align::Center))); b.spacing_mut().item_spacing.x = 2.0;
-        let (xr, x) = b.allocate_exact_size(Vec2::splat(28.0), Sense::click()); if x.hovered() { b.painter().rect_filled(xr, 8, t.hov); } b.painter().text(xr.center(), Align2::CENTER_CENTER, "✕", font(13.0), if x.hovered() { t.ink } else { t.mut_() }); x.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Hide Review"));
+        let (xr, x) = b.allocate_exact_size(Vec2::splat(28.0), Sense::click()); if x.hovered() { b.painter().rect_filled(xr, 8, t.hov); } b.painter().text(xr.center(), Align2::CENTER_CENTER, "✕", font(11.5), if x.hovered() { t.ink } else { t.mut_() }); x.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Hide Review"));
         if x.on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Hide (Ctrl+Shift+R)").clicked() { self.s.out.push(OlAction::ShowPanel(false)); }
         let mut ib = |on: bool, svg: &str, name: &str, tip: &str| b.add_enabled_ui(on, |b| { let r = rc_ui::icon_btn(b, svg, false, tip); r.widget_info(|| WidgetInfo::labeled(Role::Button, on, name)); r.clicked() }).inner;
         if ib(!self.s.loading, icons::RECOMPILE, "Refresh from Overleaf", "Refresh from Overleaf") { flows::refresh(&mut self.s, false); } if ib(self.s.data.is_some(), EXPORT, "Export", "Export all comments and changes as a table (CSV)") { flows::export(&mut self.s); }
@@ -63,7 +63,7 @@ impl Overleaf {
             Live::Cache => (false, up.unwrap_or_default() + " · saved copy"), Live::None => (false, "Not loaded yet — press Refresh".into()),
             ref x => (true, if *x == Live::Unreachable { "Offline".to_string() } else if s.detail.is_empty() { "Overleaf did not answer as expected".into() } else { s.detail.clone() } + &up.map(|u| format!(" · showing the saved copy, {}", u.to_lowercase())).unwrap_or_default()) } };
         let c = if warn { t.warn } else { t.mut_() }; let mut go = false;
-        Frame::NONE.inner_margin(Margin { left: 12, right: 12, top: 0, bottom: 8 }).show(ui, |ui| { ui.set_width(ui.available_width()); ui.horizontal_wrapped(|ui| { ui.spacing_mut().item_spacing = vec2(8.0, 4.0); ui.set_row_height(if sign { 24.0 } else { 16.7 }); ui.label(RichText::new(l).font(font(11.5)).color(c)); if sign { go = small(ui, "Sign in to Overleaf…", Kind::Normal, 24.0, 9.0, true, "").clicked(); } }); });
+        Frame::NONE.inner_margin(Margin { left: 12, right: 12, top: 0, bottom: 4 }).show(ui, |ui| { ui.set_width(ui.available_width()); ui.horizontal_wrapped(|ui| { ui.spacing_mut().item_spacing = vec2(8.0, 4.0); ui.set_row_height(if sign { 24.0 } else { 16.7 }); ui.label(RichText::new(l).font(font(11.5)).color(c)); if sign { go = small(ui, "Sign in to Overleaf…", Kind::Normal, 24.0, 9.0, true, "").clicked(); } }); });
         if go { s.go(|f| { if flows::sign_in(f)? { f.ui(|s, _| flows::refresh(s, false))?; } Ok(()) }); }
     }
     fn list(&mut self, ui: &mut Ui, t: &Theme) {
@@ -208,9 +208,11 @@ impl Draw<'_> {
     fn area(&mut self, ui: &mut Ui, key: &str, x: &mut String, hint: &str) -> Key1 {
         let t = self.t; let id = Id::unique(("rv-box", key)); let foc = ui.memory(|m| m.has_focus(id)); let mut k = Key1::None;
         if foc { // exactly Enter: consume_key would take Shift+Enter too
-            let n = ui.input_mut(|i| { let n = i.events.len(); i.events.retain(|e| !matches!(e, Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.is_none())); n - i.events.len() }); if n > 0 { k = Key1::Enter; } else if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) { k = Key1::Esc; ui.memory_mut(|m| m.surrender_focus(id)); } }
+            let n = ui.input_mut(|i| { let n = i.events.len(); i.events.retain(|e| !matches!(e, Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.is_none())); n - i.events.len() }); if n > 0 { k = Key1::Enter; } }
         let w = ui.available_width(); let r = Frame::new().fill(t.field).stroke(Stroke::new(1.0, if foc { t.acc } else { t.line })).corner_radius(8).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| { ui.set_width(w - 18.0);
             ScrollArea::vertical().id_salt(key).max_height(168.0).show(ui, |ui| ui.add(TextEdit::multiline(x).id(id).frame(Frame::NONE).margin(Margin::ZERO).font(font(12.5)).desired_rows(1).desired_width(w - 18.0).return_key(KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter)).hint_text(RichText::new(hint).font(font(12.5)).color(alpha(t.mut_(), 0.7))))).inner }).inner;
+        // egui takes the focus away on Esc before we are asked
+        if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) { k = Key1::Esc; }
         if self.focus.as_deref() == Some(key) { r.request_focus(); } if r.has_focus() { self.used = true; } k
     }
 }
