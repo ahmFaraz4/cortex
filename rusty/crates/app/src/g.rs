@@ -35,7 +35,9 @@ pub struct TabInfo { pub id: u64, pub name: String, pub dir: String, pub dot: Do
 
 pub struct G {
     pub ctx: Context, pub s: Settings, save_at: Option<f64>, saver: std::sync::mpsc::Sender<Option<Settings>>, saver_done: Option<std::thread::JoinHandle<()>>,
-    pub acts: Vec<(u64, Act)>, pub menu: Option<(u64, Menu<Act>)>, pub sv: Option<rc_review_ui::Services>, pub toast: Toasts, pub toast_log: Vec<String>, pub now: f64, /// a dialog is open anywhere
+    pub acts: Vec<(u64, Act)>, pub menu: Option<(u64, Menu<Act>)>, pub sv: Option<rc_review_ui::Services>, pub toast: Toasts, pub toast_log: Vec<String>, pub now: f64, /// only in tests: nothing is saved, for the recovery after a crash
+    pub hold_saves: bool, /// keys arrived: the timers of the project are about to be set anew, `Proj::arm` orders the frame for them
+    pub hold: bool, /// a dialog is open anywhere
     pub modal: bool, pub focus: bool, pub waker: Waker,
     pub tabs: Vec<TabInfo>, pub active: Option<u64>, pub home: bool, pub split: Option<(u64, u64)>, pub sel: Vec<u64>, pub narrow: f32,
     /// Places on screen by name, only recorded for the tests.
@@ -49,7 +51,7 @@ impl G {
         // one thread writes the settings, so an older state can never overwrite a newer one
         let h = std::thread::spawn(move || while let Ok(Some(mut s)) = rx.recv() { let mut end = false; while let Ok(n) = rx.try_recv() { match n { Some(n) => s = n, None => end = true } } if let Err(e) = s.save() { eprintln!("settings: {e}"); } if end { break; } });
         let c = ctx.clone();
-        G { ctx: ctx.clone(), s, save_at: None, saver: tx, saver_done: Some(h), acts: vec![], menu: None, sv: None, toast: Toasts::default(), toast_log: vec![], now: 0.0, modal: false, focus: true, waker: Waker::new(move || c.request_repaint()), tabs: vec![], active: None, home: true, split: None, sel: vec![], narrow: 9999.0, names: test.then(Vec::new), calm: reduce_motion(), drag: None, hover_files: None, hover_dir: None }
+        G { ctx: ctx.clone(), s, save_at: None, saver: tx, saver_done: Some(h), acts: vec![], menu: None, sv: None, toast: Toasts::default(), toast_log: vec![], now: 0.0, hold_saves: false, hold: false, modal: false, focus: true, waker: Waker::new(move || c.request_repaint()), tabs: vec![], active: None, home: true, split: None, sel: vec![], narrow: 9999.0, names: test.then(Vec::new), calm: reduce_motion(), drag: None, hover_files: None, hover_dir: None }
     }
     pub fn act(&mut self, id: u64, a: Act) { self.acts.push((id, a)); }
     pub fn toast(&mut self, m: impl Into<String>) { let m = m.into(); if self.names.is_some() { self.toast_log.push(m.clone()); } self.toast.show(&self.ctx, m); }
@@ -67,7 +69,7 @@ fn reduce_motion() -> bool { use windows_sys::Win32::UI::WindowsAndMessaging::{S
 fn reduce_motion() -> bool { false }
 
 /// A timer that is due: cleared, `true` once. Otherwise the next frame is ordered for that time.
-pub fn due(t: &mut Option<f64>, g: &G) -> bool { let Some(at) = *t else { return false }; if g.now >= at { *t = None; return true; } g.ctx.request_repaint_after_secs((at - g.now) as f32 + 0.003); false }
+pub fn due(t: &mut Option<f64>, g: &G) -> bool { let Some(at) = *t else { return false }; if g.now >= at { *t = None; return true; } if !g.hold { g.ctx.request_repaint_after_secs((at - g.now) as f32 + 0.003); } false }
 /// 0..1 of a repeating animation; asks for the next frame at a calm 60 Hz only while it is visible.
 pub fn cycle(ctx: &Context, now: f64, secs: f64) -> f32 { ctx.request_repaint_after(std::time::Duration::from_millis(16)); ((now / secs).fract()) as f32 }
 /// CSS `@keyframes pulse` (opacity 1 → .35 → 1).

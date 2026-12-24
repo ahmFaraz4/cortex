@@ -5,7 +5,8 @@ use rc_ui::{alpha, elided, font_w, icon_at, icon_btn_sized, icons, th};
 
 const HOME: &str = r#"<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>"#;
 #[derive(Default)]
-pub struct Strip { scroll: f32, drag: Option<u64>, born: Vec<(u64, f64)> }
+pub struct Strip { scroll: f32, /// active tab and room for the tabs in the last frame
+    seen: (Option<u64>, f32), drag: Option<u64>, born: Vec<(u64, f64)> }
 impl Strip {
     /// Uses at most the width that is left in `ui`.
     pub fn ui(&mut self, ui: &mut Ui, g: &mut G) {
@@ -19,6 +20,8 @@ impl Strip {
         let room = (ui.available_width() - 34.0).max(40.0); let vis = total.min(room);
         let (area, _) = ui.allocate_exact_size(vec2(vis, 36.0), Sense::hover());
         if ui.rect_contains_pointer(area) && total > room { let d = ui.input(|i| i.smooth_scroll_delta()); self.scroll -= if d.x.abs() > d.y.abs() { d.x } else { d.y }; }
+        // better than old: the active tab does not stay cut off
+        if self.seen != (g.active, vis) { self.seen = (g.active, vis); if let Some(i) = tabs.iter().position(|x| Some(x.id) == g.active) { let a = w[..i].iter().sum::<f32>() + 5.0 * i as f32; self.scroll = self.scroll.min(a).max(a + w[i] - vis); } }
         self.scroll = self.scroll.clamp(0.0, (total - vis).max(0.0));
         let p = ui.painter().with_clip_rect(area.expand(3.0)); let ptr = ui.input(|i| i.pointer.latest_pos()); let mut over = None;
         let mut x = area.left() - self.scroll;

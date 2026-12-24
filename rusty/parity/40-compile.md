@@ -59,7 +59,7 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | done | tex/src/compile.rs, app/src/comp.rs | `crates/tex/tests/compile.rs` (real TeX); status text in e2e app, settings; the Clean button written after the old code, not tried |
 | C37 | The shown time excludes the wait for a typing pause before showing the PDF. | index.html:3327 | done | tex/src/compile.rs `run` | by design: the compile thread never waits for a typing pause |
 | C38 | Boxes (over/underfull) are not counted as warnings in the status. | index.html:3330 | done | tex/src/compile.rs `warnings` | unit tests in tex/src/log.rs |
-| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | partly | app/src/comp.rs, panes.rs | logic in unit tests of rc-tex; the panel and the banner written after the old code, not tried |
+| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | done | app/src/comp.rs | e2e more |
 | C40 | While compiling the Recompile button has a rotating neon ring (1.3 s), pulsing glow (1.6 s) and a spinning icon (0.9 s); static with reduced motion. | index.html:713, index.html:712 | done | app/src/topbar.rs, strip.rs | pictures beside the old app (e2e hover, synctex); the turning ring while it compiles only seen as single pictures |
 
 ### TeX check

@@ -36,7 +36,7 @@ impl Proj {
     }
     /// Panes in `r`; in the side-by-side view the file panel is drawn elsewhere.
     pub fn body(&mut self, ui: &mut Ui, r: Rect, g: &mut G) {
-        let mut u = ui.new_child(UiBuilder::new().id_salt(("proj", self.id)).max_rect(r)); let u = &mut u; u.set_clip_rect(r.intersect(u.clip_rect())); let t = th(u.ctx()); u.painter().rect_filled(r, 0.0, t.bg); let ctx = u.ctx().clone(); let id = self.id; let half = self.half.is_some();
+        let mut u = ui.new_child(UiBuilder::new().id_salt(("proj", self.id)).max_rect(r)); let u = &mut u; u.set_clip_rect(r.intersect(u.clip_rect())); let t = th(u.ctx()); /* the background is the colour the window is cleared with, see `App::clear_color` */ let ctx = u.ctx().clone(); let id = self.id; let half = self.half.is_some();
         // files from another program over the window
         let (hov, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>())); let ext = if hov || !dropped.is_empty() { os_mouse(&ctx).filter(|_| self.dlg.is_none()) } else { None }; g.hover_files = ext; if hov { ctx.request_repaint_after_secs(0.05); } if dropped.is_empty() { g.hover_dir = None; }
         let pdf = !self.pdf_win && !self.docked(); let vis = self.visible(); let s = layout::solve(&self.lay, &vis, r, half); let mut panes = s.panes.clone(); let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten()).filter(|_| ctx.layer_id_at(ctx.input(|i| i.pointer.interact_pos().unwrap_or_default())).is_none_or(|l| l == u.layer_id()));
@@ -69,10 +69,13 @@ impl Proj {
 
     // ---- editor ----
     fn editor_pane(&mut self, ui: &mut Ui, r: Rect, ext: Option<Pos2>, g: &mut G) {
-        let t = th(ui.ctx()); ui.painter().rect_filled(r, 0.0, t.ed_bg()); g.name(|| "ed".into(), r); let row = Rect::from_min_size(r.min, vec2(r.width(), 41.0)); self.tabs_row(ui, row, g); let id = self.id;
+        let t = th(ui.ctx()); g.name(|| "ed".into(), r); let row = Rect::from_min_size(r.min, vec2(r.width(), 41.0));
+        // the text paints its own background: not twice, it is most of the window
+        let a = if g.calm { 1.0 } else { ((g.now - self.ui.shown_at) / 0.18).clamp(0.0, 1.0) as f32 }; let own = if self.pdf_tab && self.docked() { false } else { a >= 1.0 && matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(_))) && self.cur.as_ref().is_some_and(|c| self.docs.get(c).is_some()) };
+        if own { for q in [row, Rect::from_min_max(pos2(r.left(), r.bottom() - 28.0), r.max)] { ui.painter().rect_filled(q, 0.0, t.ed_bg()); } } else { ui.painter().rect_filled(r, 0.0, t.ed_bg()); } self.tabs_row(ui, row, g); let id = self.id;
         if self.pdf_tab && self.docked() { let b = Rect::from_min_max(pos2(r.left(), row.bottom()), r.max); let mut u = ui.new_child(UiBuilder::new().id_salt("pdft").max_rect(b)); u.set_clip_rect(b.intersect(u.clip_rect())); return self.pdf_pane(&mut u, b, ext, g); }
         let foot = Rect::from_min_max(pos2(r.left(), r.bottom() - 28.0), r.max); let b = Rect::from_min_max(pos2(r.left(), row.bottom()), pos2(r.right(), foot.top())); g.name(|| "code".into(), b); let mut u = ui.new_child(UiBuilder::new().id_salt(("file", &self.cur)).max_rect(b)); let u = &mut u; u.set_clip_rect(b.intersect(u.clip_rect()));
-        let a = if g.calm { 1.0 } else { ((g.now - self.ui.shown_at) / 0.18).clamp(0.0, 1.0) as f32 }; if a < 1.0 { u.set_opacity(0.35 + 0.65 * a); u.ctx().request_repaint(); }
+        if a < 1.0 { u.set_opacity(0.35 + 0.65 * a); u.ctx().request_repaint(); }
         let dark = t.dark; let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
         match i.map(|i| &mut self.tabs[i].kind) {
             Some(Kind::Text(v)) => { let rel = cur.as_deref().unwrap(); if let Some(d) = self.docs.get_mut(rel) {

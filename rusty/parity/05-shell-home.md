@@ -40,11 +40,11 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S26 | Active tab: raised background, bold 600, shadow with 1 px ring; hover lifts the tab by 1 px. On Home no project tab is shown as active. | index.html:38; shell.html:81 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
 | S27 | A newly opened tab plays the pop-in animation (0.3 s spring) exactly once. | shell.html:89; index.html:36 | partly | app/src/strip.rs | written after the old code, not tried |
 | S28 | "+" button: tooltip "Home: open or create a project (Ctrl+T)"; click goes to Home; the icon rotates 90° on hover (0.35 s). | shell.html:82, 96; home.html:30 | partly | app/src/strip.rs | written after the old code, not tried |
-| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | partly | app/src/strip.rs | written after the old code, not tried |
+| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | done | app/src/strip.rs | e2e more (1000 px); better than old: the active tab is scrolled into view |
 | S30 | Click on a tab activates it. | shell.html:102 | done | app/src/strip.rs, app.rs | e2e strip |
 | S31 | Middle click on a tab closes it. | shell.html:104 | done | app/src/strip.rs, app.rs | e2e strip |
 | S32 | Ctrl+click toggles a tab in the selection (accent border + 10 % accent fill, visible from two selected tabs on); an empty selection falls back to the active tab. The active tab does not change. | shell.html:99 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
-| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | partly | app/src/app.rs | written after the old code, not tried |
+| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | done | app/src/app.rs | e2e more |
 | S34 | Click on a tab that is part of the split only moves the focus to that side; the split stays. | shell.html:101 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
 | S35 | Drag a tab onto another tab: it is inserted before that tab; the target shows a 3 px accent bar on its left edge while hovering; the new order is saved. | shell.html:106 | done | app/src/strip.rs, app.rs | e2e strip |
 | S36 | While a project toolbar is shown the project button of the toolbar is hidden (the tabs replace it). | index.html:35 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
@@ -76,7 +76,7 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf |
 | S53 | After closing the active tab the next tab at the same position (or the last one) becomes active; closing the last tab shows Home. | shell.html:238 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
 | S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | done | app/src/app.rs | e2e keys |
-| S55 | Closing one side of the split ends the split. | shell.html:235 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
+| S55 | Closing one side of the split ends the split. | shell.html:235 | done | app/src/app.rs `drop_tab` | e2e more |
 | S56 | Closing the window: every project with unsynced Overleaf changes is activated in turn (120 ms pause) and asks; "Cancel" in any of them keeps the window open. | shell.html:336 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
 
 ### Keyboard (shell level, from anywhere)

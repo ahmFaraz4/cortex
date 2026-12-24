@@ -6,7 +6,7 @@ use rc_core::Jobs;
 use rc_review_ui::{sign_in_toast, CloneDlg, TokenDlg};
 
 /// Whether this build offers Overleaf (tests get it with a local stand-in, see `ol::services`).
-pub const OVERLEAF: bool = false;
+pub const OVERLEAF: bool = true;
 
 enum Top { Settings(Box<SettingsDlg>), New(Box<NewProjectDlg>), Import(Box<ImportDlg>), Projects(Box<ProjectsDlg>), Clone(Box<CloneDlg>) }
 /// What Settings show about Overleaf, found out on threads.

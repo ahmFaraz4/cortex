@@ -1,0 +1,14 @@
+{"projects": ["pendulum", "second"], "needs": ["pdflatex"], "settings": {"auto": false}, "size": "1000x700", "files": {"broken/main.tex": "\\documentclass{nosuchclass}\n\\begin{document}\nx\n\\end{document}\n", "third/main.tex": "\\documentclass{article}\n\\begin{document}\nThird.\n\\end{document}\n"}, "steps": [
+ {"note": "narrow window: toolbar and many file tabs"},
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_compiled": true, "timeout": 60}, {"wait_idle": true, "timeout": 60}, {"open_file": "chapters/theory.tex"}, {"wait_for": {"/p/cur": "chapters/theory.tex"}}, {"open_file": "chapters/introduction.tex"}, {"wait_for": {"/p/cur": "chapters/introduction.tex"}}, {"open_file": "preamble.tex"}, {"wait_for": {"/p/cur": "preamble.tex"}}, {"open_file": "notes.txt"}, {"wait_for": {"/p/cur": "notes.txt"}}, {"wait": 500}, {"shot": "narrow"},
+ {"note": "wheel over the tab row"},
+ {"move": "tab:notes.txt"}, {"wait": 100}, {"wheel": 10}, {"wait": 500}, {"shot": "wheel"},
+ {"note": "Shift+click: range of project tabs, then side by side; closing one half ends it"},
+ {"open": "second"}, {"wait_for": {"/active": "second"}}, {"wait_idle": true}, {"open": "third"}, {"wait_for": {"/active": "third"}}, {"wait_idle": true}, {"wait": 300}, {"click": "ptab:second", "mods": "Shift"}, {"wait": 300}, {"assert": {"/sel": 2}}, {"click": "ptab:second", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"click": "text:Show side by side"}, {"wait_for": {"/split": true}}, {"wait": 500}, {"shot": "split"}, {"key": "Ctrl+W"}, {"wait_for": {"/split": false, "/tabs": {"has": "pendulum"}}}, {"wait": 300}, {"assert": {"/home": false}},
+ {"note": "Ctrl+1 leaves the view, Home hides it"},
+ {"key": "Ctrl+1"}, {"wait_for": {"/active": "pendulum"}}, {"wait": 300},
+ {"note": "Esc ends a drag without a change"},
+ {"drag": {"from": "grip:side", "to": {"of": "ed", "fx": 0.9, "fy": 0.5}, "drop": false}}, {"wait": 300}, {"key": "Escape"}, {"wait": 200}, {"shot": "esc"}, {"assert": {"/p/layout/tree/k/0": "side"}},
+ {"note": "no PDF at all: the log panel opens by itself"},
+ {"open": "broken"}, {"wait_for": {"/active": "broken"}}, {"wait_for": {"/p/dot": "Err", "/p/log": true}, "timeout": 60}, {"assert": {"/p/pdf": false, "/p/status": {"starts": "No PDF"}}}, {"wait": 500}, {"shot": "no-pdf"}
+]}

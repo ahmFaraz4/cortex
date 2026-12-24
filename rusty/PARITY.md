@@ -7,19 +7,19 @@ Built by `tools/parity.py` from `parity/*.md` (edit those). One row per function
 
 | Area | done | partly | missing | n/a | rows |
 |---|---:|---:|---:|---:|---:|
-| Shell, window frame, project tabs, home screen | 104 | 30 | 0 | 1 | 135 |
+| Shell, window frame, project tabs, home screen | 107 | 27 | 0 | 1 | 135 |
 | Editor | 137 | 15 | 0 | 0 | 152 |
 | Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar | 87 | 21 | 0 | 0 | 108 |
 | Files, buffers, saving, file tree | 81 | 11 | 0 | 0 | 92 |
-| Compile, log and issues | 47 | 12 | 0 | 0 | 59 |
+| Compile, log and issues | 48 | 11 | 0 | 0 | 59 |
 | PDF viewer, SyncTeX, reference PDFs, PDF window | 46 | 16 | 0 | 0 | 62 |
-| Projects, templates, import, dialogs, settings, updates UI | 48 | 46 | 0 | 3 | 97 |
-| Layout, panes, tabs, top bar, shortcuts, context menus | 91 | 10 | 0 | 3 | 104 |
+| Projects, templates, import, dialogs, settings, updates UI | 49 | 45 | 0 | 3 | 97 |
+| Layout, panes, tabs, top bar, shortcuts, context menus | 93 | 8 | 0 | 3 | 104 |
 | Claude Code panel (terminal tabs and chat) | 62 | 28 | 0 | 0 | 90 |
-| Overleaf synchronisation (Git bridge) | 0 | 0 | 62 | 0 | 62 |
-| Overleaf review: comments and tracked changes | 0 | 0 | 81 | 0 | 81 |
+| Overleaf synchronisation (Git bridge) | 46 | 16 | 0 | 0 | 62 |
+| Overleaf review: comments and tracked changes | 62 | 19 | 0 | 0 | 81 |
 | System: files, processes, window state, install, updates | 27 | 16 | 3 | 0 | 46 |
-| **All** | **730** | **205** | **146** | **7** | **1088** |
+| **All** | **845** | **233** | **3** | **7** | **1088** |
 
 ## Shell, window frame, project tabs, home screen
 
@@ -63,11 +63,11 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S26 | Active tab: raised background, bold 600, shadow with 1 px ring; hover lifts the tab by 1 px. On Home no project tab is shown as active. | index.html:38; shell.html:81 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
 | S27 | A newly opened tab plays the pop-in animation (0.3 s spring) exactly once. | shell.html:89; index.html:36 | partly | app/src/strip.rs | written after the old code, not tried |
 | S28 | "+" button: tooltip "Home: open or create a project (Ctrl+T)"; click goes to Home; the icon rotates 90° on hover (0.35 s). | shell.html:82, 96; home.html:30 | partly | app/src/strip.rs | written after the old code, not tried |
-| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | partly | app/src/strip.rs | written after the old code, not tried |
+| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | done | app/src/strip.rs | e2e more (1000 px); better than old: the active tab is scrolled into view |
 | S30 | Click on a tab activates it. | shell.html:102 | done | app/src/strip.rs, app.rs | e2e strip |
 | S31 | Middle click on a tab closes it. | shell.html:104 | done | app/src/strip.rs, app.rs | e2e strip |
 | S32 | Ctrl+click toggles a tab in the selection (accent border + 10 % accent fill, visible from two selected tabs on); an empty selection falls back to the active tab. The active tab does not change. | shell.html:99 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
-| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | partly | app/src/app.rs | written after the old code, not tried |
+| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | done | app/src/app.rs | e2e more |
 | S34 | Click on a tab that is part of the split only moves the focus to that side; the split stays. | shell.html:101 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
 | S35 | Drag a tab onto another tab: it is inserted before that tab; the target shows a 3 px accent bar on its left edge while hovering; the new order is saved. | shell.html:106 | done | app/src/strip.rs, app.rs | e2e strip |
 | S36 | While a project toolbar is shown the project button of the toolbar is hidden (the tabs replace it). | index.html:35 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
@@ -99,7 +99,7 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf |
 | S53 | After closing the active tab the next tab at the same position (or the last one) becomes active; closing the last tab shows Home. | shell.html:238 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
 | S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | done | app/src/app.rs | e2e keys |
-| S55 | Closing one side of the split ends the split. | shell.html:235 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
+| S55 | Closing one side of the split ends the split. | shell.html:235 | done | app/src/app.rs `drop_tab` | e2e more |
 | S56 | Closing the window: every project with unsynced Overleaf changes is activated in turn (120 ms pause) and asks; "Cancel" in any of them keeps the window open. | shell.html:336 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
 
 ### Keyboard (shell level, from anywhere)
@@ -613,7 +613,7 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 | F04 | After an autosave, auto-compile is scheduled if the Auto switch is on. | index.html:2510 | done | app/src/proj.rs `changed`, `poll` | e2e save |
 | F05 | "Typing" means a keystroke within the last 350 ms (`TYPE_GAP`); expensive PDF work waits for such a gap, polled every 50 ms, at most 3000 ms. | index.html:2506, index.html:2508 | done | app/src/proj.rs, tex/src | typing pause goes to the compiler and the PDF; written after the old code, not tried |
 | F06 | Saving writes every dirty text buffer of the project (not only the visible file), one after another, UTF-8. | index.html:2604 | done | app/src/proj.rs `changed`, `poll` | e2e save |
-| F07 | Before each write the file is re-read; if the disk differs from `saved` it is merged first (three-way), then the merged text is written. Changes by others are never overwritten. | index.html:2604 | done | project/src/files.rs `save` | `crates/project/tests/save.rs` (real files): merging_while_typing |
+| F07 | Before each write the file is re-read; if the disk differs from `saved` it is merged first (three-way), then the merged text is written. Changes by others are never overwritten. | index.html:2604 | done | project/src/files.rs `save` | `crates/project/tests/save.rs` (real files): merging_while_typing; `crates/project/tests/outside.rs`: writes of another program between compare and save, many rounds, LF and CRLF. Windows: file locked for others from compare to write; elsewhere a gap of microseconds remains |
 | F08 | After the write `saved` = exactly the text that was written; if the user typed meanwhile the buffer stays dirty. | index.html:2604 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): merging_while_typing |
 | F09 | Write error: toast `Could not save <file>: <message>`; buffer stays dirty, other files are still saved. | index.html:2604 | done | project/src/docs.rs `DocNote::SaveFailed` | `crates/project/tests/save.rs` (real files): failed_saves_keep_the_text_and_latin1_survives |
 | F10 | Known weakness to fix in the port: closing a tab whose save failed (or was postponed by an Overleaf sync) drops the unsaved text. | index.html:2885 | done | app/src/proj.rs `poll`, `closing` | better than old: the tab stays open until its text is on the disk |
@@ -628,12 +628,12 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 | F14 | Reading for a check: if the text equals `saved`, done. Otherwise wait 60 ms and re-read, then every 120 ms (max 8 reads) until two consecutive reads are equal and non-empty (half-written files are not taken). | index.html:2586 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): emptied_for_good_keeps_the_text, outside_changes_show_and_are_marked |
 | F15 | A file that suddenly is empty while `saved` was not is never taken over; one toast `<file> was emptied outside Cortex — your text is kept in the editor` (once until the file has content again). | index.html:2586 | done | project/src/docs.rs `DocNote::Emptied` | `crates/project/tests/save.rs` (real files): emptied_for_good_keeps_the_text |
 | F16 | If the buffer has no own edits, the disk text replaces it; if disk equals the base or the own text, nothing happens. | index.html:2540 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked |
-| F17 | Own edits plus outside edits: line-based three-way merge (base = `saved`). Non-overlapping hunks of both sides are kept. | index.html:2540 | done | project/src/docs.rs, rc-text `merge3` | `crates/project/tests/save.rs` (real files): merging_while_typing |
+| F17 | Own edits plus outside edits: line-based three-way merge (base = `saved`). Non-overlapping hunks of both sides are kept. | index.html:2540 | done | project/src/docs.rs, rc-text `merge3` | `crates/project/tests/save.rs` (real files): merging_while_typing; tests/outside.rs. New: own text also survives when the other program had read the file before our last save |
 | F18 | Both sides only inserted at the same place: both are kept, the outside lines first, then the own lines. | index.html:2553 | done | rc-text `merge3` | tests of rc-text |
 | F19 | Both sides changed the same lines: the outside version wins, the own lines are copied to the clipboard (several places joined by `…` lines) and a toast says `<who> changed lines in <file> that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`. | index.html:2572 | partly | app/src/proj.rs `notes` | merge in unit tests; the copy in the clipboard written after the old code, not tried |
 | F20 | When new text is put into the open file, caret, selection and scroll position are kept: positions before the common prefix stay, after the common suffix shift, in between are clamped. | index.html:2561 | done | rc-text `set_text` | e2e extern |
 | F21 | In Review mode (Overleaf) outside changes are recorded as suggestions too. | index.html:2572 | done | review-ui/src | see the Overleaf tables |
-| F22 | Polling every 1000 ms: open clean text files are checked by mtime only; the file is read only when the mtime is new. | index.html:2682, index.html:2704 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): visible in less than 1.5 s and never written to the file |
+| F22 | Polling every 1000 ms: open clean text files are checked by mtime only; the file is read only when the mtime is new. | index.html:2682, index.html:2704 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): visible in less than 1.5 s and never written to the file; tests/outside.rs: a change with the time stamp of our own save is seen too |
 | F23 | Every third poll (3 s) also the `.tex/.bib/…` project files that are not open are checked by mtime; a changed one is reported by toast and its old text is remembered. | index.html:2693 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
 | F24 | Polling is skipped while: no project, window hidden, Overleaf sync, editor read-only, or typing (< 350 ms). It stops when the project changes during the check. | index.html:2682 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
 | F25 | Window gets focus: all open text files are checked at once (unless an Overleaf sync runs). | index.html:4863 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
@@ -801,7 +801,7 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | done | tex/src/compile.rs, app/src/comp.rs | `crates/tex/tests/compile.rs` (real TeX); status text in e2e app, settings; the Clean button written after the old code, not tried |
 | C37 | The shown time excludes the wait for a typing pause before showing the PDF. | index.html:3327 | done | tex/src/compile.rs `run` | by design: the compile thread never waits for a typing pause |
 | C38 | Boxes (over/underfull) are not counted as warnings in the status. | index.html:3330 | done | tex/src/compile.rs `warnings` | unit tests in tex/src/log.rs |
-| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | partly | app/src/comp.rs, panes.rs | logic in unit tests of rc-tex; the panel and the banner written after the old code, not tried |
+| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | done | app/src/comp.rs | e2e more |
 | C40 | While compiling the Recompile button has a rotating neon ring (1.3 s), pulsing glow (1.6 s) and a spinning icon (0.9 s); static with reduced motion. | index.html:713, index.html:712 | done | app/src/topbar.rs, strip.rs | pictures beside the old app (e2e hover, synctex); the turning ring while it compiles only seen as single pictures |
 
 ### TeX check
@@ -1009,7 +1009,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | partly | dialogs/src/import.rs | Linux: tests/projects.rs `import_folder_and_zip`, screenshots compared. Drawn icons instead of emoji. e2e home; the Overleaf card is switched off (`settings_ui::OVERLEAF`) |
+| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | done | dialogs/src/import.rs | Linux: tests/projects.rs `import_folder_and_zip`, screenshots compared. Drawn icons instead of emoji. e2e home, clone (with a local stand-in for Overleaf) |
 | D41 | Zip: choose file, then target folder; unpacked into `<zip name>` (`-2`, `-3` … if it exists) with Windows `tar.exe` (120 s); a single top-level folder is used directly. Toasts `Unpacking…`, `Could not unpack the .zip: …`. | index.html:3809 | done | dialogs/src/import.rs, project/src/import.rs `unpack_zip` | Linux: tests/projects.rs `import_folder_and_zip` with a small zip; unit tests in project/src/import.rs. Unpacked in Rust instead of `tar.exe` |
 | D42 | Review step: main document (list of all candidates), compiler (`Detected: … (reason)`), option to move old build files in the project root to the Recycle Bin (off), note on what is added. | index.html:3828 | partly | dialogs/src/import.rs, project/src/analyze.rs | Linux: tests/projects.rs `import_folder_and_zip`. Moving old build files to the Recycle Bin was not tried. e2e home (review step) |
 | D43 | `Import & open` writes main, engine, source and date to `.cortex.json`, adds `build/` to an existing `.gitignore`, opens and compiles; toast `Imported — compiling with <engine>`. | index.html:3840 | done | dialogs/src/import.rs, project/src/import.rs `finish_import` | Linux: tests/projects.rs `import_folder_and_zip`. No `build/` line in `.gitignore`: the build folder is outside the project, the text says so. e2e home |
@@ -1123,7 +1123,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | Y17 | Middle of the editor accepts only the PDF (makes it an editor tab). | index.html:4690, index.html:4671 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
 | Y18 | A pane dragged onto the edge of its own shared area is placed beside the rest of it. | index.html:4692 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
 | Y19 | PDF dropped outside the window opens in its own window at the mouse; other panes: toast `Only the PDF can be opened in its own window`. | index.html:4703 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
-| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
+| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | done | app/src/panes.rs `drag` | e2e more (Esc) |
 
 ### Areas with several panes as tabs
 
@@ -1161,7 +1161,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | Y35 | Unsaved files have a 7 px yellow dot after the name; typing only toggles the dot, the row is not rebuilt. | index.html:191, index.html:2872 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y36 | ✕ appears on hover and on the active tab. Closing saves first; if it was active the last tab in the row is shown, or the empty editor. | index.html:2885, index.html:189 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y37 | Pinned bibliography tab (book icon, always visible at the left): the `.bib` loaded by the main file, else the first `.bib` of the project; faded and inactive with `No .bib file in this project`. It has no ✕. | index.html:2839, index.html:2870 | done | app/src/panes.rs `tabs_row` | e2e tabs |
-| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
+| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | done | app/src/panes.rs `tabs_row` | e2e more (pictures) |
 | Y39 | Tab colours: 7 px dot, chosen in the context menu, stored per project: Blue #4f8cff, Orange #f0883e, Purple #a371f7, Pink #db61a2, Yellow #d4a72c, Red #e5534b, Gray #8b949e. The compiled PDF is always green. | index.html:2852, index.html:2855 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y40 | Tabs cannot be reordered by dragging and have no middle-click close (only reference PDF tabs do). | index.html:2881 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
 
@@ -1173,7 +1173,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | Y42 | Project button (without project tabs) shows the name or `No project` and opens the projects dialog. | index.html:4311 | partly | app/src/strip.rs | the project tabs are always there, so the button is never needed |
 | Y43 | Tooltips: Recompile `Recompile (Ctrl+Enter / Ctrl+S)`, Clean `Remove the build files and compile from scratch`, Auto `Compile automatically while typing`, Claude `Claude (Ctrl+J)`, sidebar `Show/hide files (Ctrl+B)`. | index.html:746, index.html:747 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
 | Y44 | Auto is a green switch 32 × 19 px. | index.html:744, theme.css:47 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
-| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | partly | app/src/topbar.rs | pictures of the Windows runner at 1024 px; 900 px written after the old code, not tried |
+| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | partly | app/src/topbar.rs | picture at 1000 px (e2e more) and of the Windows runner at 1024 px; 900 px not tried |
 | Y46 | Claude button is highlighted while its panel is open, Comments while Review is open. | index.html:4548 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
 
 ### Shortcuts: application
@@ -1416,6 +1416,8 @@ Two views in one panel: **terminal view** (default at every start: real `claude`
 
 ## Overleaf synchronisation (Git bridge)
 
+**How it was checked:** the tests named below ran on Linux and on the Windows runner (run 51649310498; `special_cases` and `comment_needs_sync` were added later and ran only on Linux so far). "Read only" = the code was compared with the old one, nothing ran. Everything ran against local stand-ins, never the real Overleaf.
+
 Overleaf projects are Git clones of `https://git.overleaf.com/<id>`; the real service is never used for testing (local bare repository, `tests/overleaf.test.js`).
 
 
@@ -1423,110 +1425,112 @@ Overleaf projects are Git clones of `https://git.overleaf.com/<id>`; the real se
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O01 | The Overleaf group (button + ▾) is only visible for projects with the Git remote `overleaf`; it appears by itself after the first status check. | index.html:5735, 750 | missing | – | – |
-| O02 | Main button: sync icon, "Overleaf", status line under it; the status line is hidden below 1100 px window width, the whole text below 900 px (icon only). | index.html:59, 66 | missing | – | – |
-| O03 | States: green "Up to date · <age>"; accent "N changes to upload" with number badge; amber "Last sync failed — retry" with "!"; amber "Conflicts to resolve" with "!". | index.html:5728 | missing | – | – |
-| O04 | Age text: just now (< 45 s), N min ago, N h ago, then the date; "never". | index.html:5727 | missing | – | – |
-| O05 | While syncing: "Syncing…", icon spins, button disabled. | index.html:5745, 5822 | missing | – | – |
-| O06 | Status is offline (git status + commits ahead of the last known remote) and is refreshed when a project opens, after a sync and every 20 s while the window has focus — not after each save, so the count can lag up to 20 s. | electron/overleaf.js:227; index.html:5735, 6585 | missing | – | – |
-| O07 | Tooltip: "Sync now: download your colleagues’ changes from Overleaf and upload yours", or with conflicts "Some files collide with your colleagues’ changes — click to resolve". | index.html:5746 | missing | – | – |
-| O08 | ▾ opens an info card (right aligned, 6 px below): project name and id, status, last sync (date and time), not uploaded files / change sets, last error code and age, folder. | index.html:5750 | missing | – | – |
-| O09 | Info card: switch "Show Overleaf comments and changes", text on the current mode (Edit / Review), buttons "Sync now" or "Resolve conflicts", "Open in Overleaf", "Show folder". | index.html:5763 | missing | – | – |
-| O10 | Info card closes on a second click on ▾ or a click elsewhere, and updates while open. | index.html:5752, 5770 | missing | – | – |
+| O01 | The Overleaf group (button + ▾) is only visible for projects with the Git remote `overleaf`; it appears by itself after the first status check. | index.html:5735, 750 | done | review-ui/src/bar.rs `group`, app/src/topbar.rs | app/e2e/overleaf.json; `crates/review-ui/src/tests.rs`: panel_and_toolbar |
+| O02 | Main button: sync icon, "Overleaf", status line under it; the status line is hidden below 1100 px window width, the whole text below 900 px (icon only). | index.html:59, 66 | done | review-ui/src/bar.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar, light_and_narrow (1050 and 850 px); pictures compared with the old app |
+| O03 | States: green "Up to date · <age>"; accent "N changes to upload" with number badge; amber "Last sync failed — retry" with "!"; amber "Conflicts to resolve" with "!". | index.html:5728 | done | review-ui/src/bar.rs | `crates/review-ui/src/tests.rs`: windows, panel_and_toolbar; pictures compared with the old app. "Last sync failed" was read only. |
+| O04 | Age text: just now (< 45 s), N min ago, N h ago, then the date; "never". | index.html:5727 | done | review-ui/src/date.rs | review-ui `date::tests` |
+| O05 | While syncing: "Syncing…", icon spins, button disabled. | index.html:5745, 5822 | partly | review-ui/src/bar.rs | Disabled state and text: picture overleaf-syncing. The turning icon was read only. |
+| O06 | Status is offline (git status + commits ahead of the last known remote) and is refreshed when a project opens, after a sync and every 20 s while the window has focus — not after each save, so the count can lag up to 20 s. | electron/overleaf.js:227; index.html:5735, 6585 | partly | review-ui/src/engine.rs, review-ui/src/flows.rs `status` | Opening and after a sync: `crates/review-ui/src/tests.rs`: sync. The 20 s interval was read only. |
+| O07 | Tooltip: "Sync now: download your colleagues’ changes from Overleaf and upload yours", or with conflicts "Some files collide with your colleagues’ changes — click to resolve". | index.html:5746 | partly | review-ui/src/bar.rs | Read only. |
+| O08 | ▾ opens an info card (right aligned, 6 px below): project name and id, status, last sync (date and time), not uploaded files / change sets, last error code and age, folder. | index.html:5750 | done | review-ui/src/bar.rs info card | `crates/review-ui/src/tests.rs`: panel_and_toolbar; pictures compared with the old app. The line for the last error was read only. |
+| O09 | Info card: switch "Show Overleaf comments and changes", text on the current mode (Edit / Review), buttons "Sync now" or "Resolve conflicts", "Open in Overleaf", "Show folder". | index.html:5763 | done | review-ui/src/bar.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar (switch, Show folder); the other buttons were read only. |
+| O10 | Info card closes on a second click on ▾ or a click elsewhere, and updates while open. | index.html:5752, 5770 | partly | review-ui/src/bar.rs | Closing after a button: `crates/review-ui/src/tests.rs`: panel_and_toolbar; the rest was read only. |
 
 ### Sync run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O11 | Click on Overleaf: save all files → commit local changes → fetch → merge → push. Never force push, reset or rebase. | index.html:5812; electron/overleaf.js:238 | missing | – | – |
-| O12 | Opening a linked project syncs first ("Fetching latest changes from Overleaf…", editor locked), then compiles the merged state. | index.html:3911 | missing | – | – |
-| O13 | Unreachable at opening: grey status "Overleaf: offline – working locally" and a toast; compile runs normally. Other errors show the error dialog. | index.html:5850 | missing | – | – |
-| O14 | Without a token: click opens the token dialog and continues afterwards; at opening only the status text "Overleaf: no token saved – click the Overleaf button to set one up". | index.html:5815 | missing | – | – |
-| O15 | During the sync the editor has a scrim (55 % panel colour) with spinner and text; typing, Enter, Tab, Backspace, Delete, paste, cut, drop, undo are blocked, copying and scrolling work. | index.html:5790, 5799, 81 | missing | – | – |
-| O16 | While syncing: autosave waits, outside-change checks pause, new/rename/move/delete/import of files is refused with toast "Overleaf sync is running – please wait". | index.html:2510, 2683, 2989 | missing | – | – |
-| O17 | All open files are re-read before the editor unlocks; caret, scroll position and tabs stay; files deleted by a colleague close; images reload. Changes from Overleaf are not marked as "changed by another program". | index.html:5773 | missing | – | – |
-| O18 | Result toast: "Overleaf: N files updated from Overleaf, your changes uploaded" (parts as needed) or "Overleaf: everything is up to date" (not at opening); status "Synced with Overleaf". | index.html:5841 | missing | – | – |
-| O19 | Compile starts after a sync that changed files. | index.html:5846 | missing | – | – |
-| O20 | Waiting review suggestions are sent first; if that fails nothing is synced (else Git would upload them as normal edits): review dialog, at opening a toast. | index.html:5819, 5829 | missing | – | – |
-| O21 | After a sync the review data are fetched again. | index.html:5854 | missing | – | – |
-| O22 | Closing or switching the project during a sync: the result is not applied to the other project. | index.html:5831 | missing | – | – |
+| O11 | Click on Overleaf: save all files → commit local changes → fetch → merge → push. Never force push, reset or rebase. | index.html:5812; electron/overleaf.js:238 | done | overleaf/src/git.rs `sync`, review-ui/src/flows.rs `sync` | `crates/review-ui/src/tests.rs`: sync, app/e2e/overleaf.json |
+| O12 | Opening a linked project syncs first ("Fetching latest changes from Overleaf…", editor locked), then compiles the merged state. | index.html:3911 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sync, app/e2e/overleaf.json |
+| O13 | Unreachable at opening: grey status "Overleaf: offline – working locally" and a toast; compile runs normally. Other errors show the error dialog. | index.html:5850 | partly | review-ui/src/flows.rs | The error dialog at opening: `crates/review-ui/src/tests.rs`: offline; the offline message itself was read only (git side: `crates/overleaf/tests/git.rs`: offline). |
+| O14 | Without a token: click opens the token dialog and continues afterwards; at opening only the status text "Overleaf: no token saved – click the Overleaf button to set one up". | index.html:5815 | done | review-ui/src/flows.rs, review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: windows (click, dialog, goes on). Status text at opening read only. |
+| O15 | During the sync the editor has a scrim (55 % panel colour) with spinner and text; typing, Enter, Tab, Backspace, Delete, paste, cut, drop, undo are blocked, copying and scrolling work. | index.html:5790, 5799, 81 | partly | review-ui/src/bar.rs `scrim`, app/src/panes.rs | Picture overleaf-syncing; that every single input is blocked was read only (editor read-only mode has its own tests). |
+| O16 | While syncing: autosave waits, outside-change checks pause, new/rename/move/delete/import of files is refused with toast "Overleaf sync is running – please wait". | index.html:2510, 2683, 2989 | partly | app/src/proj.rs, app/src/ol.rs | Read only. |
+| O17 | All open files are re-read before the editor unlocks; caret, scroll position and tabs stay; files deleted by a colleague close; images reload. Changes from Overleaf are not marked as "changed by another program". | index.html:5773 | done | review-ui/src/flows.rs `take_over` | `crates/review-ui/src/tests.rs`: sync, conflicts; closing of deleted files was read only. |
+| O18 | Result toast: "Overleaf: N files updated from Overleaf, your changes uploaded" (parts as needed) or "Overleaf: everything is up to date" (not at opening); status "Synced with Overleaf". | index.html:5841 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sync |
+| O19 | Compile starts after a sync that changed files. | index.html:5846 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sync, app/e2e/overleaf.json |
+| O20 | Waiting review suggestions are sent first; if that fails nothing is synced (else Git would upload them as normal edits): review dialog, at opening a toast. | index.html:5819, 5829 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sign_in, light_and_narrow; at opening read only. |
+| O21 | After a sync the review data are fetched again. | index.html:5854 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sync |
+| O22 | Closing or switching the project during a sync: the result is not applied to the other project. | index.html:5831 | done | review-ui/src/flow.rs | Every project has its own engine, results cannot reach another one (read only). |
 
 ### Conflicts
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O23 | Conflicts are never resolved by themselves. Dialog "Your changes and Overleaf collide" lists each file with its reason: changed by you and on Overleaf / deleted on Overleaf, changed by you / deleted by you, changed on Overleaf (+ "binary file"). | index.html:5929 | missing | – | – |
-| O24 | Per file: "Keep mine" / "Keep deleted", "Take Overleaf’s" / "Accept deletion"; text files also "Compare", "Edit myself", "Mark as resolved"; binary files "Keep both" (saves Overleaf's as `name.overleaf.ext`). | index.html:5937; electron/overleaf.js:303 | missing | – | – |
-| O25 | Decided files show "✓ your version kept" etc.; counter "N files left to decide."; "Finish sync" is enabled only when all are decided and then uploads. | index.html:5941, 5954 | missing | – | – |
-| O26 | "Compare": two columns "Your version" / "Overleaf’s version", differing lines red / green. | index.html:5967 | missing | – | – |
-| O27 | "Edit myself" closes the dialog and opens the file with `<<<<<<< ======= >>>>>>>` marks; toast explains the next step. | index.html:5949 | missing | – | – |
-| O28 | "Mark as resolved" and "Finish sync" are refused while conflict marks remain in a file. | electron/overleaf.js:247, 309 | missing | – | – |
-| O29 | "Abort sync" returns exactly to the committed local state, toast "Sync aborted — your files are as before. Colleagues’ changes stay on Overleaf.", recompile. | index.html:5960; electron/overleaf.js:325 | missing | – | – |
-| O30 | "Later" keeps the state; the button stays amber, compiling is blocked with "Overleaf: resolve conflicts first"; opening such a project shows the dialog again. | index.html:5959, 3223, 3917 | missing | – | – |
+| O23 | Conflicts are never resolved by themselves. Dialog "Your changes and Overleaf collide" lists each file with its reason: changed by you and on Overleaf / deleted on Overleaf, changed by you / deleted by you, changed on Overleaf (+ "binary file"). | index.html:5929 | done | overleaf/src/git.rs, review-ui/src/dialogs.rs | `crates/overleaf/tests/git.rs`: keep_mine, deleted_on_one_side, both_versions_of_a_picture; `crates/review-ui/src/tests.rs`: windows; pictures compared with the old app |
+| O24 | Per file: "Keep mine" / "Keep deleted", "Take Overleaf’s" / "Accept deletion"; text files also "Compare", "Edit myself", "Mark as resolved"; binary files "Keep both" (saves Overleaf's as `name.overleaf.ext`). | index.html:5937; electron/overleaf.js:303 | done | overleaf/src/git.rs `resolve`, review-ui/src/dialogs.rs | `crates/overleaf/tests/git.rs`: keep_mine, take_theirs, merged_by_hand, both_versions_of_a_picture, deleted_on_one_side; `crates/review-ui/src/tests.rs`: windows |
+| O25 | Decided files show "✓ your version kept" etc.; counter "N files left to decide."; "Finish sync" is enabled only when all are decided and then uploads. | index.html:5941, 5954 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: windows |
+| O26 | "Compare": two columns "Your version" / "Overleaf’s version", differing lines red / green. | index.html:5967 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: windows; pictures compared with the old app |
+| O27 | "Edit myself" closes the dialog and opens the file with `<<<<<<< ======= >>>>>>>` marks; toast explains the next step. | index.html:5949 | partly | review-ui/src/dialogs.rs, review-ui/src/engine.rs | Read only. |
+| O28 | "Mark as resolved" and "Finish sync" are refused while conflict marks remain in a file. | electron/overleaf.js:247, 309 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: merged_by_hand |
+| O29 | "Abort sync" returns exactly to the committed local state, toast "Sync aborted — your files are as before. Colleagues’ changes stay on Overleaf.", recompile. | index.html:5960; electron/overleaf.js:325 | done | overleaf/src/git.rs `abort`, review-ui/src/flows.rs | `crates/overleaf/tests/git.rs`: abort_gives_my_state_back; `crates/review-ui/src/tests.rs`: conflicts |
+| O30 | "Later" keeps the state; the button stays amber, compiling is blocked with "Overleaf: resolve conflicts first"; opening such a project shows the dialog again. | index.html:5959, 3223, 3917 | done | review-ui/src/engine.rs, review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: windows, conflicts; opening such a project again was read only. |
 
 ### Error and token dialogs
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O31 | Error dialog "Overleaf sync did not work": plain message, "Your files in Cortex are unchanged and nothing was deleted.", foldable "Technical details", Close, "Try again", and for token problems "Enter new token…". | index.html:5857 | missing | – | – |
-| O32 | Separate messages for: Git missing, no token, token rejected, project not found, offline, timeout, rejected, file too large (50 MB), folder exists, not linked, already running, unresolved, marks left, invalid link. | electron/overleaf.js:34, 52 | missing | – | – |
-| O33 | Token dialog "Overleaf Git token": password field (`olp_…`), explanation, "Open Overleaf settings" (browser), Cancel, Save; Enter saves; invalid format shows an error in the dialog. | index.html:5876 | missing | – | – |
-| O34 | Token rule: 10–200 characters of letters, digits, `_ . -`; stored only encrypted with Windows DPAPI in the app's data folder; written through a temporary file; refused when no encryption is available. | electron/overleaf.js:341 | missing | – | – |
+| O31 | Error dialog "Overleaf sync did not work": plain message, "Your files in Cortex are unchanged and nothing was deleted.", foldable "Technical details", Close, "Try again", and for token problems "Enter new token…". | index.html:5857 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: windows; pictures compared with the old app |
+| O32 | Separate messages for: Git missing, no token, token rejected, project not found, offline, timeout, rejected, file too large (50 MB), folder exists, not linked, already running, unresolved, marks left, invalid link. | electron/overleaf.js:34, 52 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: messages_of_git, no_token, unknown_project, offline, one_sync_at_a_time, clone_refuses_a_folder_with_files |
+| O33 | Token dialog "Overleaf Git token": password field (`olp_…`), explanation, "Open Overleaf settings" (browser), Cancel, Save; Enter saves; invalid format shows an error in the dialog. | index.html:5876 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: windows, clone_dialog; the error for a bad format was read only. |
+| O34 | Token rule: 10–200 characters of letters, digits, `_ . -`; stored only encrypted with Windows DPAPI in the app's data folder; written through a temporary file; refused when no encryption is available. | electron/overleaf.js:341 | done | overleaf/src/store.rs (`~/RustyCortex/.state`) | `store::tests` (rules, encryption; Windows DPAPI: run 51649310498) |
 
 ### Download a project ("Get from Overleaf")
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O35 | Dialog "Sync a project with Overleaf": project link, folder name, location with "Choose…", buttons Back and "Download project"; Enter in the link field starts. | index.html:5894 | missing | – | – |
-| O36 | Accepts the 24-digit id, `overleaf.com/project/…`, `/read/…` and the Git link; checked while typing with a red hint. Folder name is preset to "Overleaf-<last 6 of id>" until edited. | index.html:5910; electron/overleaf.js:64 | missing | – | – |
-| O37 | Git missing: error dialog with the download address. No token: token dialog first, then it continues. | index.html:5896, 5918 | missing | – | – |
-| O38 | Progress: button "Downloading…", "Connecting to Overleaf…"; then the import review opens the project (main file selection). | index.html:5919, 5923 | missing | – | – |
-| O39 | Clones into `<folder>.cortex-clone-<pid>` and renames when complete (up to 12 retries, waiting at most 1.5 s each, because of virus scanners); a failed clone leaves nothing behind; a non-empty target is refused untouched. | electron/overleaf.js:209, 73 | missing | – | – |
+| O35 | Dialog "Sync a project with Overleaf": project link, folder name, location with "Choose…", buttons Back and "Download project"; Enter in the link field starts. | index.html:5894 | done | review-ui/src/dialogs.rs `CloneDlg` | `crates/review-ui/src/tests.rs`: clone_dialog; app/e2e/clone.json; "Choose…" read only. |
+| O36 | Accepts the 24-digit id, `overleaf.com/project/…`, `/read/…` and the Git link; checked while typing with a red hint. Folder name is preset to "Overleaf-<last 6 of id>" until edited. | index.html:5910; electron/overleaf.js:64 | done | overleaf/src/git.rs `parse_ref`, review-ui/src/dialogs.rs | `crates/overleaf/tests/git.rs`: project_links; `crates/review-ui/src/tests.rs`: clone_dialog |
+| O37 | Git missing: error dialog with the download address. No token: token dialog first, then it continues. | index.html:5896, 5918 | partly | review-ui/src/dialogs.rs | No token: `crates/review-ui/src/tests.rs`: clone_dialog. Git missing: read only. |
+| O38 | Progress: button "Downloading…", "Connecting to Overleaf…"; then the import review opens the project (main file selection). | index.html:5919, 5923 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: clone_dialog; app/e2e/clone.json (up to the opened project) |
+| O39 | Clones into `<folder>.cortex-clone-<pid>` and renames when complete (up to 12 retries, waiting at most 1.5 s each, because of virus scanners); a failed clone leaves nothing behind; a non-empty target is refused untouched. | electron/overleaf.js:209, 73 | done | overleaf/src/git.rs `clone_project` | `crates/overleaf/tests/git.rs`: clone_sets_everything_up, clone_refuses_a_folder_with_files, unknown_project; repeated renaming read only. |
 
 ### Closing with unsynced changes
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O40 | Closing a linked project (tab or window) with unsaved, uncommitted, unpushed or conflicting state: files are saved and waiting suggestions sent first, then the dialog "Close “X”?" appears if something is left. | index.html:4816, 4820 | missing | – | – |
-| O41 | Buttons: Cancel, "Close without syncing", "Sync & close" (closes only if everything was uploaded) or "Resolve now" with conflicts. | index.html:4837 | missing | – | – |
+| O40 | Closing a linked project (tab or window) with unsaved, uncommitted, unpushed or conflicting state: files are saved and waiting suggestions sent first, then the dialog "Close “X”?" appears if something is left. | index.html:4816, 4820 | done | review-ui/src/flows.rs `close`, app/src/ol.rs | `crates/review-ui/src/tests.rs`: close, app/e2e/overleaf.json (tab). The window is asked only by the ✕ button; see 95. |
+| O41 | Buttons: Cancel, "Close without syncing", "Sync & close" (closes only if everything was uploaded) or "Resolve now" with conflicts. | index.html:4837 | done | review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: close, windows; app/e2e/overleaf.json. "Resolve now" read only. |
 
 ### Settings → Overleaf
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O42 | Token row: "✓ Token saved (encrypted)" / "No token saved", "Enter token…" / "Replace token…", "Remove". | index.html:5976, 4236 | missing | – | – |
-| O43 | Checkbox "Show Overleaf comments and changes in the editor" is applied with Save only. | index.html:5989 | missing | – | – |
-| O44 | Account row: "Checking…", "✓ Signed in to Overleaf as <mail>", "Not signed in", or unknown when offline; "Sign in…" / "Sign in again…", "Sign out". The help text there still claims that Cortex switches Track changes on for the account; the code no longer does (correct it). | index.html:5991, 4240 | missing | – | – |
+| O42 | Token row: "✓ Token saved (encrypted)" / "No token saved", "Enter token…" / "Replace token…", "Remove". | index.html:5976, 4236 | done | dialogs/src/settings.rs | app/e2e/clone.json (enter, saved, remove) |
+| O43 | Checkbox "Show Overleaf comments and changes in the editor" is applied with Save only. | index.html:5989 | partly | dialogs/src/settings.rs | Read only. |
+| O44 | Account row: "Checking…", "✓ Signed in to Overleaf as <mail>", "Not signed in", or unknown when offline; "Sign in…" / "Sign in again…", "Sign out". The help text there still claims that Cortex switches Track changes on for the account; the code no longer does (correct it). | index.html:5991, 4240 | partly | dialogs/src/settings.rs, review-ui/src/services.rs | app/e2e/clone.json: "Not signed in", failed sign-in. Signed in, signing out and offline were read only. The wrong help text about Track changes is copied as it was. |
 
 ### Git details (safety)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O45 | Git is found in PATH, else in `Program Files\Git\cmd` or the per-user install; runs hidden, without prompts, English messages, long paths, unquoted UTF-8 names. | electron/overleaf.js:91, 113 | missing | – | – |
-| O46 | The token reaches git only through environment configuration (`GIT_CONFIG_*`, http.extraHeader), never argv, disk or remote URL; it is replaced by ••• in messages and logs. | electron/overleaf.js:118 | missing | – | – |
-| O47 | Time limits: 180 s for network commands, 60 s for local ones; the process tree is killed then. | electron/overleaf.js:28, 104 | missing | – | – |
-| O48 | `.git/info/exclude` gets `build/`, `.cortex.json`, `.cortex-*`, `.galley.json`; `.gitignore` stays untouched. The Rust app must add its own build folder and metadata files as well and keep the old entries. | electron/overleaf.js:26, 157 | missing | – | – |
-| O49 | `core.autocrlf=false` so files stay byte-identical; author name / mail only set when missing. | electron/overleaf.js:163 | missing | – | – |
-| O50 | Commit messages "Cortex: changes from <user>" and "Cortex: merge changes from Overleaf". | electron/overleaf.js:182, 266 | missing | – | – |
-| O51 | Before each sync a backup ref `refs/cortex/backup/<time>` is set; the newest 30 are kept. | electron/overleaf.js:170 | missing | – | – |
-| O52 | Nothing local to upload: fast-forward without a merge commit. | electron/overleaf.js:261 | missing | – | – |
-| O53 | Push rejected (colleague was faster): fetch, merge and push again, up to 2 more times. | electron/overleaf.js:284 | missing | – | – |
-| O54 | One sync per folder at a time (path case-insensitive), a second is refused. | electron/overleaf.js:202 | missing | – | – |
-| O55 | Remote branch: remote HEAD, else master, else main. | electron/overleaf.js:147 | missing | – | – |
-| O56 | `.git/cortex-sync.json` keeps projectId, lastSync, lastError; shared with the old app when both open the same project (format must stay compatible). | electron/overleaf.js:168 | missing | – | – |
-| O57 | Log file `overleaf.log` (rotated at 1 MB) with commands and exit codes, no content. | electron/main.js:499 | missing | – | – |
+| O45 | Git is found in PATH, else in `Program Files\Git\cmd` or the per-user install; runs hidden, without prompts, English messages, long paths, unquoted UTF-8 names. | electron/overleaf.js:91, 113 | partly | overleaf/src/git.rs | PATH: all tests; other folders, hidden window and English messages were read only. |
+| O46 | The token reaches git only through environment configuration (`GIT_CONFIG_*`, http.extraHeader), never argv, disk or remote URL; it is replaced by ••• in messages and logs. | electron/overleaf.js:118 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: clone_sets_everything_up, offline (no token on disk, in messages or log) |
+| O47 | Time limits: 180 s for network commands, 60 s for local ones; the process tree is killed then. | electron/overleaf.js:28, 104 | partly | overleaf/src/git.rs | Read only. |
+| O48 | `.git/info/exclude` gets `build/`, `.cortex.json`, `.cortex-*`, `.galley.json`; `.gitignore` stays untouched. The Rust app must add its own build folder and metadata files as well and keep the old entries. | electron/overleaf.js:26, 157 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: clone_sets_everything_up, edits_reach_overleaf_but_build_files_never |
+| O49 | `core.autocrlf=false` so files stay byte-identical; author name / mail only set when missing. | electron/overleaf.js:163 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: clone_sets_everything_up, only_downloading_makes_no_merge_commit |
+| O50 | Commit messages "Cortex: changes from <user>" and "Cortex: merge changes from Overleaf". | electron/overleaf.js:182, 266 | done | overleaf/src/git.rs | Texts are the same as in Cortex ("Cortex: …"); read only. |
+| O51 | Before each sync a backup ref `refs/cortex/backup/<time>` is set; the newest 30 are kept. | electron/overleaf.js:170 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: backup_refs_hold_my_state_and_are_limited |
+| O52 | Nothing local to upload: fast-forward without a merge commit. | electron/overleaf.js:261 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: only_downloading_makes_no_merge_commit |
+| O53 | Push rejected (colleague was faster): fetch, merge and push again, up to 2 more times. | electron/overleaf.js:284 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: a_colleague_is_faster |
+| O54 | One sync per folder at a time (path case-insensitive), a second is refused. | electron/overleaf.js:202 | done | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: one_sync_at_a_time |
+| O55 | Remote branch: remote HEAD, else master, else main. | electron/overleaf.js:147 | partly | overleaf/src/git.rs | Remote HEAD / master in every test; "main" was read only. |
+| O56 | `.git/cortex-sync.json` keeps projectId, lastSync, lastError; shared with the old app when both open the same project (format must stay compatible). | electron/overleaf.js:168 | partly | overleaf/src/git.rs | `crates/overleaf/tests/git.rs`: clone_sets_everything_up. Not tried with a project of the old app side by side. |
+| O57 | Log file `overleaf.log` (rotated at 1 MB) with commands and exit codes, no content. | electron/main.js:499 | partly | overleaf/src/lib.rs `log` (`~/RustyCortex/.state/overleaf.log`) | No content in the log: `crates/review-ui/src/tests.rs`: review_mode; rotation read only. |
 
 ### Tests to port
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| O58 | Reference parsing and classification of git messages. | tests/overleaf.test.js:38, 47 | missing | – | – |
-| O59 | Clone: files, excludes, no token on disk, no temp folder; non-empty refused; empty folder allowed; no token. | tests/overleaf.test.js:56, 68, 76, 83 | missing | – | – |
-| O60 | Sync: no-op; edits reach the remote without build files; merge of different files and different lines; push race; offline without token leak; unknown project; second sync refused. | tests/overleaf.test.js:89, 95, 110, 121, 208, 217, 229, 235 | missing | – | – |
-| O61 | Conflicts: abort, backup ref, mine, theirs, manual with marks, binary both, deleted by colleague. | tests/overleaf.test.js:140, 150, 157, 167, 175, 185, 197 | missing | – | – |
-| O62 | Status of plain folder and counts; token store encrypted, rejects junk, refuses without encryption. | tests/overleaf.test.js:241, 247, 254 | missing | – | – |
+| O58 | Reference parsing and classification of git messages. | tests/overleaf.test.js:38, 47 | done | overleaf/tests/git.rs | project_links, messages_of_git |
+| O59 | Clone: files, excludes, no token on disk, no temp folder; non-empty refused; empty folder allowed; no token. | tests/overleaf.test.js:56, 68, 76, 83 | done | overleaf/tests/git.rs | clone_sets_everything_up, clone_refuses_a_folder_with_files, clone_into_an_empty_folder, no_token |
+| O60 | Sync: no-op; edits reach the remote without build files; merge of different files and different lines; push race; offline without token leak; unknown project; second sync refused. | tests/overleaf.test.js:89, 95, 110, 121, 208, 217, 229, 235 | done | overleaf/tests/git.rs | nothing_to_do, edits_reach_overleaf_but_build_files_never, different_files_and_lines_are_merged, a_colleague_is_faster, offline, unknown_project, one_sync_at_a_time; new: late_changes_are_not_overwritten |
+| O61 | Conflicts: abort, backup ref, mine, theirs, manual with marks, binary both, deleted by colleague. | tests/overleaf.test.js:140, 150, 157, 167, 175, 185, 197 | done | overleaf/tests/git.rs | abort_gives_my_state_back, backup_refs_hold_my_state_and_are_limited, keep_mine, take_theirs, merged_by_hand, both_versions_of_a_picture, deleted_on_one_side |
+| O62 | Status of plain folder and counts; token store encrypted, rejects junk, refuses without encryption. | tests/overleaf.test.js:241, 247, 254 | done | overleaf/tests/git.rs, overleaf/src/store.rs | plain_folder, status_counts, store::tests |
 
 ## Overleaf review: comments and tracked changes
+
+**How it was checked:** the tests named below ran on Linux and on the Windows runner (run 51649310498; `special_cases` and `comment_needs_sync` were added later and ran only on Linux so far). "Read only" = the code was compared with the old one, nothing ran. Everything ran against local stand-ins, never the real Overleaf.
 
 Reads and writes Overleaf's comments and tracked changes through the web session (not Git). **All positions are UTF-16 code units** (JavaScript strings); a Rust text buffer in bytes or chars must convert. Test only against the stand-in `tests/fake-overleaf.js`.
 
@@ -1535,127 +1539,127 @@ Reads and writes Overleaf's comments and tracked changes through the web session
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R01 | "Sign in to Overleaf" opens its own window (1000×800, at least 420×500) with overleaf.com/login; Google, ORCID, Apple, Microsoft and institution logins work, also as pop-ups. Cortex never sees the password. The only webview allowed in the Rust app. | electron/main.js:540 | missing | – | – |
-| R02 | Sign-in counts as done when the page `/project` is reached; the window closes, toast "Signed in to Overleaf as <mail>". Closing it earlier: "Not signed in to Overleaf". A second click brings the open window to the front. | electron/main.js:548, 541; index.html:5869 | missing | – | – |
-| R03 | Pop-ups to other hosts open in the normal browser; non-https navigation is blocked; no permissions (camera, …) are granted. | electron/main.js:552, 518 | missing | – | – |
-| R04 | The session (cookies) is kept in its own store across restarts and is used by the HTTP client; "Sign out" deletes cookies, storage and cache. Rust: cookies must be handed from the webview to the HTTP client. | electron/main.js:516, 565 | missing | – | – |
-| R05 | Sign-in state is known offline from the session cookie; the mail address is remembered in `overleaf-web.json`. | electron/main.js:528 | missing | – | – |
+| R01 | "Sign in to Overleaf" opens its own window (1000×800, at least 420×500) with overleaf.com/login; Google, ORCID, Apple, Microsoft and institution logins work, also as pop-ups. Cortex never sees the password. The only webview allowed in the Rust app. | electron/main.js:540 | partly | overleaf/src/login.rs (own process, WebView2) | Real window on Windows against the local stand-in: `crates/overleaf/tests/login.rs` (run 51649310498). Never tried with overleaf.com or a real Google / ORCID / Apple / Microsoft sign-in. |
+| R02 | Sign-in counts as done when the page `/project` is reached; the window closes, toast "Signed in to Overleaf as <mail>". Closing it earlier: "Not signed in to Overleaf". A second click brings the open window to the front. | electron/main.js:548, 541; index.html:5869 | done | overleaf/src/login.rs, review-ui/src/flows.rs `sign_in` | Real window on Windows against the local stand-in: `crates/overleaf/tests/login.rs` (run 51649310498). Texts: `crates/review-ui/src/tests.rs`: sign_in. |
+| R03 | Pop-ups to other hosts open in the normal browser; non-https navigation is blocked; no permissions (camera, …) are granted. | electron/main.js:552, 518 | partly | overleaf/src/login.rs | The rules for addresses: `login::tests::rules`; the window itself uses them (read only). |
+| R04 | The session (cookies) is kept in its own store across restarts and is used by the HTTP client; "Sign out" deletes cookies, storage and cache. Rust: cookies must be handed from the webview to the HTTP client. | electron/main.js:516, 565 | done | overleaf/src/cookies.rs, overleaf/src/login.rs `forget` | `cookies::tests::kept_over_a_restart`, `login::tests::signing_out_removes_the_data`. Real window on Windows against the local stand-in: `crates/overleaf/tests/login.rs` (run 51649310498). |
+| R05 | Sign-in state is known offline from the session cookie; the mail address is remembered in `overleaf-web.json`. | electron/main.js:528 | done | review-ui/src/services.rs | `crates/review-ui/src/tests.rs`: sign_in; after a restart read only. |
 
 ### Marks in the editor
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R06 | Commented text: yellow background; the selected comment stronger. Resolved comments are not marked. | index.html:588, 6083 | missing | – | – |
-| R07 | Inserted text (tracked): green background + 2 px underline; selected stronger. | index.html:590 | missing | – | – |
-| R08 | Deleted text (tracked) is not in the file: a red 2 px mark with a small triangle at its place, and the struck-through text as a pill 12 px after the end of that screen line; several deletions of a row stand side by side. | index.html:592, 6097 | missing | – | – |
-| R09 | Pill text: at most 200 characters, line breaks as ↵, cut at 30 characters width (60 when selected). | index.html:6109, 597 | missing | – | – |
-| R10 | Marks take no mouse events, never change the text, copy or caret; only visible lines are painted; correct with wrapped lines, folding and zoom. | index.html:592, 6086 | missing | – | – |
-| R11 | Marks move along while typing without a delay; typing inside a comment extends it. | index.html:6060; review.js:64 | missing | – | – |
-| R12 | Text of an item completely removed: mark disappears ("Unlocated"); it returns within 700 ms when the text comes back (undo, paste). | index.html:6072, 6077 | missing | – | – |
-| R13 | Placing after changes: by line diff, else by the text and up to 30 characters of context within 3000 characters; an uncertain place is never marked. | review.js:10, 23 | missing | – | – |
-| R14 | Colours in light and dark themes; six author colours, the same person always gets the same one. | index.html:587; review.js:253 | missing | – | – |
-| R15 | "Show Overleaf comments and changes" (info card or Settings) hides / shows them; your own unsent suggestions stay visible. | index.html:6014, 6085 | missing | – | – |
+| R06 | Commented text: yellow background; the selected comment stronger. Resolved comments are not marked. | index.html:588, 6083 | done | editor/src/view.rs, review-ui/src/engine.rs `marks` | `crates/editor/tests/ui.rs` (editor-hover-review), `crates/review-ui/src/tests.rs`: actions; pictures compared with the old app |
+| R07 | Inserted text (tracked): green background + 2 px underline; selected stronger. | index.html:590 | done | editor/src/view.rs | As R06 |
+| R08 | Deleted text (tracked) is not in the file: a red 2 px mark with a small triangle at its place, and the struck-through text as a pill 12 px after the end of that screen line; several deletions of a row stand side by side. | index.html:592, 6097 | done | editor/src/view.rs `deletions` | As R06 |
+| R09 | Pill text: at most 200 characters, line breaks as ↵, cut at 30 characters width (60 when selected). | index.html:6109, 597 | partly | editor/src/view.rs `deletions` | Picture only; the lengths were read only. |
+| R10 | Marks take no mouse events, never change the text, copy or caret; only visible lines are painted; correct with wrapped lines, folding and zoom. | index.html:592, 6086 | partly | editor/src/view.rs | Read only for folding and zoom. |
+| R11 | Marks move along while typing without a delay; typing inside a comment extends it. | index.html:6060; review.js:64 | done | review-ui/src/state.rs | `crates/review-ui/src/tests.rs`: marks, speed (5,000 lines, debug build: about 1 ms per key); `crates/text/src/{review,marks,diff}.rs` tests |
+| R12 | Text of an item completely removed: mark disappears ("Unlocated"); it returns within 700 ms when the text comes back (undo, paste). | index.html:6072, 6077 | done | review-ui/src/state.rs | `crates/review-ui/src/tests.rs`: marks |
+| R13 | Placing after changes: by line diff, else by the text and up to 30 characters of context within 3000 characters; an uncertain place is never marked. | review.js:10, 23 | done | text/src/review.rs `anchor` | `crates/text/src/{review,marks,diff}.rs` tests |
+| R14 | Colours in light and dark themes; six author colours, the same person always gets the same one. | index.html:587; review.js:253 | done | review-ui/src/engine.rs, text/src/review.rs `slots` | `crates/text/src/{review,marks,diff}.rs` tests: colours; pictures light and dark |
+| R15 | "Show Overleaf comments and changes" (info card or Settings) hides / shows them; your own unsent suggestions stay visible. | index.html:6014, 6085 | done | review-ui/src/bar.rs, review-ui/src/engine.rs | `crates/review-ui/src/tests.rs`: marks, panel_and_toolbar; that own suggestions stay was read only. |
 
 ### Hover card
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R16 | Mouse on a mark shows a card: author with colour dot, age (exact time as tooltip), text (up to 500 characters), reply count for comments; up to 4 items at one place. | index.html:6120, 6865 | missing | – | – |
-| R17 | A deletion mark reacts within 8 px beside and 3 px above / below it. | index.html:6117 | missing | – | – |
-| R18 | Own unsent change: "Your suggestion · <state>". | index.html:6124 | missing | – | – |
-| R19 | "Show in Review panel" opens the panel at that card. | index.html:6125, 6898 | missing | – | – |
+| R16 | Mouse on a mark shows a card: author with colour dot, age (exact time as tooltip), text (up to 500 characters), reply count for comments; up to 4 items at one place. | index.html:6120, 6865 | done | editor/src/hover.rs | `crates/editor/tests/ui.rs` (picture editor-hover-review) |
+| R17 | A deletion mark reacts within 8 px beside and 3 px above / below it. | index.html:6117 | partly | editor/src/hover.rs, editor/src/view.rs | Read only. |
+| R18 | Own unsent change: "Your suggestion · <state>". | index.html:6124 | partly | review-ui/src/engine.rs `marks`, editor/src/hover.rs | Read only. |
+| R19 | "Show in Review panel" opens the panel at that card. | index.html:6125, 6898 | partly | editor/src/hover.rs, review-ui/src/engine.rs `reveal` | `reveal`: `crates/review-ui/src/tests.rs`: special_cases; the click was read only. |
 
 ### Edit / Review switch
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R20 | Switch in the toolbar (only linked projects): "Edit" (edits go up with the next sync) and "Review" (every change is a suggestion); Review is green when active; labels hidden below 1000 px. | index.html:749, 68 | missing | – | – |
-| R21 | The mode is stored per project folder (`olMode`). | index.html:6261, 6275 | missing | – | – |
-| R22 | Switching to Review: toast "Review: your changes are now suggestions (tracked changes) in Overleaf"; without sign-in a dialog offers "Sign in…". | index.html:6260 | missing | – | – |
-| R23 | In Review mode your insertions and deletions are marked at once like Overleaf's (word-wise: a replaced word is one deletion + one insertion; only the letters where a word just grew or shrank). | index.html:6155; review.js:143, 229 | missing | – | – |
-| R24 | Edits by Claude or other programs count as suggestions too; so do undo, redo, replace-all, paste and formatting. | index.html:2575, 1517 | missing | – | – |
-| R25 | Sending: 1.2 s after the last key, at the latest 6 s after the first one; one request at a time; does not block typing. | index.html:6182 | missing | – | – |
-| R26 | Badge on the switch: number of files with unsent suggestions, amber on problems; tooltip gives the reason. | index.html:6173 | missing | – | – |
-| R27 | States per change: "Sending…", "Not sent yet", "Waiting for sign-in", "Waiting — will retry", "Not sent (Edit mode)". | index.html:6172 | missing | – | – |
-| R28 | Failure: retry after 20, 40, 80, then every 120 s; no retry while not signed in. | index.html:6215 | missing | – | – |
-| R29 | Unsent suggestions survive a restart and offline work (`.cortex-review-local.json` with the text before the first unsent edit) and go out at the next opening. | index.html:6141, 6147 | missing | – | – |
-| R30 | Undoing an own deletion removes the tracked deletion in Overleaf instead of adding an insertion. | review.js:243 | missing | – | – |
-| R31 | A colleague changed the file meanwhile: both edits are merged character-wise; on a real conflict yours stays as a suggestion and a toast asks to check. | index.html:6210; review.js:199 | missing | – | – |
-| R32 | File not on Overleaf yet: toast "… is not on Overleaf yet — it will be uploaded with the next sync". | index.html:6202 | missing | – | – |
-| R33 | Switching back to Edit sends what is waiting first; if that fails: dialog "Your suggestions are not on Overleaf yet" with "Make them normal edits" or cancel. | index.html:6268 | missing | – | – |
-| R34 | Sync with unsent suggestions: dialog with Cancel, "Upload as normal edits", "Try again", "Sign in…" / "Sign in again…"; nothing is uploaded before the decision. | index.html:6279 | missing | – | – |
+| R20 | Switch in the toolbar (only linked projects): "Edit" (edits go up with the next sync) and "Review" (every change is a suggestion); Review is green when active; labels hidden below 1000 px. | index.html:749, 68 | done | review-ui/src/bar.rs `mode` | `crates/review-ui/src/tests.rs`: light_and_narrow; pictures compared with the old app |
+| R21 | The mode is stored per project folder (`olMode`). | index.html:6261, 6275 | done | review-ui/src/flows.rs `set_ol_mode` | `crates/review-ui/src/tests.rs`: review_mode |
+| R22 | Switching to Review: toast "Review: your changes are now suggestions (tracked changes) in Overleaf"; without sign-in a dialog offers "Sign in…". | index.html:6260 | done | review-ui/src/flows.rs `set_mode` | `crates/review-ui/src/tests.rs`: review_mode, sign_in |
+| R23 | In Review mode your insertions and deletions are marked at once like Overleaf's (word-wise: a replaced word is one deletion + one insertion; only the letters where a word just grew or shrank). | index.html:6155; review.js:143, 229 | done | text/src/{review,marks,diff}.rs | `crates/text/src/{review,marks,diff}.rs` tests: diff_words_exact_and_large, pending_and_ops; `crates/review-ui/src/tests.rs`: review_mode |
+| R24 | Edits by Claude or other programs count as suggestions too; so do undo, redo, replace-all, paste and formatting. | index.html:2575, 1517 | done | review-ui/src/state.rs | `crates/review-ui/src/tests.rs`: review_mode (undo), special_cases (another program); the other ways all go through the same buffer. |
+| R25 | Sending: 1.2 s after the last key, at the latest 6 s after the first one; one request at a time; does not block typing. | index.html:6182 | partly | review-ui/src/state.rs, review-ui/src/flows.rs `flush` | Sending and typing at the same time: `crates/review-ui/src/tests.rs`: review_mode, speed; the times were read only. |
+| R26 | Badge on the switch: number of files with unsent suggestions, amber on problems; tooltip gives the reason. | index.html:6173 | partly | review-ui/src/bar.rs | Picture overleaf-own; tooltip read only. |
+| R27 | States per change: "Sending…", "Not sent yet", "Waiting for sign-in", "Waiting — will retry", "Not sent (Edit mode)". | index.html:6172 | done | review-ui/src/state.rs `state_of` | `crates/review-ui/src/tests.rs`: review_mode, sign_in; "Not sent (Edit mode)" read only. |
+| R28 | Failure: retry after 20, 40, 80, then every 120 s; no retry while not signed in. | index.html:6215 | partly | review-ui/src/flows.rs `flush` | First repeat after 20 s: `crates/review-ui/src/tests.rs`: special_cases; the later ones read only. |
+| R29 | Unsent suggestions survive a restart and offline work (`.cortex-review-local.json` with the text before the first unsent edit) and go out at the next opening. | index.html:6141, 6147 | done | review-ui/src/disk.rs | `crates/review-ui/src/tests.rs`: review_mode |
+| R30 | Undoing an own deletion removes the tracked deletion in Overleaf instead of adding an insertion. | review.js:243 | done | text/src/review.rs, overleaf/src/web.rs | `crates/review-ui/src/tests.rs`: review_mode; `crates/overleaf/src/web_tests.rs` (local stand-in): track_deletions_and_undo |
+| R31 | A colleague changed the file meanwhile: both edits are merged character-wise; on a real conflict yours stays as a suggestion and a toast asks to check. | index.html:6210; review.js:199 | done | overleaf/src/web.rs `track`, text/src/diff.rs | `crates/review-ui/src/tests.rs`: special_cases; `crates/overleaf/src/web_tests.rs` (local stand-in): track_with_a_colleague; the toast on a conflict was read only. |
+| R32 | File not on Overleaf yet: toast "… is not on Overleaf yet — it will be uploaded with the next sync". | index.html:6202 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: special_cases |
+| R33 | Switching back to Edit sends what is waiting first; if that fails: dialog "Your suggestions are not on Overleaf yet" with "Make them normal edits" or cancel. | index.html:6268 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: sign_in |
+| R34 | Sync with unsent suggestions: dialog with Cancel, "Upload as normal edits", "Try again", "Sign in…" / "Sign in again…"; nothing is uploaded before the decision. | index.html:6279 | done | review-ui/src/flows.rs, review-ui/src/dialogs.rs | `crates/review-ui/src/tests.rs`: sign_in, light_and_narrow; "Upload as normal edits" and "Try again" read only. |
 
 ### Review panel
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R35 | Toolbar button "Comments" with the number of open comments (only linked projects) and Ctrl+Shift+R toggle the panel; if hidden behind another tab it comes to the front. Not linked: toast "Review shows Overleaf comments and changes — this project is not connected to Overleaf". | index.html:6300, 6305, 4332 | missing | – | – |
-| R36 | Header: grip "Review" (moves the panel), export, refresh (disabled while loading), ✕ "Hide (Ctrl+Shift+R)". | index.html:817 | missing | – | – |
-| R37 | Tabs "Current file" and "Overview". | index.html:822 | missing | – | – |
-| R38 | Filters: Open / Resolved / Open + resolved; All types / Comments / Changes; All authors / one author. With "Resolved" no changes are shown. | index.html:823, 6313 | missing | – | – |
-| R39 | Status line: "Loading from Overleaf…", "Updated 3 min ago" (+ "read-only access"), "Not signed in to Overleaf" with button, "… · saved copy", "Offline · showing the saved copy", "Not loaded yet — press Refresh"; refreshed every 60 s. | index.html:6343, 6582 | missing | – | – |
-| R40 | Data load at opening a project (saved copy first), after each sync and with Refresh; saved in `.cortex-review.json` (never uploaded) for offline use. | index.html:6015, 6021 | missing | – | – |
-| R41 | Cards are ordered by position; items without a place come last under "Unlocated — the text was changed or removed here". | index.html:6319, 6362 | missing | – | – |
-| R42 | Overview: collapsible file headers with "2 comments, 1 change"; "Accept all N" / "Reject all N" per file and "Accept all N changes in the project". | index.html:6366 | missing | – | – |
-| R43 | Empty texts: "Comments and tracked changes of the Overleaf project appear here.", "No matching comments or changes in this file.", "… in the project." | index.html:6364 | missing | – | – |
-| R44 | Comment card: quoted text (160 characters), all messages with author, dot and age, "Resolved by … · age", buttons; 3 px coloured left edge; resolved cards 75 % opacity. | index.html:6335 | missing | – | – |
-| R45 | Change card: author, age, Inserted / Deleted, text (400 characters; green underlined or red struck through), Accept, Reject. | index.html:6330 | missing | – | – |
-| R46 | Unavailable buttons are disabled with a reason: "Needs a connection to Overleaf — press Refresh", "This file uses a newer Overleaf format that Cortex can only show", "Your Overleaf account may not do this in this project". | index.html:6342 | missing | – | – |
-| R47 | Redrawing keeps drafts, focus, caret in text boxes and the scroll position. | index.html:6351, 6376 | missing | – | – |
-| R48 | Click on a card jumps to the place in the editor (opens the file, leaves the PDF tab) and selects the text; unlocated: toast "This text was changed or removed in your version". Text in cards can be selected without jumping. | index.html:6387, 6569 | missing | – | – |
-| R49 | Caret in a marked text (click or arrow keys, 120 ms) selects its card; the list follows editor scrolling (140 ms) unless the mouse or focus is in the panel. | index.html:6397 | missing | – | – |
-| R50 | Selecting an item hidden by a filter resets the filters. | index.html:6383 | missing | – | – |
+| R35 | Toolbar button "Comments" with the number of open comments (only linked projects) and Ctrl+Shift+R toggle the panel; if hidden behind another tab it comes to the front. Not linked: toast "Review shows Overleaf comments and changes — this project is not connected to Overleaf". | index.html:6300, 6305, 4332 | done | review-ui/src/bar.rs, app/src/ol.rs | app/e2e/overleaf.json (Ctrl+Shift+R), `crates/review-ui/src/tests.rs`: panel_and_toolbar; the toast read only. |
+| R36 | Header: grip "Review" (moves the panel), export, refresh (disabled while loading), ✕ "Hide (Ctrl+Shift+R)". | index.html:817 | done | review-ui/src/panel.rs, app/src/ol.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar; dragging the panel was read only. |
+| R37 | Tabs "Current file" and "Overview". | index.html:822 | done | review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar |
+| R38 | Filters: Open / Resolved / Open + resolved; All types / Comments / Changes; All authors / one author. With "Resolved" no changes are shown. | index.html:823, 6313 | partly | review-ui/src/panel.rs, review-ui/src/state.rs `pass` | Open, Resolved, all: `crates/review-ui/src/tests.rs`: panel_and_toolbar, special_cases; type and author read only. |
+| R39 | Status line: "Loading from Overleaf…", "Updated 3 min ago" (+ "read-only access"), "Not signed in to Overleaf" with button, "… · saved copy", "Offline · showing the saved copy", "Not loaded yet — press Refresh"; refreshed every 60 s. | index.html:6343, 6582 | partly | review-ui/src/panel.rs | "Updated": pictures; the other states and the 60 s were read only. |
+| R40 | Data load at opening a project (saved copy first), after each sync and with Refresh; saved in `.cortex-review.json` (never uploaded) for offline use. | index.html:6015, 6021 | done | review-ui/src/flows.rs `refresh`, review-ui/src/disk.rs | `crates/review-ui/src/tests.rs`: all; reading the saved copy offline was read only. |
+| R41 | Cards are ordered by position; items without a place come last under "Unlocated — the text was changed or removed here". | index.html:6319, 6362 | partly | review-ui/src/panel.rs | Order: pictures; "Unlocated" read only. |
+| R42 | Overview: collapsible file headers with "2 comments, 1 change"; "Accept all N" / "Reject all N" per file and "Accept all N changes in the project". | index.html:6366 | done | review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar, actions; pictures compared with the old app |
+| R43 | Empty texts: "Comments and tracked changes of the Overleaf project appear here.", "No matching comments or changes in this file.", "… in the project." | index.html:6364 | partly | review-ui/src/panel.rs | Read only. |
+| R44 | Comment card: quoted text (160 characters), all messages with author, dot and age, "Resolved by … · age", buttons; 3 px coloured left edge; resolved cards 75 % opacity. | index.html:6335 | done | review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar; pictures compared with the old app |
+| R45 | Change card: author, age, Inserted / Deleted, text (400 characters; green underlined or red struck through), Accept, Reject. | index.html:6330 | done | review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar; pictures compared with the old app |
+| R46 | Unavailable buttons are disabled with a reason: "Needs a connection to Overleaf — press Refresh", "This file uses a newer Overleaf format that Cortex can only show", "Your Overleaf account may not do this in this project". | index.html:6342 | partly | review-ui/src/state.rs, review-ui/src/panel.rs | The rights: `crates/review-ui/src/tests.rs`: special_cases; the texts were read only. |
+| R47 | Redrawing keeps drafts, focus, caret in text boxes and the scroll position. | index.html:6351, 6376 | partly | review-ui/src/panel.rs | Drafts are kept in the state and egui keeps focus and caret; read only. |
+| R48 | Click on a card jumps to the place in the editor (opens the file, leaves the PDF tab) and selects the text; unlocated: toast "This text was changed or removed in your version". Text in cards can be selected without jumping. | index.html:6387, 6569 | done | review-ui/src/flows.rs `go_to` | `crates/review-ui/src/tests.rs`: panel_and_toolbar (also into another file); unlocated read only. |
+| R49 | Caret in a marked text (click or arrow keys, 120 ms) selects its card; the list follows editor scrolling (140 ms) unless the mouse or focus is in the panel. | index.html:6397 | partly | review-ui/src/state.rs | Caret selects the card: `crates/review-ui/src/tests.rs`: marks; following the scrolling read only. |
+| R50 | Selecting an item hidden by a filter resets the filters. | index.html:6383 | done | review-ui/src/state.rs `select` | `crates/review-ui/src/tests.rs`: special_cases |
 
 ### Comment actions
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R51 | Reply box in the selected open comment: Enter sends, Shift+Enter new line, Escape leaves; grows to 180 px. | index.html:6339, 6560 | missing | – | – |
-| R52 | "Resolve" / "Reopen". | index.html:6432 | missing | – | – |
-| R53 | Menu on a message: Edit (own only), "Delete reply…" (own), "Delete comment…" (whole thread); deletions ask "Delete this comment? … cannot be undone." | index.html:6577, 6433 | missing | – | – |
-| R54 | All actions show at once and are taken back with a message when Overleaf refuses ("Reply not sent — Overleaf is not reachable"); the typed text is kept. | index.html:6411, 6425 | missing | – | – |
-| R55 | New comment: Ctrl+Shift+M, button "Add comment", or context menu "Add Overleaf comment…" on a selection; a compose card with the quoted text opens on top and gets the focus. | index.html:6508, 4333, 6542 | missing | – | – |
-| R56 | Nothing selected: toast "Select the text you want to comment on first". Read-only account: toast. | index.html:6510 | missing | – | – |
-| R57 | Commented text stays marked while composing and moves with typing; if it was removed: "The text for this comment was removed". Escape or Cancel closes. | index.html:6064, 6520, 6564 | missing | – | – |
-| R58 | File differs from Overleaf: "Sync with Overleaf first?" → "Sync and comment", then the comment is placed. | index.html:6530 | missing | – | – |
-| R59 | A new comment appears at once ("Comment added in Overleaf"). | index.html:6524 | missing | – | – |
+| R51 | Reply box in the selected open comment: Enter sends, Shift+Enter new line, Escape leaves; grows to 180 px. | index.html:6339, 6560 | done | review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar; the height read only. |
+| R52 | "Resolve" / "Reopen". | index.html:6432 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: actions |
+| R53 | Menu on a message: Edit (own only), "Delete reply…" (own), "Delete comment…" (whole thread); deletions ask "Delete this comment? … cannot be undone." | index.html:6577, 6433 | done | review-ui/src/panel.rs, review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar, actions |
+| R54 | All actions show at once and are taken back with a message when Overleaf refuses ("Reply not sent — Overleaf is not reachable"); the typed text is kept. | index.html:6411, 6425 | done | review-ui/src/flows.rs `thread` | `crates/review-ui/src/tests.rs`: actions |
+| R55 | New comment: Ctrl+Shift+M, button "Add comment", or context menu "Add Overleaf comment…" on a selection; a compose card with the quoted text opens on top and gets the focus. | index.html:6508, 4333, 6542 | done | review-ui/src/flows.rs `new_comment`, app/src/ol.rs | `crates/review-ui/src/tests.rs`: panel_and_toolbar (button), review_mode; Ctrl+Shift+M and the menu read only. |
+| R56 | Nothing selected: toast "Select the text you want to comment on first". Read-only account: toast. | index.html:6510 | partly | review-ui/src/flows.rs | Nothing selected: `crates/review-ui/src/tests.rs`: special_cases; read-only account read only. |
+| R57 | Commented text stays marked while composing and moves with typing; if it was removed: "The text for this comment was removed". Escape or Cancel closes. | index.html:6064, 6520, 6564 | done | review-ui/src/state.rs, review-ui/src/panel.rs | `crates/review-ui/src/tests.rs`: special_cases, panel_and_toolbar |
+| R58 | File differs from Overleaf: "Sync with Overleaf first?" → "Sync and comment", then the comment is placed. | index.html:6530 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: comment_needs_sync |
+| R59 | A new comment appears at once ("Comment added in Overleaf"). | index.html:6524 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: review_mode, comment_needs_sync |
 
 ### Accept and reject
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R60 | Accept one, a selection, a file or the project; the text stays, the mark disappears; toast "N changes accepted". | index.html:6442 | missing | – | – |
-| R61 | "Accept all" / "Reject all" ask first and respect the filters. | index.html:6501 | missing | – | – |
-| R62 | Reject in Edit mode: needs a synced state (asks "Sync with Overleaf first?"), rejects in Overleaf, then fetches the text by sync (up to 3 tries, 2.5 s apart) and compiles. | index.html:6462, 6466 | missing | – | – |
-| R63 | Reject in Review mode: the editor text changes at once, no Git sync. | index.html:6484 | missing | – | – |
-| R64 | Own unsent change: Accept makes it a normal edit ("uploaded as a normal edit with the next sync"), Reject undoes it in the text ("N changes undone"). | index.html:6238, 6244 | missing | – | – |
-| R65 | Rights: owner / editor accept and reject; reviewer comments and suggests; viewer reads only. | index.html:6296 | missing | – | – |
-| R66 | Editor context menu on a mark: "Show comment" / "Show change (inserted by X)", "Accept change", "Reject change" (up to 3 items); with a selection "Accept / Reject N changes in selection". | index.html:6535 | missing | – | – |
+| R60 | Accept one, a selection, a file or the project; the text stays, the mark disappears; toast "N changes accepted". | index.html:6442 | done | review-ui/src/flows.rs `accept` | `crates/review-ui/src/tests.rs`: actions |
+| R61 | "Accept all" / "Reject all" ask first and respect the filters. | index.html:6501 | done | review-ui/src/flows.rs `bulk` | `crates/review-ui/src/tests.rs`: actions (accept all); reject all and the filters read only. |
+| R62 | Reject in Edit mode: needs a synced state (asks "Sync with Overleaf first?"), rejects in Overleaf, then fetches the text by sync (up to 3 tries, 2.5 s apart) and compiles. | index.html:6462, 6466 | done | review-ui/src/flows.rs `reject` | `crates/review-ui/src/tests.rs`: actions; waiting and asking again read only. |
+| R63 | Reject in Review mode: the editor text changes at once, no Git sync. | index.html:6484 | done | review-ui/src/flows.rs `reject` | `crates/review-ui/src/tests.rs`: special_cases |
+| R64 | Own unsent change: Accept makes it a normal edit ("uploaded as a normal edit with the next sync"), Reject undoes it in the text ("N changes undone"). | index.html:6238, 6244 | done | review-ui/src/flows.rs | `crates/review-ui/src/tests.rs`: actions |
+| R65 | Rights: owner / editor accept and reject; reviewer comments and suggests; viewer reads only. | index.html:6296 | done | review-ui/src/state.rs, overleaf/src/web.rs | `crates/review-ui/src/tests.rs`: special_cases; `crates/overleaf/src/web_tests.rs` (local stand-in): review_refusals, reject_refusals, track_refusals |
+| R66 | Editor context menu on a mark: "Show comment" / "Show change (inserted by X)", "Accept change", "Reject change" (up to 3 items); with a selection "Accept / Reject N changes in selection". | index.html:6535 | partly | review-ui/src/engine.rs `menu`, app/src/ol.rs | Read only. |
 
 ### Export
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R67 | CSV of all comments and changes: File;Line;Type;Text;Author;Time (UTC);Message;Resolved — semicolon, UTF-8 with BOM, CRLF, one row per message; cells starting with `= + - @` are prefixed with `'`. | review.js:259 | missing | – | – |
-| R68 | Save dialog with "<project> review.csv", toast "Saved: …". | index.html:6548 | missing | – | – |
+| R67 | CSV of all comments and changes: File;Line;Type;Text;Author;Time (UTC);Message;Resolved — semicolon, UTF-8 with BOM, CRLF, one row per message; cells starting with `= + - @` are prefixed with `'`. | review.js:259 | done | overleaf/src/model.rs `csv` | `model::tests::csv_quoting_order_no_formulas` |
+| R68 | Save dialog with "<project> review.csv", toast "Saved: …". | index.html:6548 | done | review-ui/src/flows.rs `export` | `crates/review-ui/src/tests.rs`: actions |
 
 ### Protocol (electron/overleaf-web.js)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| R69 | Reads user id, CSRF token, mail and real-time address from the page's meta tags; the CSRF token is reused for 4 minutes and renewed once after a 403. | electron/overleaf-web.js:27, 152, 162 | missing | – | – |
-| R70 | Real-time service: socket.io 0.9 over HTTP long polling (handshake, `type:id:endpoint:data`, heartbeats, acks; 15 s ack limit). | electron/overleaf-web.js:92 | missing | – | – |
-| R71 | Documents are read with `joinDoc` (lines, version, ranges; text arrives as UTF-8 bytes in a string); at most 80 documents per refresh. | electron/overleaf-web.js:185, 217 | missing | – | – |
-| R72 | REST: threads, ranges, messages (post, edit, delete own), resolve, reopen, delete thread, accept changes. | electron/overleaf-web.js:236, 258 | missing | – | – |
-| R73 | Edits: `applyOtUpdate` with operations from the end to the start; tracked ones carry a seed of 18 hex characters. | electron/overleaf-web.js:267, 308 | missing | – | – |
-| R74 | Refused update: read again and retry once. Lost answer: read back whether it arrived; never sent twice. | electron/overleaf-web.js:277, 299 | missing | – | – |
-| R75 | Comment: message first, then the mark; if the mark fails the message is deleted again. | electron/overleaf-web.js:339 | missing | – | – |
-| R76 | Reject rebuilds the original text exactly, also for a replaced word at the same place. | electron/overleaf-web.js:60 | missing | – | – |
-| R77 | Newer document format: shown read-only from `/ranges`, never edited. | electron/overleaf-web.js:201, 25 | missing | – | – |
-| R78 | Every failure comes back as a state (not signed in, unreachable, unsupported, gone, out of sync), never as a crash; logs contain neither texts nor cookies. | electron/overleaf-web.js:24; electron/main.js:579 | missing | – | – |
-| R79 | Algorithms to port with their tests: anchor, shift, lineHunks, seqDiff (Myers), diff, merge3, contains, pending, trackOps, slots, csv. | review.js:273; tests/review.test.js:12 | missing | – | – |
-| R80 | Protocol tests against the stand-in: reading, thread actions, accept, reject, comment, track, colleague edits, lost answers, rights. | tests/overleaf-web.test.js:16, 40, 59, 66, 82, 124, 158, 167 | missing | – | – |
-| R81 | End-to-end: Review mode typing / undo / comment / sync; quitting with an unsent edit while offline; the next start sends it. | tests/e2e-review.js:3 | missing | – | – |
+| R69 | Reads user id, CSRF token, mail and real-time address from the page's meta tags; the CSRF token is reused for 4 minutes and renewed once after a 403. | electron/overleaf-web.js:27, 152, 162 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): review_with_file_position_author_and_time, thread_errors; the 4 minutes read only. |
+| R70 | Real-time service: socket.io 0.9 over HTTP long polling (handshake, `type:id:endpoint:data`, heartbeats, acks; 15 s ack limit). | electron/overleaf-web.js:92 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in); also against tests/fake-overleaf.js where Node is installed: against_the_old_stand_in. The 15 s limit read only. |
+| R71 | Documents are read with `joinDoc` (lines, version, ranges; text arrives as UTF-8 bytes in a string); at most 80 documents per refresh. | electron/overleaf-web.js:185, 217 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): review_with_file_position_author_and_time; the limit of 80 read only. |
+| R72 | REST: threads, ranges, messages (post, edit, delete own), resolve, reopen, delete thread, accept changes. | electron/overleaf-web.js:236, 258 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): thread_actions, accept, thread_errors |
+| R73 | Edits: `applyOtUpdate` with operations from the end to the start; tracked ones carry a seed of 18 hex characters. | electron/overleaf-web.js:267, 308 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): track_an_insertion, track_deletions_and_undo |
+| R74 | Refused update: read again and retry once. Lost answer: read back whether it arrived; never sent twice. | electron/overleaf-web.js:277, 299 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): track_lost_answers_and_retries, reject_retries_once_and_never_twice |
+| R75 | Comment: message first, then the mark; if the mark fails the message is deleted again. | electron/overleaf-web.js:339 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): new_comment, comment_failures |
+| R76 | Reject rebuilds the original text exactly, also for a replaced word at the same place. | electron/overleaf-web.js:60 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): reject, reject_everything |
+| R77 | Newer document format: shown read-only from `/ranges`, never edited. | electron/overleaf-web.js:201, 25 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): newer_format_is_read_only |
+| R78 | Every failure comes back as a state (not signed in, unreachable, unsupported, gone, out of sync), never as a crash; logs contain neither texts nor cookies. | electron/overleaf-web.js:24; electron/main.js:579 | done | overleaf/src/web.rs | `crates/overleaf/src/web_tests.rs` (local stand-in): review_refusals, reject_refusals, comment_failures; log: `crates/review-ui/src/tests.rs`: review_mode |
+| R79 | Algorithms to port with their tests: anchor, shift, lineHunks, seqDiff (Myers), diff, merge3, contains, pending, trackOps, slots, csv. | review.js:273; tests/review.test.js:12 | done | text/src/{review,marks,diff}.rs | `crates/text/src/{review,marks,diff}.rs` tests |
+| R80 | Protocol tests against the stand-in: reading, thread actions, accept, reject, comment, track, colleague edits, lost answers, rights. | tests/overleaf-web.test.js:16, 40, 59, 66, 82, 124, 158, 167 | done | overleaf/src/web_tests.rs | All of `web_tests.rs` |
+| R81 | End-to-end: Review mode typing / undo / comment / sync; quitting with an unsent edit while offline; the next start sends it. | tests/e2e-review.js:3 | done | review-ui/src/tests.rs | review_mode (without the app around it); app/e2e/overleaf.json has no web session. |
 
 ## System: files, processes, window state, install, updates
 

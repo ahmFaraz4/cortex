@@ -30,6 +30,7 @@ regex = { workspace = true }
 image = { workspace = true }
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 arboard = { version = "3.6", default-features = false }
+log = "0.4"
 winit = { version = "0.30", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

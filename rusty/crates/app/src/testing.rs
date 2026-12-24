@@ -8,15 +8,22 @@ use std::{path::{Path, PathBuf}, sync::Arc};
 pub fn script() -> Option<PathBuf> { std::env::var_os("RUSTYCORTEX_TEST").filter(|v| !v.is_empty()).map(PathBuf::from) }
 /// Texts painted in the last frame.
 type Texts = Arc<Mutex<Vec<(String, Rect)>>>;
-struct Spy(Texts);
+/// A frame that ordered no second one must not have been out of date: the next one, without events, has to look the same.
+#[derive(Default)]
+pub struct Stale { last: Vec<epaint::ClippedShape>, pub check: bool, pub checked: u32, pub found: Vec<String> }
+pub type StaleRef = Arc<Mutex<Stale>>;
+struct Spy(Texts, StaleRef);
 impl Plugin for Spy {
     fn debug_name(&self) -> &'static str { "test texts" }
     fn output_hook(&mut self, _: &Context, o: &mut FullOutput) {
         fn walk(s: &Shape, clip: Rect, v: &mut Vec<(String, Rect)>) { match s { Shape::Vec(l) => l.iter().for_each(|s| walk(s, clip, v)), Shape::Text(t) => { let r = t.visual_bounding_rect().intersect(clip); if r.is_positive() { v.push((t.galley.text().to_string(), r)); } } _ => {} } }
         let mut v = vec![]; for c in &o.shapes { walk(&c.shape, c.clip_rect, &mut v); } *self.0.lock() = v;
+        let mut s = self.1.lock(); if std::mem::take(&mut s.check) { s.checked += 1; if s.last != o.shapes { let d = s.last.iter().zip(&o.shapes).find(|(a, b)| a != b).map_or(format!("{} instead of {} shapes", s.last.len(), o.shapes.len()), |(a, b)| format!("{:?} -> {:?}", a.shape, b.shape).chars().take(400).collect()); if s.found.len() < 20 { s.found.push(d); } } }
+        s.last = o.shapes.clone();
     }
 }
-pub struct Test { steps: Vec<Value>, i: usize, dir: PathBuf, shots: PathBuf, texts: Texts, queue: std::collections::VecDeque<Vec<Event>>, since: f64, began: bool, mods: Modifiers, mouse: Pos2, calm: u32, shot: Arc<Mutex<Option<Result<(), String>>>>, pub failed: Option<String>, done: bool, t0: std::time::Instant }
+pub struct Test { pub stale: StaleRef, /// a frame without events after each batch, so that every one is compared
+    gaps: bool, skip: bool, steps: Vec<Value>, i: usize, dir: PathBuf, shots: PathBuf, texts: Texts, queue: std::collections::VecDeque<Vec<Event>>, since: f64, began: bool, mods: Modifiers, mouse: Pos2, calm: u32, aim: Option<(Pos2, u32)>, shot: Arc<Mutex<Option<Result<(), String>>>>, pub failed: Option<String>, done: bool, t0: std::time::Instant }
 /// What the test sees of the app.
 pub trait Host { fn state(&mut self) -> Value; fn place(&self, name: &str) -> Option<Rect>; /// nothing is being loaded, saved or compiled
     fn idle(&mut self) -> bool; fn command(&mut self, k: &str, v: &Value) -> Result<bool, String>; fn quit(&mut self); }
@@ -31,15 +38,16 @@ fn has(v: &Value, want: &Value) -> bool { match (v, want) { (Value::String(a), V
 impl Test {
     pub fn load(ctx: &Context, f: &Path) -> Result<Test, String> {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?).map_err(|e| e.to_string())?;
-        let run = std::env::var("RUSTYCORTEX_TEST_RUN").unwrap_or_default(); let steps = v[format!("steps{run}")].as_array().or(v["steps"].as_array()).or(v.as_array()).cloned().ok_or("no steps")?; let texts = Texts::default(); ctx.add_plugin(Spy(texts.clone()));
+        let run = std::env::var("RUSTYCORTEX_TEST_RUN").unwrap_or_default(); let steps = v[format!("steps{run}")].as_array().or(v["steps"].as_array()).or(v.as_array()).cloned().ok_or("no steps")?; let (texts, stale) = (Texts::default(), StaleRef::default()); ctx.add_plugin(Spy(texts.clone(), stale.clone()));
         let env = |k: &str, d: PathBuf| std::env::var_os(k).map_or(d, PathBuf::from); let dir = f.parent().unwrap_or(Path::new(".")).to_path_buf();
-        Ok(Test { steps, i: 0, dir: env("RUSTYCORTEX_TEST_DIR", dir.clone()), shots: env("RUSTYCORTEX_SHOTS", dir), texts, queue: Default::default(), since: 0.0, began: false, mods: Modifiers::NONE, mouse: pos2(5.0, 400.0), calm: 0, shot: Default::default(), failed: None, done: false, t0: std::time::Instant::now() })
+        Ok(Test { stale, gaps: false, skip: false, steps, i: 0, dir: env("RUSTYCORTEX_TEST_DIR", dir.clone()), shots: env("RUSTYCORTEX_SHOTS", dir), texts, queue: Default::default(), since: 0.0, began: false, mods: Modifiers::NONE, mouse: pos2(5.0, 400.0), calm: 0, aim: None, shot: Default::default(), failed: None, done: false, t0: std::time::Instant::now() })
     }
     fn path(&self, p: &str) -> PathBuf { let p = Path::new(p); if p.is_absolute() { p.into() } else { self.dir.join(p) } }
     /// One batch of events per frame.
     pub fn input(&mut self, raw: &mut RawInput) {
         raw.events.retain(|e| !matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::WindowFocused(_)));   // the real mouse stays out of it
         raw.focused = true;
+        self.skip = self.gaps && !self.skip; if self.skip { return; }
         if let Some(e) = self.queue.pop_front() { for e in e { if let Event::ModifiersChanged(m) = &e { self.mods = *m; } raw.events.push(e); } }
     }
     fn press(&mut self, m: Modifiers, k: Key) {
@@ -93,7 +101,8 @@ impl Test {
             "hold" | "release" => { let mut m = self.mods; for p in s.split('+') { let on = k == "hold"; match p { "Ctrl" => { m.ctrl = on; m.command = on; } "Shift" => m.shift = on, "Alt" => m.alt = on, _ => {} } } self.queue.push_back(vec![Event::ModifiersChanged(m)]); Ok(true) }
             "move" => { let Some(p) = self.at(v, h) else { return Ok(false) }; self.moved(p); Ok(true) }
             "click" => {
-                let Some(p) = self.at(v, h) else { return Ok(false) }; self.moved(p); self.queue.push_back(vec![]); let b = match st["button"].as_str() { Some("right") => PointerButton::Secondary, Some("middle") => PointerButton::Middle, _ => PointerButton::Primary };
+                // a menu or dialog may still be opening: the place has to stay the same for three frames
+                let Some(p) = self.at(v, h) else { self.aim = None; return Ok(false) }; let n = self.aim.filter(|a| a.0 == p).map_or(1, |a| a.1 + 1); self.aim = Some((p, n)); if n < 3 { return Ok(false); } self.aim = None; self.moved(p); self.queue.push_back(vec![]); let b = match st["button"].as_str() { Some("right") => PointerButton::Secondary, Some("middle") => PointerButton::Middle, _ => PointerButton::Primary };
                 let old = self.mods; if let Some((m, _)) = st["mods"].as_str().and_then(|m| key(&format!("{m}+A"))) { self.queue.push_back(vec![Event::ModifiersChanged(m)]); self.mods = m; }
                 for _ in 0..st["count"].as_u64().unwrap_or(1) { self.button(b, true); self.button(b, false); } if self.mods != old { self.queue.push_back(vec![Event::ModifiersChanged(old)]); self.mods = old; } Ok(true)
             }
@@ -102,6 +111,7 @@ impl Test {
                 for i in 1..=12 { self.moved(a + (b - a) * i as f32 / 12.0); } if let Some(p) = v["hold_shot"].as_str() { self.shoot(ctx, self.shots.join(p)); } for _ in 0..4 { self.queue.push_back(vec![]); } if v["drop"] != false { self.button(PointerButton::Primary, false); } Ok(true)
             }
             "wheel" => { let d = v.as_f64().unwrap_or(-3.0) as f32; self.queue.push_back(vec![Event::MouseWheel { unit: MouseWheelUnit::Line, delta: vec2(0.0, d), phase: TouchPhase::Move, source: MouseWheelSource::Wheel, modifiers: self.mods }]); Ok(true) }
+            "gaps" => { self.gaps = v == true; Ok(true) }
             "wait" => Ok(t * 1000.0 >= v.as_f64().unwrap_or(0.0)),
             "wait_idle" => { self.calm = if h.idle() { self.calm + 1 } else { 0 }; Ok(self.calm > 5) }
             "assert" | "wait_for" => { let s = h.state(); let bad = v.as_object().and_then(|o| o.iter().find(|(p, w)| !has(s.pointer(p).unwrap_or(&Value::Null), w))); match bad { None => Ok(true), Some(_) if k == "wait_for" => Ok(false), Some((p, w)) => Err(format!("{p} is {} instead of {w}", s.pointer(p).unwrap_or(&Value::Null))) } }

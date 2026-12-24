@@ -12,20 +12,22 @@ pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, dlgs: Dialogs, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
     look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, /// projects that are asked before the window closes
     ask: Vec<u64>, opening: Vec<String>, lost: Vec<crash::Lost>,
-    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool, /// project shown now and since when, for the fade
+    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, trace: bool, frames: u64, folder_open: bool, /// project shown now and since when, for the fade
     front: (Option<u64>, f64), /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
-    down: std::collections::HashSet<Key>,
+    down: std::collections::HashSet<Key>, typing: crate::quiet::Typing, /// the surroundings of the editor before the keys of this frame
+    before: Option<String>, /// tests: the last frame got typed keys and ordered no second one; its picture is compared with the next
+    quiet: bool, stale: Option<testing::StaleRef>,
 }
 const HOME_ID: u64 = 0;
 
 impl App {
     pub fn new(cc: &eframe::CreationContext, open: Option<String>, test: Option<std::path::PathBuf>, failed: Arc<AtomicBool>) -> Result<App, String> {
-        let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; o.input_options.line_scroll_speed = 100.0; });
+        let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; o.input_options.line_scroll_speed = 100.0; o.input_options.max_click_duration = f64::INFINITY; /* as in a browser, and slow drawing must not eat clicks */ });
         let mut g = G::new(ctx, rc_project::home::load_or_import(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
         if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let sys = settings_ui::sys(test.is_some()); g.sv = crate::ol::services(&sys, test.is_some()); let home = Home::new(&g, sys.clone()); let dlgs = Dialogs::new(&g, sys);
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
-        let a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, front: (None, 0.0), down: Default::default() };
+        let mut a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, trace: std::env::var_os("RUSTYCORTEX_TRACE").is_some(), frames: 0, folder_open: false, front: (None, 0.0), down: Default::default(), typing: Default::default(), before: None, quiet: false, stale: None }; a.stale = a.test.as_ref().map(|t| t.stale.clone());
         a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
     }
     fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
@@ -134,7 +136,7 @@ impl App {
             Msg::Opened(p, r) => { self.opening.retain(|x| *x != p); match r { Ok(o) => self.new_tab(o), Err(e) => { if !self.g.home { self.show_home(); } if e.starts_with("Folder not found") { self.home.relocate(&p); } else { self.g.toast(e); } self.check_gone(); } } }
             Msg::Gone(l) => self.home.gone = l, Msg::Lost(l) => self.lost = l,
         } }
-        for p in &mut self.projs { p.poll(&mut self.g); }
+        let act = self.g.active; for p in &mut self.projs { self.g.hold = self.before.is_some() && act == Some(p.id); p.poll(&mut self.g); self.g.hold = false; }
         for id in self.projs.iter().filter(|p| p.closed()).map(|p| p.id).collect::<Vec<_>>() { self.drop_tab(id); }
     }
     /// Window position: noted 400 ms after a change.
@@ -194,10 +196,16 @@ impl eframe::App for App {
         let v = raw.viewport().clone(); let free = !v.maximized.unwrap_or(false) && !v.fullscreen.unwrap_or(false); let r = ctx.content_rect();
         if free && self.test.is_none() { raw.events.retain(|e| match e { Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, .. } if let Some(d) = titlebar::edge(*pos, r) => { ctx.send_viewport_cmd(ViewportCommand::BeginResize(d)); false } _ => true }); }
         let ev = std::mem::take(&mut raw.events); raw.events = ev.into_iter().filter(|e| match e { Event::Key { key, pressed: true, modifiers, .. } => { let again = !self.down.insert(*key); !self.shortcut(*key, *modifiers, again) } Event::Key { key, .. } => { self.down.remove(key); true } Event::WindowFocused(_) => { self.down.clear(); true } _ => true }).collect();
+        let q = !self.g.home && self.g.split.is_none() && !self.dialog_open() && self.g.menu.is_none() && self.sw.is_none() && self.g.active.and_then(|a| self.at(a)).is_some_and(|i| self.projs[i].in_editor(ctx));
         let mut c = self.ctrl; for e in &raw.events { if let Event::ModifiersChanged(m) = e { c = m.command; } } if self.ctrl && !c { self.end_switch(true); } self.ctrl = c; if raw.events.iter().any(|e| matches!(e, Event::WindowFocused(false))) { self.end_switch(false); }
+        if q { self.typing.take(raw); }
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
-        self.frames += 1; self.g.now = ctx.input(|i| i.time); self.g.focus = ctx.input(|i| i.focused);
+        let typed = self.typing.give(ctx);
+        if self.quiet && ctx.input(|i| i.time) - self.g.now < 0.2 && !typed && !ctx.requested_repaint_last_pass() && ctx.input(|i| i.events.is_empty()) && let Some(s) = &self.stale { s.lock().check = true; } self.quiet = typed;
+        // diagnosis: which frame was painted for what (`RUSTYCORTEX_TRACE=1`)
+        if self.trace { let ev: Vec<_> = ctx.input(|i| i.events.iter().map(|e| format!("{e:?}").split(['(', ' ']).next().unwrap_or("").to_string()).collect()); eprintln!("frame {} {:.3} {ev:?} {:?}", self.frames, ctx.input(|i| i.time), ctx.repaint_causes().iter().map(|c| c.to_string()).collect::<Vec<_>>()); }
+        self.frames += 1; self.g.now = ctx.input(|i| i.time); self.g.focus = ctx.input(|i| i.focused); self.before = self.g.active.filter(|_| typed).and_then(|a| self.at(a)).map(|i| self.projs[i].around());
         if self.g.focus && !self.was_focused { for p in &mut self.projs { p.focused(); } } self.was_focused = self.g.focus;
         self.g.modal = self.dialog_open(); self.theme(ctx); self.poll(ctx);
         if let Some(mut t) = self.test.take() { t.step(ctx, self); if t.failed.is_some() { self.failed.store(true, Ordering::Relaxed); } self.test = Some(t); }
@@ -222,6 +230,8 @@ impl eframe::App for App {
         let t = self.shown_title.clone(); if self.title.ui(&ctx, &t, frame.winit_window()) { self.ask_close(); } let c = self.title.close; self.g.name(|| "tbClose".into(), c);
         let v = ctx.input(|i| (i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false), i.pointer.latest_pos())); if !v.0 && let Some(d) = v.1.and_then(|p| titlebar::edge(p, r)) { ctx.set_cursor_icon(titlebar::edge_cursor(d)); }
         if self.acts() { self.sync_tabs(); ctx.request_repaint(); }
+        // typed: one more frame only if something drawn before the editor has to change (dot of the tab, status)
+        if let Some(b) = self.before.take() && let Some(i) = self.g.active.and_then(|a| self.at(a)) { self.projs[i].arm(&self.g); if self.projs[i].around() != b { self.quiet = false; ctx.request_repaint_after(std::time::Duration::from_millis(1)); } }
     }
     fn clear_color(&self, _: &Visuals) -> [f32; 4] { self.look.0.map_or([0.07, 0.07, 0.08, 1.0], |t| Rgba::from(t.bg).to_array()) }
     fn on_exit(&mut self) { for p in &mut self.projs { p.keep_unsaved(); } self.g.finish(); }
@@ -258,7 +268,7 @@ fn divider(ui: &mut Ui, id: &str, r: Rect, g: &mut G) -> Option<f32> {
 impl testing::Host for App {
     fn state(&mut self) -> Value {
         let act = self.g.active.and_then(|a| self.at(a)); let p = act.map(|i| self.projs[i].state()).unwrap_or(Value::Null);
-        json!({"home": self.g.home, "dlg": self.dlgs.name(), "home_dlg": self.home.dialog_open(), "tabs": self.projs.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), "active": act.map(|i| self.projs[i].name.clone()), "split": self.g.split.is_some(), "splits": self.g.split.map(|(a, b)| [a, b].map(|x| self.at(x).map(|i| self.projs[i].name.clone()))), "split_side": self.g.s.split_side, "split_w": self.g.s.split_w, "toast": self.g.toast.text(), "toasts": self.g.toast_log, "title": self.shown_title, "titlebar": self.title.slide.on, "menu": self.g.menu.is_some(), "switcher": self.sw.as_ref().map(|s| s.list[s.i].label.clone()), "switcher_list": self.sw.as_ref().map(|s| s.list.iter().map(|e| format!("{}/{}", e.group, e.label)).collect::<Vec<_>>()), "frames": self.frames, "p": p, "theme": self.look.0.map(|t| t.name), "lost": self.lost.len(), "gone": self.home.gone.len(), "sel": self.g.sel.len()})
+        json!({"stale": self.stale.as_ref().map(|s| s.lock().found.clone()), "compared": self.stale.as_ref().map(|s| s.lock().checked), "home": self.g.home, "dlg": self.dlgs.name(), "home_dlg": self.home.dialog_open(), "tabs": self.projs.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), "active": act.map(|i| self.projs[i].name.clone()), "split": self.g.split.is_some(), "splits": self.g.split.map(|(a, b)| [a, b].map(|x| self.at(x).map(|i| self.projs[i].name.clone()))), "split_side": self.g.s.split_side, "split_w": self.g.s.split_w, "toast": self.g.toast.text(), "toasts": self.g.toast_log, "title": self.shown_title, "titlebar": self.title.slide.on, "menu": self.g.menu.is_some(), "switcher": self.sw.as_ref().map(|s| s.list[s.i].label.clone()), "switcher_list": self.sw.as_ref().map(|s| s.list.iter().map(|e| format!("{}/{}", e.group, e.label)).collect::<Vec<_>>()), "frames": self.frames, "p": p, "theme": self.look.0.map(|t| t.name), "lost": self.lost.len(), "gone": self.home.gone.len(), "sel": self.g.sel.len()})
     }
     fn place(&self, n: &str) -> Option<Rect> { self.g.names.as_ref()?.iter().rev().find(|x| x.0 == n).map(|x| x.1) }
     fn idle(&mut self) -> bool { self.opening.is_empty() && self.projs.iter().all(|p| p.idle()) && !self.folder_open && !self.dlgs.busy() && !self.home.loading() }
@@ -267,7 +277,7 @@ impl testing::Host for App {
             "open" => self.g.act(0, Act::OpenProject(v.as_str().unwrap_or("").into())),
             "settings" => { let mut j = serde_json::to_value(&self.g.s).map_err(|e| e.to_string())?; for (k, x) in v.as_object().into_iter().flatten() { j[k] = x.clone(); } self.g.s = Settings::parse(&j.to_string()).ok_or("bad settings")?; self.g.save(); }
             "update_ready" => self.dlgs.update.up.set_status(rc_update::Status { state: rc_update::State::Ready, version: "9.9.9".into(), ..Default::default() }),
-            "panic" => panic!("test"),
+            "hold_saves" => self.g.hold_saves = true, "panic" => panic!("test"),
             _ => { let Some(i) = self.g.active.and_then(|a| self.at(a)) else { return Err(format!("unknown step {k}")) }; return self.projs[i].command(k, v, &mut self.g); }
         }
         Ok(true)

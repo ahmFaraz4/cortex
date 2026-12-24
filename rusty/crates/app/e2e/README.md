@@ -27,12 +27,14 @@ repository for Overleaf's Git service (`"overleaf"`).
 |---|---|
 | `open`, `open_file`, `goto` | project folder; file in it; `{file, line, col}` (from 1) |
 | `type`, `key` (`count`), `hold`, `release` | text; `Ctrl+Shift+Tab`; modifiers that stay down |
-| `click`, `move` (`button`, `count`, `mods`), `drag` | target: a name such as `row:main.tex`, `text:Visible text`, or `[x, y]`; `drag: {from, to, hold_shot}` |
+| `click`, `move` (`button`, `count`, `mods`), `drag` | target: a name such as `row:main.tex`, `text:Visible text`, or `[x, y]`, clicked once it has stayed in place for three frames; `drag: {from, to, hold_shot}` |
 | `wheel`, `drop_file` | lines; a file from another program |
 | `wait` (ms), `wait_idle`, `wait_compiled`, `wait_closed` | |
 | `wait_for`, `assert` | JSON pointers into the state; values may be `{"has"}`, `{"not"}`, `{"starts"}` |
 | `text`, `no_text`, `clipboard` | something that is (not) visible; content of the clipboard |
 | `file`, `exists`, `missing`, `write`, `replace` | files in the working folder |
 | `shot` | picture |
+| `gaps` | `true`: a frame without events after each batch. The state `/stale` then lists the pictures that were out of date after typing (`quiet.json`) |
+| `hold_saves` | nothing is saved any more, for the recovery after `panic` |
 
 Every step may have a `timeout` in seconds (default 20) and a `note`. The names of all targets are the `g.name(…)` calls in `src/`.

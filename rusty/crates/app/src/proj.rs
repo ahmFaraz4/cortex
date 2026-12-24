@@ -61,6 +61,12 @@ impl Proj {
     fn view(&mut self, rel: &str) -> Option<&mut EditorView> { match &mut self.tabs.iter_mut().find(|t| t.rel == rel)?.kind { Kind::Text(v) => Some(v), _ => None } }
     /// The open text file and its view.
     pub fn editing(&mut self) -> Option<(&mut EditorView, &mut Buffer)> { let rel = self.cur.clone()?; let v = match &mut self.tabs.iter_mut().find(|t| t.rel == rel)?.kind { Kind::Text(v) => v, _ => return None }; Some((v, &mut self.docs.get_mut(&rel)?.buf)) }
+    /// The keyboard belongs to the text of the current tab.
+    pub fn in_editor(&self, ctx: &egui::Context) -> bool { matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(v)) if ctx.memory(|m| m.has_focus(v.id()))) && !(self.pdf_tab && self.docked()) }
+    /// Everything outside the editor that typing can change.
+    pub fn around(&self) -> String { let l = &self.comp; format!("{:?} {} {} {:?} {:?} {} {} {} {}", self.dot, self.status, self.status_tip, self.cur, self.docs.iter().map(|d| d.1.dirty()).collect::<Vec<_>>(), l.log, l.issues.len(), self.outline.len(), self.pdf_tab) }
+    /// Wakes the app for the next due timer.
+    pub fn arm(&self, g: &G) { if let Some(t) = [self.save_at, self.scan_at, self.calm_at, self.tabs_at, self.outline_at, self.lay_at, self.mru_at, self.comp.at].into_iter().flatten().reduce(f64::min) { g.ctx.request_repaint_after_secs((t - g.now).max(0.0) as f32 + 0.003); } }
     pub fn typing(&self, g: &G) -> bool { g.now - self.typed_at < 0.35 }
     pub fn docked(&self) -> bool { (self.lay.dock || self.half.is_some()) && !self.pdf_win }
     pub fn side_shown(&self, g: &G) -> bool { if self.half.is_some() { !g.s.split_side["hidden"].as_bool().unwrap_or(false) } else { !self.lay.side_hidden } }
@@ -144,7 +150,7 @@ impl Proj {
         if let Some(r) = self.checker.poll() { g.toast(r.message()); self.gr.insert(r.file, r.items); }
         self.notes(g); for m in self.jobs.poll() { self.message(m, g); } self.comp_poll(g); let acts = std::mem::take(&mut *self.pdf_acts.lock()); if !acts.is_empty() { self.pdf_do(acts, g); }
         self.ol_poll(g); if self.leaving && let Some(ok) = self.ol.may.take() { self.leaving = false; if ok { self.leave(g); } }
-        if self.save_at.is_some_and(|t| t <= g.now) && self.ol.busy() { self.save_at = Some(g.now + 0.25); }   // not while a sync writes the files
+        if self.save_at.is_some_and(|t| t <= g.now) && (self.ol.busy() || g.hold_saves) { self.save_at = Some(g.now + 0.25); }   // not while a sync writes the files
         if due(&mut self.save_at, g) { self.docs.save_all(); if g.s.auto { self.compile_soon(g); } }
         if due(&mut self.calm_at, g) { self.docs.set_active(!self.ol.busy()); self.comp.c.set_typing(false); }
         if due(&mut self.scan_at, g) { self.scan(); } if due(&mut self.outline_at, g) { self.make_outline(); } if due(&mut self.tabs_at, g) { self.remember_tabs(g); }

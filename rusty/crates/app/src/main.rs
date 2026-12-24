@@ -13,6 +13,7 @@ mod home;
 mod layout;
 mod panes;
 mod proj;
+mod quiet;
 mod settings_ui;
 mod single;
 mod strip;
@@ -47,7 +48,7 @@ fn main() {
     // one queued frame: a key is on the screen at the next refresh; no tearing, no runaway animations (measured on Windows)
     o.wgpu_options.surface = eframe::egui_wgpu::SurfaceConfig::LOW_LATENCY;
     let failed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)); let f = failed.clone();
-    let r = eframe::run_native(rc_core::APP, o, Box::new(move |cc| Ok(Box::new(app::App::new(cc, open, test, f)?))));
+    let r = quiet::run(rc_core::APP, o, Box::new(move |cc| Ok(Box::new(app::App::new(cc, open, test, f)?))));
     if let Err(e) = &r { eprintln!("{e}"); no_window(&e.to_string()); }
     if r.is_err() || failed.load(std::sync::atomic::Ordering::Relaxed) { std::process::exit(1); }
 }

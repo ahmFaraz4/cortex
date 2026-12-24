@@ -28,7 +28,7 @@
 | Y17 | Middle of the editor accepts only the PDF (makes it an editor tab). | index.html:4690, index.html:4671 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
 | Y18 | A pane dragged onto the edge of its own shared area is placed beside the rest of it. | index.html:4692 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
 | Y19 | PDF dropped outside the window opens in its own window at the mouse; other panes: toast `Only the PDF can be opened in its own window`. | index.html:4703 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
-| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
+| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | done | app/src/panes.rs `drag` | e2e more (Esc) |
 
 ### Areas with several panes as tabs
 
@@ -66,7 +66,7 @@
 | Y35 | Unsaved files have a 7 px yellow dot after the name; typing only toggles the dot, the row is not rebuilt. | index.html:191, index.html:2872 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y36 | ✕ appears on hover and on the active tab. Closing saves first; if it was active the last tab in the row is shown, or the empty editor. | index.html:2885, index.html:189 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y37 | Pinned bibliography tab (book icon, always visible at the left): the `.bib` loaded by the main file, else the first `.bib` of the project; faded and inactive with `No .bib file in this project`. It has no ✕. | index.html:2839, index.html:2870 | done | app/src/panes.rs `tabs_row` | e2e tabs |
-| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
+| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | done | app/src/panes.rs `tabs_row` | e2e more (pictures) |
 | Y39 | Tab colours: 7 px dot, chosen in the context menu, stored per project: Blue #4f8cff, Orange #f0883e, Purple #a371f7, Pink #db61a2, Yellow #d4a72c, Red #e5534b, Gray #8b949e. The compiled PDF is always green. | index.html:2852, index.html:2855 | done | app/src/panes.rs `tabs_row` | e2e tabs |
 | Y40 | Tabs cannot be reordered by dragging and have no middle-click close (only reference PDF tabs do). | index.html:2881 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
 
@@ -78,7 +78,7 @@
 | Y42 | Project button (without project tabs) shows the name or `No project` and opens the projects dialog. | index.html:4311 | partly | app/src/strip.rs | the project tabs are always there, so the button is never needed |
 | Y43 | Tooltips: Recompile `Recompile (Ctrl+Enter / Ctrl+S)`, Clean `Remove the build files and compile from scratch`, Auto `Compile automatically while typing`, Claude `Claude (Ctrl+J)`, sidebar `Show/hide files (Ctrl+B)`. | index.html:746, index.html:747 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
 | Y44 | Auto is a green switch 32 × 19 px. | index.html:744, theme.css:47 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
-| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | partly | app/src/topbar.rs | pictures of the Windows runner at 1024 px; 900 px written after the old code, not tried |
+| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | partly | app/src/topbar.rs | picture at 1000 px (e2e more) and of the Windows runner at 1024 px; 900 px not tried |
 | Y46 | Claude button is highlighted while its panel is open, Comments while Review is open. | index.html:4548 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
 
 ### Shortcuts: application
