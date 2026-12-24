@@ -88,19 +88,23 @@ fn shots() {
         at(&mut h, 12, 6); shot(&mut h, n); h.state_mut().buf.sel = Sel { anchor: Pos::new(5, 10), head: Pos::new(14, 12) }; h.run_steps(1); shot(&mut h, &n.replace("editor", "editor-sel"));
     }
 }
-/// Our own CPU time per frame while typing (the numbers of the release build come from the Windows runner).
+/// Our own CPU time per frame with the language service running: typing and scrolling. Release numbers come from the Windows
+/// runner, or here from `CARGO_PROFILE_DEV_OPT_LEVEL=3 cargo test -p rc-editor --test ui timing -- --nocapture`.
 #[test]
 fn timing() {
+    let (lang, prev) = service();
     for n in [5_000usize, 50_000] {
-        let mut t = String::from("\\documentclass{article}\n"); for i in 0..n { t.push_str(match i % 5 { 0 => "\\section{Title}\\label{sec:x}\n", 1 => "Some longer prose with $x^2 + y_{i}$ and \\textbf{bold} words, a \\cite{key} and more text so that this line wraps at the edge.\n", 2 => "\\begin{equation}\n", 3 => "    a = \\frac{1}{2} \\cdot b\n", _ => "\\end{equation}\n" }); }
-        let ctx = Context::default(); rc_ui::install(&ctx); let mut b = Buffer::new(&t); let mut v = EditorView::new(); let set = Settings::default(); v.goto(&mut b, n / 2, 0); let mut ms = vec![]; let mut time = 0.0;
-        for k in 0..140 {
-            time += 0.02; let ev = if k > 20 { vec![Event::Text(if k % 7 == 0 { "{" } else { "a" }.into())] } else { vec![] }; let mut d = 0.0;
-            let mut o = ctx.run_ui(RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 1100.0))), time: Some(time), events: ev, focused: true, ..Default::default() }, |ui| { if k == 0 { rc_ui::set_theme(ui.ctx(), rc_ui::Theme::by_name("slate", "cortex")); return; } let s = std::time::Instant::now(); v.ui(ui, &mut b, &mut EditorCx::new(&set)); d = s.elapsed().as_secs_f64() * 1e3; }); o.textures_delta.clear();
-            if k > 25 { ms.push(d); }
+        let mut t = String::from("\\documentclass{article}\n"); for i in 0..n - 1 { t.push_str(match i % 5 { 0 => "\\section{Title}\\label{sec:x}\n", 1 => "Some longer prose with $x^2 + y_{i}$ and \\textbf{bold} words, a \\cite{key} and more text so that this line wraps at the edge.\n", 2 => "\\begin{equation}\n", 3 => "    a = \\frac{1}{2} \\cdot b\n", _ => "\\end{equation}\n" }); }
+        for what in ["typing", "scrolling"] {
+            let ctx = Context::default(); rc_ui::install(&ctx); let mut b = Buffer::new(&t); let mut v = EditorView::new(); let set = Settings::default(); v.goto(&mut b, n / 2 + 1, 5); let mut ms = vec![]; let mut time = 0.0;
+            for k in 0..330usize {
+                time += 0.02; let ev = if k <= 20 { vec![] } else if what == "typing" { vec![Event::Text("some words here ".chars().nth(k % 16).unwrap().to_string())] } else { v.set_scroll_top(v.scroll_top() + 90.0); vec![] }; let mut d = 0.0;
+                let mut o = ctx.run_ui(RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 1100.0))), time: Some(time), events: ev, focused: true, ..Default::default() }, |ui| { if k == 0 { rc_ui::set_theme(ui.ctx(), rc_ui::Theme::by_name("slate", "cortex")); return; } let s = std::time::Instant::now(); let mut cx = EditorCx::new(&set); cx.lang = Some(&lang); cx.previews = Some(&prev); v.ui(ui, &mut b, &mut cx); d = s.elapsed().as_secs_f64() * 1e3; }); o.textures_delta.clear();
+                if k > 29 { ms.push(d); }
+            }
+            ms.sort_by(f64::total_cmp); println!("{what}, {n} lines, {} frames: median {:.2} ms, p95 {:.2} ms, max {:.2} ms ({})", ms.len(), ms[ms.len() / 2], ms[ms.len() * 95 / 100], ms[ms.len() - 1], if cfg!(debug_assertions) { "with debug checks" } else { "release" });
+            if !cfg!(debug_assertions) { assert!(ms[ms.len() / 2] < 4.0); }
         }
-        ms.sort_by(f64::total_cmp); println!("typing, {n} lines: median {:.2} ms, p95 {:.2} ms, max {:.2} ms ({})", ms[ms.len() / 2], ms[ms.len() * 95 / 100], ms[ms.len() - 1], if cfg!(debug_assertions) { "debug" } else { "release" });
-        if !cfg!(debug_assertions) { assert!(ms[ms.len() / 2] < 4.0); }
     }
 }
 
@@ -111,12 +115,16 @@ fn app2(ui: &mut Ui, f: &mut Full) {
     let mut cx = EditorCx::new(&s.set); cx.issues = Some(&s.issues); cx.review = &s.review; cx.lang = Some(&f.lang); cx.previews = Some(&f.prev); cx.file = "main.tex"; cx.find = Some(&mut f.find); cx.grammar = Some(&mut f.gr); cx.ext = Some(&mut f.marks);
     s.log.extend(s.view.ui(ui, &mut s.buf, &mut cx));
 }
-fn full(file: &str, w: f32, h: f32) -> Harness<'static, Full> {
+fn service() -> (rc_lang::Lang, rc_lang::Previews) {
     static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| { let d = std::env::temp_dir().join(format!("rc-editor-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); unsafe { std::env::set_var("RUSTYCORTEX_HOME", &d) } });
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/sample"); let lang = rc_lang::Lang::new(rc_core::Waker::none()); let prev = rc_lang::Previews::new(&lang, rc_core::Waker::none());
     let mut files = vec![]; let mut st = vec![root.clone()]; while let Some(d) = st.pop() { for e in std::fs::read_dir(d).unwrap().flatten() { if e.path().is_dir() { st.push(e.path()); } else { files.push(e.path().strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")); } } }
     lang.scan(rc_lang::ScanInput { project: rc_lang::Project { dir: root.clone(), main: "main.tex".into(), lang: Some("en".into()), ..Default::default() }, files, open: Default::default() });
     let t0 = std::time::Instant::now(); while !(lang.ready() && lang.project().dir == root && lang.dict_lang() == Some(rc_lang::DictLang::En)) { assert!(t0.elapsed().as_secs() < 30); std::thread::sleep(std::time::Duration::from_millis(20)); }
+    (lang, prev)
+}
+fn full(file: &str, w: f32, h: f32) -> Harness<'static, Full> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/sample"); let (lang, prev) = service();
     let mut view = EditorView::new(); view.focus(); let t = std::fs::read_to_string(root.join(file)).unwrap().replace("\r\n", "\n");
     let s = St { buf: Buffer::new(&t), view, set: Settings::default(), issues: Default::default(), review: vec![], ro: false, log: vec![], first: true, style: "slate" };
     let mut h = Harness::builder().with_size([w, h]).with_step_dt(1.0 / 60.0).wgpu().build_ui_state(app2, Full { s, lang, prev, find: FindBar::default(), gr: vec![], marks: Default::default() }); h.run_steps(3); h

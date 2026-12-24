@@ -50,6 +50,8 @@ impl EditorView {
     pub fn geo(&self) -> Geo { self.g }
     /// The text had the keyboard in the last frame.
     pub fn had_keys(&self) -> bool { self.had_focus }
+    /// Text position under a point of the screen (dropped files), `None` outside the text area.
+    pub fn hit(&mut self, ctx: &Context, buf: &Buffer, p: Pos2) -> Option<Pos> { if !self.g.area.contains(p) || self.m.ln.len() != buf.line_count() { return None; } let f = code_w(self.g.size, 400); Some(self.pos_at(buf, p, &|c| ctx.fonts_mut(|x| x.glyph_width(&f, c)))) }
     /// Screen point (top left of the character) of a place that was drawn in the last frame.
     pub fn point(&self, buf: &Buffer, p: Pos) -> Option<Pos2> { let l = self.m.ln.get(p.line)?.lay.as_ref()?; let p = buf.clamp(p); let r = l.row_of(p.col); let t = self.m.top_known(p.line)?; Some(pos2(self.g.area.left() + LEFT + l.x(r, p.col), self.row_y(t + r))) }
     /// Takes the keyboard in the next frame.
