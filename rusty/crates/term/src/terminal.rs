@@ -72,7 +72,12 @@ impl Dimensions for Size { fn total_lines(&self) -> usize { self.1 as usize } fn
 struct Shared { ctl: mpsc::Sender<Ctl>, events: Mutex<Vec<TermEvent>>, palette: Mutex<Palette>, size: Mutex<(u16, u16)>, dirty: AtomicBool, rev: AtomicU64, pid: AtomicU32, running: AtomicBool, killed: AtomicBool, waker: Waker }
 impl Shared {
     fn touch(&self) { self.rev.fetch_add(1, SeqCst); if !self.dirty.swap(true, SeqCst) { self.waker.wake(); } }
-    fn event(&self, e: TermEvent) { self.events.lock().push(e); self.waker.wake(); }
+    /// Wakes the UI only for the first event it has not fetched yet, and keeps only the newest title: `cmd` sets the title for
+    /// every single command, so a loop would otherwise cause thousands of wake-ups and an endless list.
+    fn event(&self, e: TermEvent) {
+        let first = { let mut q = self.events.lock(); let first = q.is_empty(); if matches!(e, TermEvent::Title(_)) { q.retain(|x| !matches!(x, TermEvent::Title(_))); } q.push(e); first };
+        if first { self.waker.wake(); }
+    }
 }
 /// Receives the emulator's requests.
 #[derive(Clone)]

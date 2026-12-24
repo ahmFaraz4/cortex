@@ -13,7 +13,7 @@ fn shell_echo_exit() {
     t.write(format!("echo {}{NL}", if cfg!(windows) { "%RC_X%-%TERM%" } else { "$RC_X-$TERM-$COLORTERM" }));
     wait(&t, "echo", |s| s.contains(if cfg!(windows) { "pty-works-xterm-256color" } else { "pty-works-xterm-256color-truecolor" }));
     // output does not wake the UI again until it has looked
-    t.take_dirty(); let a = n.load(SeqCst);
+    t.take_dirty(); t.poll(); let a = n.load(SeqCst);
     t.write(if cfg!(windows) { format!("for /L %i in (1,1,3000) do @echo line %i{NL}") } else { format!("seq -f 'line %.0f' 3000{NL}") });
     wait(&t, "flood", |s| s.contains("line 3000")); assert!(n.load(SeqCst) - a <= 5, "{} wake-ups", n.load(SeqCst) - a);
     assert!(t.lock().grid().history_size() > 2500);
@@ -21,6 +21,14 @@ fn shell_echo_exit() {
     assert!(!t.is_running()); assert!(t.poll().contains(&TermEvent::Exit(7)));
 }
 use rc_term::vt::grid::Dimensions;
+#[test]
+fn many_titles_wake_once() {
+    if cfg!(windows) { return; }                                                                   // there `shell_echo_exit` covers it: cmd sets a title per command
+    let n = Arc::new(AtomicU32::new(0)); let n2 = n.clone(); let t = Terminal::spawn(SpawnOpts::shell(Path::new("/tmp")), Waker::new(move || { n2.fetch_add(1, SeqCst); }));
+    t.write("echo rea''dy\r"); wait(&t, "prompt", |s| s.contains("\nready")); std::thread::sleep(Duration::from_millis(100)); t.take_dirty(); t.poll(); let a = n.load(SeqCst);
+    t.write("for i in $(seq 3000); do printf '\\033]0;t%s\\007' $i; done; echo do''ne\r"); wait(&t, "end", |s| s.contains("\ndone"));
+    assert!(n.load(SeqCst) - a <= 5, "{} wake-ups", n.load(SeqCst) - a); let e = t.poll(); assert_eq!(e.iter().filter(|e| matches!(e, TermEvent::Title(_))).count(), 1, "{e:?}");
+}
 #[test]
 fn resize_reaches_the_program_once_settled() {
     if cfg!(windows) { return; }                                                                   // no simple size query in cmd
