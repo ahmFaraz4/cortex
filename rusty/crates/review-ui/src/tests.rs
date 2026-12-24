@@ -166,7 +166,7 @@ fn sign_in() {
     w.ol().sync(); w.until("waiting", |w| w.dialog() == "waiting"); assert!(!w.bridge(MAIN).contains("Neu ")); w.ol().s.dlgs.clear();
     w.ol().s.go(|f| flows::sign_in(f).map(drop)); w.sent(); assert!(w.mine("i").contains(&"Neu ".into())); assert_eq!(w.logins.load(Ordering::SeqCst), 1); assert!(w.toasts().contains(&"Signed in to Overleaf as me@example.org"), "{:?}", w.toasts());
     // the same from Settings, outside of the project
-    w.idle(); w.sv.sign_out(); w.fake.with(|s| s.signed_in = false); w.insert("Die Messung", "Drei "); w.until("tried", |w| w.s().err.is_some()); w.idle(); w.sv.sign_in().unwrap(); w.ol().account_changed(); w.sent(); w.until("loaded", |w| w.s().live == Live::Ok); assert!(w.mine("i").iter().any(|i| i.contains("Drei ")), "{:?}", w.mine("i"));
+    w.idle(); w.sv.sign_out(); w.fake.with(|s| s.signed_in = false); w.insert("Die Messung", "Sicher "); w.until("tried", |w| w.s().err.is_some()); w.idle(); w.sv.sign_in().unwrap(); w.ol().account_changed(); w.sent(); w.until("loaded", |w| w.s().live == Live::Ok); assert!(w.mine("i").iter().any(|i| i.contains("Sicher ")), "{:?}", w.mine("i"));
     // back to Edit while offline: the user decides
     w.fake.with(|s| s.down = true); w.insert("Die Messung", "Zwei "); w.until("tried", |w| w.s().err.is_some()); w.ol().set_review(false); w.answer(false); w.idle(); assert!(w.s().review && w.ol().waiting() == 1); w.ol().set_review(false); w.answer(true); w.until("edit", |w| !w.s().review); assert_eq!(w.ol().waiting(), 0); assert!(w.text(MAIN).contains("Zwei "));
 }
