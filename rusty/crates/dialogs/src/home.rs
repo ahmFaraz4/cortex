@@ -313,7 +313,7 @@ trait Pipe: Sized { fn pipe<R>(self, f: impl FnOnce(Self) -> R) -> R { f(self) }
 impl<T> Pipe for T {}
 fn small(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> bool) -> bool { Frame::NONE.inner_margin(21).show(ui, |ui| { let w = ui.available_width(); ui.set_width(w); add(ui) }).inner }
 fn title(ui: &mut Ui, s: &str) { frame::para(ui, s, font_w(17.0, 700), th(ui.ctx()).ink, 24.6); ui.add_space(12.0); }
-fn error(ui: &mut Ui, s: &str) { let c = th(ui.ctx()).err; let r = frame::para(ui, if s.is_empty() { " " } else { s }, font(12.0), c, 17.4); let _ = r; }
+fn error(ui: &mut Ui, s: &str) { let c = th(ui.ctx()).err; frame::para(ui, if s.is_empty() { " " } else { s }, font(12.0), c, 17.4); }
 fn safe_name(n: &str) -> String { let mut o = String::new(); for c in n.chars() { if "\\/:*?\"<>|".contains(c) { if !o.ends_with('_') { o.push('_'); } } else { o.push(c); } } o }
 fn save_pdf(s: &Sys, from: &Path, name: &str) -> Result<Option<String>, String> {
     let Some(mut to): Option<PathBuf> = s.pick(&Pick::Save { title: "Download PDF".into(), start: paths::home().join("Downloads"), name: format!("{name}.pdf"), kind: "PDF".into(), ext: vec!["pdf".into()] }) else { return Ok(None) };

@@ -152,8 +152,10 @@ pub fn h3(ui: &mut Ui, s: &str, top: f32) {
     ui.add_space(top); let c = th(ui.ctx()).mut_();
     ui.label(RichText::new(s.to_uppercase()).font(font_w(11.0, 700)).color(c).extra_letter_spacing(0.77).line_height(Some(16.0))); ui.add_space(10.0);
 }
+/// The last label names the list below it for screen readers.
+fn name_id() -> Id { Id::unique("rc-dlg-label") }
 /// `.fld > label`
-pub fn label(ui: &mut Ui, s: &str) { let c = th(ui.ctx()).mut_(); para(ui, s, font_w(12.0, 600), c, 17.4); ui.add_space(5.0); }
+pub fn label(ui: &mut Ui, s: &str) { let n = s.to_string(); ui.data_mut(|d| d.insert_temp(name_id(), n)); let c = th(ui.ctx()).mut_(); para(ui, s, font_w(12.0, 600), c, 17.4); ui.add_space(5.0); }
 /// `.fld`: label and element, 12 px below.
 pub fn fld<R>(ui: &mut Ui, l: &str, add: impl FnOnce(&mut Ui) -> R) -> R { label(ui, l); let r = add(ui); ui.add_space(12.0); r }
 /// `.grid2`: two equal columns, 14 px apart.
@@ -166,18 +168,19 @@ fn field(ui: &mut Ui, e: TextEdit, w: f32) -> Response {
     let r = ui.scope(|ui| ui.add(e.frame(Frame::NONE.inner_margin(Margin::symmetric(12, 9))).desired_width(w))).inner; let foc = r.has_focus();
     let mut v = vec![Shape::from(epaint::RectShape::new(r.rect, 10, t.field, Stroke::new(1.0, if foc { alpha(t.acc, 0.6) } else { t.line }), StrokeKind::Inside))];
     if foc { v.push(epaint::RectShape::stroke(r.rect.expand(1.5), 11, Stroke::new(3.0, alpha(t.acc, 0.22)), StrokeKind::Middle).into()); }
-    ui.painter().set(bg, Shape::Vec(v)); r
+    ui.painter().set(bg, Shape::Vec(v));
+    if let Some(n) = ui.data(|d| d.get_temp::<String>(name_id())) { ui.ctx().accesskit_node_builder(r.id, |b| b.set_label(n)); } r
 }
 /// Text field, full width.
 pub fn inp(ui: &mut Ui, id: &str, text: &mut String, hint: &str) -> Response { let w = ui.available_width(); inp_w(ui, id, text, hint, w, true) }
 pub fn inp_w(ui: &mut Ui, id: &str, text: &mut String, hint: &str, w: f32, enabled: bool) -> Response {
     let c = th(ui.ctx()).mut_();
-    let e = TextEdit::singleline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.8)).font(font(14.0))).font(font(14.0)).interactive(enabled);
+    let e = TextEdit::singleline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.68)).font(font(14.0))).font(font(14.0)).interactive(enabled);
     field(ui, e, w)
 }
 pub fn area(ui: &mut Ui, id: &str, text: &mut String, hint: &str, rows: usize, enabled: bool) -> Response {
     let w = ui.available_width(); let c = th(ui.ctx()).mut_();
-    field(ui, TextEdit::multiline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.8))).font(font(14.0)).desired_rows(rows).interactive(enabled), w)
+    field(ui, TextEdit::multiline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.68))).font(font(14.0)).desired_rows(rows).interactive(enabled), w)
 }
 /// The id of [`inp`] / [`area`], for focus and selection.
 pub fn inp_id(id: &str) -> Id { Id::unique(("rc-inp", id)) }
@@ -196,11 +199,13 @@ pub fn select<V: PartialEq + Clone>(ui: &mut Ui, id: &str, cur: &mut V, opts: &[
     let label = opts.iter().find(|o| o.0 == *cur).map_or("", |o| o.1);
     ui.scope(|ui| {
         { let v = &mut ui.visuals_mut().widgets; for x in [&mut v.inactive, &mut v.hovered, &mut v.active, &mut v.open] { x.weak_bg_fill = t.field; x.bg_stroke.color = t.line; } }
-        ui.spacing_mut().interact_size.y = 36.0; ui.spacing_mut().button_padding.x = 11.0; ui.spacing_mut().icon_width = 12.0;
-        ComboBox::from_id_salt(Id::unique(("rc-sel", id))).width(w).truncate().selected_text(RichText::new(label).font(font(14.0)))
+        ui.spacing_mut().interact_size.y = 36.0; ui.spacing_mut().button_padding.x = 15.0; ui.spacing_mut().icon_width = 12.0;
+        let name = ui.data(|d| d.get_temp::<String>(name_id())).unwrap_or_default();
+        let r = ComboBox::from_id_salt(Id::unique(("rc-sel", id))).width(w).truncate().selected_text(RichText::new(label).font(font(14.0)))
             .icon(|ui, r, _, _| icons::icon_at(ui.painter(), Rect::from_center_size(r.center(), Vec2::splat(13.0)), r#"<path d="m5 8.5 7 7 7-7" stroke-width="3"/>"#, th(ui.ctx()).ink))
             .show_ui(ui, |ui| { ui.spacing_mut().interact_size.y = 28.0; ui.spacing_mut().item_spacing.y = 2.0;
                 for (v, l) in opts { if ui.selectable_label(v == cur, RichText::new(*l).font(font(13.5))).clicked() && v != cur { *cur = v.clone(); ch = true; } } });
+        r.response.widget_info(|| { let mut i = WidgetInfo::labeled(Role::ComboBox, true, &name); i.current_text_value = Some(label.into()); i });
     });
     ch
 }
