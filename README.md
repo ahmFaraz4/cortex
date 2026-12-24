@@ -125,6 +125,7 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `tests/e2e-save.js` | Speichern in der echten App: gleichzeitiges Speichern beim Tippen und ein fremdes Programm, das die Datei kurz leert, dürfen keinen Text kosten |
 | `tests/e2e-extern.js` | Änderungen durch Claude Code oder andere Programme: sofort sichtbar, markiert bis zum Klick, nie in der Datei |
 | `tests/e2e-hover.js` | Fehlermeldung nach 2 s Hover auf einer rot markierten Zeile (braucht TeX) |
+| `tests/e2e-close.js` | Tabs schließen (✕, Close others, Close all) verliert keinen Text; nicht speicherbare Dateien fragen nach |
 | `tests/winstate.test.js` | Fensterposition beim Start (angedockt, maximiert, zweiter Bildschirm) |
 | `tests/appupdate.test.js` | App-Updates: Versionen, Pack/Prüfsummen, Auswahl, Rückfall bei kaputtem Start, Aufräumen, Token nur an GitHub-API, boot.js mit Fake-Electron |
 

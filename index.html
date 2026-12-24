@@ -2883,9 +2883,7 @@ $('#tabs').addEventListener('click', async e => {
   if (tab.dataset.pdf) { if (e.target.closest('[data-undock]')) setDock(false); else showPdfTab(true); return; }
   if (st.pdfTab) { showPdfTab(false); if (rel === st.cur) return; }
   if (e.target.closest('[data-x]')) {
-    await flushSave(); st.open = st.open.filter(r => r !== rel); delete st.bufs[rel];
-    if (st.cur === rel) { st.cur = null; if (st.open.length) return openFile(st.open[st.open.length - 1]); showBuf(); }
-    renderTabs(); renderTree(); return;
+    await closeFiles([rel]); return;
   }
   openFile(rel);
 });
@@ -4878,10 +4876,30 @@ function insertRef(rel){
   if (/\.tex$/i.test(r)) insertAtCaret('\\input{' + r.replace(/\.tex$/i, '') + '}');
   else insertAtCaret('\\includegraphics[width=0.8\\linewidth]{' + gfxRef(rel) + '}');
 }
-function closeTabs(keep){
-  st.open.filter(r => r !== keep).forEach(r => delete st.bufs[r]);
-  st.open = keep ? [keep] : []; st.cur = keep || null;
-  if (keep) openFile(keep); else { showBuf(); renderTabs(); renderTree(); }
+// Close files in the editor. They are saved first; one that cannot be saved is only closed after asking. The next file is
+// shown before the old ones go, so st.cur always names the file whose text is in the editor.
+async function closeFiles(rels, next){
+  const ep = st.epoch, shut = new Set(rels), lose = new Set(), gone = () => ep !== st.epoch;
+  const unsaved = () => [...shut].filter(r => { const b = st.bufs[r]; return b?.kind === 'text' && b.text !== b.saved && !lose.has(r); });
+  const save = async () => { for (let k = 0; k < 3 && unsaved().length && !gone(); k++) await flushSave(); };   // again if you typed meanwhile
+  await save(); if (gone()) return;
+  const bad = unsaved();
+  if (bad.length) {
+    const ok = await confirmDlg('Close without saving?', `${bad.map(r => `“${r}”`).join(', ')} could not be saved. If you close ${bad.length > 1 ? 'these files' : 'the file'}, the unsaved changes are lost.`, 'Close without saving'); if (gone()) return;
+    for (const r of bad) if (ok) lose.add(r); else shut.delete(r);
+  }
+  if (!next || shut.has(next)) next = st.open.filter(r => !shut.has(r)).pop();
+  if (next && shut.has(st.cur)) { await openFile(next); if (gone()) return; }
+  await save(); if (gone()) return;
+  for (const r of unsaved()) shut.delete(r);
+  for (const r of shut) delete st.bufs[r];
+  st.open = st.open.filter(r => !shut.has(r));
+  if (shut.has(st.cur)) { st.cur = null; showBuf(); }
+  renderTabs(); renderTree();
+}
+async function closeTabs(keep){
+  if (keep && st.cur !== keep) { await openFile(keep); if (st.cur !== keep) return; }
+  await closeFiles(st.open.filter(r => r !== keep), keep);
 }
 function generalMenu(){
   return [
@@ -6940,7 +6958,7 @@ async function boot(){
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {paint, repaint:() => { if (hlSt) hlSt.file = null; FOLD.src = null; paint(); }, HB:() => HB, lineEl:i => lineEl(i), lineCount, blkOff:b => blkOff(b), hlSync, posAt, visLines, foldAll, RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {closeTabs:k => closeTabs(k), paint, repaint:() => { if (hlSt) hlSt.file = null; FOLD.src = null; paint(); }, HB:() => HB, lineEl:i => lineEl(i), lineCount, blkOff:b => blkOff(b), hlSync, posAt, visLines, foldAll, RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});

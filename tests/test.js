@@ -79,9 +79,11 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   const ta = $('#ta');
   await w.__ev('refreshTree()'); w.__ev('st.exp.add("chapters"); renderTree()');
   const row = [...w.document.querySelectorAll('#tree .row')].find(r => r.dataset.rel === 'chapters/01_einleitung.tex'); row.click(); await sleep(300);
+  // auto-compile waits up to 2 s after the last keystroke in slow documents: wait until it has really begun
+  const started = async () => { await sleep(300); await until(() => w.__ev('st.compiling'), 15000); };
   ta.value = ta.value + '\nNeuer Absatz mit Verweis auf Kapitel~\\ref{sec:einleitung} und \\cite{knuth1984}.\n'; ta.setSelectionRange(5, 5);
   ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500);
+  await started();
   await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
   const t2 = (pdfText(P + '/build/main.pdf').match(/Neuer Absatz.*/) || ['(missing)'])[0];
   console.log('4. After edit:', $('#stxt').textContent, '|', t2);
@@ -90,15 +92,15 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   cmds.length = 0;
   w.document.querySelector('[data-rel="preamble.tex"]').click(); await sleep(300);
   ta.value = ta.value.replace('{Listingverzeichnis}', '{Neuer Titel XY}'); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  await started(); await until(() => /Compiled|error|No PDF/.test($('#stxt').textContent) && !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
   console.log('5. After preamble edit:', $('#stxt').textContent, '| new heading in PDF:', /Neuer Titel XY/.test(pdfText(P + '/build/main.pdf')), '| fmt rebuilt:', cmds.some(c => /-ini/.test(c)));
   // break preamble -> fmt error must not be used
   cmds.length = 0;
   ta.value = ta.value.replace('\\usepackage{listings}', '\\usepackage{listings}\n\\undefinedmacroxyz'); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  await started(); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
   console.log('6. Broken preamble:', $('#stxt').textContent, '| fallback plain pass:', cmds.some(c => /^(\[fast\] )?pdflatex /.test(c) && !/-fmt/.test(c) && !/-ini/.test(c)), '| issues:', w.__ev('st.issues.filter(i=>i.type==="error").map(i=>i.msg+" @"+i.file+":"+i.line).join("; ")'));
   ta.value = ta.value.replace('\n\\undefinedmacroxyz', ''); ta.dispatchEvent(new w.Event('input'));
-  await sleep(1500); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
+  await started(); await until(() => !/…/.test($('#stxt').textContent) && !w.__ev('st.compiling'), 90000);
   console.log('   fixed again:', $('#stxt').textContent);
   // dictionary & autocorrect
   await until(() => w.__ev('DICT.ready'), 20000);
@@ -160,7 +162,7 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   const must = (ok, what) => { console.log('   ', ok ? 'ok  ' : 'FAIL', what); if (!ok) { console.log('TEST FAIL', what); process.exit(1); } };
   console.log('13b. Tabs per project:');
   fs.writeFileSync(V + '/gone.tex', 'x\n');
-  w.__ev('closeTabs(null)');
+  await w.__ev('closeTabs(null)');
   for (const f of ['references.bib', 'chapters/01_einleitung.tex', 'gone.tex', 'main.tex', 'preamble.tex']) await w.__ev(`openFile("${f}")`);
   await w.__ev('openFile("chapters/01_einleitung.tex")'); ta.setSelectionRange(7, 12);
   await w.__ev(`openProject(${JSON.stringify(HOME + '/Uni/Alt/Bericht')})`);
@@ -170,7 +172,7 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
   must(w.__ev('st.open.join()') === 'references.bib,chapters/01_einleitung.tex,main.tex,preamble.tex', 'same tabs in the same order, missing file skipped');
   must(w.__ev('st.cur') === 'chapters/01_einleitung.tex' && ta.value === good, 'last active tab is open again');
   must(ta.selectionStart === 7 && ta.selectionEnd === 12, 'caret / selection restored');
-  w.__ev('closeTabs(null)'); await sleep(250);
+  await w.__ev('closeTabs(null)'); for (let i = 0; i < 50 && w.__ev('S.edTabs[st.dir]'); i++) await sleep(100);   // noted 150 ms after the last change, later while a compile runs
   must(!w.__ev('S.edTabs[st.dir]'), 'no tabs left → nothing remembered');
   await w.__ev(`openProject(${JSON.stringify(V)})`); await sleep(50);
   must(w.__ev('st.open.join()') === 'main.tex', 'falls back to the main file');
