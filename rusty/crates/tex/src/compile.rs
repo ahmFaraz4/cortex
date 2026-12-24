@@ -124,8 +124,10 @@ fn worker(sh: &Shared, tx: &Sender<CompileEvent>) {
 
 /// What is remembered between two runs of the same document.
 #[derive(Default)]
-struct Mem { job: Option<Job>, fmt_fail: bool, fmt_bad: String, bcf_done: String, bibtex_done: String, dirs: BTreeSet<String>, state_loaded: bool, missing: HashSet<String>, last_fatal: bool, made: HashSet<PathBuf> }
+struct Mem { job: Option<Job>, fmt_fail: bool, fmt_bad: String, bcf_done: String, bibtex_done: String, dirs: BTreeSet<String>, state_loaded: bool, missing: HashMap<String, Instant>, last_fatal: bool, made: HashSet<PathBuf> }
 struct Stop;
+/// A file that the full database does not have either is looked for again after this time: a package may have been installed.
+const AGAIN: Duration = Duration::from_secs(30);
 type Res<T> = Result<T, Stop>;
 
 struct Run<'a> { sh: &'a Shared, tx: &'a Sender<CompileEvent>, killer: &'a Killer, r: &'a CompileRequest, build: PathBuf, cwd: PathBuf, mem: &'a mut Mem, /// use the precompiled preamble
@@ -271,16 +273,16 @@ impl Run<'_> {
             let o = self.exec(&c, if fast { "   [fast file lookup]" } else { "" })?;
             self.no_start = o.code == -1;
             let log = self.log();
-            let name = re!(r"! LaTeX Error: File `([^']+)' not found|: LaTeX Error: File `([^']+)' not found|I can't find file `([^']+)'|Metric \(TFM\) file[^\n]*?([\w-]+)[^\n]*not found|cannot open (?:Type 1 font|encoding) file[^\n]*?([\w.-]+)|font map file ([\w.-]+) not found|kpathsea: Running (mktex\w+)")
-                .captures(&format!("{log}\n{}", o.out)).map(|m| m.iter().skip(1).flatten().next().map_or("?".to_string(), |x| x.as_str().into()));
+            let names: Vec<String> = re!(r"! LaTeX Error: File `([^']+)' not found|: LaTeX Error: File `([^']+)' not found|I can't find file `([^']+)'|Metric \(TFM\) file[^\n]*?([\w-]+)[^\n]*not found|cannot open (?:Type 1 font|encoding) file[^\n]*?([\w.-]+)|font map file ([\w.-]+) not found|kpathsea: Running (mktex\w+)")
+                .captures_iter(&format!("{log}\n{}", o.out)).map(|m| m.iter().skip(1).flatten().next().map_or("?".to_string(), |x| x.as_str().into())).collect();
             if fast {
-                if let Some(n) = name && !self.mem.missing.contains(&n) {
+                if let Some(n) = names.iter().find(|n| self.mem.missing.get(*n).is_none_or(|t| t.elapsed() > AGAIN)) {
                     self.note(&format!("\n[cortex] “{n}” is not in the fast file list — running once with the full TeX database.\n"));
                     fast = false; continue;
                 }
             } else if kpse {
                 self.learn();
-                if let Some(n) = name { self.mem.missing.insert(n); }                         // missing in the full database too: a real error, no more retries
+                let now = Instant::now(); self.mem.missing.extend(names.into_iter().map(|n| (n, now)));   // missing in the full database too: a real error
             }
             return Ok(log);
         }

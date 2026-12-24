@@ -79,6 +79,12 @@ fn outside_program_with_an_old_copy() { each(|n, eol| {
 fn own_edit_while_saving() {
     let (mut d, f) = start("edit", "\n"); let fl = d.files(); typed(&mut d, 1, " XYZ"); let (was, now) = fl.edit(R, |t| Some(t.replace("Zeile 9 mit", "Row 9 with"))).unwrap().unwrap(); d.save_all(); d.apply_own(R, &was, &now); both(&mut d, &f, "\n", &["XYZ", "Row 9 with"]);
 }
+/// The own change and the typing are on the same line: the typed line is handed out, never dropped silently.
+#[test]
+fn own_edit_of_the_line_being_typed() {
+    let (mut d, _) = start("edit-same", "\n"); let fl = d.files(); typed(&mut d, 9, " XYZ"); let (was, now) = fl.edit(R, |t| Some(t.replace("Zeile 9 mit", "Row 9 with"))).unwrap().unwrap(); d.apply_own(R, &was, &now);
+    assert!(text(&d).contains("Row 9 with")); assert!(d.poll().iter().any(|n| matches!(n, rc_project::DocNote::Lost { lines, .. } if lines.contains("XYZ"))));
+}
 /// Many rounds: the outside write moves over the whole time of a save (0 … 3 ms after it was started).
 #[test]
 fn rounds_of_outside_writes_during_saves() { each(|n, eol| {

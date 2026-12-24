@@ -97,16 +97,18 @@ fn take_over(s: &mut State, c: &mut Cx, new: New) {
 // ---------------------------------------------------------------- conflicts, token
 pub(crate) fn conflicts(s: &mut State) { s.go(|f| { let l = f.sv.git.status(&f.dir).ok(); f.ui(move |s, _| { if let Some(x) = l { let (m, c) = (x.merging, x.conflicts.clone()); s.status_n = s.next(); s.status = Some(x); if (m || !c.is_empty()) && !s.dlgs.iter().any(|d| matches!(d, Ask::Conflict(_))) { s.dlgs.push(Ask::conflict(c)); } } }) }); }
 pub(crate) fn token(s: &mut State, then: impl FnOnce(&mut State) + Send + 'static) { s.dlgs.push(Ask::token(Some(Box::new(then)))); }
+/// Git must not change files whose text in the editor is not on disk.
+fn unsaved(f: &F) -> R { f.ui(|s, c| { let l = c.docs.failed().join(", "); s.toast(format!("{l} could not be saved — nothing was changed")); }) }
 /// One file decided in the conflict dialog.
 pub(crate) fn resolve(s: &mut State, file: String, ch: Choice) { s.go(move |f| {
-    f.saved()?; let r = f.sv.git.resolve(&f.dir, &file, ch); let new = reread(f)?;
+    if !f.saved()? { return unsaved(f); } let r = f.sv.git.resolve(&f.dir, &file, ch); let new = reread(f)?;
     f.ui(move |s, c| { take_over(s, c, new); s.out.push(OlAction::FilesChanged); match r {
         Ok(_) => if let Some(d) = s.dlgs.iter_mut().find_map(|d| if let Ask::Conflict(d) = d { Some(d) } else { None }) { d.done.insert(file, match ch { Choice::Mine => "your version kept", Choice::Theirs => "Overleaf’s version taken", Choice::Both => "both kept (Overleaf’s as *.overleaf)", Choice::Manual => "merged by you" }); },
         Err(e) => s.toast(e.message),
     } })
 }); }
 pub(crate) fn abort(s: &mut State) { s.go(|f| {
-    f.saved()?; let r = f.sv.git.abort(&f.dir); let new = reread(f)?;
+    if !f.saved()? { return unsaved(f); } let r = f.sv.git.abort(&f.dir); let new = reread(f)?;
     f.ui(move |s, c| { take_over(s, c, new); s.out.push(OlAction::FilesChanged); match r {
         Ok(_) => { s.dlgs.retain(|d| !matches!(d, Ask::Conflict(_))); s.toast("Sync aborted — your files are as before. Colleagues’ changes stay on Overleaf."); s.say(Say::Idle, "Ready"); if let Some(x) = &mut s.status { x.merging = false; } s.out.push(OlAction::Compile); }
         Err(e) => s.dlgs.push(Ask::error(e, None)),

@@ -37,13 +37,15 @@ fn rank(c: &Candidate) -> i64 {
     let usual = re!(r"^(main|thesis|bericht|report|paper|arbeit|masterarbeit|bachelorarbeit|dokument|document)\.tex$").is_match(&util::base_name(&c.rel).to_lowercase());
     (if c.doc && c.body { 100 } else { 0 }) - if c.standalone { 60 } else { 0 } + c.incl as i64 * 3 + if usual { 25 } else { 0 } - c.rel.split('/').count() as i64 * 4
 }
-pub fn analyze(dir: &Path) -> Analysis {
+pub fn analyze(dir: &Path) -> Analysis { analyze_for(dir, None) }
+/// `chosen`: main document the user has set; the compiler is detected for it.
+fn analyze_for(dir: &Path, chosen: Option<&str>) -> Analysis {
     let c = candidates(dir);
     // a "% !TEX root = ../main.tex" in any file points straight at the main document
-    let mut main = c.iter().find_map(|x| {
+    let mut main = chosen.map(String::from).or_else(|| c.iter().find_map(|x| {
         let t = util::join_rel(util::dir_of(&x.rel), &x.root.as_ref()?.replace('\\', "/")); let mut o: Vec<&str> = vec![];
         for p in t.split('/') { match p { "" | "." => {} ".." => { o.pop(); } p => o.push(p) } } let t = o.join("/"); c.iter().any(|y| y.rel == t).then_some(t)
-    });
+    }));
     let mut mains: Vec<&Candidate> = c.iter().filter(|x| x.doc).collect(); mains.sort_by_key(|x| -rank(x));
     if main.is_none() { main = mains.first().map(|x| x.rel.clone()); }
     let mc = c.iter().find(|x| Some(&x.rel) == main.as_ref());
@@ -66,15 +68,27 @@ pub fn analyze(dir: &Path) -> Analysis {
 }
 /// Main document and config for opening a folder; `None`: no LaTeX document in it. Writes nothing.
 pub fn find_main(dir: &Path) -> Option<(String, Config)> {
-    if let Some(c) = Config::read(dir) && let Some(m) = c.main() && dir.join(&m).is_file() { return Some((m, c)); }
-    let a = analyze(dir); let m = a.main?; let mut c = Config::default();
-    if a.engine != "pdflatex" { c.0.insert("engine".into(), a.engine.into()); } if !a.source.is_empty() { c.0.insert("imported".into(), a.source.into()); }
+    let stored = Config::read(dir); let main = stored.as_ref().and_then(|c| c.main()).filter(|m| dir.join(m).is_file());
+    if let (Some(m), Some(c)) = (&main, &stored) && c.0.contains_key("engine") { return Some((m.clone(), c.clone())); }
+    // the stored values win over the detected ones, but one of them alone does not hide the others
+    let a = analyze_for(dir, main.as_deref()); let set = main.is_some(); let m = main.or(a.main)?; let mut c = Config::default();
+    if a.engine != "pdflatex" { c.0.insert("engine".into(), a.engine.into()); } if !a.source.is_empty() && !set { c.0.insert("imported".into(), a.source.into()); }
+    for (k, v) in stored.into_iter().flat_map(|s| s.0) { if k != "main" || set { c.0.insert(k, v); } }
     Some((m, c))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     fn proj(n: &str, l: &[(&str, &str)]) -> std::path::PathBuf { let d = crate::testdir(n); for (f, t) in l { let p = d.join(f); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, t).unwrap(); } d }
+    #[test]
+    fn stored_and_detected_values_together() {
+        const X: &str = "\\documentclass{article}\\usepackage{fontspec}\\begin{document}x\\end{document}"; let e = |d: &Path| { let (m, c) = find_main(d).unwrap(); (m, c.0.get("engine").and_then(|e| e.as_str()).map(String::from)) }; let x = |m: &str, e: &str| (m.to_string(), Some(e.to_string()));
+        let d = proj("an-both", &[("main.tex", DOC), ("x.tex", X)]); let put = |t: &str| std::fs::write(d.join(".cortex.json"), t).unwrap();
+        put(r#"{"engine":"lualatex"}"#); assert_eq!(e(&d), x("main.tex", "lualatex"));                 // only the compiler was set
+        put(r#"{"main":"x.tex"}"#); assert_eq!(e(&d), x("x.tex", "xelatex"));                          // only the main document was set
+        put(r#"{"main":"x.tex","engine":"pdflatex"}"#); assert_eq!(e(&d), x("x.tex", "pdflatex"));
+        put(r#"{"main":"main.tex"}"#);
+    }
     const DOC: &str = "\\documentclass{article}\\begin{document}x\\end{document}";
     #[test]
     fn main_document() {

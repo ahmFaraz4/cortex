@@ -45,6 +45,17 @@ fn key(h: &mut H, k: Key, m: Modifiers) { h.event(Event::ModifiersChanged(m)); f
 fn text(h: &mut H, s: &str) { h.event(Event::Text(s.into())); h.step(); }
 const CTRL: Modifiers = Modifiers { alt: false, ctrl: true, shift: false, mac_cmd: false, command: true };
 
+/// The error text holds lines of the project. A shell would run them, so it must never get them.
+#[test]
+fn error_text_never_reaches_a_shell() {
+    let bad = |f: &str| FixInfo { message: format!("x\ntouch {f}\n"), file: "main.tex".into(), main: "main.tex".into(), ..Default::default() };
+    // no Claude Code
+    let mut h = harness("no-cli-fix", None, "slate"); let f = h.state().dir.join("ran"); h.state_mut().p.fix(bad(&f.to_string_lossy())); prompt(&mut h);
+    let t = Instant::now(); while t.elapsed() < Duration::from_millis(2500) { h.step(); std::thread::sleep(Duration::from_millis(10)); } assert!(!f.exists()); assert!(!screen(&mut h).contains("touch"));
+    // Claude Code has ended and left its shell: a new tab
+    let mut h = harness("ended-fix", Some("x".into()), "slate"); has(&mut h, "args:\n>"); let f = h.state().dir.join("ran"); h.state_mut().p.focus(); h.run_steps(2); key(&mut h, Key::D, CTRL); prompt(&mut h); std::thread::sleep(Duration::from_millis(200));
+    h.state_mut().p.fix(bad(&f.to_string_lossy())); until(&mut h, "second tab", |s| s.p.tab_names().len() == 2); has(&mut h, "got:"); assert!(!f.exists());
+}
 #[test]
 fn terminal_tabs() {
     let mut h = harness("tabs", Some("x".into()), "slate"); has(&mut h, "args:\n>"); h.run_steps(30);

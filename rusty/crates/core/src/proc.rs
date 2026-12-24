@@ -63,7 +63,7 @@ impl Cmd {
         k.pid.store(ch.id(), Ordering::SeqCst);
         if k.is_killed() { kill_tree(ch.id()); }
         if let (Some(b), Some(mut w)) = (self.stdin.clone(), ch.stdin.take()) { std::thread::spawn(move || { use std::io::Write; let _ = w.write_all(&b); }); }
-        let (tx, rx) = std::sync::mpsc::channel::<(bool, Vec<u8>)>();
+        let (tx, rx) = std::sync::mpsc::sync_channel::<(bool, Vec<u8>)>(64);
         for (is_err, r) in [(false, Box::new(ch.stdout.take().unwrap()) as Box<dyn Read + Send>), (true, Box::new(ch.stderr.take().unwrap()))] {
             let tx = tx.clone(); let mut r = r;
             std::thread::spawn(move || { let mut b = [0u8; 16384]; while let Ok(n) = r.read(&mut b) { if n == 0 || tx.send((is_err, b[..n].to_vec())).is_err() { break } } });
@@ -72,9 +72,10 @@ impl Cmd {
         let (mut out, mut err, mut timed) = (Vec::new(), Vec::new(), false);
         loop {
             let left = self.timeout.map(|t| t.saturating_sub(t0.elapsed())).unwrap_or(Duration::from_secs(3600));
+            if left.is_zero() { timed = true; kill_tree(ch.id()); break }                       // also while it keeps printing
             match rx.recv_timeout(left.min(Duration::from_millis(250))) {
-                Ok((e, d)) => { on_data(&String::from_utf8_lossy(&d)); if e { err.extend_from_slice(&d); } out.extend(d); }
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => { if left.is_zero() { timed = true; kill_tree(ch.id()); break } if let Ok(Some(_)) = ch.try_wait() && rx.recv_timeout(Duration::from_millis(300)).is_err() { break } }
+                Ok((e, d)) => { on_data(&String::from_utf8_lossy(&d)); if out.len() < KEEP { if e { err.extend_from_slice(&d); } out.extend(d); } }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => { if let Ok(Some(_)) = ch.try_wait() && rx.recv_timeout(Duration::from_millis(300)).is_err() { break } }
                 Err(_) => break,
             }
         }
@@ -82,6 +83,28 @@ impl Cmd {
         let code = if timed { -2 } else if k.is_killed() { -3 } else { st.ok().and_then(|s| s.code()).unwrap_or(-1) };
         Output { code, out: String::from_utf8_lossy(&out).into_owned(), err: String::from_utf8_lossy(&err).into_owned(), ms: t0.elapsed().as_secs_f64() * 1e3 }
     }
+}
+/// More output than this is not kept (a program in an endless loop); `on_data` still gets it.
+const KEEP: usize = 64 << 20;
+/// Names of the programs that `pid` has started and that still run, in lower case without ".exe".
+pub fn children(pid: u32) -> Vec<String> {
+    let mut v: Vec<String> = vec![]; if pid == 0 { return v; }
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::{Foundation::{CloseHandle, INVALID_HANDLE_VALUE}, System::Diagnostics::ToolHelp::*};
+        let h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); if h == INVALID_HANDLE_VALUE { return v; }
+        let mut e: PROCESSENTRY32W = std::mem::zeroed(); e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32; let mut ok = Process32FirstW(h, &mut e);
+        while ok != 0 { if e.th32ParentProcessID == pid { let n = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len()); v.push(String::from_utf16_lossy(&e.szExeFile[..n])); } ok = Process32NextW(h, &mut e); }
+        CloseHandle(h);
+    }
+    #[cfg(not(windows))]
+    for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        if !e.file_name().to_string_lossy().starts_with(|c: char| c.is_ascii_digit()) { continue; }
+        // "pid (name) state parent …"; the name may hold spaces and brackets
+        let Ok(b) = std::fs::read(e.path().join("stat")) else { continue }; let s = String::from_utf8_lossy(&b);
+        if let (Some(a), Some(z)) = (s.find('('), s.rfind(')')) { let mut r = s[z + 1..].split_whitespace(); if r.next() != Some("Z") && r.next() == Some(&pid.to_string()) { v.push(s[a + 1..z].into()); } }
+    }
+    v.into_iter().map(|n| { let n = n.to_lowercase(); n.strip_suffix(".exe").map(String::from).unwrap_or(n) }).collect()
 }
 /// Finds a program in `path` (default: the PATH variable), with PATHEXT on Windows.
 pub fn which(name: &str) -> Option<PathBuf> { which_in(name, std::env::var_os("PATH").as_deref()) }
@@ -104,6 +127,12 @@ mod tests {
         // the child of the shell has to end too: it keeps the output open, so the run would last its full 5 s
         let t = Instant::now(); assert_eq!(Cmd::new("sh").args(["-c", "sleep 5; true"]).run_with(&k, |_| {}).code, -3); assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
     }
+    #[test]
+    fn the_time_limit_counts_while_it_prints() {
+        let t = Instant::now(); let o = Cmd::new("sh").args(["-c", "while :; do echo xxxxxxxxxxxxxxxxxxxxxxxx; done"]).timeout(Duration::from_millis(300)).run(); assert_eq!(o.code, -2); assert!(t.elapsed() < Duration::from_secs(3), "{:?}", t.elapsed());
+    }
+    #[test]
+    fn knows_its_children() { let mut c = Command::new("sleep").arg("5").spawn().unwrap(); std::thread::sleep(Duration::from_millis(100)); assert!(children(std::process::id()).iter().any(|n| n == "sleep")); let _ = c.kill(); let _ = c.wait(); }
     #[test]
     fn missing_program() { assert_eq!(Cmd::new("no-such-program-x").run().code, -1); }
 }

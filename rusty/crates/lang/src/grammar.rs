@@ -37,7 +37,7 @@ fn ahead(t: &str, a: usize, n: usize) -> usize { let mut k = 0; t[a..].char_indi
 pub(crate) fn chunks(t: &str) -> Vec<(usize, &str)> {
     let mut a = t.find("\\begin{document}").map_or(0, |i| i + 16); let end = t[a..].find("\\end{document}").map_or(t.len(), |i| a + i); let mut out = vec![];
     while a < end {
-        let mut b = ahead(t, a, 6000).min(end); if b < end && let Some(k) = t[..(b + 2).min(t.len())].as_bytes().windows(2).rposition(|w| w == b"\n\n") && k > ahead(t, a, 1500) { b = k; }
+        let mut b = ahead(t, a, 6000).min(end); if b < end && let Some(k) = t.as_bytes()[..(b + 2).min(t.len())].windows(2).rposition(|w| w == b"\n\n") && k > ahead(t, a, 1500) { b = k; }
         out.push((a, &t[a..b])); a = b;
     }
     out.retain(|c| PROSE.is_match(&NOPROSE.replace_all(c.1, ""))); out
@@ -116,6 +116,8 @@ mod tests {
     }
     /// A stand-in for the Claude CLI: checks the arguments, reads the prompt, answers like the real one.
     #[cfg(unix)]
+    #[test]
+    fn cut_next_to_wide_characters() { for (n, c) in (5990..6004).flat_map(|n| ["ä", "–", "😀"].map(|c| (n, c))) { let t = format!("{}{}", "a".repeat(n), c.repeat(9000)); let l = chunks(&t); assert!(l[0].1.starts_with("aaa")); } }
     #[test]
     fn whole_check() {
         use std::os::unix::fs::PermissionsExt;

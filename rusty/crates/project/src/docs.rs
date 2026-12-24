@@ -66,9 +66,9 @@ impl DocNote {
 ///
 /// Save: [`Docs::save_all`] 250 ms after the last key. Before compiling, closing, moving … call it and wait (over frames)
 /// until [`Docs::settled`]. Merged text is saved again by itself.
-pub struct Docs { io: ProjectFiles, open: BTreeMap<String, Doc>, loading: Vec<String> }
+pub struct Docs { io: ProjectFiles, open: BTreeMap<String, Doc>, loading: Vec<String>, notes: Vec<DocNote> }
 impl Docs {
-    pub fn new(project: impl Into<PathBuf>, waker: Waker) -> Self { Docs { io: ProjectFiles::new(project, waker), open: BTreeMap::new(), loading: vec![] } }
+    pub fn new(project: impl Into<PathBuf>, waker: Waker) -> Self { Docs { io: ProjectFiles::new(project, waker), open: BTreeMap::new(), loading: vec![], notes: vec![] } }
     /// For file operations on worker threads.
     pub fn files(&self) -> Files { self.io.files().clone() }
     /// Loads a text file; `DocNote::Opened` follows. Does nothing if it is open already.
@@ -99,7 +99,7 @@ impl Docs {
     pub fn failed(&self) -> Vec<&str> { self.open.iter().filter(|(_, d)| d.save_failed() && d.dirty()).map(|(r, _)| r.as_str()).collect() }
     /// Call once per frame.
     pub fn poll(&mut self) -> Vec<DocNote> {
-        let mut out = vec![];
+        let mut out = std::mem::take(&mut self.notes);
         for e in self.io.poll() { match e {
             FileEvent::Loaded { rel, result } => {
                 let Some(i) = self.loading.iter().position(|r| *r == rel) else { continue }; self.loading.remove(i);   // closed meanwhile
@@ -126,9 +126,11 @@ impl Docs {
         out
     }
     /// Takes over a change we made on disk ourselves (`ops::Moved::edits`): no marks, own typing is kept.
+    /// Where both touched the same line, the next [`Docs::poll`] hands out the typed one (`DocNote::Lost`).
     pub fn apply_own(&mut self, rel: &str, was: &str, now: &str) {
         let Some(d) = self.open.get_mut(rel) else { return };
         let m = diff::merge3(was, &d.buf.text(), now); diff::set_text(&mut d.buf, &m.text); d.set_saved(Buffer::new(now).snapshot());
+        if !m.lost.is_empty() { self.notes.push(DocNote::Lost { rel: rel.into(), lines: m.lost }); }
     }
     /// A file or folder was moved: open files follow.
     pub fn moved(&mut self, from: &str, to: &str) {

@@ -47,6 +47,15 @@ pub fn update_raw(p: &Path, f: impl FnOnce(&[u8]) -> Option<Vec<u8>>) -> io::Res
 }
 /// Creates a file; fails with `AlreadyExists` if another program was faster.
 pub fn create_raw(p: &Path, data: &[u8]) -> io::Result<()> { OpenOptions::new().write(true).create_new(true).open(p)?.write_all(data) }
+/// For the app's own data: a crash or a power cut leaves either the old or the new file. Not for the user's documents: replacing a
+/// file loses its access rights and links and disturbs programs that have it open; those are written in place ([`update_raw`]).
+pub fn replace(p: &Path, data: &[u8]) -> io::Result<()> {
+    in_turn(p, || {
+        let mut n = p.as_os_str().to_owned(); n.push(".new"); let n = std::path::PathBuf::from(n);
+        { let mut f = File::create(&n)?; f.write_all(data)?; f.sync_all()?; }
+        patient(|| std::fs::rename(&n, p)).inspect_err(|_| { let _ = std::fs::remove_file(&n); })
+    })
+}
 /// Without the lock (only inside [`in_turn`]). Never truncates before the new content is written.
 pub fn write_raw(p: &Path, data: &[u8]) -> io::Result<()> {
     match patient(|| OpenOptions::new().write(true).open(p)) {
@@ -82,6 +91,8 @@ mod tests {
         std::thread::scope(|s| { for c in b'a'..=b'f' { let p = &p; s.spawn(move || for n in 0..50 { write(p, &vec![c; 10_000 + n * 7]).unwrap(); let b = read(p).unwrap(); assert!(b.iter().all(|x| *x == b[0])); }); } });
         assert!(LOCKS.lock().keys().all(|k| !k.ends_with("c.txt")));
     }
+    #[test]
+    fn replaces_as_a_whole() { let p = tmp("r.json"); for s in ["{}", "a longer one", "x"] { replace(&p, s.as_bytes()).unwrap(); assert_eq!(read_text(&p).unwrap(), s); } assert!(!tmp("r.json.new").exists()); }
     #[test]
     fn update_with_one_handle() {
         let p = tmp("d.txt"); write(&p, b"old").unwrap(); assert!(!update_raw(&p, |_| None).unwrap()); assert_eq!(read(&p).unwrap(), b"old");

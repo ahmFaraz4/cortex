@@ -154,6 +154,12 @@ impl Terminal {
     pub fn poll(&self) -> Vec<TermEvent> { std::mem::take(&mut *self.s.events.lock()) }
     /// The process id is known, input reaches the program.
     pub fn is_started(&self) -> bool { self.s.pid.load(SeqCst) != 0 }
+    /// A program other than a shell runs in this terminal. Text with Enter may only be sent to Claude Code while this is true:
+    /// a shell would run its lines as commands.
+    pub fn program_runs(&self) -> bool {
+        const SHELLS: [&str; 12] = ["cmd", "powershell", "pwsh", "wsl", "conhost", "sh", "bash", "dash", "zsh", "fish", "ksh", "sudo"];
+        self.is_running() && rc_core::proc::children(self.s.pid.load(SeqCst)).iter().any(|n| !SHELLS.contains(&n.as_str()))
+    }
     pub fn is_running(&self) -> bool { self.s.running.load(SeqCst) }
     pub fn pid(&self) -> Option<u32> { Some(self.s.pid.load(SeqCst)).filter(|p| *p != 0) }
     /// Ends the whole process tree.

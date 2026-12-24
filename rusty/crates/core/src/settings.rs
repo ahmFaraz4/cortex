@@ -51,7 +51,13 @@ impl Default for Settings {
 fn file() -> std::path::PathBuf { crate::paths::data().join("settings.json") }
 impl Settings {
     /// Own settings, or `None` on the first start.
-    pub fn load() -> Option<Self> { let t = crate::fsio::read_text(&file()).ok()?; Self::parse(&t) }
+    pub fn load() -> Option<Self> {
+        for _ in 0..10 { match crate::fsio::read_text(&file()) {
+            Ok(t) => return Self::parse(&t), Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),                // there, but not readable at the moment
+        } }
+        None
+    }
     /// Key by key, so that one odd value never throws all settings away.
     pub fn parse(t: &str) -> Option<Self> {
         let v: serde_json::Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()?;
@@ -60,7 +66,7 @@ impl Settings {
         for (k, x) in v.as_object()? { let mut t = good.clone(); t[k] = x.clone(); if serde_json::from_value::<Self>(t.clone()).is_ok() { good = t; } }
         serde_json::from_value(good).ok()
     }
-    pub fn save(&self) -> std::io::Result<()> { std::fs::create_dir_all(crate::paths::data())?; crate::fsio::write(&file(), serde_json::to_string_pretty(self)?.as_bytes()) }
+    pub fn save(&self) -> std::io::Result<()> { std::fs::create_dir_all(crate::paths::data())?; crate::fsio::replace(&file(), serde_json::to_string_pretty(self)?.as_bytes()) }
 }
 #[cfg(test)]
 mod tests {
