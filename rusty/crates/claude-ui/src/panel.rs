@@ -278,7 +278,7 @@ impl ClaudePanel {
             rc_ui::overlay::dlg_title(ui, "Rename tab"); ui.add_space(14.0); let w = ui.available_width(); let r = rc_ui::input(ui, text, "", w);
             if first { r.request_focus(); let mut s = widgets::text_edit::TextEditState::default(); s.cursor.set_char_range(Some(text::CCursorRange::two(text::CCursor::new(0), text::CCursor::new(text.chars().count())))); s.store(ui.ctx(), r.id); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) { done = Some(true); }
-            ui.add_space(18.0); ui.with_layout(Layout::right_to_left(Align::Center), |ui| { ui.spacing_mut().item_spacing.x = 8.0; if Btn::primary("OK").show(ui).clicked() { done = Some(true); } if Btn::new("Cancel").show(ui).clicked() { done = Some(false); } });
+            ui.add_space(18.0); let w = ui.available_width(); ui.allocate_ui_with_layout(vec2(w, 34.0), Layout::right_to_left(Align::Center), |ui| { ui.spacing_mut().item_spacing.x = 8.0; if Btn::primary("OK").show(ui).clicked() { done = Some(true); } if Btn::new("Cancel").show(ui).clicked() { done = Some(false); } });
         });
         if m.dismissed { done = Some(false); }
         if let Some(ok) = done { let n = text.trim().to_string(); if ok && !n.is_empty() && let Some(t) = self.tabs.iter_mut().find(|t| t.key == key) { t.name = n; t.view.tracker = None; } self.rename = None; self.want_focus = true; rc_ui::overlay::modal_closed(ctx, "rename-tab"); ctx.request_repaint(); }

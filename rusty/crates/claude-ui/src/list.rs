@@ -36,7 +36,12 @@ fn theme_id(t: &Theme) -> u64 { use std::hash::{Hash, Hasher}; let mut h = std::
 struct B<'a> { ctx: &'a Context, t: &'a Theme, w: f32, o: Laid }
 impl B<'_> {
     fn text_job(&mut self, reg: usize, x: f32, y: f32, job: LayoutJob, codes: Vec<Range<usize>>, links: Vec<(Range<usize>, String)>) -> Vec2 { let job = Arc::new(job); let g = self.ctx.fonts_mut(|f| f.layout_job((*job).clone())); let s = g.size(); self.o.texts.push(Txt { reg, pos: vec2(x, y), job, size: s, codes, links, sel: true }); s }
-    fn text(&mut self, reg: usize, x: f32, y: f32, w: f32, s: &str, f: TextFormat) -> f32 { let mut j = LayoutJob::single_section(s.into(), f); j.wrap.max_width = w; self.text_job(reg, x, y, j, vec![], vec![]).y }
+    fn text(&mut self, reg: usize, x: f32, y: f32, w: f32, s: &str, f: TextFormat) -> f32 { let mut j = LayoutJob::single_section(s.into(), f); j.wrap.max_width = w; self.hang(&mut j); self.text_job(reg, x, y, j, vec![], vec![]).y }
+    /// Browsers let the space at the end of a line hang over the edge, egui breaks before the word: allow it where nothing but the space is too wide.
+    fn hang(&self, j: &mut LayoutJob) {
+        let w = j.wrap.max_width; if !w.is_finite() { return; } let Some(f) = j.sections.first().map(|s| s.format.font_id.clone()) else { return }; let sp = self.ctx.fonts_mut(|x| x.glyph_width(&f, ' ')); j.wrap.max_width = w + sp;
+        let g = self.ctx.fonts_mut(|x| x.layout_job(j.clone())); if g.rows.iter().any(|r| r.glyphs.iter().rev().find(|g| !g.chr.is_whitespace()).is_some_and(|g| g.max_x() > w + 0.1)) { j.wrap.max_width = w; }
+    }
     /// One line, cut with "…"; not selectable.
     fn label(&mut self, x: f32, y: f32, w: f32, s: &str, f: TextFormat) -> f32 { let mut j = LayoutJob::single_section(s.split('\n').next().unwrap_or("").into(), f); j.wrap = text::TextWrapping::truncate_at_width(w.max(1.0)); let r = self.text_job(0, x, y, j, vec![], vec![]).x; if let Some(t) = self.o.texts.last_mut() { t.sel = false; } r }
     fn prim(&mut self, reg: usize, p: Prim) { self.o.prims.push((reg, p)); }
@@ -63,7 +68,7 @@ impl B<'_> {
     }
     /// Code block; long lines scroll sideways.
     fn pre(&mut self, x: f32, y: f32, w: f32, s: &str, scroll: bool) -> f32 {
-        let (field, line, ink) = (self.t.field, self.t.line, self.t.ink); let mut j = LayoutJob::single_section(s.into(), fmt(mono(12.0), ink, 18.0)); j.wrap.max_width = if scroll { f32::INFINITY } else { w - 26.0 }; let z = self.ctx.fonts_mut(|f| f.layout_job(j.clone())).size(); let over = z.x > w - 26.0; let h = z.y + 22.0 + if over { 10.0 } else { 0.0 }; let r = Rect::from_min_size(pos2(x, y), vec2(w, h));
+        let (field, line, ink) = (self.t.field, self.t.line, self.t.ink); let mut j = LayoutJob::single_section(s.into(), fmt(mono(12.0), ink, 18.0)); j.wrap.max_width = if scroll { f32::INFINITY } else { w - 26.0 }; self.hang(&mut j); let z = self.ctx.fonts_mut(|f| f.layout_job(j.clone())).size(); let over = scroll && z.x > w - 26.0; let h = z.y + 22.0 + if over { 10.0 } else { 0.0 }; let r = Rect::from_min_size(pos2(x, y), vec2(w, h));
         self.prim(0, Prim::Fill(r, 10.0, field)); self.prim(0, Prim::Stroke(r, 10.0, line)); let reg = if over { self.o.regs.push(Reg { rect: r.shrink(1.0), content: vec2(z.x + 24.0, h - 2.0) }); self.o.regs.len() } else { 0 }; self.text_job(reg, x + 13.0, y + 11.0, j, vec![], vec![]); h
     }
     fn cmd(&mut self, reg: usize, x: f32, y: f32, w: f32, s: &str, size: f32) -> f32 { let j = |c| fmt(mono(size), c, size * 1.5); let at = self.o.prims.len(); let h = self.text(reg, x + 10.0, y + 7.0, w - 20.0, s, j(self.t.ink)) + 14.0; let r = Rect::from_min_size(pos2(x, y), vec2(w, h)); let (a, b) = (self.t.field, self.t.line); self.o.prims.insert(at, (reg, Prim::Fill(r, 8.0, a))); self.o.prims.insert(at + 1, (reg, Prim::Stroke(r, 8.0, b))); h }

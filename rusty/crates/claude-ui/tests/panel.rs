@@ -159,3 +159,23 @@ fn long_chat_stays_fast_and_text_can_be_copied() {
     h.event(Event::Copy); h.step(); assert!(h.output().platform_output.commands.iter().any(|c| matches!(c, OutputCommand::CopyText(x) if *x == s)));
     h.run_steps(200); let c = h.state().p.chat.laid_count(); h.run_steps(30); assert_eq!(h.state().p.chat.laid_count(), c, "an idle chat is laid out again");
 }
+/// The card buttons, pickers and lists with the mouse. The places are read off the pictures.
+#[test]
+fn chat_buttons() {
+    let mut h = chat_harness("chatb", "slate"); let log = h.state().dir.join("../log.jsonl"); let read = || std::fs::read_to_string(&log).unwrap(); let toast = |h: &H, t: &str| h.state().acts.iter().any(|a| matches!(a, ClaudeAction::Toast(x) if x == t));
+    say(&mut h, "Ask me a question"); card(&mut h); button(&mut h, pos2(74.0, 327.0)); h.run_steps(2); assert!(toast(&h, "Pick an answer first")); assert!(h.state().p.chat.chat.open_card().is_some());
+    button(&mut h, pos2(150.0, 183.0)); button(&mut h, pos2(150.0, 235.0)); button(&mut h, pos2(150.0, 279.0)); text(&mut h, "thin lines"); h.run_steps(3); shot(&mut h, "claude-chat-answer.png"); button(&mut h, pos2(74.0, 327.0)); idle(&mut h); assert!(read().contains("Grid, thin lines") && !read().contains("booktabs, Grid")); shot(&mut h, "claude-chat-answered.png");
+    button(&mut h, pos2(274.0, 23.0)); assert!(h.state().p.chat.chat.items.is_empty()); say(&mut h, "Make a plan"); card(&mut h); click(&mut h, pos2(150.0, 735.0), PointerButton::Primary, 1); text(&mut h, "also the title"); button(&mut h, pos2(243.0, 307.0)); idle(&mut h); assert!(read().contains("also the title")); assert!(h.state().p.chat.input.is_empty());
+    button(&mut h, pos2(274.0, 23.0)); say(&mut h, "Make a plan"); card(&mut h); button(&mut h, pos2(110.0, 273.0)); idle(&mut h); assert_eq!(h.state().s.cp_mode, "acceptEdits");
+    button(&mut h, pos2(274.0, 23.0)); say(&mut h, "perm"); card(&mut h); click(&mut h, pos2(150.0, 735.0), PointerButton::Primary, 1); text(&mut h, "no, later"); button(&mut h, pos2(50.0, 647.0)); idle(&mut h); assert!(h.state().p.chat.chat.items.iter().any(|i| format!("{:?}", i.body).contains("Denied: no, later")));
+    // focus in the editor (here: another widget): Enter does not approve anything
+    button(&mut h, pos2(274.0, 23.0)); say(&mut h, "perm");
+    let other = Id::unique("editor"); h.ctx.memory_mut(|m| m.request_focus(other)); for _ in 0..400 { h.ctx.memory_mut(|m| m.request_focus(other)); h.step(); if h.state().p.chat.chat.open_card().is_some() { break; } std::thread::sleep(Duration::from_millis(10)); } assert!(h.state().p.chat.chat.open_card().is_some()); h.step(); h.ctx.memory_mut(|m| m.request_focus(other)); h.event(Event::Key { key: Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }); h.step(); if h.state().p.chat.chat.busy { h.state_mut().p.chat.chat.interrupt(); idle(&mut h); } assert!(!h.state().p.chat.chat.items.iter().any(|i| format!("{:?}", i.body).contains("Allowed")));
+    // pickers
+    button(&mut h, pos2(180.0, 787.0)); h.run_steps(15); shot(&mut h, "claude-chat-modes.png"); key(&mut h, Key::ArrowDown, Modifiers::NONE); key(&mut h, Key::Enter, Modifiers::NONE); h.run_steps(5); assert_eq!(h.state().s.cp_mode, "default"); assert!(toast(&h, "Claude asks before every edit and command"));
+    button(&mut h, pos2(75.0, 821.0)); h.run_steps(15); key(&mut h, Key::ArrowDown, Modifiers::NONE); key(&mut h, Key::ArrowDown, Modifiers::NONE); key(&mut h, Key::Enter, Modifiers::NONE); h.run_steps(5); assert_eq!(h.state().s.cp_effort.as_deref(), Some("low")); assert!(toast(&h, "Effort: Low effort"));
+    button(&mut h, pos2(33.0, 787.0)); assert!(h.state().acts.iter().any(|a| matches!(a, ClaudeAction::AttachDialog))); button(&mut h, pos2(85.0, 787.0)); assert!(h.state().acts.iter().any(|a| matches!(a, ClaudeAction::Fix)));
+    // a click in the list takes the entry, the send button sends; a suggestion sends its text
+    click(&mut h, pos2(150.0, 735.0), PointerButton::Primary, 1); text(&mut h, "see @se"); h.run_steps(5); shot(&mut h, "claude-chat-b.png"); button(&mut h, pos2(100.0, 697.0)); assert_eq!(h.state().p.chat.input, "see @sections/intro.tex "); button(&mut h, pos2(327.0, 821.0)); idle(&mut h); assert!(read().contains("see @sections/intro.tex")); assert!(read().contains("--effort"), "{}", read());
+    button(&mut h, pos2(274.0, 23.0)); h.run_steps(40); shot(&mut h, "claude-chat-b.png"); button(&mut h, pos2(150.0, 493.0)); idle(&mut h); assert!(read().contains("(booktabs)"));
+}
