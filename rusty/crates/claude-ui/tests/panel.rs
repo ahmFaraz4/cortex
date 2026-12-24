@@ -179,3 +179,27 @@ fn chat_buttons() {
     click(&mut h, pos2(150.0, 735.0), PointerButton::Primary, 1); text(&mut h, "see @se"); h.run_steps(5); shot(&mut h, "claude-chat-b.png"); button(&mut h, pos2(100.0, 697.0)); assert_eq!(h.state().p.chat.input, "see @sections/intro.tex "); button(&mut h, pos2(327.0, 821.0)); idle(&mut h); assert!(read().contains("see @sections/intro.tex")); assert!(read().contains("--effort"), "{}", read());
     button(&mut h, pos2(274.0, 23.0)); h.run_steps(40); shot(&mut h, "claude-chat-b.png"); button(&mut h, pos2(150.0, 493.0)); idle(&mut h); assert!(read().contains("(booktabs)"));
 }
+#[test]
+fn unfold_menu_offline() {
+    let mut h = chat_harness("chatu", "slate"); say(&mut h, "hello"); idle(&mut h); h.state_mut().p.chat.to_bottom(); shot(&mut h, "claude-chat-u1.png");
+    // the "Thought" line and the "Read" card open and close with a click
+    let n = h.state().p.chat.laid_count(); button(&mut h, pos2(80.0, 107.0)); h.run_steps(5); shot(&mut h, "claude-chat-u2.png"); assert!(h.state().p.chat.laid_count() > n);
+    click(&mut h, pos2(150.0, 300.0), PointerButton::Secondary, 1); h.run_steps(20); shot(&mut h, "claude-chat-context.png"); key(&mut h, Key::Escape, Modifiers::NONE); h.run_steps(5);
+    // the switch leads to the terminals and back, the chat stays
+    let n = h.state().p.chat.chat.items.len(); button(&mut h, pos2(306.0, 23.0)); assert!(h.state().p.in_terminal()); until(&mut h, "tab", |s| s.p.tab_names().len() == 1); button(&mut h, pos2(306.0, 23.0)); assert!(!h.state().p.in_terminal()); assert_eq!(h.state().p.chat.chat.items.len(), n);
+    let d = tmp("off"); let mut h = harness_at(d, None, "slate"); h.state_mut().p = ClaudePanel::new(rc_core::Waker::none()).with_cli(Some("/no/claude".into()), false); h.run_steps(5); std::thread::sleep(Duration::from_millis(200)); h.run_steps(20); shot(&mut h, "claude-offline.png");
+}
+#[test]
+fn while_claude_works() {
+    let mut h = chat_harness("chatw", "slate"); store(&h); let toast = |h: &H, t: &str| h.state().acts.iter().any(|a| matches!(a, ClaudeAction::Toast(x) if x == t)); h.run_steps(5);
+    say(&mut h, "slow"); until(&mut h, "answer", |s| matches!(&s.p.chat.chat.items.last().unwrap().body, rc_term::chat::Body::Bot(_)));
+    h.state_mut().p.fix(FixInfo { message: "x".into(), ..Default::default() }); h.run_steps(3); assert!(toast(&h, "Claude is still working — try again when it is done"));
+    // another chat is refused, the history closes with Esc and with a click outside
+    button(&mut h, pos2(230.0, 23.0)); until(&mut h, "list", |s| s.p.session_count() == 5); h.run_steps(5); button(&mut h, pos2(150.0, 140.0)); assert!(toast(&h, "Claude is still working — stop it first")); assert_eq!(h.state().p.chat.chat.title, "slow");
+    // a second message waits for the first turn, the Stop button ends it
+    say(&mut h, "second one"); assert!(h.state().p.chat.chat.items.iter().any(|i| format!("{:?}", i.body).contains("second one"))); assert!(h.state().p.chat.chat.busy); button(&mut h, pos2(327.0, 821.0)); idle(&mut h); assert!(std::fs::read_to_string(h.state().dir.join("../log.jsonl")).unwrap().contains("second one"));
+    // no tab: dropped files have nowhere to go
+    h.state_mut().p.set_terminal(true); until(&mut h, "tab", |s| s.p.tab_names().len() == 1); click(&mut h, pos2(40.0, 56.0), PointerButton::Middle, 1); h.run_steps(3); assert!(h.state().p.tab_names().is_empty()); h.state_mut().p.attach(vec!["a.pdf".into()]); h.run_steps(3); assert!(toast(&h, "Open a Claude Code tab first, then drop the files again"));
+    // "+" in the header opens a Claude tab here
+    button(&mut h, pos2(274.0, 23.0)); until(&mut h, "tab", |s| s.p.tab_names().len() == 1);
+}

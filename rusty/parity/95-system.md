@@ -54,10 +54,10 @@ rustyCortex uses its own identity and data folder (`~/RustyCortex`), and only re
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U28 | Child processes run hidden (no console window), output is streamed, stopping kills the whole process tree. | electron/main.js:242, 256 | missing | – | – |
+| U28 | Child processes run hidden (no console window), output is streamed, stopping kills the whole process tree. | electron/main.js:242, 256 | partly | core/src/proc.rs, term/src/terminal.rs, term/src/chat.rs | `crates/term/tests/pty.rs` kill_ends_the_tree, `tests/chat.rs` (streamed output, stop). That no console window shows on Windows was read only. |
 | U29 | TeX folders: if `pdflatex` is not in PATH the newest `C:\texlive\<year>\bin\{windows,win64,win32}` or MiKTeX folder is added at the end. | electron/main.js:23 | missing | – | – |
 | U30 | A TeX bin folder from the settings has priority over PATH. | home.html:494 | missing | – | – |
-| U31 | Terminals: see 80-claude. | electron/main.js:266 | missing | – | – |
+| U31 | Terminals: see 80-claude. | electron/main.js:266 | partly | see 80-claude | see 80-claude |
 
 ### Templates
 
