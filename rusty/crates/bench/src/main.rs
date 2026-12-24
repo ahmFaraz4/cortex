@@ -38,7 +38,7 @@ fn main() {
         if val("--frames-test").is_none() { for (n, p) in &apps { if !p.exists() { eprintln!("{} not found: {}", n, p.display()); std::process::exit(2); } } }
         println!("ATTENTION: for about {} minutes this program takes over the KEYBOARD FOCUS and the MOUSE.", runs * apps.len() * 4);
         println!("Do not touch keyboard or mouse. It types only into the tested app and stops if another window comes to the front.\nIt works on a temporary test project; your projects and settings are not opened. Close Cortex and rustyCortex first.\nFor steady values: plug in the power supply, close other programs, keep the screen on.");
-        if win::running("cortex.exe") || win::running("rustycortex.exe") { eprintln!("\nCortex or rustyCortex is still running. Close it and start again."); std::process::exit(2); }
+        if (app != "new" || !has("--keyboard-test")) && win::running("cortex.exe") || win::running("rustycortex.exe") { eprintln!("\nCortex or rustyCortex is still running. Close it and start again."); std::process::exit(2); }
         if !has("--yes") { println!("\nPress Enter to begin, Ctrl+C to cancel."); let _ = std::io::stdin().read_line(&mut String::new()); }
         std::fs::create_dir_all(&out).expect("results folder"); let work = std::env::temp_dir().join(format!("rusty-bench-{}", std::process::id()));
         let mut d = report::Data { machine: { let mut m = win::machine(); m["screen_capture"] = screen::Screen::new(has("--gdi")).method.into(); println!("\nScreen: {}", m["screen_capture"]); m }, versions: serde_json::json!({}), ..Default::default() };

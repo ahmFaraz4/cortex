@@ -128,7 +128,7 @@ jobs:
       - name: Install, run, update, uninstall
         run: |
           $setup = (Get-ChildItem dist/rustyCortex-Setup-*.exe)[0].FullName; $a = @{}; if ('${{ needs.build.outputs.standin }}' -eq 'true') { $a.StandIn = $true }
-          $a.Mesa = ./tools/get-mesa.ps1; ./tools/installer-test.ps1 -Setup $setup -Out out @a
+          ./tools/installer-test.ps1 -Setup $setup -Out out @a
       - name: Screenshots in the log
         if: always()
         run: $f = Get-ChildItem out -Recurse -Filter *.png | Select-Object -First 90; if ($f) { python tools/show.py --width 1100 @($f.FullName) }
@@ -177,7 +177,8 @@ jobs:
           if ('${{ needs.build.outputs.standin }}' -ne 'true') {
             # separate and only for orientation: the new app with Mesa's lavapipe instead of WARP. Not interleaved with the runs
             # above, and the old app draws with WARP / SwiftShader, so this is no comparison of the two apps
-            $mesa = ./tools/get-mesa.ps1; $env:WGPU_BACKEND = 'vulkan'; $env:VK_DRIVER_FILES = "$mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES
+            $mesa = ./tools/get-mesa.ps1; Copy-Item ../old/dist/win-unpacked/vulkan-1.dll dist/portable/rustyCortex/      # the Vulkan loader, which the machine lacks
+            $env:WGPU_BACKEND = 'vulkan'; $env:VK_DRIVER_FILES = "$mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES
             Write-Output '=== rustyCortex with Mesa lavapipe (software Vulkan), separate run'
             $m = @('--yes', '--app', 'new', '--new', (Resolve-Path dist/portable/rustyCortex/rustycortex.exe).Path, '--out', 'out/new-mesa-lavapipe'); if ("$env:MSG" -match '\[bench:quick\]') { $m += '--runs', '1', '--quick', '--keys', '24' } else { $m += '--runs', '5' }
             & dist/rusty-bench.exe @m

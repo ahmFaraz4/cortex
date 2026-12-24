@@ -1,6 +1,6 @@
 # Installs the built setup on a clean Windows machine and checks everything the installer promises. CI only (it creates a
-# fake Cortex in the user's folders). Usage: installer-test.ps1 -Setup <setup.exe> -Out <folder> [-StandIn] [-Mesa <folder>]
-param([string]$Setup, [string]$Out, [switch]$StandIn, [string]$Mesa)
+# fake Cortex in the user's folders). Usage: installer-test.ps1 -Setup <setup.exe> -Out <folder> [-StandIn]
+param([string]$Setup, [string]$Out, [switch]$StandIn)
 $ErrorActionPreference = 'Stop'; $root = Split-Path $PSScriptRoot; New-Item -ItemType Directory -Force $Out | Out-Null
 $script:bad = 0; $script:lines = @()
 function Check($name, $ok, $detail = '') { $s = if ($ok) { 'ok  ' } else { $script:bad++; 'FAIL' }; $l = "$s $name$(if ($detail -ne '') { "  ($detail)" })"; $script:lines += $l; Write-Output $l }
@@ -67,10 +67,7 @@ $script:lines | Set-Content "$Out\installer-test.txt"
 if (-not $StandIn -and (Test-Path "$PSScriptRoot\e2e.py")) {
   Get-Process rustycortex -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3
   $env:PYTHONIOENCODING = 'utf-8'
-  # everything before this ran with the renderer Windows offers without a graphics card (WARP). It needs about 1.5 s of processor
-  # time for one picture, so the functions are tested with Mesa's lavapipe
-  if ($Mesa) { $env:WGPU_BACKEND = 'vulkan'; $env:VK_DRIVER_FILES = "$Mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES }
-  python "$PSScriptRoot\e2e.py" --exe $exe --shots "$Out\e2e" --slow 3 2>&1 | Tee-Object "$Out\e2e.txt"; Check 'e2e scripts with the installed app' ($LASTEXITCODE -eq 0) ((Get-Content "$Out\e2e.txt" | Select-String '^FAIL|passed' | ForEach-Object Line) -join '; ')
+  python "$PSScriptRoot\e2e.py" --exe $exe --shots "$Out\e2e" --slow 4 2>&1 | Tee-Object "$Out\e2e.txt"; Check 'e2e scripts with the installed app' ($LASTEXITCODE -eq 0) ((Get-Content "$Out\e2e.txt" | Select-String '^FAIL|passed' | ForEach-Object Line) -join '; ')
 }
 
 # --- real key presses with the German layout (the scripts above put events into the app and never touch the Windows keyboard)
@@ -81,7 +78,7 @@ else {
   Get-Process rustycortex -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3
   (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; [Console]::OutputEncoding = [Text.Encoding]::UTF8
   & $kt --yes --keyboard-test --shots --app new --new $exe --out "$Out\keyboard" 2>&1 | Tee-Object "$Out\keyboard.txt"; $code = $LASTEXITCODE
-  Get-ChildItem "$Out\keyboard" -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
+  Get-ChildItem "$Out\keyboard" -Filter *.bmp -ErrorAction SilentlyContinue | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
   Check 'real keys, German layout, clipboard, saved file' ($code -eq 0) ((Get-Content "$Out\keyboard.txt" | Select-String '^FAIL' | ForEach-Object Line) -join '; ')
 }
 
