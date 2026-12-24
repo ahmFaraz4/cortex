@@ -7,10 +7,12 @@ mod gen_project;
 mod report;
 mod stats;
 #[cfg(windows)] mod run;
+#[cfg(windows)] mod screen;
 #[cfg(windows)] mod win;
 
 const HELP: &str = "rusty-bench [--app old|new|both] [--out <folder>] [--runs 3] [--keys 60] [--sizes 1600x900,1000x640]
             [--old <Cortex.exe>] [--new <rustycortex.exe>] [--shots] [--quick] [--yes]
+            [--gdi]  (copy the screen instead of desktop duplication)
             [--cores <n>]  (only n processors for the apps: shows how much of a time is computing)
 rusty-bench --report <results.json>      prints the tables of an earlier run again
 
@@ -37,11 +39,11 @@ fn main() {
         if win::running("cortex.exe") || win::running("rustycortex.exe") { eprintln!("\nCortex or rustyCortex is still running. Close it and start again."); std::process::exit(2); }
         if !has("--yes") { println!("\nPress Enter to begin, Ctrl+C to cancel."); let _ = std::io::stdin().read_line(&mut String::new()); }
         std::fs::create_dir_all(&out).expect("results folder"); let work = std::env::temp_dir().join(format!("rusty-bench-{}", std::process::id()));
-        let mut d = report::Data { machine: win::machine(), versions: serde_json::json!({}), ..Default::default() };
+        let mut d = report::Data { machine: { let mut m = win::machine(); m["screen_capture"] = screen::Screen::new(has("--gdi")).method.into(); println!("\nScreen: {}", m["screen_capture"]); m }, versions: serde_json::json!({}), ..Default::default() };
         for (n, p) in &apps { d.versions[*n] = serde_json::json!({"exe_mb": p.metadata().map(|m| m.len() / 1048576).unwrap_or(0)}); }
         let one = |d: &mut report::Data, (n, p): &(&str, PathBuf), session: usize, warm: bool| {
             println!("\n== {n}, {}", if warm { "warm-up start".into() } else { format!("run {session} of {runs}") });
-            let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick"), cores: num("--cores", 0) as u32 };
+            let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick"), cores: num("--cores", 0) as u32, gdi: has("--gdi") };
             let o = run::session(&c, warm); d.samples.extend(o.samples); d.values.extend(o.values); d.notes.extend(o.notes); if !warm { d.order.push(n.to_string()); }
         };
         for a in &apps { one(&mut d, a, 0, true); }

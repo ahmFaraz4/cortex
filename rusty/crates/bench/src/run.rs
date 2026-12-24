@@ -1,9 +1,9 @@
 //! One session = one start of one app, driven like a person would: Home → project → typing → compile → scrolling → tabs.
-use crate::{find::{self, Row}, gen_project, report::{Sample, Value}, stats::Rng, win::*};
+use crate::{find::{self, Row}, gen_project, screen::Screen, report::{Sample, Value}, stats::Rng, win::*};
 use std::{path::{Path, PathBuf}, process::{Child, Command, Stdio}};
 use windows_sys::Win32::{Foundation::HWND, UI::Input::KeyboardAndMouse::*};
 
-pub struct Cfg { pub exe: PathBuf, pub app: String, pub session: usize, pub work: PathBuf, pub keys: usize, pub sizes: Vec<(i32, i32)>, pub shots: Option<PathBuf>, pub quick: bool, pub cores: u32 }
+pub struct Cfg { pub exe: PathBuf, pub app: String, pub session: usize, pub work: PathBuf, pub keys: usize, pub sizes: Vec<(i32, i32)>, pub shots: Option<PathBuf>, pub quick: bool, pub cores: u32, pub gdi: bool }
 #[derive(Default)]
 pub struct Out { pub samples: Vec<Sample>, pub values: Vec<Value>, pub notes: Vec<String> }
 type R<T> = Result<T, String>;
@@ -11,7 +11,7 @@ type R<T> = Result<T, String>;
 const TEXT: &[&str] = &["the detector shows a clear", "signal after the first hour", "of the measurement and the", "noise remains below the limit", "that was set before the test", "each value is the mean of ten", "results from the same chamber", "with a constant flow of gas", "the error bars contain both", "parts of the total deviation"];
 const TEX: &[&str] = &["pdflatex.exe", "pdftex.exe", "biber.exe", "latexmk.exe", "bibtex.exe", "miktex-pdftex.exe"];
 
-struct S<'a> { c: &'a Cfg, child: Child, pid: u32, h: HWND, k: f64, out: Out, rng: Rng }
+struct S<'a> { c: &'a Cfg, child: Child, pid: u32, h: HWND, k: f64, out: Out, rng: Rng, scr: Screen }
 
 pub fn data_dir(app: &str) -> &'static str { if app == "old" { "Cortex" } else { "RustyCortex" } }
 
@@ -19,11 +19,11 @@ pub fn data_dir(app: &str) -> &'static str { if app == "old" { "Cortex" } else {
 pub fn session(c: &Cfg, warm: bool) -> Out {
     let home = c.work.join(format!("{}-{}", c.app, c.session)); let _ = std::fs::remove_dir_all(&home);
     if let Err(e) = gen_project::home(&home, data_dir(&c.app), [60, 40, c.sizes[0].0, c.sizes[0].1]) { return Out { notes: vec![format!("no test project: {e}")], ..Default::default() }; }
-    let t0 = now();
+    let scr = Screen::new(c.gdi); let t0 = now();
     let child = Command::new(&c.exe).env("USERPROFILE", &home).env("HOME", &home).env("RUSTYCORTEX_HOME", &home).env("CORTEX_NO_APP_UPDATE", "1").current_dir(&home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
     let child = match child { Ok(c) => c, Err(e) => return Out { notes: vec![format!("{} does not start: {e}", c.app)], ..Default::default() } };
     if c.cores > 0 { affinity(child.id(), (1usize << c.cores) - 1); }
-    let mut s = S { c, pid: child.id(), child, h: std::ptr::null_mut(), k: 1.0, out: Out::default(), rng: Rng(0xb5297a4d ^ (c.session as u64 + 1) << 20 ^ c.app.len() as u64) };
+    let mut s = S { c, pid: child.id(), child, h: std::ptr::null_mut(), k: 1.0, out: Out::default(), scr, rng: Rng(0xb5297a4d ^ (c.session as u64 + 1) << 20 ^ c.app.len() as u64) };
     if let Err(e) = s.all(t0, warm) { s.note(format!("stopped: {e}")); s.shot("error"); }
     s.quit(); let _ = std::fs::remove_dir_all(&home);
     s.out
@@ -53,13 +53,13 @@ impl S<'_> {
     /// Watches a region until nothing changed for `quiet` ms. Returns the time from which on it looked like the final
     /// picture (≥ 99 % of the pixels), the first change, and the usual time between two looks.
     fn settle(&mut self, a: Area, t0: f64, base: Option<Vec<u32>>, quiet: f64, max: f64) -> R<(f64, Option<f64>, f64)> {
-        let mut g = Grab::new(a.w, a.h); let mut seen: Vec<(f64, Vec<u32>)> = vec![]; let mut first = None; let mut gaps = vec![]; let mut last = now(); let mut change = now();
-        let mut cur = base.unwrap_or_default();
+        let mut seen: Vec<(f64, Vec<u32>)> = vec![]; let mut first = None; let mut gaps = vec![]; let mut last = now(); let mut change = now();
+        let mut cur = base.unwrap_or_else(|| self.scr.take(a)); seen.push((now(), cur.clone()));
         loop {
-            let p = g.take(a.x, a.y); let t = now(); gaps.push(t - last); last = t;
-            if p != &cur[..] { if first.is_none() && !cur.is_empty() && find::changed(p, &cur) > 2 { first = Some(t - t0); } cur = p.to_vec(); seen.push((t, cur.clone())); change = t; if seen.len() > 1500 { return Err("the picture never comes to rest".into()); } }
-            if t - change > quiet || t - t0 > max { break; }
-            self.alive()?; sleep(1.0);
+            let n = now(); gaps.push(n - last); last = n;
+            if let Some((t, p)) = self.scr.next(a) && t >= t0 && p != cur { if first.is_none() && find::changed(&p, &cur) > 2 { first = Some(t - t0); } cur = p; seen.push((t, cur.clone())); change = t; if seen.len() > 1500 { return Err("the picture never comes to rest".into()); } }
+            if n - change > quiet || n - t0 > max { break; }
+            if self.child.try_wait().is_ok_and(|x| x.is_some()) { self.alive()?; }
         }
         let fin = cur; let limit = fin.len() / 100; let mut at = t0;
         for (t, p) in seen.iter().rev() { if find::changed(p, &fin) <= limit { at = *t; } else { break; } }
@@ -78,7 +78,7 @@ impl S<'_> {
         self.guard()?; sleep(1500.0);
         // --- open the project: first row of the list (one project only), the same place in both apps
         let ed = Area { x: a.x + self.px(300.0), y: a.y + self.px(180.0), w: self.px(300.0), h: a.h - self.px(300.0) };
-        let base = Grab::new(ed.w, ed.h).take(ed.x, ed.y).to_vec();
+        let base = self.scr.take(ed);
         point(a.x + self.px(620.0), a.y + self.px(196.0)); sleep(400.0); let t = now(); press();
         let (t_open, _, _) = self.settle(ed, t, Some(base), 3000.0, 60e3)?;
         if !title(self.h).contains(gen_project::PROJECT) { self.shot("not-open"); return Err(format!("the project did not open (window title {:?})", title(self.h))); }
@@ -113,14 +113,14 @@ impl S<'_> {
         loop { if self.tex() { seen = true; last = now(); } let n = now(); if seen && n - last > 2500.0 { return Ok(last - t); } if !seen && n - t > 25e3 { return Err("Ctrl+S started no compile".into()); } if n - t > max { return Err("the compile did not end".into()); } self.alive()?; sleep(60.0); }
     }
     fn type_plain(&mut self, c: char) -> R<()> { self.guard()?; tap(vk(c)); Ok(()) }
-    /// Types letters and finds the row they appear in, then removes them.
+    /// Types digits (no spelling marks, no suggestions) and finds the row they appear in, then removes them.
     fn locate(&mut self) -> R<Row> {
         self.park();
         for attempt in 0..3 {
             self.guard()?; let a = client(self.h);
             if attempt > 0 { point(a.x + self.px(440.0), a.y + a.h / 2); press(); sleep(600.0); self.park(); tap(VK_END); sleep(200.0); tap(VK_RETURN); sleep(800.0); }
-            let mut g = Grab::new(a.w, a.h); let mut before = g.take(a.x, a.y).to_vec(); let mut steps = vec![]; const N: usize = 9;
-            for _ in 0..N { self.type_plain('m')?; sleep(if self.c.quick { 350.0 } else { 700.0 }); let p = g.take(a.x, a.y); steps.push(find::boxes(&before, p, a.w as usize)); before = p.to_vec(); }
+            let mut before = self.scr.take(a); let mut steps = vec![]; const N: usize = 9;
+            for _ in 0..N { self.type_plain('4')?; sleep(if self.c.quick { 350.0 } else { 700.0 }); let p = self.scr.take(a); steps.push(find::boxes(&before, &p, a.w as usize)); before = p; }
             let r = find::row(&steps); for _ in 0..N { tap(VK_BACK); sleep(40.0); } sleep(900.0);
             if let Some(mut r) = r { r.x0 += a.x as f64; r.top += a.y; println!("  text row at x {:.1}, y {}, {:.2} px per letter, height {}", r.x0, r.top, r.adv, r.h); return Ok(r); }
             self.shot(&format!("no-row-{attempt}"));
@@ -129,7 +129,7 @@ impl S<'_> {
     }
     /// Types whole lines at a human rhythm and measures every letter: key event → its picture is on the screen.
     fn lines(&mut self, row: &Row, phase: &str, keys: usize, compile: Option<()>) -> R<()> {
-        let (rw, off) = ((row.adv * 2.2) as i32, row.adv * 0.35); let mut g = Grab::new(rw, row.h);
+        let (rw, off) = ((row.adv * 2.2) as i32, row.adv * 0.35);
         let (mut n, mut li, start) = (0usize, self.c.session % TEXT.len(), now()); let (c0, mut lost) = (self.cpu(), 0); let mut typed = 0;
         let (mut last_tex, mut was, mut ends) = (-1e9f64, false, 0);
         while n < keys && now() - start < 240e3 {
@@ -143,9 +143,9 @@ impl S<'_> {
                 } else if col % 5 == 0 { self.guard()?; }
                 let next = now() + (130.0 * (self.gauss() * 0.35).exp()).clamp(60.0, 420.0); typed += 1;
                 if ch == ' ' { tap(vk(ch)); } else {
-                    let (x, y) = ((row.x0 + row.adv * col as f64 + off) as i32, row.top); let base = g.take(x, y).to_vec(); let t0 = now(); key(vk(ch), false);
+                    let (x, y) = ((row.x0 + row.adv * col as f64 + off) as i32, row.top); let ar = Area { x, y, w: rw, h: row.h }; let base = self.scr.take(ar); let t0 = now(); key(vk(ch), false);
                     let (mut prev, mut hit) = (now(), None);
-                    while hit.is_none() && now() - t0 < 3000.0 { sleep(0.5); let s = now(); let p = g.take(x, y); let t = now(); if find::changed(p, &base) >= 3 { hit = Some((t - t0, t - prev)); } prev = s; }
+                    while hit.is_none() && now() - t0 < 3000.0 { if let Some((t, p)) = self.scr.next(ar) && t >= t0 && find::changed(&p, &base) >= 3 { hit = Some((t - t0, now() - prev)); } prev = now(); }
                     key(vk(ch), true);
                     match hit { Some((ms, gap)) => { n += 1; self.out.samples.push(Sample { app: self.c.app.clone(), session: self.c.session, phase: phase.into(), seq: n, ms, gap, state: state.into() }); } None => { lost += 1; if lost > 5 { self.shot("lost-keys"); return Err(format!("{phase}: keys do not show up")); } } }
                 }
@@ -164,7 +164,7 @@ impl S<'_> {
     fn scroll(&mut self, row: &Row, size: &str) -> R<()> {
         self.guard()?; let r = self.strip(row); point(r.x + r.w / 2, r.y + r.h / 2); sleep(800.0);
         for i in 0..if self.c.quick { 12 } else { 40 } {
-            let base = Grab::new(r.w, r.h).take(r.x, r.y).to_vec(); let t = now(); wheel(if i / 10 % 2 == 0 { -120 } else { 120 });
+            let base = self.scr.take(r); let t = now(); wheel(if i / 10 % 2 == 0 { -120 } else { 120 });
             let (end, first, gap) = self.settle(r, t, Some(base), 350.0, 4000.0)?; self.push2("scroll", size, i, first, end, gap); sleep(120.0 * self.rng.f());
         }
         Ok(())
@@ -172,7 +172,7 @@ impl S<'_> {
     fn tabs(&mut self, row: &Row, size: &str) -> R<()> {
         self.park(); sleep(600.0); let r = self.strip(row);
         for i in 0..if self.c.quick { 6 } else { 24 } {
-            self.guard()?; let base = Grab::new(r.w, r.h).take(r.x, r.y).to_vec(); key(VK_CONTROL, false); sleep(15.0); key(VK_TAB, false); sleep(20.0); key(VK_TAB, true); sleep(15.0);
+            self.guard()?; let base = self.scr.take(r); key(VK_CONTROL, false); sleep(15.0); key(VK_TAB, false); sleep(20.0); key(VK_TAB, true); sleep(15.0);
             let t = now(); key(VK_CONTROL, true);       // both apps switch when Ctrl is released
             let (end, first, gap) = self.settle(r, t, Some(base), 600.0, 5000.0)?; self.push2("tab switch", size, i, first, end, gap); if i == 0 { self.shot("other-tab"); } sleep(150.0 * self.rng.f());
         }

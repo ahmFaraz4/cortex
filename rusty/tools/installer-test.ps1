@@ -1,5 +1,5 @@
 # Installs the built setup on a clean Windows machine and checks everything the installer promises. CI only (it creates a
-# fake Cortex in the user's folders). Usage: installer-test.ps1 -Setup <setup.exe> -Out <folder> [-StandIn] [-E2E <command>]
+# fake Cortex in the user's folders). Usage: installer-test.ps1 -Setup <setup.exe> -Out <folder> [-StandIn]
 param([string]$Setup, [string]$Out, [switch]$StandIn)
 $ErrorActionPreference = 'Stop'; $root = Split-Path $PSScriptRoot; New-Item -ItemType Directory -Force $Out | Out-Null
 $script:bad = 0; $script:lines = @()
@@ -66,7 +66,7 @@ $script:lines | Set-Content "$Out\installer-test.txt"
 # --- e2e scripts of the app run with the installed exe
 if (-not $StandIn -and (Test-Path "$PSScriptRoot\e2e.py")) {
   Get-Process rustycortex -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3
-  python "$PSScriptRoot\e2e.py" --exe $exe --out "$Out\e2e"; Check 'e2e scripts' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
+python "$PSScriptRoot\e2e.py" --exe $exe --shots "$Out\e2e" --slow 4 2>&1 | Tee-Object "$Out\e2e.txt"; Check 'e2e scripts with the installed app' ($LASTEXITCODE -eq 0) ((Get-Content "$Out\e2e.txt" | Select-String '^FAIL|passed' | ForEach-Object Line) -join '; ')
 }
 
 # --- uninstall: user data stays, everything of the program goes

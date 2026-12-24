@@ -3653,6 +3653,7 @@ dependencies = [
  "jiff",
  "rc-core",
  "rc-lang",
+ "rc-pdf",
  "rc-project",
  "rc-tex",
  "rc-ui",

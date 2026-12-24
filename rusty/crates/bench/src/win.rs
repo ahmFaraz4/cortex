@@ -8,10 +8,10 @@ use windows_sys::Win32::{
 
 pub fn init() { unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); timeBeginPeriod(1); } }
 /// Milliseconds of the performance counter.
-pub fn now() -> f64 {
+pub fn now() -> f64 { let mut c = 0; unsafe { QueryPerformanceCounter(&mut c); } qpc_ms(c) }
+pub fn qpc_ms(c: i64) -> f64 {
     static F: OnceLock<f64> = OnceLock::new();
-    let f = *F.get_or_init(|| unsafe { let mut f = 0; QueryPerformanceFrequency(&mut f); f as f64 / 1e3 });
-    unsafe { let mut c = 0; QueryPerformanceCounter(&mut c); c as f64 / f }
+    c as f64 / *F.get_or_init(|| unsafe { let mut f = 0; QueryPerformanceFrequency(&mut f); f as f64 / 1e3 })
 }
 pub fn sleep(ms: f64) { if ms > 0.0 { std::thread::sleep(std::time::Duration::from_micros((ms * 1e3) as u64)); } }
 

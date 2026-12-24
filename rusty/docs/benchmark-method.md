@@ -4,7 +4,7 @@
 
 ## Question and method
 
-Does the native version answer faster than Cortex 2.0.3 in daily use? Both apps are measured by the same program from the outside: `rusty-bench` starts the real app, sends real key and mouse events (`SendInput`) and copies a small part of the screen again and again until the result is painted. Nothing inside either app is used, so no app can report flattering numbers about itself.
+Does the native version answer faster than Cortex 2.0.3 in daily use? Both apps are measured by the same program from the outside: `rusty-bench` starts the real app, sends real key and mouse events (`SendInput`) and watches a small part of the desktop until the result is painted. Windows reports the time at which each new desktop picture was presented (DXGI desktop duplication); where that is missing the screen is copied again and again, which is coarser. The results say which of the two was used. Nothing inside either app is used, so no app can report flattering numbers about itself.
 
 - **Same conditions**: Cortex is built from the unchanged commit `268d035` (packaged, not from source), rustyCortex is the portable build of the same run. Same machine, one after the other, same generated project (5,000+ lines in the open file), same settings (dark theme, same font size, spelling and suggestions on, auto-compile off), same window sizes, own empty home folder per start.
 - **Order**: old, new, new, old, … so that slow changes of the machine hit both. One extra start of each app before that only fills the caches and is listed separately ("first start").
@@ -14,7 +14,7 @@ Does the native version answer faster than Cortex 2.0.3 in daily use? Both apps 
 - **Scrolling / tab switch**: one wheel step or releasing Ctrl after Ctrl+Tab → first changed pixel, and time until the picture is final (animations included).
 - **Memory, CPU**: sum over all processes of the app, without TeX. Working sets count memory shared between processes several times, which puts Electron at a disadvantage; private bytes do not.
 - **Statistics**: medians with quartiles, 95th percentile and the number of values and runs. Keys of one start are not independent, so the interval of the difference comes from a bootstrap that draws whole starts first. "No clear difference" means the interval includes 0, not that both are equal. Many quantities are compared at once and no correction is made: a single narrow result may be chance.
-- **Check of the tool**: with a test program that answers after a known 30 or 90 ms the tool reads 36.7 and 95.0 ms, i.e. differences are right to about 2 ms and 5–7 ms are drawing and looking.
+- **Check of the tool**: with a test program that answers after a known 30 or 90 ms the tool (with screen copies) reads 36.7 and 95.0 ms, i.e. differences are right to about 2 ms and 5–7 ms are drawing and looking.
 
 ## What the build machine can and cannot show
 
