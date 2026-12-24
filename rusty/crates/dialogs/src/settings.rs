@@ -128,7 +128,7 @@ impl SettingsDlg {
             let (s, on, off) = match cx.account { Account::Checking => ("Checking…".to_string(), false, false), Account::SignedIn(m) => (format!("✓ Signed in to Overleaf{}", if m.is_empty() { String::new() } else { format!(" as {m}") }), true, true), Account::SignedOut => ("Not signed in".into(), false, false), Account::Unknown => ("Overleaf not reachable — sign-in state unknown".into(), false, true) };
             let b = [B::new(if on { "Sign in again…" } else { "Sign in…" }), B::ghost("Sign out")];
             match frame::row(ui, &s, if on { t.ok } else { t.mut_() }, &b[..1 + usize::from(off)]) { Some(0) => out.push(SettingsEvent::SignIn), Some(_) => out.push(SettingsEvent::SignOut), None => {} }
-            ui.add_space(5.0); frame::hint(ui, "For Review, rustyCortex switches “Track changes” on for your own account in the Overleaf project before uploading, and leaves it on. That needs a one-time Overleaf sign-in (in a rustyCortex window; Google, ORCID and institution logins work). rustyCortex never sees your password; the sign-in stays in rustyCortex until you sign out.");
+            ui.add_space(5.0); frame::hint(ui, "For comments and Review, rustyCortex sends your changes as suggestions directly to the Overleaf project; the “Track changes” switch in Overleaf itself stays as it is. That needs a one-time Overleaf sign-in (in a rustyCortex window; Google, ORCID and institution logins work). rustyCortex never sees your password; the sign-in stays in rustyCortex until you sign out.");
         });
     }
     fn projects(&mut self, ui: &mut Ui, cx: &mut SettingsCx) {

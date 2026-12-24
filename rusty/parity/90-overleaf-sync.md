@@ -82,7 +82,7 @@ Overleaf projects are Git clones of `https://git.overleaf.com/<id>`; the real se
 |---|---|---|---|---|---|
 | O42 | Token row: "✓ Token saved (encrypted)" / "No token saved", "Enter token…" / "Replace token…", "Remove". | index.html:5976, 4236 | done | dialogs/src/settings.rs | app/e2e/clone.json (enter, saved, remove) |
 | O43 | Checkbox "Show Overleaf comments and changes in the editor" is applied with Save only. | index.html:5989 | partly | dialogs/src/settings.rs | Read only. |
-| O44 | Account row: "Checking…", "✓ Signed in to Overleaf as <mail>", "Not signed in", or unknown when offline; "Sign in…" / "Sign in again…", "Sign out". The help text there still claims that Cortex switches Track changes on for the account; the code no longer does (correct it). | index.html:5991, 4240 | partly | dialogs/src/settings.rs, review-ui/src/services.rs | app/e2e/clone.json: "Not signed in", failed sign-in. Signed in, signing out and offline were read only. The wrong help text about Track changes is copied as it was. |
+| O44 | Account row: "Checking…", "✓ Signed in to Overleaf as <mail>", "Not signed in", or unknown when offline; "Sign in…" / "Sign in again…", "Sign out". The help text there still claims that Cortex switches Track changes on for the account; the code no longer does (correct it). | index.html:5991, 4240 | partly | dialogs/src/settings.rs, review-ui/src/services.rs | app/e2e/clone.json: "Not signed in", failed sign-in. Signed in, signing out and offline were read only. The wrong help text about Track changes is corrected (deliberate difference). |
 
 ### Git details (safety)
 
