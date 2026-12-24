@@ -15,8 +15,9 @@ impl Slide {
     }
     pub fn off(&mut self) { self.on = false; self.hide_at = None; }
 }
-#[derive(Default)]
-pub struct TitleBar { pub slide: Slide }
+pub struct TitleBar { pub slide: Slide, /// where the close button is, for the tests
+    pub close: Rect }
+impl Default for TitleBar { fn default() -> Self { TitleBar { slide: Slide::default(), close: Rect::NOTHING } } }
 /// Which window edge is under `p`.
 pub fn edge(p: Pos2, r: Rect) -> Option<viewport::ResizeDirection> {
     use viewport::ResizeDirection::*;
@@ -34,7 +35,7 @@ impl TitleBar {
         self.slide.update(now, y, max, focus);
         if let Some(t) = self.slide.hide_at { ctx.request_repaint_after(std::time::Duration::from_secs_f64((t - now).max(0.0) + 0.005)); }
         let a = ctx.animate_bool_with_time_and_easing(Id::unique("tbar"), self.slide.on, 0.22, emath::easing::cubic_out);
-        if a <= 0.0 { return false; }
+        self.close = Rect::NOTHING; if a <= 0.0 { return false; }
         let t = th(ctx); let r = ctx.content_rect(); let r = Rect::from_min_size(pos2(r.left(), r.top() - H * (1.0 - a)), vec2(r.width(), H));
         let icon = crate::app_icon(ctx).id();
         let mut close = false;
@@ -53,7 +54,7 @@ impl TitleBar {
             let _ = window;
             for (i, name) in ["Minimize", "Maximize", "Close"].iter().enumerate() {
                 let b = Rect::from_min_size(pos2(r.right() - 46.0 * (3 - i) as f32, r.top()), vec2(46.0, H)); let q = ui.interact(b, ui.scope_id().with(name), Sense::click()).on_hover_text(*name);
-                let mut col = t.ink; if q.hovered() { p.rect_filled(b, 0.0, if i == 2 { col = Color32::WHITE; rc_ui::rgb(0xc42b1c) } else { t.hov }); }
+                if i == 2 { self.close = b; } let mut col = t.ink; if q.hovered() { p.rect_filled(b, 0.0, if i == 2 { col = Color32::WHITE; rc_ui::rgb(0xc42b1c) } else { t.hov }); }
                 let (c, s) = (b.center(), Stroke::new(1.0, col)); let c = pos2(c.x.floor() + 0.5, c.y.floor() + 0.5);
                 match i { 0 => { p.hline(c.x - 5.0..=c.x + 5.0, c.y, s); } 1 => { p.rect_stroke(Rect::from_center_size(c, Vec2::splat(9.0)), 0.0, s, StrokeKind::Middle); } _ => { p.line_segment([c - vec2(5.0, 5.0), c + vec2(5.0, 5.0)], s); p.line_segment([c + vec2(-5.0, 5.0), c + vec2(5.0, -5.0)], s); } }
                 if q.clicked() { match i { 0 => { self.slide.off(); ctx.send_viewport_cmd(ViewportCommand::Minimized(true)); } 1 => ctx.send_viewport_cmd(ViewportCommand::Maximized(!max)), _ => close = true } }

@@ -4,7 +4,7 @@
  {"drag": {"from": "text:PDF", "to": "ed", "hold_shot": "drop-tab.png"}}, {"wait_for": {"/p/dock": true, "/p/pdf_tab": true}}, {"wait": 500}, {"shot": "docked"},
  {"click": "tab:main.tex"}, {"wait_for": {"/p/pdf_tab": false}}, {"click": "tab:pdf"}, {"wait_for": {"/p/pdf_tab": true}}, {"click": "undock"}, {"wait_for": {"/p/dock": false}}, {"wait": 250},
  {"note": "file panel into one area with the PDF, and back out to the right"},
- {"drag": {"from": "grip:side", "to": "pv", "hold_shot": "drop-merge.png"}}, {"wait_for": {"/p/layout/tree/k/1/tabs": ["pv", "side"]}}, {"wait": 200}, {"shot": "merged"}, {"click": "pill:pv"}, {"wait_for": {"/p/layout/tree/k/1/on": "pv"}},
+ {"drag": {"from": "grip:side", "to": "pv", "hold_shot": "drop-merge.png"}}, {"wait_for": {"/p/layout/tree/k/2/tabs": ["pv", "side"]}}, {"wait": 200}, {"shot": "merged"}, {"click": "pill:pv"}, {"wait_for": {"/p/layout/tree/k/2/on": "pv"}},
  {"click": "layBtn"}, {"wait_for": {"/toast": "Panels reset to their normal size and position"}},
  {"note": "divider"},
  {"drag": {"from": "gut::0", "to": [330, 500]}}, {"wait": 100}, {"shot": "wide"},

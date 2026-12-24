@@ -1,0 +1,5 @@
+{"projects": ["pendulum"], "settings": {"auto": false}, "runs": 2, "exit": [101, 0], "steps1": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60}, {"click": "ed"}, {"key": "Ctrl+Home"}, {"type": "% unsaved words"}, {"panic": true}
+], "steps2": [
+ {"wait_for": {"/lost": 1}}, {"wait": 400}, {"text": "Unsaved text was recovered"}, {"shot": "offer"}, {"click": "lostSave"}, {"wait_for": {"/lost": 0}}, {"file": {"path": "pendulum/main.recovered.tex", "has": "% unsaved words"}}, {"file": {"path": "pendulum/main.tex", "not": "unsaved words"}}
+]}

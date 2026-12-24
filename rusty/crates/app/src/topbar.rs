@@ -20,6 +20,7 @@ pub fn ui(ui: &mut Ui, r: Rect, p: &mut Proj, g: &mut G, strip: &mut Strip) {
     let side = p.side_shown(g); let q = icon_btn_sized(u, icons::SIDEBAR, side, "Show/hide files (Ctrl+B)", 17.0, 5.0); g.name(|| "sideBtn".into(), q.rect); if q.clicked() { g.act(id, Act::ToggleSide); }
     let right = u.available_rect_before_wrap();
     let mut v = u.new_child(UiBuilder::new().max_rect(right).layout(Layout::right_to_left(Align::Center))); let v = &mut v; v.spacing_mut().item_spacing.x = gap;
+    let q = icon_btn_sized(v, icons::GEAR, false, "Settings", 17.0, 5.0); g.name(|| "setBtn".into(), q.rect); if q.clicked() { g.act(0, Act::Settings(None)); }
     let q = icon_btn_sized(v, icons::LAYOUT, false, "Reset panel sizes and positions", 17.0, 5.0); g.name(|| "layBtn".into(), q.rect); if q.clicked() { g.act(id, Act::ResetLayout); }
     sep(v);
     status(v, p, g, w);

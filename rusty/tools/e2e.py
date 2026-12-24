@@ -37,6 +37,9 @@ def main():
             want = js.get('exit', [0] * runs)[i]
             if (code != 0) != (want != 0): break
             code = 0
+        for c in js.get('after', []) if not code else []:           # what must be on the disk after the program has ended
+            q = tmp / c['path']; t = q.read_text(encoding='utf-8') if q.exists() else ''
+            if c.get('has', '') not in t or ('not' in c and c['not'] in t): code = 98; out += f"\nFAIL after: {c}\n{t[:500]}"
         print(f'{"ok  " if code == 0 else "FAIL"} {f.stem} ({time.time() - t0:.1f} s)', flush=True)
         if code or a.v: print('\n'.join('    ' + l[:3000] for l in out.splitlines()[-60:] if 'libEGL' not in l))
         if code: bad.append(f.stem)

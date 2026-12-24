@@ -1,0 +1,13 @@
+{"projects": ["pendulum"], "needs": ["pdflatex"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_compiled": true, "timeout": 60}, {"wait": 500},
+ {"note": "own window: opens, takes the PDF out of the main window, forward search goes there, closes with its button"},
+ {"act": "popout"}, {"wait_for": {"/p/pdf_win": true}}, {"wait": 800}, {"shot": "own-window"},
+ {"goto": {"file": "chapters/theory.tex", "line": 9}}, {"wait_idle": true}, {"key": "Ctrl+Shift+Y"}, {"wait": 700}, {"assert": {"/p/pdf_win": true, "/toast": {"not": "No position"}}},
+ {"act": "popin"}, {"wait_for": {"/p/pdf_win": false}}, {"wait": 500}, {"shot": "back"},
+ {"note": "no position for a comment line of the preamble"},
+ {"goto": {"file": "notes.txt", "line": 1}}, {"wait_idle": true}, {"key": "Ctrl+Shift+Y"}, {"wait_for": {"/toasts": {"has": "SyncTeX found no PDF position"}}},
+ {"note": "reference PDF as a tab, remembered in the settings; F5"},
+ {"reference": "literature/readme.pdf"}, {"wait_for": {"/p/pdf_tabs": 2}}, {"wait": 500}, {"shot": "reference"}, {"file": {"path": "home/RustyCortex/settings.json", "has": "readme.pdf"}}, {"click": "pv"}, {"key": "F5"}, {"wait": 500}, {"assert": {"/p/pdf_tabs": 2}},
+ {"note": "the window goes away with its project"},
+ {"act": "popout"}, {"wait_for": {"/p/pdf_win": true}}, {"wait": 500}, {"key": "Ctrl+W"}, {"wait_for": {"/home": true, "/tabs": []}}, {"wait": 500}, {"shot": "closed"}
+]}

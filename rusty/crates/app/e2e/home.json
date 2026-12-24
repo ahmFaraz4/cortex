@@ -1,0 +1,17 @@
+{"projects": ["pendulum", "second"], "files": {"picks.txt": "New place\nzipless", "moved to/main.tex": "\\documentclass{article}\\begin{document}x\\end{document}", "New place/keep.txt": "", "zipless/thesis.tex": "\\documentclass{article}\\begin{document}Imported\\end{document}"},
+ "settings": {"auto": false, "root": "$DIR/new", "lastLoc": "$DIR/new", "recent": [{"path": "$DIR/pendulum", "name": "pendulum", "t": 1766000000000}, {"path": "$DIR/second", "name": "second", "t": 1765000000000}, {"path": "$DIR/moved", "name": "moved", "t": 1764000000000}]}, "steps": [
+ {"text": "Recent projects"}, {"wait_idle": true}, {"text": "Folder not found"}, {"wait": 500}, {"shot": "home"}, {"no_text": "Get from Overleaf"},
+ {"note": "search, copy of a project"},
+ {"type": "seco"}, {"no_text": "pendulum"}, {"move": "project:second"}, {"wait": 500}, {"shot": "hover"}, {"click": "Copy project:second"}, {"text": "Name of the copy"}, {"wait": 400}, {"shot": "copy"}, {"assert": {"/home_dlg": true}}, {"key": "Enter"}, {"exists": "second copy/main.tex"}, {"wait_for": {"/home_dlg": false}},
+ {"note": "Esc closes, a new project from the template"},
+ {"key": "Ctrl+Shift+N"}, {"wait_for": {"/dlg": "new"}}, {"wait": 500}, {"shot": "new"}, {"key": "Escape"}, {"wait_for": {"/dlg": null}},
+ {"click": "new"}, {"wait_for": {"/dlg": "new"}}, {"wait": 500}, {"type": "Lab 7"}, {"click": "text:Create project"}, {"text": "Create location?"}, {"wait": 400}, {"shot": "location"}, {"key": "Enter"},
+ {"wait_for": {"/p/name": "Lab-7", "/dlg": null, "/home": false}}, {"exists": "new/Lab-7/.cortex.json"}, {"wait_idle": true, "timeout": 60},
+ {"note": "projects: Back returns to the list, import of a folder"},
+ {"key": "Ctrl+O"}, {"wait_for": {"/dlg": "projects"}}, {"wait": 500}, {"shot": "projects"}, {"click": "text:+ New project"}, {"wait_for": {"/dlg": "new"}}, {"wait": 400}, {"click": "text:Back"}, {"wait_for": {"/dlg": "projects"}}, {"wait": 400},
+ {"click": "text:Import…"}, {"wait_for": {"/dlg": "import"}}, {"wait": 400}, {"shot": "import"}, {"no_text": "kept in sync"}, {"click": "text:Project folder"}, {"wait_for": {"/toast": {"has": "No LaTeX document"}}}, {"click": "text:Project folder"}, {"text": "Import & open"}, {"wait": 400}, {"shot": "review"}, {"click": "text:Import & open"},
+ {"wait_for": {"/p/name": "zipless", "/p/main": "thesis.tex", "/dlg": null}}, {"wait_idle": true, "timeout": 60},
+ {"note": "closing from the list, a project folder that is gone"},
+ {"key": "Ctrl+O"}, {"wait_for": {"/dlg": "projects"}}, {"wait": 400}, {"click": "text:Close project"}, {"wait_for": {"/tabs": ["Lab-7"]}},
+ {"key": "Ctrl+H"}, {"wait_for": {"/home": true}}, {"wait_idle": true}, {"click": "project:moved"}, {"text": "Project folder not found"}, {"wait": 400}, {"shot": "missing"}, {"click": "text:moved to"}, {"wait_for": {"/p/name": "moved to", "/home": false}}, {"wait_idle": true, "timeout": 60}
+]}

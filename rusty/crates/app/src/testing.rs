@@ -31,7 +31,7 @@ fn has(v: &Value, want: &Value) -> bool { match (v, want) { (Value::String(a), V
 impl Test {
     pub fn load(ctx: &Context, f: &Path) -> Result<Test, String> {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?).map_err(|e| e.to_string())?;
-        let steps = v["steps"].as_array().or(v.as_array()).cloned().ok_or("no steps")?; let texts = Texts::default(); ctx.add_plugin(Spy(texts.clone()));
+        let run = std::env::var("RUSTYCORTEX_TEST_RUN").unwrap_or_default(); let steps = v[format!("steps{run}")].as_array().or(v["steps"].as_array()).or(v.as_array()).cloned().ok_or("no steps")?; let texts = Texts::default(); ctx.add_plugin(Spy(texts.clone()));
         let env = |k: &str, d: PathBuf| std::env::var_os(k).map_or(d, PathBuf::from); let dir = f.parent().unwrap_or(Path::new(".")).to_path_buf();
         Ok(Test { steps, i: 0, dir: env("RUSTYCORTEX_TEST_DIR", dir.clone()), shots: env("RUSTYCORTEX_SHOTS", dir), texts, queue: Default::default(), since: 0.0, began: false, mods: Modifiers::NONE, mouse: pos2(5.0, 400.0), calm: 0, shot: Default::default(), failed: None, done: false, t0: std::time::Instant::now() })
     }
@@ -115,6 +115,7 @@ impl Test {
             "shot" => { if self.calm == 0 { self.calm = 1; self.shoot(ctx, self.shots.join(if s.ends_with(".png") { s.to_string() } else { format!("{s}.png") })); return Ok(false); } match self.shot.lock().clone() { Some(r) => r.map(|_| true), None => { ctx.request_repaint(); Ok(false) } } }
             "open" => h.command("open", &json!(self.path(s).to_string_lossy())),
             "drop_file" => { let p = self.at(&v["at"], h).unwrap_or(self.mouse); self.moved(p); h.command("drop_file", &json!({"path": self.path(v["path"].as_str().unwrap_or("")).to_string_lossy()})) }
+            "wait_closed" => Ok(false),   // the window has to go away by itself
             "quit" => { self.i = self.steps.len() - 1; Ok(true) }
             k => h.command(k, v),
         }

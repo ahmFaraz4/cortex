@@ -23,7 +23,7 @@ pub struct Goto { pub line: usize, pub col: usize, pub hint: Option<rc_pdfview::
 pub enum Op { Move(String, String), Trash(String), Duplicate(String), Import(Vec<PathBuf>, String, Option<ops::Existing>), Main(String) }
 pub enum Msg {
     Tree(Vec<Node>, Option<Vec<String>>), Image(String, Result<ColorImage, String>), New(Result<String, String>, bool), Moved(Result<ops::Moved, String>), Trashed(Result<String, String>), Copied(Result<String, String>),
-    Conflict(Vec<PathBuf>, String, Vec<String>), Imported(ops::Imported, String), Main(Result<Config, String>, String),
+    Conflict(Vec<PathBuf>, String, Vec<String>), Imported(ops::Imported, String), Main(Result<Config, String>, String), Engine(Result<Config, String>),
     Source(Option<rc_tex::synctex::SourcePos>, Option<rc_pdfview::WordHint>), Place(Option<rc_tex::synctex::PdfPos>), Pick(Vec<String>), Upload(Vec<PathBuf>), Toast(String), Tex(bool), Paste(String),
 }
 pub struct Outline { pub level: usize, pub text: String, pub line: usize }
@@ -108,7 +108,7 @@ impl Proj {
     /// What the editor asks for.
     pub fn edited(&mut self, l: Vec<rc_editor::EditorAction>, rel: &str, g: &mut G) {
         use rc_editor::EditorAction::*;
-        for a in l { match a { Changed => self.changed(rel, g), ContextMenu(_) => { let m = self.edit_menu(g); g.popup(self.id, m); } Toast(t) => g.toast(t), AddWord(w) => self.lang.add_user_word(&w), AutoInfo(t) => self.info = t, Review(_) => {} } }
+        for a in l { match a { Changed => self.changed(rel, g), ContextMenu(_) => { let m = self.edit_menu(g); g.popup(self.id, m); } Toast(t) => g.toast(t), AddWord(w) => { self.lang.add_user_word(&w); g.act(0, Act::Words(vec![w])); } AutoInfo(t) => self.info = t, Review(_) => {} } }
     }
     pub fn save_now(&mut self) { self.save_at = None; self.docs.save_all(); }
     pub fn flush(&mut self) { self.docs.save_all(); }
@@ -160,6 +160,7 @@ impl Proj {
             Msg::Conflict(l, dir, names) => if names.is_empty() { self.op(Op::Import(l, dir, Some(ops::Existing::KeepBoth))); } else { self.dlg = Some(Dlg::exists(l, dir, &names)); },
             Msg::Imported(i, dir) => { for e in &i.errors { g.toast(e.clone()); } if i.errors.is_empty() && !i.added.is_empty() { g.toast(i.toast(&dir)); } if !dir.is_empty() { self.side.open.insert(dir); } self.refresh(g); }
             Msg::Main(r, rel) => match r { Ok(c) => { self.cfg = c; self.main = rel.clone(); self.find_bib(); g.toast(format!("{rel} is now the main document")); self.scan(); self.compile(false, g); } Err(e) => g.toast(e) },
+            Msg::Engine(r) => { match r { Ok(c) => self.cfg = c, Err(e) => g.toast(format!("The compiler could not be stored: {e}")) } self.scan(); self.compile(false, g); }
             Msg::Source(p, hint) => match p { None => g.toast(rc_tex::synctex::NO_SOURCE), Some(p) if !p.exists => g.toast(format!("Source: {}", p.file)), Some(p) => { self.goto(&p.file.clone(), Goto { line: p.line.max(1) as usize - 1, col: 0, hint }, g); if self.pdf_win { g.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus); } } },
             Msg::Place(p) => match p { None => g.toast(rc_tex::synctex::NO_PDF), Some(p) => { if !self.pdf_win { if self.docked() { self.pdf_tab = true; } else { self.front(Pane::Pv, g); } } self.pdf.lock().show_position(p.page, p.y); if self.pdf_win { g.ctx.request_repaint_of(self.win_id()); } } },
             Msg::Pick(l) => { { let mut p = self.pdf.lock(); for x in &l { p.open_reference(x); } } if !l.is_empty() { self.front(Pane::Pv, g); if self.docked() { self.pdf_tab = true; } } }
@@ -184,6 +185,14 @@ impl Proj {
         self.outline.clear(); let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) else { return };
         for (i, l) in d.buf.lines().iter().enumerate() { if !l.trim_start().starts_with('\\') { continue; } if let Some(c) = R.captures(l) { let t = c[2].trim(); if !t.is_empty() { self.outline.push(Outline { level: match &c[1] { "part" | "chapter" => 0, "subsection" => 2, "subsubsection" => 3, _ => 1 }, text: t.into(), line: i }); } } }
     }
+
+    /// Settings were saved. `engine`: new compiler of this project ("" = the default one), written before it compiles.
+    pub fn settings_changed(&mut self, engine: Option<String>, compile: bool, g: &mut G) {
+        self.lang.set_options(&g.s); self.texbin = g.s.texbin.clone(); self.refresh(g); self.check_tex(g);
+        if let Some(e) = engine { let d = paths::expand(&self.dir); return self.jobs.spawn(move || Msg::Engine(Config::update(&d, &[("engine", if e.is_empty() { Value::Null } else { e.into() })]).map_err(|e| e.to_string()))); }
+        self.scan(); if compile { self.compile(false, g); }
+    }
+    pub fn unsaved(&self) -> usize { self.docs.iter().filter(|x| x.1.dirty()).count() }
 
     // ---- file operations ----
     pub fn op(&mut self, o: Op) { self.save_now(); self.ops.push(o); self.jobs.waker().wake(); }
@@ -259,7 +268,7 @@ impl Proj {
             Act::Color(k, c) => { let m = g.s.tab_colors.entry(self.dir.clone()).or_default(); if c.is_empty() { m.remove(&k); } else { m.insert(k, c); } if m.is_empty() { g.s.tab_colors.remove(&self.dir); } g.save(); }
             Act::Copy(t) => { crate::clip::set_text(t); g.toast("Copied"); }
             Act::InsertPath(r) => { if self.editing().is_none() { return g.toast("Open a .tex file first"); } let t = if util::ext_of(&r) == "tex" { format!("\\input{{{}}}", self.rel_to_main(&r).trim_end_matches(".tex")) } else { format!("\\includegraphics[width=0.8\\linewidth]{{{}}}", self.lang.gfx_ref(&r)) }; self.insert_text(&t, g); }
-            Act::DropFile(r) => { let e = util::ext_of(&r); if util::is_img(&r) || e == "pdf" || e == "eps" { return self.act(Act::InsertPath(r), g); } let t = if e == "tex" { format!("\\input{{{}}}", self.rel_to_main(&r).trim_end_matches(".tex")) } else { self.rel_to_main(&r) }; self.insert_text(&t, g); }
+            Act::DropFile(r) => { let e = util::ext_of(&r); if util::is_img(&r) || e == "pdf" || e == "eps" { return self.figure(&r, g); } let t = if e == "tex" { format!("\\input{{{}}}", self.rel_to_main(&r).trim_end_matches(".tex")) } else { self.rel_to_main(&r) }; self.insert_text(&t, g); }
             Act::OpenDefault(r) => { let p = self.path(&r); open_default(p, &self.jobs); } Act::Explorer(r) => crate::app::explorer(self.path(&r)),
             Act::Logs => { self.comp.log = !self.comp.log; self.comp.raw_end = true; } Act::LogsOff => self.comp.log = false, Act::Issue(i) => self.issue(i, g), Act::Forward => self.forward(g), Act::PdfFind => { if self.docked() { self.pdf_tab = true; } self.pdf.lock().open_search(); }
             Act::PdfRef(i) => { self.front(Pane::Pv, g); self.set_last(Pane::Pv, g); self.pdf.lock().switch(i); if self.docked() { self.pdf_tab = true; } }
@@ -267,7 +276,7 @@ impl Proj {
             Act::Paste => self.jobs.spawn_with(|s| if let Some(t) = crate::clip::get_text() { s.send(Msg::Paste(t)); }),
             Act::Find => if self.editing().is_some() && let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) { self.find.open(&d.buf); },
             Act::HintClick(h) => { let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
-            Act::RawAll => self.select_raw(&g.ctx), Act::AddWord(w) => { self.lang.add_user_word(&w); g.toast(format!("“{w}” added to your dictionary")); }
+            Act::RawAll => self.select_raw(&g.ctx), Act::AddWord(w) => { self.lang.add_user_word(&w); g.act(0, Act::Words(vec![w.clone()])); g.toast(format!("“{w}” added to your dictionary")); }
             Act::Ed(c) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() { v.focus(); let tab = g.s.tab_size as usize; if v.run(&g.ctx.clone(), b, tab, c) { self.changed(&rel, g); } } }
             _ => {}
         }
@@ -288,6 +297,8 @@ impl Proj {
         let s = v.as_str().unwrap_or("");
         match k {
             "open_file" => self.open(s, g), "goto" => { let r = v["file"].as_str().map(String::from).or(self.cur.clone()).ok_or("no file")?; self.goto(&r, Goto { line: v["line"].as_u64().unwrap_or(1).max(1) as usize - 1, col: v["col"].as_u64().unwrap_or(1).max(1) as usize - 1, hint: None }, g); }
+            "act" => match s { "popout" => self.act(Act::PopOut, g), "popin" => self.pdf_do(vec![rc_pdfview::PdfAction::BackToMain], g), "undock" => self.act(Act::Undock, g), _ => return Err(format!("unknown act {s}")) },
+            "reference" => { let p = paths::norm(&self.path(s)); self.message(Msg::Pick(vec![p]), g); }
             "wait_compiled" => return Ok(self.comp.runs > 0 && self.comp.idle() && self.dot != Dot::Run && self.settled()), "import" => self.act(Act::Import(vec![PathBuf::from(s)], None), g),
             "sync" => { let f = |k: &str| v[k].as_f64().unwrap_or(0.0) as f32; self.inverse(v["page"].as_u64().unwrap_or(1) as u32, f("x"), f("y"), None); }
             _ => return Err(format!("unknown step {k}")),

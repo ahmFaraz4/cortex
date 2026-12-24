@@ -1,0 +1,14 @@
+{"projects": ["pendulum", "second"], "settings": {"auto": false}, "steps": [
+ {"open": "second"}, {"wait_for": {"/p/name": "second"}}, {"wait_idle": true, "timeout": 60}, {"open": "pendulum"}, {"wait_for": {"/p/name": "pendulum"}}, {"wait_idle": true, "timeout": 60}, {"wait": 500},
+ {"note": "side by side from the menu of a tab"},
+ {"click": "ptab:pendulum", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 200}, {"click": "text:Side by side with…"}, {"wait": 400}, {"shot": "menu"}, {"key": "Escape"}, {"wait": 200}, {"key": "Escape"}, {"wait_for": {"/menu": false}},
+ {"click": "ptab:second", "mods": "Ctrl"}, {"wait_for": {"/sel": 2}}, {"click": "ptab:pendulum", "button": "right"}, {"wait": 300}, {"click": "text:Show side by side"}, {"wait_for": {"/split": true}}, {"wait": 500}, {"shot": "split"},
+ {"note": "one file panel, of the project in use"},
+ {"assert": {"/splits": ["second", "pendulum"], "/active": "second"}}, {"click": "half:b"}, {"wait_for": {"/active": "pendulum"}}, {"wait": 300}, {"text": "notes.txt"}, {"shot": "right"}, {"click": "half:a"}, {"wait_for": {"/active": "second"}}, {"wait": 200}, {"no_text": "notes.txt"}, {"click": "half:b"}, {"wait_for": {"/active": "pendulum"}},
+ {"note": "typing goes to that project only"},
+ {"click": "half:a"}, {"wait_for": {"/active": "second"}}, {"key": "Ctrl+Home"}, {"type": "% xyz"}, {"wait_for": {"/p/text": {"starts": "% xyz"}, "/p/dirty": false}}, {"file": {"path": "pendulum/main.tex", "not": "xyz"}},
+ {"note": "widths and folding, shared by both"},
+ {"drag": {"from": "sgut", "to": [900, 500]}}, {"wait": 200}, {"drag": {"from": "sgrip", "to": [300, 500]}}, {"wait_for": {"/split_side/w": 300.0}}, {"key": "Ctrl+B"}, {"wait_for": {"/split_side/hidden": true}}, {"wait": 200}, {"shot": "folded"}, {"key": "Ctrl+B"}, {"wait_for": {"/split_side/hidden": false}},
+ {"note": "back"},
+ {"click": "ptab:second", "button": "right"}, {"wait": 300}, {"click": "text:Back to single view"}, {"wait_for": {"/split": false, "/active": "second"}}, {"wait": 300}, {"shot": "single"}
+]}

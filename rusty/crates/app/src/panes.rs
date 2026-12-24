@@ -30,7 +30,7 @@ impl Proj {
         if self.comp.no_tex { r.min.y = self.no_tex(ui, r, g); } self.body(ui, r, g);
     }
     /// Shown while no LaTeX is installed.
-    fn no_tex(&mut self, ui: &mut Ui, r: Rect, g: &mut G) -> f32 {
+    pub fn no_tex(&mut self, ui: &mut Ui, r: Rect, g: &mut G) -> f32 {
         let t = th(ui.ctx()); let b = Rect::from_min_size(r.min, vec2(r.width(), 40.0)); ui.painter().rect_filled(b, 0.0, mix(t.warn, t.bg, 0.16)); let mut u = ui.new_child(UiBuilder::new().max_rect(b.shrink2(vec2(14.0, 0.0))).layout(Layout::left_to_right(Align::Center))); u.spacing_mut().item_spacing.x = 8.0;
         u.label(RichText::new(rc_tex::NO_TEX_BOLD).font(font_w(13.0, 700))); u.label(RichText::new(rc_tex::NO_TEX).font(font(13.0))); let q = Btn::new("Check again").height(26.0).font_size(12.5).show(&mut u); g.name(|| "texAgain".into(), q.rect); if q.clicked() { self.check_tex(g); g.act(self.id, Act::Compile); } b.bottom()
     }
@@ -47,7 +47,8 @@ impl Proj {
         if panes.len() > 1 && let Some(x) = s.rect(self.last) { let a = ctx.animate_bool_with_time(Id::unique(("ring", id)), g.focus && (!half || g.active == Some(id)), 0.15); if a > 0.0 { let p = u.painter(); p.rect_stroke(x, 0.0, Stroke::new(3.0, alpha(t.acc, 0.12 * a)), StrokeKind::Inside); p.rect_stroke(x, 0.0, Stroke::new(1.5, alpha(t.acc, 0.7 * a)), StrokeKind::Inside); } }
         if !half { self.peek(u, r, ext, g); if self.ui.peek { panes.retain(|x| x.0 != Pane::Side); } }
         self.drag(u, r, &panes, g);
-        if !dropped.is_empty() && ext.is_some_and(|p| r.contains(p)) || !dropped.is_empty() && ext.is_none() { let on_pdf = ext.is_some_and(|m| s.rect(Pane::Pv).is_some_and(|x| x.contains(m)) || self.pdf_tab && s.rect(Pane::Ed).is_some_and(|x| x.contains(m))); let d = g.hover_dir.take(); self.dropped(dropped, on_pdf, d, g); }
+        let mine = match ext { Some(p) => r.contains(p) || half && g.active == Some(id) && p.x < crate::app::split_side(&g.s, ctx.content_rect().width()), None => !half || g.active == Some(id) };
+        if !dropped.is_empty() && mine { let on_pdf = ext.is_some_and(|m| s.rect(Pane::Pv).is_some_and(|x| x.contains(m)) || self.pdf_tab && s.rect(Pane::Ed).is_some_and(|x| x.contains(m))); let d = g.hover_dir.take(); self.dropped(dropped, on_pdf, d, g); }
     }
     fn pane(&mut self, ui: &mut Ui, p: Pane, r: Rect, ext: Option<Pos2>, g: &mut G) {
         let mut u = ui.new_child(UiBuilder::new().id_salt(p.key()).max_rect(r)); u.set_clip_rect(r.intersect(u.clip_rect()));

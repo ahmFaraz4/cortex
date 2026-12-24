@@ -11,12 +11,14 @@ mod home;
 mod layout;
 mod panes;
 mod proj;
+mod settings_ui;
 mod single;
 mod strip;
 mod switcher;
 mod testing;
 mod titlebar;
 mod topbar;
+mod update_ui;
 mod winstate;
 
 use egui::{ColorImage, Context, TextureHandle, TextureOptions, ViewportBuilder};

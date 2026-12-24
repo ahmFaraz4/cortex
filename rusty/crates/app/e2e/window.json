@@ -1,0 +1,7 @@
+{"projects": ["pendulum"], "settings": {"auto": false}, "size": "1200x800", "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60},
+ {"note": "the title bar slides in at the top edge and away again"},
+ {"assert": {"/titlebar": false}}, {"move": [600, 5]}, {"wait_for": {"/titlebar": true}}, {"wait": 400}, {"shot": "titlebar"}, {"move": [600, 400]}, {"wait_for": {"/titlebar": false}},
+ {"note": "text typed a moment before the close button is pressed is on the disk"},
+ {"click": "ed"}, {"key": "Ctrl+Home"}, {"type": "% last words"}, {"key": "Enter"}, {"move": [600, 5]}, {"wait_for": {"/titlebar": true}}, {"wait": 300}, {"click": "tbClose"}, {"wait_closed": true}
+], "after": [{"path": "pendulum/main.tex", "has": "% last words\n"}]}
