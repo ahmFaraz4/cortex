@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
 
 /// Results of worker threads that concern the window.
-enum Msg { Folder(Option<String>), Exists(String, bool), Gone(Vec<String>), Lost(Vec<crash::Lost>) }
+enum Msg { Folder(Option<String>), Opened(String, Result<rc_project::home::Opened, String>), Gone(Vec<String>), Lost(Vec<crash::Lost>) }
 pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
     look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, opening: Vec<String>, lost: Vec<crash::Lost>,
@@ -15,19 +15,10 @@ pub struct App {
 }
 const HOME_ID: u64 = 0;
 
-fn first_settings() -> Settings {
-    if let Some(s) = Settings::load() { return s; }
-    // first start: a copy of the Electron app's settings, dictionary and own templates. Its folder is only read.
-    let old = paths::old_data(); let mut s = std::fs::read_to_string(old.join("settings.json")).ok().and_then(|t| Settings::parse(&t)).unwrap_or_default();
-    if paths::norm(&paths::expand(&s.root)).to_lowercase().starts_with(&paths::norm(&old).to_lowercase()) { s.root = Settings::default().root; }
-    s.last = String::new(); s.tabs.clear(); let _ = std::fs::create_dir_all(paths::data()); let d = paths::data().join("dictionary.txt"); if !d.exists() && old.join("dictionary.txt").exists() { let _ = std::fs::copy(old.join("dictionary.txt"), d); }
-    let _ = s.save(); s
-}
-
 impl App {
     pub fn new(cc: &eframe::CreationContext, open: Option<String>, test: Option<std::path::PathBuf>, failed: Arc<AtomicBool>) -> Result<App, String> {
         let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; });
-        let mut g = G::new(ctx, first_settings(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
+        let mut g = G::new(ctx, rc_project::home::load_or_import(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
         if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let mut home = Home::default(); home.focus();
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
@@ -52,10 +43,10 @@ impl App {
     }
     fn open_project(&mut self, p: &str) {
         let dir = paths::norm(&paths::expand(p)); if let Some(t) = self.projs.iter().find(|t| paths::same(&t.dir, &dir)) { let id = t.id; return self.activate(id); }
-        if self.opening.contains(&dir) { return; } self.opening.push(dir.clone()); self.jobs.spawn(move || { let ok = std::path::Path::new(&dir).is_dir(); Msg::Exists(dir, ok) });
+        if self.opening.contains(&dir) { return; } self.opening.push(dir.clone()); self.jobs.spawn(move || { let r = rc_project::home::open_project(&dir); Msg::Opened(dir, r) });
     }
-    fn new_tab(&mut self, dir: &str) {
-        self.nid += 1; let id = self.nid; let p = Proj::new(id, dir, &mut self.g); let name = p.name.clone(); self.projs.push(p);
+    fn new_tab(&mut self, o: rc_project::home::Opened) {
+        self.nid += 1; let id = self.nid; let p = Proj::new(id, o, &mut self.g); let (name, dir) = (p.name.clone(), p.dir.clone()); let dir = &*dir; self.projs.push(p);
         self.g.s.recent.retain(|r| !paths::same(&r.path, dir)); self.g.s.recent.insert(0, Recent { path: dir.into(), name, t: rc_core::util::now_ms() }); self.g.s.recent.truncate(60); self.g.s.last = dir.into(); self.activate(id);
     }
     /// Asks first where text could be lost; otherwise saves in the background and closes when all is on the disk.
@@ -129,12 +120,11 @@ impl App {
         for m in self.from.try_iter().collect::<Vec<_>>() { ctx.send_viewport_cmd(ViewportCommand::Minimized(false)); ctx.send_viewport_cmd(ViewportCommand::Focus); if !m.is_empty() { self.g.act(0, Act::OpenProject(m)); } }
         for m in self.jobs.poll() { match m {
             Msg::Folder(p) => { self.folder_open = false; if let Some(p) = p { self.g.s.last_loc = p.rsplit_once('/').map_or(p.clone(), |x| x.0.into()); self.g.save(); self.g.act(0, Act::OpenProject(p)); } }
-            Msg::Exists(p, ok) => { self.opening.retain(|x| *x != p); if ok { self.new_tab(&p); } else { if !self.g.home { self.show_home(); } self.g.toast(format!("Folder not found: {p}")); self.check_gone(); } }
+            Msg::Opened(p, r) => { self.opening.retain(|x| *x != p); match r { Ok(o) => self.new_tab(o), Err(e) => { if !self.g.home { self.show_home(); } self.g.toast(e); self.check_gone(); } } }
             Msg::Gone(l) => self.home.gone = l, Msg::Lost(l) => self.lost = l,
         } }
         for p in &mut self.projs { p.poll(&mut self.g); }
         for id in self.projs.iter().filter(|p| p.closed()).map(|p| p.id).collect::<Vec<_>>() { self.drop_tab(id); }
-        for (id, why) in self.projs.iter_mut().filter_map(|p| p.refused().map(|w| (p.id, w))).collect::<Vec<_>>() { self.drop_tab(id); self.g.s.recent.retain(|r| paths::norm(r.path.as_ref()) != why.1); self.show_home(); self.g.toast(why.0); }
     }
     /// Window position: noted 400 ms after a change.
     fn track(&mut self, ctx: &Context) {

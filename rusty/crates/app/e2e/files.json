@@ -1,0 +1,16 @@
+{"projects": ["pendulum"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60},
+ {"click": "nfBtn"}, {"wait_for": {"/p/dialog": true}}, {"wait": 250}, {"shot": "new-file"}, {"type": "chapters/results.tex\n"}, {"wait_for": {"/p/cur": "chapters/results.tex", "/p/dialog": false}}, {"exists": "pendulum/chapters/results.tex"}, {"wait_idle": true},
+ {"type": "\\section{Results}"}, {"wait_for": {"/p/dirty": false, "/p/outline": ["Results"]}},
+ {"note": "renaming a chapter changes the \\input that names it"},
+ {"move": "row:chapters/theory.tex"}, {"wait": 100}, {"click": "ren:chapters/theory.tex"}, {"wait_for": {"/p/dialog": true}}, {"wait": 100}, {"type": "model.tex\n"}, {"wait_for": {"/p/rows": {"has": "chapters/model.tex"}}}, {"file": {"path": "pendulum/main.tex", "has": "\\input{chapters/model}"}}, {"missing": "pendulum/chapters/theory.tex"},
+ {"note": "drag a file into another folder"},
+ {"drag": {"from": "row:notes.txt", "to": "row:literature", "hold_shot": "drag.png"}}, {"wait_for": {"/p/rows": {"has": "literature/notes.txt"}}}, {"exists": "pendulum/literature/notes.txt"},
+ {"note": "new folder, then to the bin"},
+ {"click": "ndBtn"}, {"wait_for": {"/p/dialog": true}}, {"wait": 100}, {"type": "data\n"}, {"wait_for": {"/p/rows": {"has": "chapters/data"}}}, {"exists": "pendulum/chapters/data"},
+ {"click": "row:chapters/data", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 200}, {"shot": "menu"}, {"click": "text:Move to Trash"}, {"wait_for": {"/p/dialog": true}}, {"wait": 200}, {"shot": "trash"}, {"click": "dlg:Move to Trash"}, {"wait_for": {"/p/dialog": false}}, {"missing": "pendulum/chapters/data"},
+ {"note": "the main document can't be deleted; another one can be chosen"},
+ {"move": "row:preamble.tex"}, {"wait": 100}, {"click": "main:preamble.tex"}, {"wait_for": {"/p/main": "preamble.tex", "/toast": "preamble.tex is now the main document"}}, {"file": {"path": "pendulum/.cortex.json", "has": "preamble.tex"}},
+ {"note": "pictures, other files"},
+ {"open_file": "figures/setup.png"}, {"wait_idle": true, "timeout": 60}, {"wait": 300}, {"shot": "picture"}
+]}

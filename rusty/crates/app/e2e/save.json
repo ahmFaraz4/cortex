@@ -1,0 +1,13 @@
+{"projects": ["pendulum"], "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60},
+ {"goto": {"file": "notes.txt", "line": 1, "col": 1}}, {"wait_for": {"/p/cur": "notes.txt", "/p/text": {"has": "length"}}}, {"key": "End"}, {"type": "\nFirst line äöü"},
+ {"wait_for": {"/p/dirty": false}}, {"file": {"path": "pendulum/notes.txt", "equals": "Notes: length, mass, time\nFirst line äöü\n"}},
+ {"note": "typing goes on while saves run: nothing is lost or doubled"},
+ {"type": " one two three four five six seven eight nine ten eleven twelve thirteen fourteen"}, {"wait_for": {"/p/dirty": false}},
+ {"file": {"path": "pendulum/notes.txt", "equals": "Notes: length, mass, time\nFirst line äöü one two three four five six seven eight nine ten eleven twelve thirteen fourteen\n"}},
+ {"note": "undo, close while dirty, open again"},
+ {"type": " END"}, {"click": "close:notes.txt"}, {"wait_for": {"/p/open": ["main.tex"]}}, {"file": {"path": "pendulum/notes.txt", "has": "fourteen END"}},
+ {"open_file": "notes.txt"}, {"wait_for": {"/p/text": {"has": "fourteen END"}}},
+ {"note": "leaving while dirty saves first"},
+ {"key": "Ctrl+End"}, {"type": "last words"}, {"quit": true}
+]}

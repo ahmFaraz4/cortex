@@ -81,7 +81,7 @@ impl Test {
     }
     fn shoot(&mut self, ctx: &Context, to: PathBuf) {
         *self.shot.lock() = None; let s = self.shot.clone(); if let Some(d) = to.parent() { let _ = std::fs::create_dir_all(d); }
-        ctx.send_viewport_cmd(ViewportCommand::Screenshot(ScreenshotCallback::new(move |i: Arc<ColorImage>| { std::thread::spawn(move || { let px: Vec<u8> = i.pixels().iter().flat_map(|c| [c.r(), c.g(), c.b()]).collect(); let r = image::save_buffer(&to, &px, i.size()[0] as u32, i.size()[1] as u32, image::ColorType::Rgb8).map_err(|e| e.to_string()); *s.lock() = Some(r); }); }))); ctx.request_repaint();
+        ctx.send_viewport_cmd(ViewportCommand::Screenshot(ScreenshotCallback::new(move |i: Arc<ColorImage>| { std::thread::spawn(move || { let px: Vec<u8> = i.pixels().iter().flat_map(|c| [c.r(), c.g(), c.b()]).collect(); let r = image::save_buffer(&to, &px, i.resolution()[0] as u32, i.resolution()[1] as u32, image::ColorType::Rgb8).map_err(|e| e.to_string()); *s.lock() = Some(r); }); }))); ctx.request_repaint();
     }
     /// Ok(true) = finished, Ok(false) = try again next frame.
     fn run(&mut self, st: &Value, t: f64, ctx: &Context, h: &mut dyn Host) -> Result<bool, String> {

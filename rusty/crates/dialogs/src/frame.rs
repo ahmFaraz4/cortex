@@ -86,6 +86,7 @@ pub struct B<'a> { text: &'a str, kind: Kind, enabled: bool, left: bool, tip: &'
 impl<'a> B<'a> {
     pub fn new(text: &'a str) -> Self { B { text, kind: Kind::Normal, enabled: true, left: false, tip: "", focus: false } }
     pub fn pri(text: &'a str) -> Self { B { kind: Kind::Primary, ..B::new(text) } }
+    pub fn ghost(text: &'a str) -> Self { B { kind: Kind::Ghost, ..B::new(text) } }
     /// at the left edge
     pub fn left(mut self) -> Self { self.left = true; self }
     pub fn enabled(mut self, e: bool) -> Self { self.enabled = e; self }
@@ -203,12 +204,12 @@ pub fn select<V: PartialEq + Clone>(ui: &mut Ui, id: &str, cur: &mut V, opts: &[
     });
     ch
 }
-/// Checkbox in the accent colour; `text` in ink, `more` muted behind it. Returns true on a change.
+/// Checkbox in the accent colour; `more` follows after a dash. Returns true on a change.
 pub fn check(ui: &mut Ui, on: &mut bool, text: &str, more: &str) -> bool { check_f(ui, on, text, more, font(13.5), th(ui.ctx()).ink).changed() }
 pub fn check_f(ui: &mut Ui, on: &mut bool, text: &str, more: &str, f: FontId, c: Color32) -> Response {
     let t = th(ui.ctx()); let w = ui.available_width() - 26.0;
     let mut j = text::LayoutJob::default(); j.wrap.max_width = w; let lh = Some((f.size * 1.45).round());
-    for (s, col) in [(text.to_string(), c), (if more.is_empty() { String::new() } else { format!(" — {more}") }, t.mut_())] { if !s.is_empty() { j.append(&s, 0.0, TextFormat { font_id: f.clone(), color: col, line_height: lh, ..Default::default() }); } }
+    for (s, col) in [(text.to_string(), c), (if more.is_empty() { String::new() } else { format!(" — {more}") }, c)] { if !s.is_empty() { j.append(&s, 0.0, TextFormat { font_id: f.clone(), color: col, line_height: lh, ..Default::default() }); } }
     let g = ui.painter().layout_job(j);
     let (r, mut resp) = ui.allocate_exact_size(vec2(26.0 + g.size().x, g.size().y.max(19.0)), Sense::click());
     if resp.clicked() { *on = !*on; resp.mark_changed(); }
@@ -269,4 +270,11 @@ pub fn code_box(ui: &mut Ui, s: &str, size: f32, wrap: bool) {
     Frame::new().fill(t.field).corner_radius(10).inner_margin(Margin::symmetric(11, 9)).show(ui, |ui| { ui.set_width(w - 22.0);
         let one = |ui: &mut Ui| { let mut j = text::LayoutJob::default(); j.wrap.max_width = if wrap { w - 22.0 } else { f32::INFINITY }; j.append(s.trim_end(), 0.0, TextFormat { font_id: mono(size), color: t.mut_(), line_height: Some((size * 1.5).round()), ..Default::default() }); ui.label(j); };
         if wrap { one(ui); } else { ScrollArea::horizontal().id_salt("code").show(ui, |ui| one(ui)); } });
+}
+/// One button inside the content.
+pub fn btn(ui: &mut Ui, b: B) -> bool { let w = ui.painter().layout_no_wrap(b.text.into(), if b.kind == Kind::Primary { font_w(13.5, 600) } else { font(13.5) }, Color32::WHITE).size().x + 26.0; buttons(ui, &[B { left: true, ..b }], w, false).is_some() }
+/// `.locrow`: text on the left, buttons on the right. Returns the clicked button.
+pub fn row(ui: &mut Ui, s: &str, c: Color32, btns: &[B]) -> Option<usize> {
+    let w = ui.available_width(); let y = ui.cursor().top(); let r = buttons(ui, btns, w, false);
+    let g = rc_ui::elided(ui.painter(), s, font(11.5), c, w * 0.62); ui.painter().galley(pos2(ui.min_rect().left(), y + 16.0 - g.size().y / 2.0), g, c); r
 }

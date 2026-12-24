@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Runs the end-to-end scripts in crates/app/e2e/*.json against the real app.
+
+  python3 tools/e2e.py [--exe PATH] [--shots DIR] [--size WxH] [--slow N] [--keep] [name ...]
+
+Every script gets fresh copies of its projects and its own data folder. On Linux without a display it starts xvfb-run itself.
+Exit code 0 when all pass."""
+import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+E2E = ROOT / 'crates' / 'app' / 'e2e'
+
+def main():
+    ap = argparse.ArgumentParser(); win = os.name == 'nt'
+    ap.add_argument('--exe', default=str(ROOT / 'target' / 'debug' / ('rustycortex.exe' if win else 'rustycortex')))
+    ap.add_argument('--shots', default=str(ROOT / 'target' / 'e2e-shots')); ap.add_argument('--size', default=''); ap.add_argument('--slow', type=float, default=1.0)
+    ap.add_argument('--keep', action='store_true'); ap.add_argument('-v', action='store_true'); ap.add_argument('names', nargs='*')
+    a = ap.parse_args(); sys.stdout.reconfigure(errors='replace'); bad = []
+    scripts = [E2E / (n if n.endswith('.json') else n + '.json') for n in a.names] or sorted(E2E.glob('*.json'))
+    for f in scripts:
+        js = json.loads(f.read_text(encoding='utf-8')); need = js.get('needs', [])
+        missing = [t for t in need if not shutil.which(t)]
+        if missing: print(f'SKIP {f.stem}: {", ".join(missing)} not installed'); continue
+        if js.get('os') and js['os'] != ('windows' if win else 'linux'): print(f'SKIP {f.stem}: only for {js["os"]}'); continue
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix='rc-e2e-')); home = tmp / 'home'; home.mkdir()
+        for p in js.get('projects', []): shutil.copytree(E2E / 'projects' / p, tmp / p)
+        for n, t in js.get('files', {}).items(): q = tmp / n; q.parent.mkdir(parents=True, exist_ok=True); q.write_text(t, encoding='utf-8', newline='\n')
+        s = {'uiTheme': 'slate', 'spell': True, **js.get('settings', {})}; s = json.loads(json.dumps(s).replace('$DIR', tmp.as_posix())); (home / 'settings.json').write_text(json.dumps(s), encoding='utf-8')
+        env = {**os.environ, 'RUSTYCORTEX_TEST': str(f), 'RUSTYCORTEX_TEST_DIR': tmp.as_posix(), 'RUSTYCORTEX_HOME': str(home), 'RUSTYCORTEX_SHOTS': str(pathlib.Path(a.shots).absolute() / f.stem), 'RUSTYCORTEX_TEST_SLOW': str(a.slow), 'RUST_BACKTRACE': '1', **js.get('env', {})}
+        env['RUSTYCORTEX_SIZE'] = a.size or js.get('size', '1440x900'); cmd = [str(pathlib.Path(a.exe).absolute())]
+        if not win and not os.environ.get('DISPLAY'): cmd = ['xvfb-run', '-a', '-s', '-screen 0 1600x1000x24'] + cmd
+        t0 = time.time(); runs = js.get('runs', 1); out = ''; code = 0
+        for i in range(runs):                              # several starts with the same data, e.g. to test what is restored
+            if runs > 1: env['RUSTYCORTEX_TEST_RUN'] = str(i + 1)
+            try: r = subprocess.run(cmd, env=env, capture_output=True, timeout=js.get('timeout', 120) * a.slow); out += (r.stdout + r.stderr).decode('utf-8', 'replace'); code = r.returncode
+            except subprocess.TimeoutExpired as e: out += ((e.stdout or b'') + (e.stderr or b'')).decode('utf-8', 'replace') + '\ntimeout'; code = 99
+            want = js.get('exit', [0] * runs)[i]
+            if (code != 0) != (want != 0): break
+            code = 0
+        print(f'{"ok  " if code == 0 else "FAIL"} {f.stem} ({time.time() - t0:.1f} s)', flush=True)
+        if code or a.v: print('\n'.join('    ' + l for l in out.splitlines()[-60:]))
+        if code: bad.append(f.stem)
+        if a.keep: print('    data:', tmp)
+        else: shutil.rmtree(tmp, ignore_errors=True)
+    print(f'{len(scripts) - len(bad)} of {len(scripts)} passed' + (f', failed: {", ".join(bad)}' if bad else '')); sys.exit(1 if bad else 0)
+main()

@@ -52,7 +52,7 @@ impl TitleBar {
             #[cfg(not(windows))]
             let _ = window;
             for (i, name) in ["Minimize", "Maximize", "Close"].iter().enumerate() {
-                let b = Rect::from_min_size(pos2(r.right() - 46.0 * (3 - i) as f32, r.top()), vec2(46.0, H)); let q = ui.interact(b, ui.id().with(name), Sense::click()).on_hover_text(*name);
+                let b = Rect::from_min_size(pos2(r.right() - 46.0 * (3 - i) as f32, r.top()), vec2(46.0, H)); let q = ui.interact(b, ui.scope_id().with(name), Sense::click()).on_hover_text(*name);
                 let mut col = t.ink; if q.hovered() { p.rect_filled(b, 0.0, if i == 2 { col = Color32::WHITE; rc_ui::rgb(0xc42b1c) } else { t.hov }); }
                 let (c, s) = (b.center(), Stroke::new(1.0, col)); let c = pos2(c.x.floor() + 0.5, c.y.floor() + 0.5);
                 match i { 0 => { p.hline(c.x - 5.0..=c.x + 5.0, c.y, s); } 1 => { p.rect_stroke(Rect::from_center_size(c, Vec2::splat(9.0)), 0.0, s, StrokeKind::Middle); } _ => { p.line_segment([c - vec2(5.0, 5.0), c + vec2(5.0, 5.0)], s); p.line_segment([c + vec2(-5.0, 5.0), c + vec2(5.0, -5.0)], s); } }

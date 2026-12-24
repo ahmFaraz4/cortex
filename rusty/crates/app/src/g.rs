@@ -15,7 +15,13 @@ pub enum Act {
     // files
     NewFile(Option<String>), NewFolder(Option<String>), Upload, Refresh, Open(String), Goto(String, usize, usize), SetMain(String), InsertPath(String), Rename(String), Duplicate(String), Trash(String), Copy(String), OpenDefault(String), Explorer(String), ToggleBuild, Toggle(String), Reveal(String), MoveInto(String, String), Import(Vec<std::path::PathBuf>, Option<String>), Section(usize),
     Close(String), CloseOtherFiles(String), CloseAllFiles, Color(String, String), Find,
+    Create(String, bool), DropFile(String),
+    // compile, PDF, editor
+    Logs, LogsOff, Issue(usize), Forward, Reload, PdfFind, PopOut, PdfRef(u32), Autocorrect, AddWord(String), Replace(usize, std::ops::Range<usize>, String), RawAll, Ed(crate::ed::Cmd),
 }
+/// What is being dragged with the mouse.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Drag { File { proj: u64, rel: String, dir: bool }, Pane(u64, Pane) }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Dot { #[default] Idle, Run, Ok, Warn, Err }
 impl Dot { pub fn color(self, t: &rc_ui::Theme) -> Color32 { match self { Dot::Idle => rc_ui::alpha(t.mut_(), 0.6), Dot::Run => t.acc, Dot::Ok => t.ok, Dot::Warn => t.warn, Dot::Err => t.err } } }
@@ -28,7 +34,9 @@ pub struct G {
     pub acts: Vec<(u64, Act)>, pub menu: Option<(u64, Menu<Act>)>, pub toast: Toasts, pub toast_log: Vec<String>, pub now: f64, pub focus: bool, pub waker: Waker,
     pub tabs: Vec<TabInfo>, pub active: Option<u64>, pub home: bool, pub split: Option<(u64, u64)>, pub sel: Vec<u64>, pub narrow: f32,
     /// Places on screen by name, only recorded for the tests.
-    pub names: Option<Vec<(String, Rect)>>, pub calm: bool,
+    pub names: Option<Vec<(String, Rect)>>, pub calm: bool, pub drag: Option<Drag>, /// files from another program over the window, and where the mouse is then
+    pub hover_files: Option<Pos2>, /// project folder under the mouse while files hover
+    pub hover_dir: Option<String>,
 }
 impl G {
     pub fn new(ctx: &Context, s: Settings, test: bool) -> G {
@@ -36,7 +44,7 @@ impl G {
         // one thread writes the settings, so an older state can never overwrite a newer one
         let h = std::thread::spawn(move || while let Ok(Some(mut s)) = rx.recv() { let mut end = false; while let Ok(n) = rx.try_recv() { match n { Some(n) => s = n, None => end = true } } if let Err(e) = s.save() { eprintln!("settings: {e}"); } if end { break; } });
         let c = ctx.clone();
-        G { ctx: ctx.clone(), s, save_at: None, saver: tx, saver_done: Some(h), acts: vec![], menu: None, toast: Toasts::default(), toast_log: vec![], now: 0.0, focus: true, waker: Waker::new(move || c.request_repaint()), tabs: vec![], active: None, home: true, split: None, sel: vec![], narrow: 9999.0, names: test.then(Vec::new), calm: reduce_motion() }
+        G { ctx: ctx.clone(), s, save_at: None, saver: tx, saver_done: Some(h), acts: vec![], menu: None, toast: Toasts::default(), toast_log: vec![], now: 0.0, focus: true, waker: Waker::new(move || c.request_repaint()), tabs: vec![], active: None, home: true, split: None, sel: vec![], narrow: 9999.0, names: test.then(Vec::new), calm: reduce_motion(), drag: None, hover_files: None, hover_dir: None }
     }
     pub fn act(&mut self, id: u64, a: Act) { self.acts.push((id, a)); }
     pub fn toast(&mut self, m: impl Into<String>) { let m = m.into(); if self.names.is_some() { self.toast_log.push(m.clone()); } self.toast.show(&self.ctx, m); }
@@ -53,6 +61,8 @@ fn reduce_motion() -> bool { use windows_sys::Win32::UI::WindowsAndMessaging::{S
 #[cfg(not(windows))]
 fn reduce_motion() -> bool { false }
 
+/// A timer that is due: cleared, `true` once. Otherwise the next frame is ordered for that time.
+pub fn due(t: &mut Option<f64>, g: &G) -> bool { let Some(at) = *t else { return false }; if g.now >= at { *t = None; return true; } g.ctx.request_repaint_after_secs((at - g.now) as f32 + 0.003); false }
 /// 0..1 of a repeating animation; asks for the next frame at a calm 60 Hz only while it is visible.
 pub fn cycle(ctx: &Context, now: f64, secs: f64) -> f32 { ctx.request_repaint_after(std::time::Duration::from_millis(16)); ((now / secs).fract()) as f32 }
 /// CSS `@keyframes pulse` (opacity 1 → .35 → 1).

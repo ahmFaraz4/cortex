@@ -1,0 +1,3 @@
+{"projects": ["pendulum"], "runs": 1, "settings": {"edTabs": {"$DIR/pendulum": {"open": ["main.tex", "chapters/theory.tex", "gone.tex"], "cur": "chapters/theory.tex", "pos": {"chapters/theory.tex": [0, 11, 17]}}}}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "chapters/theory.tex", "/p/open": ["main.tex", "chapters/theory.tex"], "/p/selected": "ory}\nF"}}, {"assert": {"/toasts": []}}, {"wait_idle": true, "timeout": 60}, {"shot": "restored"}
+]}

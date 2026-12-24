@@ -2,11 +2,12 @@
 //! closing, they go to `~/RustyCortex/.state/recovery` and are offered at the next start.
 use parking_lot::Mutex;
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use std::{collections::BTreeMap, path::PathBuf};
+use rc_text::Snapshot;
 
-static OPEN: Mutex<BTreeMap<String, (String, Arc<str>)>> = Mutex::new(BTreeMap::new());
+static OPEN: Mutex<BTreeMap<String, (String, Snapshot)>> = Mutex::new(BTreeMap::new());
 /// `path`: absolute, `project`: its folder. Cheap: only shares the text.
-pub fn unsaved(project: &str, path: &str, text: Arc<str>) { OPEN.lock().insert(path.into(), (project.into(), text)); }
+pub fn unsaved(project: &str, path: &str, text: Snapshot) { OPEN.lock().insert(path.into(), (project.into(), text)); }
 pub fn saved(path: &str) { OPEN.lock().remove(path); }
 pub fn dir() -> PathBuf { rc_core::paths::state().join("recovery") }
 
@@ -19,7 +20,7 @@ pub fn keep(project: &str, path: &str, text: &str) -> bool {
     std::fs::write(f, json!({"project": project, "path": path, "text": text, "t": rc_core::util::now_ms() as f64}).to_string()).is_ok()
 }
 /// Everything still registered; how many files.
-pub fn keep_all() -> usize { let m = match OPEN.try_lock_for(std::time::Duration::from_millis(500)) { Some(m) => m.clone(), None => return 0 }; m.iter().filter(|(p, (d, t))| keep(d, p, t)).count() }
+pub fn keep_all() -> usize { let m = match OPEN.try_lock_for(std::time::Duration::from_millis(500)) { Some(m) => m.clone(), None => return 0 }; m.iter().filter(|(p, (d, t))| keep(d, p, &t.text())).count() }
 /// Texts of the last crash that are not on the disk by now. Reads files: worker thread.
 pub fn lost() -> Vec<Lost> {
     let mut v = vec![];
@@ -53,7 +54,7 @@ mod tests {
         unsafe { std::env::set_var("RUSTYCORTEX_HOME", &h) };
         let (a, b) = (h.join("a.tex"), h.join("b.tex")); std::fs::write(&a, "old").unwrap(); std::fs::write(&b, "same").unwrap();
         let s = |p: &PathBuf| p.to_string_lossy().into_owned();
-        unsaved("p", &s(&a), "new text".into()); unsaved("p", &s(&b), "same".into()); unsaved("p", "gone", "x".into()); saved("gone");
+        let t = |t: &str| rc_text::Buffer::new(t).snapshot(); unsaved("p", &s(&a), t("new text")); unsaved("p", &s(&b), t("same")); unsaved("p", "gone", t("x")); saved("gone");
         assert_eq!(keep_all(), 2); let l = lost(); assert_eq!(l.len(), 1); assert_eq!((l[0].text.as_str(), l[0].path.clone()), ("new text", s(&a)));
         std::fs::remove_dir_all(&h).unwrap();
     }
