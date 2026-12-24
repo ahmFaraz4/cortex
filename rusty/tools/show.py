@@ -19,6 +19,7 @@ def main() -> None:
     width = 1280
     if a and a[0] == "--width": width = int(a[1]); a = a[2:]
     for f in a:
+        q = pathlib.Path(f); name = re.sub(r"\s+", "_", q.stem if q.parent.name in ("out", "") else f"{q.parent.name}-{q.stem}")     # shots of the scripts lie in a folder each
         if pathlib.Path(f).suffix.lower() not in (".png", ".bmp", ".jpg", ".webp"):
             d = base64.b64encode(gzip.compress(pathlib.Path(f).read_bytes())).decode()
             for i in range(0, len(d), 4000): print(f"@@FILE {pathlib.Path(f).name} {d[i:i + 4000]}")
@@ -27,7 +28,7 @@ def main() -> None:
         if im.width > width: im = im.resize((width, im.height * width // im.width), Image.LANCZOS)
         b = io.BytesIO(); im.save(b, "WEBP", quality=70)
         d = base64.b64encode(b.getvalue()).decode()
-        for i in range(0, len(d), 4000): print(f"@@SHOT {pathlib.Path(f).stem}.webp {d[i:i + 4000]}")
+        for i in range(0, len(d), 4000): print(f"@@SHOT {name}.webp {d[i:i + 4000]}")
 
 
 main()

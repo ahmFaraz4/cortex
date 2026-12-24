@@ -2,7 +2,7 @@
 use std::{ffi::c_void, mem::{size_of, zeroed}, ptr::{null, null_mut}, sync::OnceLock};
 use windows_sys::Win32::{
     Foundation::*, Graphics::Gdi::*, Media::timeBeginPeriod,
-    System::{Diagnostics::ToolHelp::*, Performance::*, ProcessStatus::*, Registry::*, SystemInformation::*, Threading::*},
+    System::{DataExchange::*, Diagnostics::ToolHelp::*, Memory::*, Ole::CF_UNICODETEXT, Performance::*, ProcessStatus::*, Registry::*, SystemInformation::*, Threading::*},
     UI::{HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
@@ -42,6 +42,36 @@ fn send(i: &[INPUT]) { unsafe { SendInput(i.len() as u32, i.as_ptr(), size_of::<
 pub fn key(vk: u16, up: bool) { send(&[key_input(vk, up)]) }
 pub fn vk(c: char) -> u16 { unsafe { (VkKeyScanW(c as u16) & 0xff) as u16 } }
 pub fn tap(vk: u16) { key(vk, false); sleep(12.0); key(vk, true); }
+/// A key by its place on the keyboard; what it means is decided by the layout of the receiving window, as with a real keyboard.
+pub fn scan(code: u16, ext: bool, up: bool) { unsafe { let mut i: INPUT = zeroed(); i.r#type = INPUT_KEYBOARD; i.Anonymous.ki = KEYBDINPUT { wVk: 0, wScan: code, dwFlags: KEYEVENTF_SCANCODE | if ext { KEYEVENTF_EXTENDEDKEY } else { 0 } | if up { KEYEVENTF_KEYUP } else { 0 }, time: 0, dwExtraInfo: 0 }; send(&[i]); } }
+pub fn scan_tap(code: u16) { scan(code, false, false); sleep(25.0); scan(code, false, true); sleep(35.0); }
+pub struct Layout(HKL);
+/// Loads the German keyboard layout.
+pub fn german() -> Option<Layout> { let n: Vec<u16> = "00000407\0".encode_utf16().collect(); let h = unsafe { LoadKeyboardLayoutW(n.as_ptr(), KLF_ACTIVATE) }; (!h.is_null() && h as usize & 0xffff == 0x407).then_some(Layout(h)) }
+impl Layout {
+    /// Asks the window to use it, as Win+Space does; true if its thread then has it.
+    pub fn give(&self, h: HWND) -> bool { for _ in 0..20 { unsafe { if GetKeyboardLayout(GetWindowThreadProcessId(h, null_mut())) == self.0 { return true; } PostMessageW(h, WM_INPUTLANGCHANGEREQUEST, 0, self.0 as LPARAM); } sleep(150.0); } false }
+    /// Presses the keys for a character (Shift and AltGr included). False if the layout has no key for it.
+    pub fn key(&self, c: char) -> bool {
+        let v = unsafe { VkKeyScanExW(c as u16, self.0) }; if v == -1 { return false; }
+        let code = unsafe { MapVirtualKeyExW((v & 0xff) as u32, MAPVK_VK_TO_VSC, self.0) } as u16; let (shift, altgr) = (v & 0x100 != 0, v & 0x600 == 0x600);
+        if shift { scan(0x2a, false, false); sleep(15.0); } if altgr { scan(0x38, true, false); sleep(15.0); }
+        scan_tap(code); if altgr { scan(0x38, true, true); } if shift { scan(0x2a, false, true); } sleep(20.0); true
+    }
+}
+/// Text of the Windows clipboard.
+pub fn clip_get() -> Option<String> {
+    unsafe {
+        for _ in 0..20 { if OpenClipboard(null_mut()) != 0 { let h = GetClipboardData(CF_UNICODETEXT as u32); let mut r = None;
+            if !h.is_null() { let p = GlobalLock(h as _) as *const u16; if !p.is_null() { let mut n = 0; while *p.add(n) != 0 { n += 1; } r = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n))); GlobalUnlock(h as _); } } CloseClipboard(); return r; } sleep(50.0); }
+        None
+    }
+}
+pub fn clip_set(t: &str) -> bool {
+    let w: Vec<u16> = t.encode_utf16().chain([0]).collect();
+    unsafe { for _ in 0..20 { if OpenClipboard(null_mut()) != 0 { EmptyClipboard(); let g = GlobalAlloc(GMEM_MOVEABLE, w.len() * 2); std::ptr::copy_nonoverlapping(w.as_ptr(), GlobalLock(g) as *mut u16, w.len()); GlobalUnlock(g); let ok = !SetClipboardData(CF_UNICODETEXT as u32, g as _).is_null(); CloseClipboard(); return ok; } sleep(50.0); } }
+    false
+}
 pub fn combo(m: u16, vk: u16) { key(m, false); sleep(15.0); key(vk, false); sleep(20.0); key(vk, true); sleep(10.0); key(m, true); }
 fn mouse(flags: u32, data: i32) { unsafe { let mut i: INPUT = zeroed(); i.r#type = INPUT_MOUSE; i.Anonymous.mi = MOUSEINPUT { dx: 0, dy: 0, mouseData: data as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 }; send(&[i]); } }
 pub fn wheel(d: i32) { mouse(MOUSEEVENTF_WHEEL, d) }

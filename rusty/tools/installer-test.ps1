@@ -66,7 +66,20 @@ $script:lines | Set-Content "$Out\installer-test.txt"
 # --- e2e scripts of the app run with the installed exe
 if (-not $StandIn -and (Test-Path "$PSScriptRoot\e2e.py")) {
   Get-Process rustycortex -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3
-python "$PSScriptRoot\e2e.py" --exe $exe --shots "$Out\e2e" --slow 4 2>&1 | Tee-Object "$Out\e2e.txt"; Check 'e2e scripts with the installed app' ($LASTEXITCODE -eq 0) ((Get-Content "$Out\e2e.txt" | Select-String '^FAIL|passed' | ForEach-Object Line) -join '; ')
+  $env:PYTHONIOENCODING = 'utf-8'
+  python "$PSScriptRoot\e2e.py" --exe $exe --shots "$Out\e2e" --slow 4 2>&1 | Tee-Object "$Out\e2e.txt"; Check 'e2e scripts with the installed app' ($LASTEXITCODE -eq 0) ((Get-Content "$Out\e2e.txt" | Select-String '^FAIL|passed' | ForEach-Object Line) -join '; ')
+}
+
+# --- real key presses with the German layout (the scripts above put events into the app and never touch the Windows keyboard)
+$kt = "$PSScriptRoot\..\dist\rusty-bench.exe"
+if ($StandIn -or (Test-Path "$PSScriptRoot\..\crates\app\src\ed.rs")) { $l = 'NOT TESTED: real keys with the German layout (the app still has the stand-in editor)'; Write-Output $l; $script:lines += $l }
+elseif (-not (Test-Path $kt)) { Check 'real keys, German layout' $false 'rusty-bench.exe is missing' }
+else {
+  Get-Process rustycortex -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+  & $kt --yes --keyboard-test --shots --app new --new $exe --out "$Out\keyboard" 2>&1 | Tee-Object "$Out\keyboard.txt"; $code = $LASTEXITCODE
+  Get-ChildItem "$Out\keyboard" -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
+  Check 'real keys, German layout, clipboard, saved file' ($code -eq 0) ((Get-Content "$Out\keyboard.txt" | Select-String '^FAIL' | ForEach-Object Line) -join '; ')
 }
 
 # --- uninstall: user data stays, everything of the program goes

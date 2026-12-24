@@ -128,7 +128,7 @@ jobs:
           ./tools/installer-test.ps1 -Setup $setup -Out out @a
       - name: Screenshots in the log
         if: always()
-        run: $f = Get-ChildItem out -Recurse -Filter *.png | Select-Object -First 40; if ($f) { python tools/show.py --width 1100 @($f.FullName) }
+        run: $f = Get-ChildItem out -Recurse -Filter *.png | Select-Object -First 90; if ($f) { python tools/show.py --width 1100 @($f.FullName) }
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: installed-app, path: rusty/out, retention-days: 30}
@@ -166,6 +166,8 @@ jobs:
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
           $a = @('--yes', '--shots', '--out', 'out', '--old', (Resolve-Path ../old/dist/win-unpacked/Cortex.exe).Path, '--new', (Resolve-Path dist/portable/rustyCortex/rustycortex.exe).Path)
           if ('${{ needs.build.outputs.standin }}' -eq 'true') { $a += '--app', 'old' }
+          # the keyboard test of the installed-app job, here with the old app: shows whether the test itself is right
+          & dist/rusty-bench.exe --yes --keyboard-test --shots --app old --old (Resolve-Path ../old/dist/win-unpacked/Cortex.exe).Path --out out/keyboard-old; Get-ChildItem out/keyboard-old -Filter *.bmp | Move-Item -Destination out
           if ("$env:MSG" -match '\[bench:quick\]') { $a += '--runs', '1', '--quick', '--keys', '24' } else { $a += '--runs', '5' }
           & dist/rusty-bench.exe @a; $code = $LASTEXITCODE
           Get-ChildItem out -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }

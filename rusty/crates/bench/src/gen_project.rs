@@ -51,6 +51,13 @@ pub fn home(home: &Path, data: &str, window: [i32; 4]) -> io::Result<()> {
     let w = json!({"x": window[0], "y": window[1], "width": window[2], "height": window[3], "max": false}).to_string();
     put(&home.join(data), if data == "Cortex" { ".electron/window.json" } else { ".state/window.json" }, &w)
 }
+/// Home folder for the keyboard test: one small file, suggestions and corrections off, so that the keys arrive as they are.
+pub const KEYS_START: &str = "\\documentclass{article}\n\\begin{document}\n\\end{document}\n% keys\n";
+pub fn home_keys(home: &Path, data: &str) -> io::Result<()> {
+    let p = home.join("Projects").join(PROJECT); let dir = p.to_string_lossy().replace('\\', "/"); put(&p, "main.tex", KEYS_START)?;
+    let s = json!({"auto": false, "theme": "dark", "spell": false, "ac": false, "words": false, "autocorrect": false, "nouns": false, "claudeOpen": false, "cfgVer": 2, "root": "~/Projects", "last": "", "recent": [{"path": dir, "name": PROJECT, "t": 1.8e12}]});
+    put(&home.join(data), "settings.json", &serde_json::to_string_pretty(&s)?)
+}
 #[cfg(test)]
 mod tests {
     use super::*;

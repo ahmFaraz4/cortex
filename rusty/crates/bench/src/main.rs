@@ -14,6 +14,7 @@ const HELP: &str = "rusty-bench [--app old|new|both] [--out <folder>] [--runs 3]
             [--old <Cortex.exe>] [--new <rustycortex.exe>] [--shots] [--quick] [--yes]
             [--gdi]  (copy the screen instead of desktop duplication)
             [--cores <n>]  (only n processors for the apps: shows how much of a time is computing)
+rusty-bench --keyboard-test [--app …]   real keys of the German layout, clipboard, saving; compares the file
 rusty-bench --report <results.json>      prints the tables of an earlier run again
 
 Measures start-up, typing, typing during compiles, scrolling, tab switches, memory and CPU of Cortex and rustyCortex.
@@ -46,6 +47,10 @@ fn main() {
             let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick"), cores: num("--cores", 0) as u32, gdi: has("--gdi") };
             let o = run::session(&c, warm); d.samples.extend(o.samples); d.values.extend(o.values); d.notes.extend(o.notes); if !warm { d.order.push(n.to_string()); }
         };
+        if has("--keyboard-test") {
+            let mut ok = true; for (n, p) in &apps { println!("\n== keyboard test: {n}"); ok &= run::keyboard(&run::Cfg { exe: p.clone(), app: n.to_string(), session: 0, work: work.clone(), keys: 0, sizes: sizes.clone(), shots: Some(out.clone()), quick: false, cores: 0, gdi: true }); }
+            let _ = std::fs::remove_dir_all(&work); std::process::exit(!ok as i32);
+        }
         for a in &apps { one(&mut d, a, 0, true); }
         // ABBA: every app is as often first as second, so slow drifts of the machine hit both
         for i in 1..=runs { let mut o: Vec<_> = apps.iter().collect(); if i % 2 == 0 { o.reverse(); } for a in o { one(&mut d, a, i, false); std::fs::write(out.join("results.json"), serde_json::to_string_pretty(&d).unwrap()).unwrap(); } }

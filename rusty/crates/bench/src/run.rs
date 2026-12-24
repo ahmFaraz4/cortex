@@ -28,6 +28,50 @@ pub fn session(c: &Cfg, warm: bool) -> Out {
     s.quit(); let _ = std::fs::remove_dir_all(&home);
     s.out
 }
+/// Real key presses with the German layout: AltGr characters, dead keys, umlauts, clipboard, saving. Compares the file byte
+/// for byte. Returns whether everything was right.
+pub fn keyboard(c: &Cfg) -> bool {
+    let home = c.work.join(format!("{}-keys", c.app)); let _ = std::fs::remove_dir_all(&home); gen_project::home_keys(&home, data_dir(&c.app)).expect("test project");
+    let child = match Command::new(&c.exe).env("USERPROFILE", &home).env("HOME", &home).env("RUSTYCORTEX_HOME", &home).env("CORTEX_NO_APP_UPDATE", "1").current_dir(&home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() { Ok(c) => c, Err(e) => { println!("FAIL {} does not start: {e}", c.app); return false; } };
+    let mut s = S { c, pid: child.id(), child, h: std::ptr::null_mut(), k: 1.0, out: Out::default(), scr: Screen::new(true), rng: Rng(1) };
+    let file = home.join("Projects").join(gen_project::PROJECT).join("main.tex"); let r = s.keys(&file); s.shot("keyboard");
+    let ok = match r { Ok(v) => v, Err(e) => { println!("FAIL {}: {e}", c.app); false } };
+    s.quit(); let _ = std::fs::remove_dir_all(&home); ok
+}
+impl S<'_> {
+    fn keys(&mut self, file: &Path) -> R<bool> {
+        let Some(l) = german() else { return Err("CANNOT TEST: this Windows does not load the German layout 00000407".into()) };
+        let t0 = now(); self.h = loop { if let Some(h) = window(self.pids()) { break h; } self.alive()?; if now() - t0 > 60e3 { return Err("no window".into()); } sleep(50.0); };
+        sleep(6000.0); self.k = scale(self.h); resize(self.h, 60, 40, 1600, 900); let a = client(self.h); self.guard()?; point(a.x + self.px(620.0), a.y + self.px(196.0)); sleep(500.0); press();
+        let t = now(); while !title(self.h).contains(gen_project::PROJECT) { if now() - t > 30e3 { return Err(format!("project did not open, title {:?}", title(self.h))); } sleep(200.0); }
+        sleep(5000.0); self.guard()?; point(a.x + self.px(520.0), a.y + self.px(560.0)); sleep(300.0); press(); sleep(800.0);      // below the text: caret at the end
+        if !l.give(self.h) { return Err("CANNOT TEST: the window did not take the German layout".into()); }
+        let mut want = gen_project::KEYS_START.to_string(); let mut bad = 0;
+        // one line per subject, so that a difference names its cause
+        let lines: [(&str, &str); 5] = [("backslash and braces (AltGr)", "\\section{Test} \\\\"), ("square brackets (AltGr)", "[a] {[b]}"), ("@ ~ | € (AltGr)", "a@b ~ | €"), ("umlauts and ß", "äöü ÄÖÜ ß"), ("Shift, digits, signs", "Aa1 !\"§$%&/()=?+*#'-_.:,;<>")];
+        let mut names = vec![];
+        for (n, t) in lines {
+            self.guard()?; let mut typed = String::new();
+            for c in t.chars() { if c == '$' || c == '(' { typed.push(c); if !l.key(c) { return Err(format!("no key for {c}")); } if c == '$' { tap(VK_DELETE); } continue; } if !l.key(c) { return Err(format!("CANNOT TEST: the layout has no key for {c}")); } typed.push(c); }
+            tap(VK_RETURN); sleep(150.0); want += &typed; want.push('\n'); names.push(n);
+        }
+        // dead keys: ´ e, ` e, ^ e, ^ space, ´ space
+        self.guard()?; let acute = 0x0d; let caret = 0x29;
+        scan_tap(acute); l.key('e'); scan(0x2a, false, false); scan_tap(acute); scan(0x2a, false, true); sleep(30.0); l.key('e'); scan_tap(caret); l.key('e'); scan_tap(caret); l.key(' '); scan_tap(acute); l.key(' ');
+        tap(VK_RETURN); want += "éèê^´\n"; names.push("dead keys é è ê ^ ´");
+        // clipboard, out and in
+        self.guard()?; clip_set("before"); let own = "Kopie äß €"; for c in own.chars() { l.key(c); } key(VK_SHIFT, false); tap(VK_HOME); key(VK_SHIFT, true); sleep(200.0); combo(VK_CONTROL, vk('c')); sleep(600.0);
+        let got = clip_get(); let ok = got.as_deref() == Some(own); println!("{} {}: Ctrl+C puts the selection on the Windows clipboard{}", if ok { "ok  " } else { "FAIL" }, self.c.app, if ok { String::new() } else { format!(" (got {got:?})") }); bad += !ok as i32;
+        tap(VK_END); tap(VK_RETURN); sleep(150.0); combo(VK_CONTROL, vk('v')); sleep(600.0); tap(VK_RETURN); want += &format!("{own}\n{own}\n"); names.push("copied line"); names.push("Ctrl+V of the own copy");
+        clip_set("Ωmega „Zitat“ 😀\r\nzweite Zeile"); sleep(200.0); combo(VK_CONTROL, vk('v')); sleep(800.0); want += "Ωmega „Zitat“ 😀\nzweite Zeile"; names.push("Ctrl+V from another program"); names.push("  its second line");
+        self.guard()?; combo(VK_CONTROL, vk('s')); let mut have = vec![]; let t = now();
+        while now() - t < 15e3 { have = std::fs::read(file).unwrap_or_default(); if have == want.as_bytes() { break; } sleep(200.0); }
+        let same = have == want.as_bytes(); let text = String::from_utf8_lossy(&have).to_string(); let head = gen_project::KEYS_START.lines().count();
+        let mut hl = text.split('\n').skip(head); for (i, w) in want.split('\n').skip(head).enumerate() { let g = hl.next().unwrap_or("(missing)"); let ok = g == w; println!("{} {}: {}{}", if ok { "ok  " } else { "FAIL" }, self.c.app, names.get(i).unwrap_or(&"rest"), if ok { String::new() } else { format!("\n       expected {w:?}\n       got      {g:?}") }); }
+        println!("{} {}: saved file is the same byte for byte ({} bytes)", if same { "ok  " } else { "FAIL" }, self.c.app, have.len());
+        Ok(same && bad == 0)
+    }
+}
 impl S<'_> {
     fn note(&mut self, t: String) { let t = format!("{} #{}: {t}", self.c.app, self.c.session); println!("  {t}"); self.out.notes.push(t); }
     fn val(&mut self, name: &str, v: f64) { println!("  {:<34}{v:9.1}", name); self.out.values.push(Value { app: self.c.app.clone(), session: self.c.session, name: name.into(), v }); }
