@@ -14,6 +14,8 @@
 //! ```
 pub mod chatui;
 pub mod keys;
+pub mod list;
+pub mod md;
 mod panel;
 pub mod view;
 pub use panel::{gradient, logo, star, ClaudeAction, ClaudeCx, ClaudePanel, Kind, ProjectCx, Setting};

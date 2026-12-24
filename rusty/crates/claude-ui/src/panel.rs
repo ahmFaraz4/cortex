@@ -49,7 +49,7 @@ struct Tab { key: u64, kind: Kind, name: String, view: TermView, /// text for a 
 struct NewTab { kind: Kind, name: String, resume: Option<String>, focus: bool, send: Option<String> }
 #[derive(Clone, Debug, PartialEq)]
 enum MenuAct { New(Kind), Resume(String, String), Copy(String), Attach, Fix, NewHere, Switch, Hide }
-pub(crate) enum Msg { Cli(Option<PathBuf>, After), Online(bool), Sessions(PathBuf, Vec<Session>), Transcript(PathBuf, String, String, Vec<Value>), Files(Vec<(String, Result<Vec<u8>, String>)>), ClipFiles(Vec<PathBuf>) }
+pub(crate) enum Msg { Cli(Option<PathBuf>, After), Online(bool), Sessions(PathBuf, Vec<Session>), Transcript(PathBuf, String, String, Vec<Value>), Files(Vec<(String, Result<Vec<u8>, String>)>), ClipFiles(Vec<PathBuf>), Thumb(usize, Option<TextureHandle>) }
 /// What to do when the program was found (or not).
 #[derive(Clone, Debug)]
 pub(crate) enum After { None, Tabs, Send(String, bool), Open(String, String) }
@@ -65,12 +65,12 @@ pub struct ClaudePanel {
     pub(crate) jobs: Jobs<Msg>, find: Finder, online: Arc<dyn Fn() -> bool + Send + Sync>, pub(crate) cli: Option<PathBuf>, dir: Option<PathBuf>,
     tabs: Vec<Tab>, act: Option<u64>, seq: u64, starting: Vec<NewTab>, opened: bool, term_mode: bool, note: Note, pub(crate) want_focus: bool,
     menu: Option<Menu<MenuAct>>, add_at: Option<Pos2>, rename: Option<(u64, String, bool)>, tabs_x: f32, show_tab: bool, todo: Vec<Todo>, size: Option<(u16, u16)>, has_focus: bool, sel: Option<String>,
-    pub(crate) sessions: Option<Vec<Session>>, pub chat: ChatUi, env: Option<std::ffi::OsString>, uid: u64, pname: String,
+    pub(crate) sessions: Option<Vec<Session>>, pub chat: ChatUi, env: Option<std::ffi::OsString>, uid: u64, pname: String, pub(crate) toast: Option<String>,
 }
 impl ClaudePanel {
     pub fn new(waker: Waker) -> Self {
         ClaudePanel { jobs: Jobs::new(waker.clone()), find: Arc::new(rc_term::cli::find), online: Arc::new(rc_term::cli::online), cli: None, dir: None, tabs: vec![], act: None, seq: 0, starting: vec![], opened: false, term_mode: true, note: Note::None, want_focus: false,
-            menu: None, add_at: None, rename: None, tabs_x: 0.0, show_tab: false, todo: vec![], size: None, has_focus: false, sel: None, sessions: None, chat: ChatUi::new(waker), env: None, uid: UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed), pname: String::new() }
+            menu: None, add_at: None, rename: None, tabs_x: 0.0, show_tab: false, todo: vec![], size: None, has_focus: false, sel: None, sessions: None, chat: ChatUi::new(waker), env: None, uid: UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed), pname: String::new(), toast: None }
     }
     /// For tests: uses this program instead of searching for Claude Code, and this answer instead of asking the network.
     pub fn with_cli(mut self, cli: Option<PathBuf>, online: bool) -> Self { self.find = Arc::new(move || cli.clone()); self.online = Arc::new(move || online); self }
@@ -88,15 +88,17 @@ impl ClaudePanel {
     /// Is something running that ends with the project (a chat turn or a terminal)?
     pub fn is_busy(&self) -> bool { self.chat.chat.busy }
     pub fn in_terminal(&self) -> bool { self.term_mode }
-    pub fn set_terminal(&mut self, on: bool) { let on = on || !CHAT; if self.term_mode != on { self.term_mode = on; self.opened = false; self.want_focus = true; } }
+    pub fn set_terminal(&mut self, on: bool) { if self.term_mode != on { self.term_mode = on; self.opened = false; self.want_focus = true; } }
     /// Tab names and which one is active (tests).
     pub fn tab_names(&self) -> Vec<(String, Kind, bool)> { self.tabs.iter().map(|t| (t.name.clone(), t.kind, Some(t.key) == self.act)).collect() }
+    /// Earlier chats known for this project (tests).
+    pub fn session_count(&self) -> usize { self.sessions.as_ref().map_or(0, Vec::len) }
     /// The active terminal.
     pub fn view(&mut self) -> Option<&mut TermView> { let a = self.act; self.tabs.iter_mut().find(|t| Some(t.key) == a).map(|t| &mut t.view) }
 
     /// Work that also goes on while the panel is hidden. `ui` includes it.
     pub fn poll(&mut self, ctx: &Context) -> Vec<ClaudeAction> {
-        let mut out = vec![];
+        let mut out: Vec<ClaudeAction> = self.toast.take().map(ClaudeAction::Toast).into_iter().collect();
         for t in &mut self.tabs {
             for e in t.view.term.poll() { if let TermEvent::Clipboard(s) = e { ctx.copy_text(s); } }
             if let Some((_, at)) = &t.send { let left = at.saturating_duration_since(Instant::now()); if t.view.term.is_started() && left.is_zero() { let (s, _) = t.send.take().unwrap(); t.view.paste(&s, true, &mut vec![]); } else { ctx.request_repaint_after(left.max(Duration::from_millis(50))); } }
@@ -121,9 +123,12 @@ impl ClaudePanel {
             Msg::Sessions(d, l) => if self.dir.as_ref() == Some(&d) { self.sessions = Some(l); if let Some(p) = self.add_at.take() { self.menu = Some(Menu::new(p, self.add_menu())); } },
             Msg::Transcript(d, id, title, m) => if self.dir.as_ref() == Some(&d) { if self.chat.chat.busy { out.push(ClaudeAction::Toast("Claude is still working — stop it first".into())); } else { self.chat.open(&id, &title, &m); self.want_focus = true; } },
             Msg::Files(l) => for (n, r) in l { match r { Ok(b) => if let Some(e) = self.chat.attach_bytes(&n, b) { out.push(ClaudeAction::Toast(e)); }, Err(e) => out.push(ClaudeAction::Toast(format!("{n}: {e}"))) } },
+            Msg::Thumb(k, t) => self.thumb(k, t),
             Msg::ClipFiles(l) => if !l.is_empty() { self.read_files(l); },
         }
     }
+    pub(crate) fn dir(&self) -> Option<&Path> { self.dir.as_deref() }
+    pub(crate) fn uid(&self) -> u64 { self.uid }
     pub(crate) fn read_files(&self, l: Vec<PathBuf>) { self.jobs.spawn(move || Msg::Files(l.into_iter().map(|p| (p.file_name().map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned()), read_limited(&p))).collect())); }
     pub(crate) fn find_cli(&self, again: bool, after: After) { let (f, c) = (self.find.clone(), self.cli.clone().filter(|_| !again)); self.jobs.spawn(move || Msg::Cli(c.or_else(|| f()), after)); }
     pub(crate) fn load_sessions(&self) { if let Some(d) = self.dir.clone() { self.jobs.spawn(move || { let l = sessions::list(&d); Msg::Sessions(d, l) }); } }
@@ -199,7 +204,7 @@ impl ClaudePanel {
         if self.term_mode { self.terminals(ui, body, blocked, &t); } else { self.chat_view(ui, body, area, cx, blocked, &mut out); }
         if ctx.input(|i| i.pointer.secondary_released()) && !blocked && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| body.contains(p) && ctx.layer_id_at(p) == Some(ui.layer_id())) {
             let sel = if self.term_mode { self.view().and_then(|v| v.selection()) } else { self.chat.selection() }; let p = ctx.input(|i| i.pointer.interact_pos()).unwrap_or_default();
-            self.menu = Some(Menu::new(p, vec![MenuItem::new("Copy", MenuAct::Copy(sel.clone().unwrap_or_default())).enabled(sel.is_some()), MenuItem::Sep, MenuItem::new("Attach files…", MenuAct::Attach), MenuItem::new("Fix compile error with Claude", MenuAct::Fix), MenuItem::new("New chat", MenuAct::NewHere), MenuItem::new(if self.term_mode { "Back to the chat" } else { "Open Claude Code terminal" }, MenuAct::Switch).enabled(CHAT), MenuItem::new("Hide panel", MenuAct::Hide)]));
+            self.menu = Some(Menu::new(p, vec![MenuItem::new("Copy", MenuAct::Copy(sel.clone().unwrap_or_default())).enabled(sel.is_some()), MenuItem::Sep, MenuItem::new("Attach files…", MenuAct::Attach), MenuItem::new("Fix compile error with Claude", MenuAct::Fix), MenuItem::new("New chat", MenuAct::NewHere), MenuItem::new(if self.term_mode { "Back to the chat" } else { "Open Claude Code terminal" }, MenuAct::Switch), MenuItem::new("Hide panel", MenuAct::Hide)]));
         }
         if let Some(m) = &mut self.menu && let Some(r) = m.show(&ctx) { self.menu = None; self.want_focus |= self.term_mode; if let MenuResult::Chosen(a) = r { match a {
             MenuAct::New(k) => self.new_tab(k, "", None), MenuAct::Resume(id, title) => self.new_tab(Kind::Claude, &short_name(&title), Some(id)), MenuAct::Copy(s) => ctx.copy_text(s), MenuAct::Attach => out.push(ClaudeAction::AttachDialog), MenuAct::Fix => out.push(ClaudeAction::Fix),
@@ -217,7 +222,7 @@ impl ClaudePanel {
         let mut b = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(pos2(q.right() + 4.0, cy - 14.0), pos2(r.right() - 8.0, cy + 14.0))).layout(Layout::right_to_left(Align::Center))); b.spacing_mut().item_spacing.x = 4.0;
         let (xr, x) = b.allocate_exact_size(Vec2::splat(28.0), Sense::click()); if x.hovered() { b.painter().rect_filled(xr, 8, t.hov); } b.painter().text(xr.center(), Align2::CENTER_CENTER, "✕", font(13.0), if x.hovered() { t.ink } else { t.mut_() });
         if x.on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Hide (Ctrl+J)").clicked() { out.push(ClaudeAction::Hide); }
-        if CHAT && icon_btn_sized(&mut b, TERM_ICON, self.term_mode, "Switch between the Claude Code terminal and the chat", 16.0, 6.0).clicked() { let v = !self.term_mode; self.set_terminal(v); }
+        if icon_btn_sized(&mut b, TERM_ICON, self.term_mode, "Switch between the Claude Code terminal and the chat", 16.0, 6.0).clicked() { let v = !self.term_mode; self.set_terminal(v); }
         if icon_btn_sized(&mut b, icons::PLUS, false, "New chat", 16.0, 6.0).clicked() { self.new_here(); }
         if !self.term_mode { let title = if self.chat.chat.title.is_empty() { "New chat".to_string() } else { self.chat.chat.title.clone() }; let g = elided(b.painter(), &title, font_w(12.0, 600), t.ink, (190.0f32 - 28.0).min(b.available_width() - 28.0).max(20.0));
             let (q, resp) = b.allocate_exact_size(vec2(g.size().x + 28.0, 24.0), Sense::click()); if resp.hovered() { b.painter().rect_filled(q, 8, t.hov); } b.painter().galley(pos2(q.left() + 6.0, q.center().y - g.size().y / 2.0), g, t.ink); rc_ui::icon_at(b.painter(), Rect::from_center_size(pos2(q.right() - 12.5, q.center().y), Vec2::splat(13.0)), icons::CHEVRON_DOWN, t.mut_());
@@ -282,8 +287,6 @@ impl ClaudePanel {
 /// Claude's own limit for a file is 32 MB; more would only fill the memory.
 fn read_limited(p: &Path) -> Result<Vec<u8>, String> { let m = std::fs::metadata(p).map_err(|e| e.to_string())?; if m.is_dir() { return Err("folders cannot be attached".into()); } if m.len() > 32 << 20 { return Err("this file is too large for Claude (32 MB)".into()); } std::fs::read(p).map_err(|e| e.to_string()) }
 
-/// The chat view is not finished yet: no way leads to it until then.
-const CHAT: bool = false;
 pub const TERM_ICON: &str = r#"<path d="m5 8 4 4-4 4M12 17h7"/>"#;
 /// ✳ as strokes: the bundled fonts have no such glyph.
 pub fn star(p: &Painter, c: Pos2, r: f32, col: Color32) { for i in 0..4 { let v = Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4) * r; p.line_segment([c - v, c + v], Stroke::new(r * 0.24, col)); } }

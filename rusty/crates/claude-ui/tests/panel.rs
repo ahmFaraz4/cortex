@@ -100,3 +100,62 @@ fn heavy_output_stays_fast_and_idle_is_quiet() {
     // only the blinking cursor asks for a frame, every 600 ms
     let d: Vec<Duration> = (0..40).map(|_| { h.step(); h.output().viewport_output[&ViewportId::ROOT].repaint_delay }).collect(); assert!(d.iter().filter(|d| d.is_zero()).count() <= 2 && d.iter().max().unwrap() > &Duration::from_millis(400), "{d:?}");
 }
+
+// ---------- chat view ----------
+fn chat_harness(name: &str, style: &'static str) -> H {
+    let d = tmp(name); let py = Path::new(env!("CARGO_MANIFEST_DIR")).join("../term/testdata/fake_claude.py"); let p = d.join("claude"); std::fs::write(&p, format!("#!/bin/sh\nFAKE_CLAUDE_LOG='{}' exec python3 '{}' \"$@\"\n", d.join("log.jsonl").display(), py.display())).unwrap();
+    use std::os::unix::fs::PermissionsExt; std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap(); let mut h = harness_at(d, Some(p), style); h.state_mut().p.set_terminal(false); h.run_steps(5); h
+}
+/// Earlier chats of the project, as Claude Code stores them.
+fn store(h: &H) {
+    let dir = &h.state().dir; let base = rc_core::paths::home().join(".claude/projects").join(rc_core::paths::norm(dir).chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect::<String>()); std::fs::create_dir_all(&base).unwrap();
+    for (i, s) in ["Check the units in the results table", "Rewrite the introduction in active voice", "Why is the figure on page 3?", "Translate the abstract", "Add a reference for the pendulum"].iter().enumerate() {
+        let f = base.join(format!("chat-{i}.jsonl")); let j = |v: serde_json::Value| v.to_string() + "\n"; let cwd = rc_core::paths::norm(dir);
+        std::fs::write(&f, j(serde_json::json!({"type":"user","cwd":cwd,"message":{"role":"user","content":s}})) + &j(serde_json::json!({"type":"assistant","cwd":cwd,"message":{"id":"m","content":[{"type":"text","text":"The units are **fine**."},{"type":"tool_use","id":"t","name":"Edit","input":{"file_path":"main.tex","old_string":"a","new_string":"b"}}]}}))).unwrap();
+        let t = std::time::SystemTime::now() - Duration::from_secs([7200, 86400, 3 * 86400, 8 * 86400, 17 * 86400][i]); std::fs::File::options().write(true).open(&f).unwrap().set_modified(t).unwrap();
+    }
+}
+fn say(h: &mut H, s: &str) { h.state_mut().p.focus(); h.run_steps(3); text(h, s); key(h, Key::Enter, Modifiers::NONE); }
+fn idle(h: &mut H) { h.run_steps(3); until(h, "end of the turn", |s| !s.p.chat.chat.busy); h.run_steps(3); std::thread::sleep(Duration::from_millis(320)); h.run_steps(20); }
+fn button(h: &mut H, p: Pos2) { click(h, p, PointerButton::Primary, 1); h.run_steps(3); }
+fn card(h: &mut H) { until(h, "card", |s| s.p.chat.chat.open_card().is_some()); h.run_steps(3); std::thread::sleep(Duration::from_millis(320)); h.run_steps(20); } // the slide-up runs in real time
+fn last(h: &H) -> String { format!("{:?}", h.state().p.chat.chat.items.last().unwrap().body) }
+
+#[test]
+fn chat_pictures_and_cards() {
+    for (style, x) in [("slate", "dark"), ("stone", "light")] {
+        let mut h = chat_harness(if x == "dark" { "chatd" } else { "chatl" }, style); store(&h); h.state_mut().p.set_terminal(true); h.state_mut().p.set_terminal(false); until(&mut h, "chats", |s| s.p.session_count() == 5); h.run_steps(40); shot(&mut h, &format!("claude-chat-welcome-{x}.png"));
+        text(&mut h, "/"); h.run_steps(10); shot(&mut h, &format!("claude-chat-commands-{x}.png")); key(&mut h, Key::ArrowDown, Modifiers::NONE); key(&mut h, Key::Tab, Modifiers::NONE); assert_eq!(h.state().p.chat.input, "/compact "); for _ in 0..9 { key(&mut h, Key::Backspace, Modifiers::NONE); }
+        text(&mut h, "see @se"); h.run_steps(5); shot(&mut h, &format!("claude-chat-mention-{x}.png")); key(&mut h, Key::Enter, Modifiers::NONE); assert_eq!(h.state().p.chat.input, "see @sections/setup.tex "); h.state_mut().p.chat.input.clear();
+        say(&mut h, "Make the abstract shorter, perm"); card(&mut h); shot(&mut h, &format!("claude-chat-messages-{x}.png"));
+        // "Allow" has the focus because the user was typing in the chat
+        key(&mut h, Key::Enter, Modifiers::NONE); idle(&mut h); assert!(last(&h).contains("Allowed"), "{}", last(&h)); shot(&mut h, &format!("claude-chat-approved-{x}.png"));
+        say(&mut h, "Ask me a question"); card(&mut h); shot(&mut h, &format!("claude-chat-question-{x}.png")); let id = h.state().p.chat.chat.open_card().unwrap().rid.clone(); assert!(!id.is_empty());
+        let img = h.render().unwrap(); let _ = img; h.state_mut().p.chat.chat.answer_question(&id, None); idle(&mut h);
+        say(&mut h, "Make a plan"); card(&mut h); shot(&mut h, &format!("claude-chat-plan-{x}.png")); h.state_mut().p.chat.chat.interrupt(); idle(&mut h);
+        // the history opens an earlier chat, edits folded
+        button(&mut h, pos2(230.0, 23.0)); until(&mut h, "list", |s| s.p.session_count() == 5); h.run_steps(20); shot(&mut h, &format!("claude-chat-history-{x}.png")); text(&mut h, "active"); key(&mut h, Key::Enter, Modifiers::NONE); until(&mut h, "chat", |s| s.p.chat.chat.title.starts_with("Rewrite")); h.run_steps(20); assert!(last(&h).contains("Chat continued")); shot(&mut h, &format!("claude-chat-earlier-{x}.png"));
+    }
+}
+#[test]
+fn chat_input() {
+    let mut h = chat_harness("chati", "slate"); h.state_mut().p.focus(); h.run_steps(3); text(&mut h, "one"); key(&mut h, Key::Enter, Modifiers::SHIFT); text(&mut h, "two"); assert_eq!(h.state().p.chat.input, "one\ntwo");
+    // while an input method composes, Enter belongs to it
+    h.event(Event::Ime(ImeEvent::Preedit { text: "x".into(), active_range_chars: None })); h.step(); key(&mut h, Key::Enter, Modifiers::NONE); assert!(h.state().p.chat.chat.items.is_empty()); h.event(Event::Ime(ImeEvent::Commit("é".into()))); h.step(); assert!(h.state().p.chat.input.ends_with("twoé"));
+    h.event(Event::Paste("line\n".repeat(80))); h.step(); let png = { let mut o = std::io::Cursor::new(vec![]); image::RgbaImage::from_pixel(60, 40, image::Rgba([200, 90, 60, 255])).write_to(&mut o, image::ImageFormat::Png).unwrap(); o.into_inner() }; let f = h.state().dir.join("shot.png"); std::fs::write(&f, png).unwrap(); std::fs::write(h.state().dir.join("a.exe"), vec![0u8; 99]).unwrap();
+    h.state_mut().p.attach(vec!["shot.png".into(), "a.exe".into()]); until(&mut h, "refused file", |s| s.acts.iter().any(|a| matches!(a, ClaudeAction::Toast(t) if t == "a.exe: this file type cannot be sent to Claude"))); h.run_steps(30); shot(&mut h, "claude-chat-attachments.png");
+    h.event(Event::PasteImage(std::sync::Arc::new(ColorImage::filled([30, 20], Color32::RED)))); h.step(); std::thread::sleep(Duration::from_millis(150)); h.run_steps(3); key(&mut h, Key::Enter, Modifiers::NONE); idle(&mut h); shot(&mut h, "claude-chat-sent.png");
+    let log = std::fs::read_to_string(h.state().dir.join("../log.jsonl")).unwrap(); assert!(log.contains("Pasted text (81 lines)") && log.matches("\"media_type\": \"image/png\"").count() == 2 && log.contains("caret at line 12"), "{log}");
+    assert!(h.state().acts.iter().any(|a| matches!(a, ClaudeAction::Touched { edit: true }))); assert!(h.state().s.cp_models.as_array().is_some_and(|l| l.len() == 2)); assert!(h.state().p.chat.input.is_empty());
+    // Esc stops; /clear starts again
+    say(&mut h, "slow"); until(&mut h, "answer", |s| matches!(&s.p.chat.chat.items.last().unwrap().body, rc_term::chat::Body::Bot(_))); key(&mut h, Key::Escape, Modifiers::NONE); idle(&mut h); say(&mut h, "/clear"); assert_eq!(h.state().p.chat.input, "/clear "); key(&mut h, Key::Enter, Modifiers::NONE); h.run_steps(3); // the first Enter takes the command from the list
+    assert!(h.state().p.chat.chat.items.is_empty());
+}
+#[test]
+fn long_chat_stays_fast_and_text_can_be_copied() {
+    let mut h = chat_harness("long", "slate"); for _ in 0..5 { say(&mut h, "big"); idle(&mut h); } let n = h.state().p.chat.chat.items.len(); assert!(n > 2000, "{n}"); let laid = h.state().p.chat.laid_count(); assert!(laid < n as u64, "{laid} layouts for {n} messages");
+    h.state_mut().slow = 0.0; h.hover_at(pos2(150.0, 300.0)); let t = Instant::now(); for _ in 0..60 { h.event(Event::MouseWheel { unit: MouseWheelUnit::Line, delta: vec2(0.0, 3.0), phase: TouchPhase::Move, source: MouseWheelSource::Unknown, modifiers: Modifiers::NONE }); h.step(); } eprintln!("{n} messages: 60 frames of scrolling in {:.0} ms, slowest panel frame {:.1} ms", t.elapsed().as_secs_f64() * 1e3, h.state().slow); assert!(h.state().slow < 60.0, "{}", h.state().slow);
+    h.run_steps(60); let (a, b) = (pos2(30.0, 200.0), pos2(300.0, 420.0)); h.hover_at(a); h.event(Event::PointerButton { pos: a, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE }); h.step(); for i in 1..=5 { h.hover_at(a + (b - a) * (i as f32 / 5.0)); h.step(); } h.event(Event::PointerButton { pos: b, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE }); h.run_steps(3); let s = h.state().p.chat.selection().unwrap_or_default(); assert!(s.contains("Paragraph") && s.lines().count() > 4, "{s:?}"); shot(&mut h, "claude-chat-selection.png");
+    h.event(Event::Copy); h.step(); assert!(h.output().platform_output.commands.iter().any(|c| matches!(c, OutputCommand::CopyText(x) if *x == s)));
+    h.run_steps(200); let c = h.state().p.chat.laid_count(); h.run_steps(30); assert_eq!(h.state().p.chat.laid_count(), c, "an idle chat is laid out again");
+}
