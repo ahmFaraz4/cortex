@@ -56,7 +56,7 @@ pub fn cite_numbers(job: &Job, main_text: &str) -> HashMap<String, u32> {
     let style = re!(r"(?:^|,)\s*(?:bib)?style\s*=\s*([^,\s]+)").captures(opt).map_or("", |c| c.get(1).unwrap().as_str());
     if re!(r"(?i)authoryear|authortitle|alphabetic|verbose|apa|chicago|mla|reading|draft|debug|nature-?a").is_match(style) { return m; }
     let bbl = read_lossy(&job.file(".bbl"));
-    let mut count = |m: &mut HashMap<String, u32>, it: &mut dyn Iterator<Item = String>| { let mut n = 0; for k in it { m.entry(k).or_insert_with(|| { n += 1; n }); } };
+    let count = |m: &mut HashMap<String, u32>, it: &mut dyn Iterator<Item = String>| { let mut n = 0; for k in it { m.entry(k).or_insert_with(|| { n += 1; n }); } };
     if let Some(dl) = re!(r"(?s)\\datalist\[entry\]\{[^}]*\}(.*?)\\enddatalist").captures(&bbl) {
         count(&mut m, &mut re!(r"\\entry\{([^}]+)\}").captures_iter(&dl[1]).map(|c| c[1].to_string()));
     } else {

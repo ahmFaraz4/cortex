@@ -11,12 +11,17 @@
 //! docs.save_all();                                                                            // 250 ms after the last key
 //! if docs.settled() { /* everything is on disk: compile, close, move files … */ }
 //! ```
+pub mod analyze;
 mod config;
 mod docs;
 mod files;
+pub mod home;
+pub mod import;
 pub mod ops;
+pub mod templates;
 mod tree;
 
+pub use analyze::{analyze, find_main, Analysis};
 pub use config::Config;
 pub use docs::{Doc, DocNote, Docs};
 pub use files::{decode, encode, Enc, FileEvent, Files, Loaded, ProjectFiles, SaveResult};

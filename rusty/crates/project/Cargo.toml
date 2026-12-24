@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 rc-core = { workspace = true }
 rc-text = { workspace = true }
+rc-tex = { workspace = true }
 serde_json = { workspace = true }
 parking_lot = { workspace = true }
 regex = { workspace = true }
