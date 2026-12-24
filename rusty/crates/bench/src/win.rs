@@ -44,6 +44,8 @@ pub fn vk(c: char) -> u16 { unsafe { (VkKeyScanW(c as u16) & 0xff) as u16 } }
 pub fn tap(vk: u16) { key(vk, false); sleep(12.0); key(vk, true); }
 /// A key by its place on the keyboard; what it means is decided by the layout of the receiving window, as with a real keyboard.
 pub fn scan(code: u16, ext: bool, up: bool) { unsafe { let mut i: INPUT = zeroed(); i.r#type = INPUT_KEYBOARD; i.Anonymous.ki = KEYBDINPUT { wVk: 0, wScan: code, dwFlags: KEYEVENTF_SCANCODE | if ext { KEYEVENTF_EXTENDEDKEY } else { 0 } | if up { KEYEVENTF_KEYUP } else { 0 }, time: 0, dwExtraInfo: 0 }; send(&[i]); } }
+/// Whether the window handles its messages within the time.
+pub fn answers(h: HWND, ms: u32) -> bool { let mut r = 0; unsafe { SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_NORMAL, ms, &mut r) != 0 } }
 pub fn scan_tap(code: u16) { scan(code, false, false); sleep(25.0); scan(code, false, true); sleep(35.0); }
 pub struct Layout(HKL);
 /// Loads the German keyboard layout.

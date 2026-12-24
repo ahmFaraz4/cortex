@@ -234,6 +234,10 @@ jobs:
           Copy-Item -Recurse $app vk; if (Test-Path "$old\vulkan-1.dll") { Copy-Item "$old\vulkan-1.dll" vk }
           $env:WGPU_BACKEND = 'vulkan'; $env:VK_DRIVER_FILES = "$mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES; T 'app-lavapipe' "$((Resolve-Path vk).Path)\rustycortex.exe" @()
           $env:VK_DRIVER_FILES = "$old\vk_swiftshader_icd.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES; T 'app-swiftshader' "$((Resolve-Path vk).Path)\rustycortex.exe" @()
+          $env:VK_DRIVER_FILES = "$mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES
+          & $b --yes --keyboard-test --app new --new "$((Resolve-Path vk).Path)\rustycortex.exe" --out out | Select-Object -Skip 7; Get-ChildItem out/new-0-*.bmp | Rename-Item -NewName { "mesa-$($_.Name)" }
+          $env:WGPU_BACKEND = $null; $env:VK_DRIVER_FILES = $null; $env:VK_ICD_FILENAMES = $null
+          & $b --yes --keyboard-test --app new --new "$app\rustycortex.exe" --out out | Select-Object -Skip 7
           Get-ChildItem out -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
           exit 0
       - if: always()

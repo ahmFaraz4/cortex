@@ -69,6 +69,9 @@ pub fn keyboard(c: &Cfg) -> bool {
     s.quit(); let _ = std::fs::remove_dir_all(&home); ok
 }
 impl S<'_> {
+    /// Without a graphics card a picture takes more than a second: waits until the window answers, and then a little for the
+    /// pictures. The test is about the characters, not about the speed.
+    fn catch_up(&mut self, after: &str) { sleep(300.0); let t = now(); let ok = answers(self.h, 30_000); let ms = now() - t; if !ok { println!("  the window did not answer for 30 s after: {after}"); self.shot("no-answer"); } else if ms > 3000.0 { println!("  the window needed {:.1} s to answer after: {after}", ms / 1e3); } sleep((ms * 3.0).clamp(300.0, 6000.0)); }
     fn keys(&mut self, file: &Path) -> R<bool> {
         let Some(l) = german() else { return Err("CANNOT TEST: this Windows does not load the German layout 00000407".into()) };
         let t0 = now(); self.h = loop { if let Some(h) = window(self.pids()) { break h; } self.alive()?; if now() - t0 > 60e3 { return Err("no window".into()); } sleep(50.0); };
@@ -83,19 +86,19 @@ impl S<'_> {
         for (n, t) in lines {
             self.guard()?; let mut typed = String::new();
             for c in t.chars() { if c == '$' || c == '(' { typed.push(c); if !l.key(c) { return Err(format!("no key for {c}")); } if c == '$' { tap(VK_DELETE); } continue; } if !l.key(c) { return Err(format!("CANNOT TEST: the layout has no key for {c}")); } typed.push(c); }
-            tap(VK_RETURN); sleep(150.0); want += &typed; want.push('\n'); names.push(n);
+            tap(VK_RETURN); self.catch_up(n); want += &typed; want.push('\n'); names.push(n);
         }
         // dead keys: ´ e, ` e, ^ e, ^ space, ´ space
         self.guard()?; let acute = 0x0d; let caret = 0x29;
         scan_tap(acute); l.key('e'); scan(0x2a, false, false); scan_tap(acute); scan(0x2a, false, true); sleep(30.0); l.key('e'); scan_tap(caret); l.key('e'); scan_tap(caret); l.key(' '); scan_tap(acute); l.key(' ');
-        tap(VK_RETURN); want += "éèê^´\n"; names.push("dead keys é è ê ^ ´");
+        tap(VK_RETURN); self.catch_up("dead keys"); want += "éèê^´\n"; names.push("dead keys é è ê ^ ´");
         // clipboard, out and in
-        self.guard()?; clip_set("before"); let own = "Kopie äß €"; for c in own.chars() { l.key(c); } key(VK_SHIFT, false); tap(VK_HOME); key(VK_SHIFT, true); sleep(200.0); combo(VK_CONTROL, vk('c')); sleep(600.0);
+        self.guard()?; clip_set("before"); let own = "Kopie äß €"; for c in own.chars() { l.key(c); } self.catch_up("line to copy"); key(VK_SHIFT, false); tap(VK_HOME); key(VK_SHIFT, true); sleep(200.0); combo(VK_CONTROL, vk('c')); self.catch_up("Ctrl+C");
         let got = clip_get(); let ok = got.as_deref() == Some(own); println!("{} {}: Ctrl+C puts the selection on the Windows clipboard{}", if ok { "ok  " } else { "FAIL" }, self.c.app, if ok { String::new() } else { format!(" (got {got:?})") }); bad += !ok as i32;
-        tap(VK_END); tap(VK_RETURN); sleep(150.0); combo(VK_CONTROL, vk('v')); sleep(600.0); tap(VK_RETURN); want += &format!("{own}\n{own}\n"); names.push("copied line"); names.push("Ctrl+V of the own copy");
-        clip_set("Ωmega „Zitat“ 😀\r\nzweite Zeile"); sleep(200.0); combo(VK_CONTROL, vk('v')); sleep(800.0); want += "Ωmega „Zitat“ 😀\nzweite Zeile"; names.push("Ctrl+V from another program"); names.push("  its second line");
+        tap(VK_END); tap(VK_RETURN); sleep(150.0); combo(VK_CONTROL, vk('v')); self.catch_up("Ctrl+V"); tap(VK_RETURN); self.catch_up("Enter"); want += &format!("{own}\n{own}\n"); names.push("copied line"); names.push("Ctrl+V of the own copy");
+        clip_set("Ωmega „Zitat“ 😀\r\nzweite Zeile"); sleep(200.0); combo(VK_CONTROL, vk('v')); self.catch_up("Ctrl+V"); want += "Ωmega „Zitat“ 😀\nzweite Zeile"; names.push("Ctrl+V from another program"); names.push("  its second line");
         self.guard()?; combo(VK_CONTROL, vk('s')); let mut have = vec![]; let t = now();
-        while now() - t < 15e3 { have = std::fs::read(file).unwrap_or_default(); if have == want.as_bytes() { break; } sleep(200.0); }
+        while now() - t < 30e3 { have = std::fs::read(file).unwrap_or_default(); if have == want.as_bytes() { break; } sleep(200.0); }
         let same = have == want.as_bytes(); let text = String::from_utf8_lossy(&have).to_string(); let head = gen_project::KEYS_START.lines().count();
         let mut hl = text.split('\n').skip(head); for (i, w) in want.split('\n').skip(head).enumerate() { let g = hl.next().unwrap_or("(missing)"); let ok = g == w; println!("{} {}: {}{}", if ok { "ok  " } else { "FAIL" }, self.c.app, names.get(i).unwrap_or(&"rest"), if ok { String::new() } else { format!("\n       expected {w:?}\n       got      {g:?}") }); }
         println!("{} {}: saved file is the same byte for byte ({} bytes)", if same { "ok  " } else { "FAIL" }, self.c.app, have.len());
