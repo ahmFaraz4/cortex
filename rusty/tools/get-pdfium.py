@@ -20,6 +20,9 @@ def main() -> None:
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         (target / lib).write_bytes(z.read(f"pypdfium2_raw/{lib}"))
+        # licences of PDFium and of the libraries inside it, for the installer (not those of other platforms' builds)
+        names = [n for n in z.namelist() if "/licenses/" in n and "CC-BY" not in n and not any(x in n for x in ("musl", "android", "v8_xfa"))]
+        (target / "pdfium-licenses.txt").write_text("\n\n".join(f"==== {n.split('/licenses/')[1]} ====\n{z.read(n).decode('utf-8', 'replace')}" for n in names), "utf-8")
     print(target / lib)
 
 

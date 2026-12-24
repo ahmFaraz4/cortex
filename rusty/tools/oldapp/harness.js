@@ -76,6 +76,8 @@ const BRIDGE = preload => `(() => {
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   const enc = v => JSON.stringify(v, (k, x) => x instanceof Uint8Array ? {$b:b64(x)} : x instanceof ArrayBuffer ? {$b:b64(new Uint8Array(x))} : x);
   const dec = s => JSON.parse(s, (k, x) => { if (x && typeof x.$b === 'string') { const t = atob(x.$b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; } return x; });
+  // Chromium's own (invisible) context menu would swallow the next click; the app's native menus are recorded instead
+  window.addEventListener('contextmenu', e => e.preventDefault());
   const L = new Map();
   window.__ipcEmit = (ch, s) => { const a = dec(s); (L.get(ch) || []).forEach(f => f({}, ...a)); };
   const electron = {
@@ -122,7 +124,7 @@ H.launch = async ({settings, width = 1440, height = 900, scale = 1, keep = false
   const sf = path.join(HOME, 'Cortex', 'settings.json');
   let s = {}; if (keep) try { s = JSON.parse(fs.readFileSync(sf, 'utf8')); } catch(e) {}
   fs.writeFileSync(sf, JSON.stringify({...s, ...settings}, null, 2));
-  H.cursor = {x:width / 2, y:height - 200};
+  H.cursor = {x:Math.round(width * .31), y:height - 3};
   const ctx = H.ctx = await browser.newContext({viewport:{width, height}, deviceScaleFactor:scale, locale:'en-GB', reducedMotion:'no-preference'});
   ctx.setDefaultTimeout(6000);
   await ctx.exposeBinding('__ipc', async (src, ch, args) => {
@@ -135,6 +137,7 @@ H.launch = async ({settings, width = 1440, height = 900, scale = 1, keep = false
   const page = await ctx.newPage(); H.adopt(page, mainWin); H.page = page;
   await page.goto(H.base + 'shell.html');
   await page.waitForFunction(() => window.CortexShell);
+  await page.mouse.move(H.cursor.x, H.cursor.y);   // away from the top edge, where the title bar slides out
   await H.sleep(700);
   return page;
 };

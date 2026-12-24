@@ -1,53 +1,133 @@
 # Builds and tests rustyCortex (the native Rust version in rusty/) on Windows. The installer and the portable version are
 # kept as a download of the run (artifact). No GitHub release is ever made here: installed Cortex copies look for those.
+# The comparison with the Electron app runs only for a commit message with [bench] or when started by hand.
 name: rustyCortex Windows
 on:
   workflow_dispatch:
+    inputs:
+      bench: {type: boolean, default: true, description: Run the comparison with Cortex}
   push:
     branches: [rusty-cortex]
 permissions:
   contents: read
 # a running build is finished; of the pushes made meanwhile only the newest one is built
 concurrency:
-  group: rusty-${{ github.ref }}
+  group: rusty-${{ github.ref }}${{ contains(github.event.head_commit.message || '[bench]', '[bench]') && '-bench' || '' }}
   cancel-in-progress: false
 env:
   CARGO_TERM_COLOR: never
+defaults: {run: {working-directory: rusty, shell: pwsh}}
 jobs:
-  spike:
+  # installer first and on its own, so that it can be downloaded whatever the tests say
+  build:
     runs-on: windows-latest
-    timeout-minutes: 40
-    defaults: {run: {working-directory: rusty}}
+    timeout-minutes: 60
+    outputs: {standin: '${{ steps.app.outputs.standin }}'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
           path: |
-            ~/.cargo/registry
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
             ~/.cargo/git
-            rusty/target
-          key: rusty-win-${{ hashFiles('rusty/Cargo.lock') }}
-          restore-keys: rusty-win-
-      - run: cargo build -p spike --release
-      - run: python tools/get-pdfium.py target/release win
-      - name: Machine
-        shell: pwsh
+            rusty/target/release
+          key: rusty-rel-${{ hashFiles('rusty/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            rusty-rel-${{ hashFiles('rusty/Cargo.lock') }}-
+            rusty-rel-
+      - name: Build the app
+        id: app
         run: |
-          Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
-          Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors
-          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,TotalVisibleMemorySize
-          foreach ($t in 'makensis','choco','tlmgr','pdflatex','git','node','ffmpeg','cargo') { "$t $((Get-Command $t -ErrorAction SilentlyContinue).Source)" }
-          Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe'; cargo -V
-      - name: Present modes
-        shell: pwsh
+          # until crates/app can open a window, the technology spike stands in, so that installer and tests can be worked on
+          $src = 'crates/app/src/main.rs'
+          $standin = -not ((Test-Path $src) -and (Select-String -Path 'crates/app/src/*.rs' -Pattern 'run_native' -Quiet))
+          "standin=$($standin.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          $pkg = if ($standin) { 'spike' } else { 'rustycortex' }
+          cargo build --release -p $pkg; if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path crates/bench/Cargo.toml) { cargo build --release -p rc-bench; if ($LASTEXITCODE) { exit 1 } }
+          "PKG=$pkg" >> $env:GITHUB_ENV
+      - name: Installer and portable version
         run: |
-          mkdir out | Out-Null
-          $cases = @('SPIKE_PRESENT=vsync','SPIKE_PRESENT=immediate','SPIKE_PRESENT=mailbox','SPIKE_PRESENT=vsync SPIKE_LATENCY=1','SPIKE_PRESENT=vsync SPIKE_WIDTH=400','SPIKE_PRESENT=immediate SPIKE_WIDTH=400',
-            'SPIKE_PRESENT=immediate SPIKE_WIDTH=720','SPIKE_PRESENT=immediate SPIKE_NODITHER=1','SPIKE_PRESENT=vsync WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none','SPIKE_PRESENT=vsync WGPU_DX12_PRESENTATION_SYSTEM=visual')
-          foreach ($c in $cases) {
-            $c -split ' ' | % { $k,$v = $_ -split '=',2; Set-Item "env:$k" $v }
-            Start-Process target/release/spike.exe -ArgumentList '--auto','out','testdata/spike.pdf' -Wait -NoNewWindow -RedirectStandardError out/err.txt | Out-Null
-            Write-Output "=== $c"; Get-Content out/spike.txt | Select-String 'per frame|frames:'; Get-Content out/err.txt | Select-Object -First 5
-            $c -split ' ' | % { $k,$v = $_ -split '=',2; Remove-Item "env:$k" }
-          }
-          pip install -q pillow; python tools/show.py out/spike.png
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and -not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress | Select-Object -Last 3 }
+          python tools/get-pdfium.py target/pdfium win
+          python tools/make-dist.py --exe target/release/$env:PKG.exe --pdfium target/pdfium --package $env:PKG
+          if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path target/release/rusty-bench.exe) { Copy-Item target/release/rusty-bench.exe dist/ }
+          Get-ChildItem dist | Format-Table Name, Length; Get-Content dist/*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.app.outputs.standin == 'true' && 'standin-not-the-app' || 'rustyCortex-windows' }}
+          path: |
+            rusty/dist/rustyCortex-*.exe
+            rusty/dist/rustyCortex-*.zip
+            rusty/dist/*.sha256
+            rusty/dist/rusty-bench.exe
+          if-no-files-found: error
+          retention-days: 30
+  # a small TeX Live, installed once and then taken from the cache
+  tex:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: {path: 'C:\texlive', key: "texlive-${{ hashFiles('rusty/tools/setup-texlive.ps1') }}", lookup-only: true}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: ./tools/setup-texlive.ps1
+  test:
+    needs: tex
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: {path: 'C:\texlive', key: "texlive-${{ hashFiles('rusty/tools/setup-texlive.ps1') }}"}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git
+            rusty/target/debug
+          key: rusty-dbg-${{ hashFiles('rusty/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            rusty-dbg-${{ hashFiles('rusty/Cargo.lock') }}-
+            rusty-dbg-
+      - run: ./tools/setup-texlive.ps1
+      - run: git config --global user.name CI; git config --global user.email ci@example.org; git config --global core.autocrlf false
+      - name: Tests
+        env: {CARGO_INCREMENTAL: '0', CARGO_PROFILE_DEV_DEBUG: '0'}
+        run: |
+          python tools/get-pdfium.py target/debug win; python tools/get-pdfium.py target/debug/deps win
+          cargo test --workspace --exclude spike --no-fail-fast 2>&1 | Tee-Object out-tests.txt
+          $code = $LASTEXITCODE; Write-Output '=== summary'; Select-String -Path out-tests.txt -Pattern '^test result|FAILED|^error|panicked' | ForEach-Object Line | Select-Object -First 120
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: test-results, path: "rusty/out-tests.txt\nrusty/target/shots", retention-days: 30, if-no-files-found: ignore}
+  # installs the built installer, runs the installed app, uninstalls
+  installed:
+    needs: [build, tex]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: {path: 'C:\texlive', key: "texlive-${{ hashFiles('rusty/tools/setup-texlive.ps1') }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ needs.build.outputs.standin == 'true' && 'standin-not-the-app' || 'rustyCortex-windows' }}", path: rusty/dist}
+      - run: ./tools/setup-texlive.ps1
+      - run: git config --global user.name CI; git config --global user.email ci@example.org; git config --global core.autocrlf false
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue; pip install -q pillow
+      - name: Install, run, update, uninstall
+        run: |
+          $setup = (Get-ChildItem dist/rustyCortex-Setup-*.exe)[0].FullName; $a = @{}; if ('${{ needs.build.outputs.standin }}' -eq 'true') { $a.StandIn = $true }
+          ./tools/installer-test.ps1 -Setup $setup -Out out @a
+      - name: Screenshots in the log
+        if: always()
+        run: $f = Get-ChildItem out -Recurse -Filter *.png | Select-Object -First 40; if ($f) { python tools/show.py --width 1100 @($f.FullName) }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: installed-app, path: rusty/out, retention-days: 30}
