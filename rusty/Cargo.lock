@@ -3715,6 +3715,7 @@ version = "0.1.0"
 dependencies = [
  "parking_lot",
  "rc-core",
+ "rc-tex",
  "rc-text",
  "regex",
  "serde_json",

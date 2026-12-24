@@ -175,3 +175,27 @@ fn grammar_parts_and_anchors() {
     }
     d.done(9);
 }
+#[test]
+fn word_menu_and_footer_hint() {
+    let s = Lang::test(DictLang::De, &[], None); let l = "Die STrahlung und Strahlungg bei $xqzw$ % xqzw"; let h = |c: usize| s.word_hint(l, c);
+    assert_eq!(h(6), Some(WordHint::Case { word: "STrahlung".into(), range: 4..13, fix: "Strahlung".into() })); assert_eq!(h(28), Some(WordHint::Unknown { word: "Strahlungg".into(), range: 18..28 })); assert_eq!(h(18), h(28));
+    assert_eq!((h(0), h(17), h(35), h(44)), (None, None, None, None)); assert_eq!(s.suggestions("Strahlungg")[0], "Strahlung"); assert!(s.suggestions("qqqqqqqq").is_empty()); assert_eq!(s.footer_hint(l, 6), h(6));
+    s.test_options(&rc_core::Settings { spell: false, ..Default::default() }); assert_eq!(s.footer_hint(l, 6), None); assert!(s.spell_line(l, false, None).is_empty() && h(6).is_some());
+}
+#[test]
+fn selection_wraps() {
+    let s = Lang::test(DictLang::De, &[], Some(index())); let (l, p) = doc("\\ref{¦"); let mut c = s.complete(Doc { lines: &l, caret: p }, false, None).unwrap(); let n = c.items.len(); assert!(n > 1);
+    c.prev(); assert_eq!(c.sel, n - 1); c.next(); assert_eq!(c.sel, 0); assert_eq!(c.hint(), "↵ or Tab accept · ↑↓ choose · Esc close");
+    let (l, p) = doc("Strah¦"); let c = s.complete(Doc { lines: &l, caret: p }, false, None).unwrap(); assert_eq!(c.hint(), "Tab accept · ↑↓ choose · Esc close"); assert!(!c.enter_accepts());
+}
+/// Numbers of labels in `\include`d files, and a picture that was changed on disk (both better than the old app).
+#[test]
+fn included_numbers_and_changed_pictures() {
+    let d = std::env::temp_dir().join(format!("rc-lang-inc-{}", std::process::id())); let b = d.join("b"); std::fs::create_dir_all(b.join("k")).unwrap(); let w = |f: &str, t: &str| std::fs::write(d.join(f), t).unwrap();
+    w("main.tex", "\\include{k/eins}"); w("eins.tex", "\\section{Titel}\\label{sec:x}"); w("b/main.aux", "\\relax\n\\@input{k/eins.aux}\n"); w("b/k/eins.aux", "\\newlabel{sec:x}{{2.1}{7}{Titel}{section.2.1}{}}\n");
+    let ix = ProjectIndex::scan(&ScanInput { project: Project { build: b, dir: d.clone(), main: "main.tex".into(), lang: None }, files: vec!["eins.tex".into(), "main.tex".into()], open: HashMap::new() });
+    assert_eq!(crate::hover::test_card(&ix, "main.tex", &HoverTarget::Label("sec:x".into())).blocks[0], Block::Head { kind: "Section 2.1".into(), key: "sec:x".into(), right: "page 7".into() });
+    let p = Previews::new(&Lang::test(DictLang::De, &[], Some(ix)), rc_core::Waker::none()); let f = d.join("a.png"); let save = |w: u32| image::save_buffer(&f, &vec![9u8; w as usize * 4], w, 1, image::ColorType::Rgba8).unwrap();
+    let size = || { let t = p.request(&HoverTarget::Image("a".into()), "main.tex", "".into()); for _ in 0..500 { if p.card(t).is_some() && let Some(i) = p.image(&f) { return i.unwrap().w; } std::thread::sleep(std::time::Duration::from_millis(20)); } panic!("timeout") };
+    save(3); assert_eq!(size(), 3); std::thread::sleep(std::time::Duration::from_millis(1100)); save(5); assert_eq!(size(), 5); let _ = std::fs::remove_dir_all(d);
+}
