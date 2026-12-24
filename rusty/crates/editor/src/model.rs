@@ -182,9 +182,9 @@ impl Model {
         if !lines.iter().any(|l| self.ln.get(*l).is_some_and(|l| l.hid)) { return false; }
         let r = self.ix(buf).ranges().clone(); self.folded.retain(|f| !r.get(f).is_some_and(|e| lines.iter().any(|l| l > f && l <= e))); self.apply_folds(buf); true
     }
-    /// Levels of indentation guides (in characters) of line `i`: blank lines take the smaller one of the lines around them.
+    /// Width of the indentation guides (in characters, whole levels only) of line `i`: blank lines take the smaller one of the lines around them.
     pub fn guide(&self, buf: &Buffer, i: usize) -> usize {
-        let ind = |i: usize| { let l = buf.line(i); if l.trim_matches(rc_text::js_space).is_empty() { None } else { Some(wrap::indent(l, self.m.tab)) } };
+        let ind = |i: usize| { let l = buf.line(i); if l.trim_matches(rc_text::js_space).is_empty() { None } else { Some(wrap::indent(l, self.m.tab) / self.m.tab * self.m.tab) } };
         ind(i).unwrap_or_else(|| { let up = (0..i).rev().find_map(ind); let dn = (i + 1..buf.line_count()).find_map(ind); match (up, dn) { (Some(a), Some(b)) => a.min(b), _ => 0 } })
     }
 }

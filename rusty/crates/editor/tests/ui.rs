@@ -179,3 +179,50 @@ fn marks() {
     let p = spot(&h, 3, 10.0); h.event(Event::PointerMoved(p)); h.run_steps(40); assert!(h.state().s.view.card_open()); snap(&mut h, "editor-hover-review.png");
     let f = h.state_mut(); let mut cx = EditorCx::new(&f.s.set); cx.grammar = Some(&mut f.gr); assert_eq!(f.s.view.apply_grammar(&mut f.s.buf, &mut cx, 0), vec![EditorAction::Changed]); assert!(f.gr.is_empty()); assert!(tx(&mut h).contains("plain pendulum"));
 }
+/// Whole pane at the size of the reference pictures of the old app (editor pane 684 x 784).
+#[test]
+fn spelling_and_folded() {
+    let mut h = full("main.tex", 684.0, 784.0); let t = tx(&mut h).replace("describes the data in", "describes the mesured valeus in"); h.state_mut().s.buf = Buffer::new(&t); h.run_steps(5); snap(&mut h, "editor-spelling.png");
+    let l = t.lines().position(|l| l.contains("mesured")).unwrap(); let c = t.lines().nth(l).unwrap().find("mesured").unwrap();
+    let red = |h: &mut F, c: usize| { let p = h.state().s.view.point(&h.state().s.buf, Pos::new(l, c)).unwrap(); let g = h.state().s.view.geo(); let i = h.render().unwrap(); (0..(4.0 * g.cw) as u32).any(|x| (0..8).any(|y| { let q = i.get_pixel(p.x as u32 + x, (p.y + g.lh * 0.7) as u32 + y).0; q[0] as i32 - q[1] as i32 > 60 })) };
+    assert!(red(&mut h, c) && red(&mut h, c + 8) && !red(&mut h, 4)); { let f = h.state_mut(); f.lang.set_options(&Settings { spell: false, ..Default::default() }); } h.run_steps(2); assert!(!red(&mut h, c), "setting off"); h.state().lang.set_options(&Settings::default()); wait(&mut h, "dictionary", |f| f.lang.dict_lang() == Some(rc_lang::DictLang::En)); h.run_steps(2);
+    // a right click offers the words, the choice is one undo step and opens no list
+    h.state_mut().s.buf.sel = Sel::caret(Pos::new(l, c + 2)); h.run_steps(2); assert!(!red(&mut h, c), "not under the caret");
+    let ctx = h.ctx.clone(); let f = h.state_mut(); let mut cx = EditorCx::new(&f.s.set); cx.lang = Some(&f.lang); let (w, s, sug) = f.s.view.menu(&mut f.s.buf, &cx).unknown.unwrap(); assert_eq!(s, "mesured"); assert!(sug.iter().any(|x| x.to_lowercase() == "measured"));
+    assert!(f.s.view.run(&ctx, &mut f.s.buf, 4, Cmd::ReplaceWord(w, "measured".into()))); h.run_steps(3); assert!(tx(&mut h).contains("the measured valeus")); assert!(!h.state().s.view.popup_open()); k(&mut h, C, Key::Z); assert_eq!(tx(&mut h), t);
+    // folded: number, arrow, chip
+    let mut h = full("chapters/results.tex", 684.0, 784.0); let p = h.state().s.view.geo().area.min + vec2(20.0, 100.0); h.event(Event::PointerMoved(p)); h.run_steps(30); snap(&mut h, "editor-gutter.png");
+    let ctx = h.ctx.clone(); let f = h.state_mut(); f.s.buf.sel = Sel::caret(Pos::new(0, 17)); f.s.view.run(&ctx, &mut f.s.buf, 4, Cmd::FoldAll); h.event(Event::PointerGone); h.run_steps(30); snap(&mut h, "editor-folded.png"); assert!(!h.state().s.view.folds().is_empty());
+    let f = h.state_mut(); f.s.view.run(&ctx, &mut f.s.buf, 4, Cmd::UnfoldAll); assert!(f.s.view.folds().is_empty());
+}
+/// Insert and format commands of the right-click menu.
+#[test]
+fn menu_commands() {
+    let mut h = full("main.tex", 684.0, 400.0); let ctx = h.ctx.clone();
+    let mut go = |t: &str, a: (usize, usize), b: (usize, usize), c: Cmd| { let f = h.state_mut(); f.s.buf = Buffer::new(t); f.s.buf.sel = Sel { anchor: Pos::new(a.0, a.1), head: Pos::new(b.0, b.1) }; h.run_steps(1); let f = h.state_mut(); f.s.view.run(&ctx, &mut f.s.buf, 4, c); h.run_steps(3); let f = h.state_mut(); (f.s.buf.text().to_string(), f.s.buf.sel.head, f.s.view.popup_open()) };
+    for (n, marks) in [("figure", vec!["\\includegraphics", "\\caption{", "\\label{fig:"]), ("table", vec!["\\begin{tabular}", "\\toprule", "\\caption{", "\\label{tab:"]), ("equation", vec![]), ("align", vec![]), ("itemize", vec!["\\item"]), ("enumerate", vec!["\\item"])] {
+        let (t, p, _) = go("text\nend", (0, 4), (0, 4), Cmd::InsertEnv(n.into())); println!("{t}\n{p:?}"); assert!(t.starts_with(&format!("text\n\\begin{{{n}}}")) && t.contains(&format!("\\end{{{n}}}")) && t.ends_with("end"), "{t}"); assert!(p.line > 1); for m in marks { assert!(t.contains(m), "{n}: {m}\n{t}"); }
+    }
+    let (t, ..) = go("    ", (0, 4), (0, 4), Cmd::InsertEnv("equation".into())); assert!(t.starts_with("    \\begin{equation}\n        ") && t.contains("\n    \\end{equation}"), "{t}");
+    let (t, p, _) = go("a word", (0, 2), (0, 6), Cmd::Wrap("\\emph{".into(), "}".into())); assert_eq!((t.as_str(), p), ("a \\emph{word}", p)); let (t, p, _) = go("a ", (0, 2), (0, 2), Cmd::Wrap("\\footnote{".into(), "}".into())); assert_eq!((t.as_str(), p.col), ("a \\footnote{}", 12));
+    let (_, _, list) = go("see ", (0, 4), (0, 4), Cmd::Insert("\\cite{#}".into(), true)); assert!(list, "the list opens at once");
+}
+/// Pane width, font size, scheme, theme and tab size act at once; the middle button scrolls.
+#[test]
+fn live_settings_and_pan() {
+    let t = format!("\\section{{A}}\n{}\n\tx\n{}", "word ".repeat(30), "line\n".repeat(200)); let mut h = open(&t, 700.0, 400.0, "slate"); let y = |h: &H, l: usize| h.state().view.point(&h.state().buf, Pos::new(l, 0)).unwrap(); let a = y(&h, 2).y;
+    h.set_size(vec2(360.0, 400.0)); h.run_steps(3); let b = y(&h, 2).y; assert!(b > a + 20.0, "wraps into more rows: {a} {b}"); h.set_size(vec2(700.0, 400.0)); h.run_steps(3); assert_eq!(y(&h, 2).y, a);
+    h.state_mut().set.ed_font = 18.0; h.run_steps(3); assert!((h.state().view.geo().lh - 28.8).abs() < 0.01); h.state_mut().set.ed_font = 13.5; h.run_steps(3);
+    let tab = |h: &H| h.state().view.point(&h.state().buf, Pos::new(2, 1)).unwrap().x - y(h, 2).x; let w = tab(&h); h.state_mut().set.tab_size = 2; h.run_steps(3); assert!((tab(&h) * 2.0 - w).abs() < 0.1); h.state_mut().set.tab_size = 4;
+    let px = |h: &mut H| { let p = y(h, 0); let i = h.render().unwrap(); let mut m = std::collections::BTreeMap::new(); for dy in 0..18 { for dx in 0..60 { *m.entry(i.get_pixel(p.x as u32 + 8 + dx, p.y as u32 + dy).0).or_insert(0) += 1; } } m }; let mut seen = vec![px(&mut h)];
+    for (n, s) in [("slate", "dracula"), ("slate", "github"), ("stone", "cortex")] { rc_ui::set_theme(&h.ctx, rc_ui::Theme::by_name(n, s)); h.run_steps(3); let q = px(&mut h); assert!(!seen.contains(&q), "{n} {s} looks different at once"); seen.push(q); }
+    let p = pt(&h, 5, 10.0); mouse(&mut h, p, PointerButton::Middle, true, N); mouse(&mut h, p, PointerButton::Middle, false, N); h.event(Event::PointerMoved(p + vec2(0.0, 90.0))); h.run_steps(30); let s = h.state().view.scroll_top(); assert!(s > 20.0, "{s}"); mouse(&mut h, p, PointerButton::Primary, true, N); mouse(&mut h, p, PointerButton::Primary, false, N); h.run_steps(5); let s = h.state().view.scroll_top(); h.run_steps(20); assert_eq!(h.state().view.scroll_top(), s, "a click ends it");
+}
+/// One card of every kind: citation, formula, figure, table, section, image, unknown key.
+#[test]
+fn card_kinds() {
+    let t = "\\cite{taylor1997} and \\cite{nokey}\n\\cref{eq:period}\n\n\n\\cref{fig:decay}\n\n\\cref{tab:periods}\n\n\\cref{sec:results}\n\\includegraphics{setup.png}\n\\includegraphics{nothing.png}\n$E = \\frac{1}{2} m v^2$\n"; let mut h = full("main.tex", 700.0, 620.0); h.state_mut().s.buf = Buffer::new(t); h.run_steps(3);
+    for (n, l, c) in [("cite", 0, 9.0), ("nokey", 0, 30.0), ("eq", 1, 9.0), ("fig", 4, 9.0), ("tab", 6, 9.0), ("sec", 8, 9.0), ("img", 9, 20.0), ("noimg", 10, 20.0), ("math", 11, 4.0)] {
+        h.event(Event::PointerMoved(pos2(650.0, 610.0))); h.run_steps(40); assert!(!h.state().s.view.card_open(), "{n}: old card gone"); let p = spot(&h, l, c); h.event(Event::PointerMoved(p)); wait(&mut h, n, |f| f.s.view.card_open()); for _ in 0..10 { h.run_steps(5); std::thread::sleep(std::time::Duration::from_millis(15)); } snap(&mut h, &format!("editor-card-{n}.png"));
+    }
+}

@@ -30,8 +30,8 @@ pub fn row_job(l: &str, a: usize, b: usize, spans: &[Span], br: &[Br], size: f32
 }
 /// CSS `text-decoration: underline wavy`
 pub fn wave(p: &Painter, x0: f32, x1: f32, y: f32, c: Color32) {
-    let (h, s) = (1.3f32, 1.5f32); let n = (((x1 - x0) / s).ceil() as usize).max(1); 
-    p.add(Shape::line((0..=n).map(|i| { let x = (x0 + i as f32 * s).min(x1); pos2(x, y + h * ((x - x0) * std::f32::consts::PI / 3.0).sin()) }).collect(), Stroke::new(1.0, c)));
+    let (h, s) = (1.6f32, 1.0f32); let n = (((x1 - x0) / s).ceil() as usize).max(1);
+    p.add(Shape::line((0..=n).map(|i| { let x = (x0 + i as f32 * s).min(x1); pos2(x, y + h * ((x - x0) * std::f32::consts::TAU / 6.85).sin()) }).collect(), Stroke::new(1.0, c)));
 }
 pub fn dotted(p: &Painter, x0: f32, x1: f32, y: f32, c: Color32) { let mut x = x0 + 1.0; while x < x1 { p.circle_filled(pos2(x, y), 1.0, c); x += 4.0; } }
 /// Arrow of a foldable (points down) or folded (points right) line; `x`: left edge of the text, `y`: top of the line.

@@ -441,7 +441,7 @@ impl EditorView {
         // ---- over the text
         for x in &vis {
             let lay = self.m.ln[x.line].lay.as_ref().unwrap();
-            if let Some((_, s)) = &lay.spell { for s in s { self.boxes(x, s.range.start, s.range.end, |r| draw::wave(p, r.left(), r.right(), r.bottom() - pad - 0.5, if s.case { alpha(t.warn, 0.85) } else { alpha(t.err, 0.75) })); } }
+            if let Some((_, s)) = &lay.spell { for s in s { self.boxes(x, s.range.start, s.range.end, |r| draw::wave(p, r.left(), r.right(), r.bottom() - pad + 1.5, if s.case { alpha(t.warn, 0.85) } else { alpha(t.err, 0.75) })); } }
         }
         if let Some(gr) = cx.grammar.as_deref() { for i in gr { let (a, b) = (buf.pos(i.a), buf.pos(i.end())); for x in &vis { if a.line <= x.line && b.line >= x.line { let s = if a.line == x.line { a.col } else { 0 }; let e = if b.line == x.line { b.col } else { buf.line(x.line).len() }; self.boxes(x, s, e, |r| draw::wave(p, r.left(), r.right(), r.bottom() - pad + 1.0, rgb(if i.is_style() { 0x2fb37a } else { 0x3b8bff }))); } } } }
         self.ghosts.clear(); self.deletions(p, buf, cx.review, &vis, delc);
