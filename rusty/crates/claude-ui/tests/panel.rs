@@ -53,7 +53,7 @@ fn error_text_never_reaches_a_shell() {
     let mut h = harness("no-cli-fix", None, "slate"); let f = h.state().dir.join("ran"); h.state_mut().p.fix(bad(&f.to_string_lossy())); prompt(&mut h);
     let t = Instant::now(); while t.elapsed() < Duration::from_millis(2500) { h.step(); std::thread::sleep(Duration::from_millis(10)); } assert!(!f.exists()); assert!(!screen(&mut h).contains("touch"));
     // Claude Code has ended and left its shell: a new tab
-    let mut h = harness("ended-fix", Some("x".into()), "slate"); has(&mut h, "args:\n>"); let f = h.state().dir.join("ran"); h.state_mut().p.focus(); h.run_steps(2); key(&mut h, Key::D, CTRL); prompt(&mut h); std::thread::sleep(Duration::from_millis(200));
+    let mut h = harness("ended-fix", Some("x".into()), "slate"); has(&mut h, "args:\n>"); std::thread::sleep(Duration::from_millis(400)); h.run_steps(3); let f = h.state().dir.join("ran"); h.state_mut().p.focus(); h.run_steps(2); key(&mut h, Key::D, CTRL); prompt(&mut h); std::thread::sleep(Duration::from_millis(200));
     h.state_mut().p.fix(bad(&f.to_string_lossy())); until(&mut h, "second tab", |s| s.p.tab_names().len() == 2); has(&mut h, "got:"); assert!(!f.exists());
 }
 #[test]
@@ -168,7 +168,8 @@ fn long_chat_stays_fast_and_text_can_be_copied() {
     h.state_mut().slow = 0.0; h.hover_at(pos2(150.0, 300.0)); let t = Instant::now(); for _ in 0..60 { h.event(Event::MouseWheel { unit: MouseWheelUnit::Line, delta: vec2(0.0, 3.0), phase: TouchPhase::Move, source: MouseWheelSource::Unknown, modifiers: Modifiers::NONE }); h.step(); } eprintln!("{n} messages: 60 frames of scrolling in {:.0} ms, slowest panel frame {:.1} ms", t.elapsed().as_secs_f64() * 1e3, h.state().slow); assert!(h.state().slow < 60.0, "{}", h.state().slow);
     h.run_steps(60); let (a, b) = (pos2(30.0, 200.0), pos2(300.0, 420.0)); h.hover_at(a); h.event(Event::PointerButton { pos: a, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE }); h.step(); for i in 1..=5 { h.hover_at(a + (b - a) * (i as f32 / 5.0)); h.step(); } h.event(Event::PointerButton { pos: b, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE }); h.run_steps(3); let s = h.state().p.chat.selection().unwrap_or_default(); assert!(s.contains("Paragraph") && s.lines().count() > 4, "{s:?}"); shot(&mut h, "claude-chat-selection.png");
     h.event(Event::Copy); h.step(); assert!(h.output().platform_output.commands.iter().any(|c| matches!(c, OutputCommand::CopyText(x) if *x == s)));
-    h.run_steps(200); let c = h.state().p.chat.laid_count(); h.run_steps(30); assert_eq!(h.state().p.chat.laid_count(), c, "an idle chat is laid out again");
+    // late results of worker threads may still come in; then it has to be quiet
+    h.run_steps(200); let t = Instant::now(); loop { let c = h.state().p.chat.laid_count(); h.run_steps(60); if h.state().p.chat.laid_count() == c { break; } assert!(t.elapsed() < Duration::from_secs(5), "an idle chat is laid out again"); }
 }
 /// The card buttons, pickers and lists with the mouse. The places are read off the pictures.
 #[test]

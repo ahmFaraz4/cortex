@@ -44,7 +44,9 @@ pub enum ClaudeAction {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind { Claude, Shell }
 struct Tab { key: u64, kind: Kind, name: String, view: TermView, /// text for a fresh Claude tab: sent when the program runs and this long has passed
-    send: Option<(String, Instant)> }
+    send: Option<(String, Instant)>, /// when it was opened
+    born: Instant, looked: Instant, /// its Claude Code was seen running
+    ran: bool }
 #[derive(Clone, Debug)]
 struct NewTab { kind: Kind, name: String, resume: Option<String>, focus: bool, send: Option<String> }
 #[derive(Clone, Debug, PartialEq)]
@@ -66,6 +68,10 @@ pub struct ClaudePanel {
     tabs: Vec<Tab>, act: Option<u64>, seq: u64, starting: Vec<NewTab>, opened: bool, term_mode: bool, note: Note, pub(crate) want_focus: bool,
     menu: Option<Menu<MenuAct>>, add_at: Option<Pos2>, rename: Option<(u64, String, bool)>, tabs_x: f32, show_tab: bool, todo: Vec<Todo>, size: Option<(u16, u16)>, has_focus: bool, sel: Option<String>,
     pub(crate) sessions: Option<Vec<Session>>, pub chat: ChatUi, env: Option<std::ffi::OsString>, uid: u64, pname: String, pub(crate) toast: Option<String>,
+}
+impl Tab {
+    /// Its Claude Code has not been seen yet; after 20 s it will not come any more.
+    fn starting(&self) -> bool { !self.ran && self.born.elapsed() < Duration::from_secs(20) && (!self.view.term.is_started() || self.view.term.is_running()) }
 }
 impl ClaudePanel {
     pub fn new(waker: Waker) -> Self {
@@ -101,6 +107,7 @@ impl ClaudePanel {
         let mut out: Vec<ClaudeAction> = self.toast.take().map(ClaudeAction::Toast).into_iter().collect();
         for t in &mut self.tabs {
             for e in t.view.term.poll() { if let TermEvent::Clipboard(s) = e { ctx.copy_text(s); } }
+            if t.kind == Kind::Claude && t.starting() && t.looked.elapsed() > Duration::from_millis(250) { t.looked = Instant::now(); t.ran = t.view.term.program_runs(); }
             let Some((_, at)) = &t.send else { continue }; let now = Instant::now(); let left = at.saturating_duration_since(now);
             // the text holds lines of the project: it must never reach a shell, which would run them
             if left.is_zero() && t.view.term.program_runs() { let (s, _) = t.send.take().unwrap(); t.view.paste(&s, true, &mut vec![]); }
@@ -153,7 +160,7 @@ impl ClaudePanel {
         let name = if !n.name.is_empty() { n.name.clone() } else if kind == Kind::Claude { "New chat".into() } else {
             let base = format!("cmd · {}", if self.pname.is_empty() { "terminal" } else { &self.pname }); let mut s = base.clone(); let mut i = 1; while self.tabs.iter().any(|t| t.name == s) { i += 1; s = format!("{base} {i}"); } s };
         self.seq += 1; let mut view = TermView::new(Terminal::spawn(o, self.jobs.waker().clone()), kind == Kind::Claude); if !n.name.is_empty() { view.tracker = None; }
-        self.tabs.push(Tab { key: self.seq, kind, name, view, send: send.map(|s| (s, Instant::now() + Duration::from_millis(1200))) });
+        self.tabs.push(Tab { key: self.seq, kind, name, view, send: send.map(|s| (s, Instant::now() + Duration::from_millis(1200))), born: Instant::now(), looked: Instant::now(), ran: false });
         self.act = Some(self.seq); self.show_tab = true; if n.focus { self.want_focus = true; }
     }
     fn close(&mut self, key: u64) {
@@ -175,9 +182,9 @@ impl ClaudePanel {
             Todo::Fix(f) if self.term_mode => {
                 let p = f.prompt(); if self.dir.is_none() { continue; }
                 // a tab whose Claude has ended shows a shell: then a new tab
-                if let Some(t) = self.claude_tab().filter(|t| t.send.is_some() || !t.view.term.is_started() || t.view.term.program_runs()) { t.view.tracker = t.view.tracker.take().and_then(|_| { if t.name == "New chat" { t.name = "Fix compile error".into(); } None::<Tracker> });
+                if let Some(t) = self.claude_tab().filter(|t| t.starting() || t.view.term.program_runs()) { t.view.tracker = t.view.tracker.take().and_then(|_| { if t.name == "New chat" { t.name = "Fix compile error".into(); } None::<Tracker> });
                     // a tab that is just starting gets the text when Claude Code is ready
-                    if t.view.term.is_started() && t.send.is_none() { t.view.paste(&p, true, &mut vec![]); } else { t.send = Some((p, Instant::now() + Duration::from_millis(1200))); } let k = t.key; self.act = Some(k); self.want_focus = true; self.show_tab = true; }
+                    if t.send.is_none() && t.view.term.program_runs() { t.view.paste(&p, true, &mut vec![]); } else { t.send = Some((p, Instant::now() + Duration::from_millis(1200))); } let k = t.key; self.act = Some(k); self.want_focus = true; self.show_tab = true; }
                 else if let Some(n) = self.starting.iter_mut().find(|n| n.kind == Kind::Claude) { n.send = Some(p); n.name = "Fix compile error".into(); n.focus = true; }
                 else { self.add(NewTab { kind: Kind::Claude, name: "Fix compile error".into(), resume: None, focus: true, send: Some(p) }); }
             }
