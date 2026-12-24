@@ -164,10 +164,10 @@ impl S<'_> {
             self.guard()?; let a = client(self.h);
             if attempt > 0 { point(a.x + self.px(440.0), a.y + a.h / 2); press(); sleep(600.0); self.park(); tap(VK_END); sleep(200.0); tap(VK_RETURN); sleep(800.0); }
             let mut before = self.scr.take(a); let mut steps = vec![]; const N: usize = 9;
-            for _ in 0..N { self.type_plain('4')?; sleep(if self.c.quick { 350.0 } else { 700.0 }); let p = self.scr.take(a); steps.push(find::boxes(&before, &p, a.w as usize)); before = p; }
+            for _ in 0..N { self.type_plain('4')?; sleep([if self.c.quick { 350.0 } else { 700.0 }, 1000.0, 2500.0][attempt]); let p = self.scr.take(a); steps.push(find::boxes(&before, &p, a.w as usize)); before = p; }
             let r = find::row(&steps); for _ in 0..N { tap(VK_BACK); sleep(40.0); } sleep(900.0);
             if let Some(mut r) = r { r.x0 += a.x as f64; r.top += a.y; println!("  text row at x {:.1}, y {}, {:.2} px per letter, height {}", r.x0, r.top, r.adv, r.h); return Ok(r); }
-            self.shot(&format!("no-row-{attempt}"));
+            self.shot(&format!("no-row-{attempt}")); sleep(4000.0);       // a slow app first has to catch up
         }
         Err("typed text was not found on the screen".into())
     }
@@ -214,6 +214,8 @@ impl S<'_> {
         Ok(())
     }
     fn tabs(&mut self, row: &Row, size: &str) -> R<()> {
+        // use both file tabs once: Ctrl+Tab goes to the tab used before, and that must be the other file, not a panel
+        let a = client(self.h); for x in [336.0, 432.0] { self.guard()?; point(a.x + self.px(x), a.y + self.px(67.0)); sleep(200.0); press(); sleep(1500.0); }
         self.park(); sleep(600.0); let r = self.strip(row);
         for i in 0..if self.c.quick { 6 } else { 24 } {
             self.guard()?; let base = self.scr.take(r); key(VK_CONTROL, false); sleep(15.0); key(VK_TAB, false); sleep(20.0); key(VK_TAB, true); sleep(15.0);

@@ -3625,6 +3625,7 @@ dependencies = [
 name = "rc-claude-ui"
 version = "0.1.0"
 dependencies = [
+ "arboard",
  "egui",
  "egui_kittest",
  "image",
@@ -3763,10 +3764,17 @@ dependencies = [
  "egui",
  "egui_kittest",
  "image",
+ "jiff",
+ "parking_lot",
  "rc-core",
+ "rc-dialogs",
+ "rc-editor",
  "rc-overleaf",
+ "rc-project",
  "rc-text",
  "rc-ui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4080,6 +4088,7 @@ dependencies = [
  "egui",
  "image",
  "parking_lot",
+ "rc-claude-ui",
  "rc-core",
  "rc-dialogs",
  "rc-editor",
@@ -4087,6 +4096,7 @@ dependencies = [
  "rc-pdf",
  "rc-pdfview",
  "rc-project",
+ "rc-term",
  "rc-tex",
  "rc-text",
  "rc-ui",
