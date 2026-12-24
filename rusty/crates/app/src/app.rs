@@ -11,18 +11,19 @@ enum Msg { Folder(Option<String>), Opened(String, Result<rc_project::home::Opene
 pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
     look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, opening: Vec<String>, lost: Vec<crash::Lost>,
-    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool,
+    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool, /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
+    down: std::collections::HashSet<Key>,
 }
 const HOME_ID: u64 = 0;
 
 impl App {
     pub fn new(cc: &eframe::CreationContext, open: Option<String>, test: Option<std::path::PathBuf>, failed: Arc<AtomicBool>) -> Result<App, String> {
-        let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; });
+        let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; o.input_options.line_scroll_speed = 100.0; });
         let mut g = G::new(ctx, rc_project::home::load_or_import(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
         if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let mut home = Home::default(); home.focus();
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
-        let a = App { g, projs: vec![], home, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false };
+        let a = App { g, projs: vec![], home, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, down: Default::default() };
         a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
     }
     fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
@@ -100,6 +101,7 @@ impl App {
     fn shortcut(&mut self, k: Key, m: Modifiers, repeat: bool) -> bool {
         let dlg = self.dialog_open(); let edits = self.g.ctx.memory(|m| m.focused()).is_some();
         if let Some(s) = &self.sw { match k { Key::Escape => { self.end_switch(false); return true; } Key::Tab => { let (p, sh) = (s.projects, m.shift); if !repeat { self.g.act(0, if p { Act::CycleProjects } else { Act::CycleTabs(sh) }); } return true; } _ => {} } }
+        if k == Key::F5 && !m.alt && !self.g.home && !dlg { if !repeat { self.g.act(0, Act::Reload); } return true; }
         if !m.command || m.alt { return false; }
         let a = match (k, m.shift) {
             (Key::Tab, false) => { if !repeat && !self.g.home && !dlg { self.g.act(0, Act::CycleTabs(false)); } return true; } (Key::Tab, true) => { if !repeat { self.g.act(0, Act::CycleProjects); } return true; }
@@ -172,7 +174,7 @@ impl eframe::App for App {
         // window edges: the press belongs to resizing, not to the widget below
         let v = raw.viewport().clone(); let free = !v.maximized.unwrap_or(false) && !v.fullscreen.unwrap_or(false); let r = ctx.content_rect();
         if free && self.test.is_none() { raw.events.retain(|e| match e { Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, .. } if let Some(d) = titlebar::edge(*pos, r) => { ctx.send_viewport_cmd(ViewportCommand::BeginResize(d)); false } _ => true }); }
-        let ev = std::mem::take(&mut raw.events); raw.events = ev.into_iter().filter(|e| match e { Event::Key { key, pressed: true, modifiers, repeat, .. } => !self.shortcut(*key, *modifiers, *repeat), _ => true }).collect();
+        let ev = std::mem::take(&mut raw.events); raw.events = ev.into_iter().filter(|e| match e { Event::Key { key, pressed: true, modifiers, .. } => { let again = !self.down.insert(*key); !self.shortcut(*key, *modifiers, again) } Event::Key { key, .. } => { self.down.remove(key); true } Event::WindowFocused(_) => { self.down.clear(); true } _ => true }).collect();
         let mut c = self.ctrl; for e in &raw.events { if let Event::ModifiersChanged(m) = e { c = m.command; } } if self.ctrl && !c { self.end_switch(true); } self.ctrl = c; if raw.events.iter().any(|e| matches!(e, Event::WindowFocused(false))) { self.end_switch(false); }
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {

@@ -1,8 +1,9 @@
 //! One open project: its files, saving, tabs, compiling. It keeps its whole state while another project is shown.
-use crate::{comp::Comp, crash, dlg::Dlg, ed::EditorView, files::Side, g::*, layout::{Layout, Pane}, switcher::{Entry, Switcher}};
+use crate::{comp::Comp, crash, dlg::Dlg, files::Side, g::*, layout::{Layout, Pane}, switcher::{Entry, Switcher}};
 use egui::{Color32, ColorImage, Context, Key, TextureHandle, TextureOptions};
 use parking_lot::Mutex;
 use rc_core::{paths, util, Jobs};
+use rc_editor::EditorView;
 use rc_pdfview::PdfView;
 use rc_project::{home::Opened, ops, Config, DocNote, Docs, Node};
 use rc_text::{Buffer, Pos};
@@ -23,7 +24,7 @@ pub enum Op { Move(String, String), Trash(String), Duplicate(String), Import(Vec
 pub enum Msg {
     Tree(Vec<Node>, Option<Vec<String>>), Image(String, Result<ColorImage, String>), New(Result<String, String>, bool), Moved(Result<ops::Moved, String>), Trashed(Result<String, String>), Copied(Result<String, String>),
     Conflict(Vec<PathBuf>, String, Vec<String>), Imported(ops::Imported, String), Main(Result<Config, String>, String),
-    Source(Option<rc_tex::synctex::SourcePos>, Option<rc_pdfview::WordHint>), Place(Option<rc_tex::synctex::PdfPos>), Pick(Vec<String>), Upload(Vec<PathBuf>), Toast(String), Tex(bool),
+    Source(Option<rc_tex::synctex::SourcePos>, Option<rc_pdfview::WordHint>), Place(Option<rc_tex::synctex::PdfPos>), Pick(Vec<String>), Upload(Vec<PathBuf>), Toast(String), Tex(bool), Paste(String),
 }
 pub struct Outline { pub level: usize, pub text: String, pub line: usize }
 
@@ -35,7 +36,8 @@ pub struct Proj {
     pub comp: Comp, pub pdf: Arc<Mutex<PdfView>>, pub pdf_acts: Arc<Mutex<Vec<rc_pdfview::PdfAction>>>, pub pdf_tab: bool, pub pdf_win: bool, pub win_pos: Option<egui::Pos2>,
     /// the pane in use, and the tabs used before (keys as in the Ctrl+Tab list)
     pub last: Pane, pub mru: Vec<String>, mru_at: Option<f64>, pub half: Option<bool>, pub lay: Layout, lay_at: Option<f64>, pub ui: crate::panes::PaneState,
-    pub dlg: Option<Dlg>, ops: Vec<Op>, closing: Vec<String>, bye: bool, closed: bool, pub texbin: String,
+    pub find: rc_editor::FindBar, /// what autocorrect did last, for the footer
+    pub info: String, pub dlg: Option<Dlg>, ops: Vec<Op>, closing: Vec<String>, bye: bool, closed: bool, pub texbin: String,
 }
 impl Proj {
     pub fn new(id: u64, o: Opened, g: &mut G) -> Proj {
@@ -47,7 +49,7 @@ impl Proj {
         let (dir, show) = (paths::expand(&o.path), g.s.show_build); jobs.spawn(move || { let have = want.into_iter().filter(|r| dir.join(r).is_file()).collect(); Msg::Tree(rc_project::read_tree(&dir, show), Some(have)) });
         Proj { id, name: o.name, main: o.main, cfg: o.config, dot: Dot::Idle, status: "Ready".into(), status_tip: String::new(), docs, tabs: vec![], cur: None, previews, lang, jobs, tree: vec![], side: Side::default(), outline: vec![], outline_at: None, bib: None,
             typed_at: -1e9, save_at: None, scan_at: None, calm_at: None, tabs_at: None, tabs_ready: false, comp: Comp::new(w), pdf: Arc::new(Mutex::new(pdf)), pdf_acts: Default::default(), pdf_tab: lay.dock, pdf_win: false, win_pos: None,
-            last: Pane::Ed, mru: vec![], mru_at: None, half: None, lay, lay_at: None, ui: Default::default(), dlg: None, ops: vec![], closing: vec![], bye: false, closed: false, texbin: g.s.texbin.clone(), dir: o.path }
+            last: Pane::Ed, mru: vec![], mru_at: None, half: None, lay, lay_at: None, ui: Default::default(), find: Default::default(), info: String::new(), dlg: None, ops: vec![], closing: vec![], bye: false, closed: false, texbin: g.s.texbin.clone(), dir: o.path }
     }
     pub fn path(&self, rel: &str) -> PathBuf { paths::expand(&self.dir).join(rel) }
     pub fn tab(&self, rel: &str) -> Option<&Tab> { self.tabs.iter().find(|t| t.rel == rel) }
@@ -73,8 +75,8 @@ impl Proj {
     /// The text is there: puts caret and scroll position where they belong.
     fn arrive(&mut self, rel: &str, g: &mut G) {
         let (Some(t), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(rel)) else { return }; let Kind::Text(v) = &mut t.kind else { return };
-        if let Some([y, a, b]) = t.restore.take() { d.buf.sel = rc_text::Sel { anchor: from_utf16(&d.buf, a as usize), head: from_utf16(&d.buf, b as usize) }; v.set_scroll(y as f32); }
-        if let Some(to) = t.goto.take() { let mut p = Pos::new(to.line, to.col); if let Some(h) = &to.hint { let h = rc_tex::synctex::WordHint { word: h.word.clone(), before: h.before.clone(), after: h.after.clone() }; if let Some((l, c)) = rc_tex::synctex::locate_hint(&d.buf.text(), to.line as u32 + 1, &h) { p = Pos::new((l as usize).max(1) - 1, c); } } v.goto(&mut d.buf, p); }
+        if let Some([y, a, b]) = t.restore.take() { d.buf.sel = rc_text::Sel { anchor: from_utf16(&d.buf, a as usize), head: from_utf16(&d.buf, b as usize) }; v.set_scroll_top(y); }
+        if let Some(to) = t.goto.take() { let mut p = Pos::new(to.line, to.col); if let Some(h) = &to.hint { let h = rc_tex::synctex::WordHint { word: h.word.clone(), before: h.before.clone(), after: h.after.clone() }; if let Some((l, c)) = rc_tex::synctex::locate_hint(&d.buf.text(), to.line as u32 + 1, &h) { p = Pos::new((l as usize).max(1) - 1, c); } } v.goto(&mut d.buf, p.line, p.col); }
         if self.cur.as_deref() == Some(rel) { self.outline_at = Some(g.now); g.ctx.request_repaint(); }
     }
     fn tabs_soon(&mut self, g: &G) { if self.tabs_at.is_none_or(|t| t > g.now + 0.15) { self.tabs_at = Some(g.now + 0.15); } }
@@ -82,7 +84,7 @@ impl Proj {
     pub fn moved(&mut self, g: &G) { if self.tabs_at.is_none() { self.tabs_at = Some(g.now + 5.0); } }
     fn remember_tabs(&mut self, g: &mut G) {
         if !self.tabs_ready { return; } let mut pos = serde_json::Map::new();
-        for t in &self.tabs { if let Kind::Text(v) = &t.kind { let p = match (&t.restore, self.docs.get(&t.rel)) { (Some(r), _) => *r, (_, Some(d)) => [v.scroll().round() as f64, utf16(&d.buf, d.buf.sel.range().0) as f64, utf16(&d.buf, d.buf.sel.range().1) as f64], _ => continue }; if p.iter().any(|x| *x != 0.0) { pos.insert(t.rel.clone(), json!([p[0] as i64, p[1] as i64, p[2] as i64])); } } }
+        for t in &self.tabs { if let Kind::Text(v) = &t.kind { let p = match (&t.restore, self.docs.get(&t.rel)) { (Some(r), _) => *r, (_, Some(d)) => [v.scroll_top().round(), utf16(&d.buf, d.buf.sel.range().0) as f64, utf16(&d.buf, d.buf.sel.range().1) as f64], _ => continue }; if p.iter().any(|x| *x != 0.0) { pos.insert(t.rel.clone(), json!([p[0] as i64, p[1] as i64, p[2] as i64])); } } }
         let n = json!({"open": self.tabs.iter().map(|t| &t.rel).collect::<Vec<_>>(), "cur": self.cur, "pos": pos});
         if self.tabs.is_empty() { if g.s.ed_tabs.remove(&self.dir).is_some() { g.save(); } } else if g.s.ed_tabs.get(&self.dir) != Some(&n) { g.s.ed_tabs.insert(self.dir.clone(), n); g.save(); }
     }
@@ -102,6 +104,11 @@ impl Proj {
     pub fn changed(&mut self, rel: &str, g: &mut G) {
         self.typed_at = g.now; self.save_at = Some(g.now + 0.25); self.calm_at = Some(g.now + 0.36); self.outline_at = Some(g.now + 0.3); self.scan_at = Some(g.now + 1.2); self.comp.at = None; self.docs.set_active(false); self.comp.c.set_typing(true); self.moved(g);
         if let Some(d) = self.docs.get(rel) { crash::unsaved(&self.dir, &paths::norm(&self.path(rel)), d.buf.snapshot()); }
+    }
+    /// What the editor asks for.
+    pub fn edited(&mut self, l: Vec<rc_editor::EditorAction>, rel: &str, g: &mut G) {
+        use rc_editor::EditorAction::*;
+        for a in l { match a { Changed => self.changed(rel, g), ContextMenu(_) => { let m = self.edit_menu(g); g.popup(self.id, m); } Toast(t) => g.toast(t), AddWord(w) => self.lang.add_user_word(&w), AutoInfo(t) => self.info = t, Review(_) => {} } }
     }
     pub fn save_now(&mut self) { self.save_at = None; self.docs.save_all(); }
     pub fn flush(&mut self) { self.docs.save_all(); }
@@ -156,7 +163,7 @@ impl Proj {
             Msg::Source(p, hint) => match p { None => g.toast(rc_tex::synctex::NO_SOURCE), Some(p) if !p.exists => g.toast(format!("Source: {}", p.file)), Some(p) => { self.goto(&p.file.clone(), Goto { line: p.line.max(1) as usize - 1, col: 0, hint }, g); if self.pdf_win { g.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus); } } },
             Msg::Place(p) => match p { None => g.toast(rc_tex::synctex::NO_PDF), Some(p) => { if !self.pdf_win { if self.docked() { self.pdf_tab = true; } else { self.front(Pane::Pv, g); } } self.pdf.lock().show_position(p.page, p.y); if self.pdf_win { g.ctx.request_repaint_of(self.win_id()); } } },
             Msg::Pick(l) => { { let mut p = self.pdf.lock(); for x in &l { p.open_reference(x); } } if !l.is_empty() { self.front(Pane::Pv, g); if self.docked() { self.pdf_tab = true; } } }
-            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => self.comp.no_tex = !ok,
+            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => self.comp.no_tex = !ok, Msg::Paste(t) => self.act(Act::Ed(rc_editor::Cmd::Paste(t)), g),
         }
     }
     pub fn refresh(&mut self, g: &G) { let (d, s) = (paths::expand(&self.dir), g.s.show_build); self.jobs.spawn(move || Msg::Tree(rc_project::read_tree(&d, s), None)); }
@@ -223,10 +230,10 @@ impl Proj {
     pub fn shortcut(&self, k: Key, shift: bool) -> Option<Act> {
         Some(match (k, shift) {
             (Key::S | Key::Enter, _) => Act::Compile, (Key::L, _) => Act::Logs, (Key::B, false) => Act::ToggleSide, (Key::Y | Key::J, true) => Act::Forward,
-            (Key::F, false) if self.last == Pane::Pv || self.pdf_tab => Act::PdfFind, (Key::F, true) if self.pdf_tab => Act::PdfFind, _ => return None,
+            (Key::F, false) if self.last == Pane::Pv || self.pdf_tab => Act::PdfFind, (Key::F, _) if self.pdf_tab => Act::PdfFind, (Key::F, _) => Act::Find, _ => return None,
         })
     }
-    pub fn editor_focus(&self, c: &Context) -> bool { let f = c.memory(|m| m.focused()); f.is_some() && matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(v)) if v.id == f) }
+    pub fn editor_focus(&self, c: &Context) -> bool { let f = c.memory(|m| m.focused()); f.is_some() && matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(v)) if Some(v.id()) == f) }
     pub fn focus(&mut self, _: &mut G) { if self.dlg.is_none() && !self.pdf_tab && let Some((v, _)) = self.editing() { v.focus(); } }
     pub fn dialog_open(&self) -> bool { self.dlg.is_some() }
     pub fn cancel_dialogs(&mut self) { self.dlg = None; }
@@ -257,9 +264,11 @@ impl Proj {
             Act::Logs => { self.comp.log = !self.comp.log; self.comp.raw_end = true; } Act::LogsOff => self.comp.log = false, Act::Issue(i) => self.issue(i, g), Act::Forward => self.forward(g), Act::PdfFind => { if self.docked() { self.pdf_tab = true; } self.pdf.lock().open_search(); }
             Act::PdfRef(i) => { self.front(Pane::Pv, g); self.set_last(Pane::Pv, g); self.pdf.lock().switch(i); if self.docked() { self.pdf_tab = true; } }
             Act::Reload => self.reload(g), Act::Autocorrect => { g.s.autocorrect = !g.s.autocorrect; g.save(); self.lang.set_options(&g.s); g.toast(format!("Autocorrect {}", if g.s.autocorrect { "on" } else { "off" })); }
-            Act::Replace(l, r, s) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() && l < b.line_count() && b.line(l).is_char_boundary(r.start) && b.line(l).is_char_boundary(r.end) { b.sel = rc_text::Sel { anchor: Pos::new(l, r.start), head: Pos::new(l, r.end) }; b.insert(&s); v.focus(); self.changed(&rel, g); } }
+            Act::Paste => self.jobs.spawn_with(|s| if let Some(t) = crate::clip::get_text() { s.send(Msg::Paste(t)); }),
+            Act::Find => if self.editing().is_some() && let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) { self.find.open(&d.buf); },
+            Act::HintClick(h) => { let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
             Act::RawAll => self.select_raw(&g.ctx), Act::AddWord(w) => { self.lang.add_user_word(&w); g.toast(format!("“{w}” added to your dictionary")); }
-            Act::Ed(c) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() { v.focus(); if v.run(b, c) { self.changed(&rel, g); } } }
+            Act::Ed(c) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() { v.focus(); let tab = g.s.tab_size as usize; if v.run(&g.ctx.clone(), b, tab, c) { self.changed(&rel, g); } } }
             _ => {}
         }
         g.ctx.request_repaint();
@@ -272,7 +281,7 @@ impl Proj {
     pub fn state(&self) -> Value {
         let d = self.cur.as_ref().and_then(|c| self.docs.get(c)); let (pdf, l) = (self.pdf.lock(), &self.comp);
         json!({"name": self.name, "main": self.main, "cur": self.cur, "open": self.tabs.iter().map(|t| &t.rel).collect::<Vec<_>>(), "dirty": self.docs.any_dirty(), "text": d.map(|d| d.buf.snapshot().text()), "line": d.map(|d| d.buf.sel.head.line + 1), "col": d.map(|d| d.buf.sel.head.col + 1), "selected": d.map(|d| d.buf.selected()), "marks": d.map(|d| d.marks.all().len()),
-            "scroll": self.cur_tab().and_then(|t| if let Kind::Text(v) = &t.kind { Some(v.scroll()) } else { None }), "status": self.status, "tip": self.status_tip, "dot": format!("{:?}", self.dot), "issues": l.issues.len(), "log": l.log, "runs": l.runs, "side": !self.lay.side_hidden, "peek": self.ui.peek, "layout": self.lay.json(), "dock": self.docked(), "pdf_tab": self.pdf_tab, "pdf_win": self.pdf_win, "pdf": pdf.has_pdf(), "pdf_tabs": pdf.tabs("").len(),
+            "scroll": self.cur_tab().and_then(|t| if let Kind::Text(v) = &t.kind { Some(v.scroll_top()) } else { None }), "status": self.status, "tip": self.status_tip, "dot": format!("{:?}", self.dot), "issues": l.issues.len(), "log": l.log, "runs": l.runs, "side": !self.lay.side_hidden, "peek": self.ui.peek, "layout": self.lay.json(), "dock": self.docked(), "pdf_tab": self.pdf_tab, "pdf_win": self.pdf_win, "pdf": pdf.has_pdf(), "pdf_tabs": pdf.tabs("").len(),
             "last": self.last.key(), "outline": self.outline.iter().map(|o| &o.text).collect::<Vec<_>>(), "rows": self.side.rows.iter().map(|r| &r.rel).collect::<Vec<_>>(), "dialog": self.dlg.is_some(), "bib": self.bib, "sel": self.side.sel})
     }
     pub fn command(&mut self, k: &str, v: &Value, g: &mut G) -> Result<bool, String> {

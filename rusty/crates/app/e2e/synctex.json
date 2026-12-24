@@ -1,11 +1,11 @@
 {"projects": ["pendulum"], "needs": ["pdflatex", "synctex"], "steps": [
  {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_compiled": true, "timeout": 60}, {"wait": 400},
  {"note": "PDF to source"},
- {"sync": {"page": 1, "x": 150, "y": 485}}, {"wait_for": {"/p/cur": {"has": ".tex"}, "/p/line": 2}}, {"assert": {"/p/cur": "main.tex"}},
+ {"sync": {"page": 1, "x": 150, "y": 485}}, {"wait_for": {"/p/cur": "chapters/theory.tex", "/p/line": 8}}, {"sync": {"page": 1, "x": 150, "y": 595}}, {"wait_for": {"/p/cur": "main.tex", "/p/line": 20}},
  {"note": "source to PDF"},
  {"goto": {"file": "chapters/theory.tex", "line": 9, "col": 1}}, {"wait_idle": true}, {"key": "Ctrl+Shift+Y"}, {"wait": 500}, {"shot": "forward"},
  {"note": "an error: log opens, line is red, going to the line, then repaired"},
- {"goto": {"file": "chapters/theory.tex", "line": 2, "col": 1}}, {"key": "End"}, {"type": " \\undefinedthing x"}, {"key": "Ctrl+S"}, {"wait_for": {"/p/dot": "Err", "/p/log": false}, "timeout": 40}, {"key": "Ctrl+L"}, {"wait_for": {"/p/log": true}}, {"wait": 500}, {"shot": "error"},
+ {"goto": {"file": "chapters/theory.tex", "line": 2, "col": 999}}, {"type": " \\undefinedthing x"}, {"key": "Ctrl+S"}, {"wait_for": {"/p/dot": "Err", "/p/log": false}, "timeout": 40}, {"key": "Ctrl+L"}, {"wait_for": {"/p/log": true}}, {"wait": 500}, {"shot": "error"},
  {"goto": {"file": "main.tex", "line": 1}}, {"wait_for": {"/p/cur": "main.tex"}}, {"click": "issue:0"}, {"wait_for": {"/p/cur": "chapters/theory.tex", "/p/line": 2}}, {"click": "log:Raw log"}, {"wait": 200}, {"shot": "raw"}, {"key": "Ctrl+L"},
- {"goto": {"file": "chapters/theory.tex", "line": 2}}, {"key": "End"}, {"key": "Backspace", "count": 18}, {"wait_for": {"/p/dot": "Ok"}, "timeout": 40}, {"wait_compiled": true}, {"assert": {"/p/issues": 0}}
+ {"goto": {"file": "chapters/theory.tex", "line": 2, "col": 999}}, {"key": "Backspace", "count": 18}, {"wait_for": {"/p/dot": "Ok"}, "timeout": 40}, {"wait_compiled": true}, {"assert": {"/p/issues": 0}}
 ]}

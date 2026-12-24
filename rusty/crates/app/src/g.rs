@@ -17,7 +17,7 @@ pub enum Act {
     Close(String), CloseOtherFiles(String), CloseAllFiles, Color(String, String), Find,
     Create(String, bool), DropFile(String),
     // compile, PDF, editor
-    Logs, LogsOff, Issue(usize), Forward, Reload, PdfFind, PopOut, PdfRef(u32), Autocorrect, AddWord(String), Replace(usize, std::ops::Range<usize>, String), RawAll, Ed(crate::ed::Cmd),
+    Logs, LogsOff, Issue(usize), Forward, Reload, PdfFind, PopOut, PdfRef(u32), Autocorrect, AddWord(String), RawAll, Ed(rc_editor::Cmd), Paste, HintClick(rc_editor::Hint),
 }
 /// What is being dragged with the mouse.
 #[derive(Clone, Debug, PartialEq)]

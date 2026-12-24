@@ -3,6 +3,6 @@
  {"note": "another program changes a line further down: taken over, marked, caret stays"},
  {"replace": {"path": "pendulum/chapters/theory.tex", "from": "Without damping", "to": "With no damping"}}, {"wait_for": {"/p/text": {"has": "With no damping"}, "/p/line": 2}}, {"wait_for": {"/toast": {"has": "Another program"}}}, {"shot": "changed"},
  {"note": "own typing and an outside change at another place are merged"},
- {"key": "End"}, {"type": " XYZ"}, {"replace": {"path": "pendulum/chapters/theory.tex", "from": "With no damping", "to": "If undamped"}}, {"wait_for": {"/p/text": {"has": "If undamped"}}}, {"assert": {"/p/text": {"has": "damping is XYZ"}}},
+ {"goto": {"line": 2, "col": 999}}, {"type": " XYZ"}, {"replace": {"path": "pendulum/chapters/theory.tex", "from": "With no damping", "to": "If undamped"}}, {"wait_for": {"/p/text": {"has": "If undamped"}}}, {"assert": {"/p/text": {"has": "damping is XYZ"}}},
  {"wait_for": {"/p/dirty": false}, "timeout": 20}, {"file": {"path": "pendulum/chapters/theory.tex", "has": "damping is XYZ"}}, {"file": {"path": "pendulum/chapters/theory.tex", "has": "If undamped"}}
 ]}

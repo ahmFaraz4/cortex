@@ -22,10 +22,10 @@ def main():
         missing = [t for t in need if not shutil.which(t)]
         if missing: print(f'SKIP {f.stem}: {", ".join(missing)} not installed'); continue
         if js.get('os') and js['os'] != ('windows' if win else 'linux'): print(f'SKIP {f.stem}: only for {js["os"]}'); continue
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix='rc-e2e-')); home = tmp / 'home'; home.mkdir()
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix='rc-e2e-')); home = tmp / 'home'; data = home / 'RustyCortex'; data.mkdir(parents=True)
         for p in js.get('projects', []): shutil.copytree(E2E / 'projects' / p, tmp / p)
         for n, t in js.get('files', {}).items(): q = tmp / n; q.parent.mkdir(parents=True, exist_ok=True); q.write_text(t, encoding='utf-8', newline='\n')
-        s = {'uiTheme': 'slate', 'spell': True, **js.get('settings', {})}; s = json.loads(json.dumps(s).replace('$DIR', tmp.as_posix())); (home / 'settings.json').write_text(json.dumps(s), encoding='utf-8')
+        s = {'uiTheme': 'slate', 'spell': True, **js.get('settings', {})}; s = json.loads(json.dumps(s).replace('$DIR', tmp.as_posix())); (data / 'settings.json').write_text(json.dumps(s), encoding='utf-8')
         env = {**os.environ, 'RUSTYCORTEX_TEST': str(f), 'RUSTYCORTEX_TEST_DIR': tmp.as_posix(), 'RUSTYCORTEX_HOME': str(home), 'RUSTYCORTEX_SHOTS': str(pathlib.Path(a.shots).absolute() / f.stem), 'RUSTYCORTEX_TEST_SLOW': str(a.slow), 'RUST_BACKTRACE': '1', **js.get('env', {})}
         env['RUSTYCORTEX_SIZE'] = a.size or js.get('size', '1440x900'); cmd = [str(pathlib.Path(a.exe).absolute())]
         if not win and not os.environ.get('DISPLAY'): cmd = ['xvfb-run', '-a', '-s', '-screen 0 1600x1000x24'] + cmd
@@ -38,7 +38,7 @@ def main():
             if (code != 0) != (want != 0): break
             code = 0
         print(f'{"ok  " if code == 0 else "FAIL"} {f.stem} ({time.time() - t0:.1f} s)', flush=True)
-        if code or a.v: print('\n'.join('    ' + l for l in out.splitlines()[-60:]))
+        if code or a.v: print('\n'.join('    ' + l[:3000] for l in out.splitlines()[-60:] if 'libEGL' not in l))
         if code: bad.append(f.stem)
         if a.keep: print('    data:', tmp)
         else: shutil.rmtree(tmp, ignore_errors=True)

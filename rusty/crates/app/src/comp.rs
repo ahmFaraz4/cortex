@@ -3,11 +3,12 @@ use crate::{g::*, layout::Pane, proj::{Msg, Proj}};
 use egui::*;
 use rc_core::{paths, util};
 use rc_pdfview::{PdfAction, Source, WordHint};
-use rc_tex::{synctex, CompileEvent, CompileRequest, Compiler, Issue, Kind, LineMark, State};
+use rc_tex::{synctex, CompileEvent, CompileRequest, Compiler, Issue, Kind, State};
 use rc_ui::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
-pub struct Comp { pub c: Compiler, pub at: Option<f64>, want: Option<bool>, ms: f64, pub issues: Vec<Issue>, pub errors: usize, pub warnings: usize, raw: String, pub marks: HashMap<String, BTreeMap<u32, LineMark>>, pub log: bool, raw_tab: bool, pub raw_end: bool, pub runs: u32, pub no_tex: bool, checking: bool, raw_id: Option<Id> }
+pub struct Comp { pub c: Compiler, pub at: Option<f64>, want: Option<bool>, ms: f64, pub issues: Vec<Issue>, pub errors: usize, pub warnings: usize, raw: String, /// lines with errors and warnings per file, for the editor
+    pub marks: HashMap<String, rc_editor::Issues>, pub log: bool, raw_tab: bool, pub raw_end: bool, pub runs: u32, pub no_tex: bool, checking: bool, raw_id: Option<Id> }
 impl Comp {
     pub fn new(w: rc_core::Waker) -> Comp { Comp { c: Compiler::new(w), at: None, want: None, ms: 0.0, issues: vec![], errors: 0, warnings: 0, raw: String::new(), marks: Default::default(), log: false, raw_tab: false, raw_end: false, runs: 0, no_tex: false, checking: false, raw_id: None } }
     pub fn idle(&self) -> bool { self.at.is_none() && self.want.is_none() && !self.c.is_running() }
@@ -44,7 +45,7 @@ impl Proj {
             CompileEvent::Pdf(p) => { self.pdf.lock().show_pdf(Source::Bytes(p.data)); if self.pdf_win { g.ctx.request_repaint_of(self.win_id()); } }
             CompileEvent::Log => self.comp.raw = self.comp.c.live_log(),
             CompileEvent::Done(r) => {
-                let c = &mut self.comp; c.ms = r.ms; c.runs += 1; c.errors = r.errors(); c.warnings = r.warnings(); c.marks = rc_tex::line_marks(&r.issues, &self.main); c.issues = rc_tex::sorted(&r.issues).into_iter().cloned().collect(); let mut a = r.raw.len().saturating_sub(300_000); while !r.raw.is_char_boundary(a) { a += 1; } c.raw = r.raw[a..].into(); c.raw_end = true;
+                let c = &mut self.comp; c.ms = r.ms; c.runs += 1; c.errors = r.errors(); c.warnings = r.warnings(); c.marks = rc_tex::line_marks(&r.issues, &self.main).into_iter().map(|(f, l)| (f, l.into_iter().map(|(n, m)| (n.max(1) as usize - 1, rc_editor::Issue { warn: m.kind != Kind::Error, msgs: m.msgs.into_iter().map(|t| { let x = r.issues.iter().find(|i| i.msg == t && i.line == Some(n)).map(|i| i.ctx.clone()).unwrap_or_default(); (t, x) }).collect() })).collect())).collect(); c.issues = rc_tex::sorted(&r.issues).into_iter().cloned().collect(); let mut a = r.raw.len().saturating_sub(300_000); while !r.raw.is_char_boundary(a) { a += 1; } c.raw = r.raw[a..].into(); c.raw_end = true;
                 if !r.pdf_ok { c.log = true; c.raw_tab = false; self.check_tex(g); } else { c.no_tex = false; } self.lang.build_finished(); if r.rerun { self.compile_soon(g); }
             }
             CompileEvent::Cancelled => {}

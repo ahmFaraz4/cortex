@@ -1,10 +1,12 @@
 //! Draws the panes of a project: layout, dividers, tab strips, dragging of panes, sidebar that peeks in, editor tabs, footer, PDF.
-use crate::{ed::{Cmd, EditorAction, EditorCx}, files::{dashed, reveal_label, FILE}, g::*, layout::{self, Gutter, Pane, Zone}, proj::{Kind, Proj}, strip::Strip};
+use crate::{files::{dashed, reveal_label, FILE}, g::*, layout::{self, Gutter, Pane, Zone}, proj::{Kind, Proj}, strip::Strip};
 use egui::*;
 use rc_core::util;
+use rc_editor::{Cmd, EditorCx};
 use rc_pdfview::{Empty, Mode, PdfAction, PdfCx};
 use rc_ui::*;
 
+const SEARCH: &str = r#"<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>"#;
 const BIB: &str = r#"<path d="M5 19.5V4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M11 7.5H9.5v6H11M13 7.5h1.5v6H13"/>"#;
 /// Colours for tabs; green is reserved for the compiled PDF.
 const COLORS: [(&str, &str); 7] = [("Blue", "#4f8cff"), ("Orange", "#f0883e"), ("Purple", "#a371f7"), ("Pink", "#db61a2"), ("Yellow", "#d4a72c"), ("Red", "#e5534b"), ("Gray", "#8b949e")];
@@ -12,7 +14,7 @@ const COLORS: [(&str, &str); 7] = [("Blue", "#4f8cff"), ("Orange", "#f0883e"), (
 pub struct PaneState { /// time of the last change of the shown file
     pub shown_at: f64, /// scroll the tab row to the active tab
     pub to_tab: bool, /// the folded file panel is shown while the mouse is at the left edge
-    pub peek: bool, peek_off: Option<f64>, tab_x: f32, gut: Option<Gutter>, side_drag: bool }
+    pub peek: bool, peek_off: Option<f64>, tab_x: f32, gut: Option<Gutter> }
 fn visible(p: Pane, pdf: bool) -> bool { match p { Pane::Side | Pane::Ed => true, Pane::Pv => pdf, _ => false } }
 /// Where the mouse is, also while files of another program are dragged over the window (then egui is not told).
 pub fn os_mouse(ctx: &Context) -> Option<Pos2> {
@@ -66,8 +68,8 @@ impl Proj {
         let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
         match i.map(|i| &mut self.tabs[i].kind) {
             Some(Kind::Text(v)) => { let rel = cur.as_deref().unwrap(); if let Some(d) = self.docs.get_mut(rel) {
-                for a in v.ui(u, &mut d.buf, &EditorCx { settings: &g.s, read_only: false, errors: self.comp.marks.get(rel) }) { match a { EditorAction::Changed => acts.push(true), EditorAction::ContextMenu => acts.push(false) } }
-                if d.buf.sel.head != Default::default() { self.moved(g); }
+                let was = (d.buf.sel, v.scroll_top()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: &[], grammar: None, find: Some(&mut self.find), read_only: false };
+                acts = v.ui(u, &mut d.buf, cx); if (d.buf.sel, v.scroll_top()) != was { self.moved(g); }
             } }
             Some(Kind::Image(x)) => match x { None => { u.put(Rect::from_center_size(b.center(), Vec2::splat(30.0)), |u: &mut Ui| spinner(u, 24.0)); } Some(Err(e)) => { u.painter().text(b.center(), Align2::CENTER_CENTER, format!("This picture can't be shown: {e}"), font(13.5), t.mut_()); }
                 Some(Ok(x)) => { let s = x.resolution_vec2() / u.pixels_per_point(); let k = ((b.width() - 48.0) / s.x).min((b.height() - 48.0) / s.y).min(1.0); let q = Rect::from_center_size(b.center(), s * k); u.painter().add(t.shadow(t.sh2).as_shape(q, 10)); u.painter().rect_filled(q, 10.0, Color32::WHITE); Image::new(&*x).corner_radius(10).paint_at(u, q); } },
@@ -75,11 +77,20 @@ impl Proj {
             Some(Kind::Binary) => { let mut x = u.new_child(UiBuilder::new().max_rect(Rect::from_center_size(b.center(), vec2(b.width() - 40.0, 90.0))).layout(Layout::top_down(Align::Center))); let rel = cur.clone().unwrap_or_default(); let mut j = text::LayoutJob::default(); j.append(&rel, 0.0, TextFormat { font_id: font_w(13.5, 700), color: t.mut_(), ..Default::default() }); j.append(" is not a text file and can't be edited here.", 0.0, TextFormat { font_id: font(13.5), color: t.mut_(), ..Default::default() }); x.label(j); x.add_space(18.0); let q = Btn::new("Open in default app").show(&mut x); g.name(|| "openExt".into(), q.rect); if q.clicked() { g.act(id, Act::OpenDefault(rel)); } }
             None => if u.interact(b, u.scope_id().with("none"), Sense::click()).secondary_clicked() { let m = self.general_menu(g); g.popup(id, m); },
         }
-        for a in acts { let rel = cur.clone().unwrap(); if a { self.changed(&rel, g); } else { let m = self.edit_menu(g); g.popup(id, m); } }
+        if let Some(rel) = &cur { self.edited(acts, rel, g); }
         self.footer(ui, foot, g);
     }
-    fn edit_menu(&mut self, g: &G) -> Vec<MenuItem<Act>> {
-        let sel = self.editing().is_some_and(|(_, b)| !b.sel.is_empty()); let mut m = vec![MenuItem::new("Undo", Act::Ed(Cmd::Undo)).accel("Ctrl+Z"), MenuItem::new("Redo", Act::Ed(Cmd::Redo)).accel("Ctrl+Y"), MenuItem::Sep, MenuItem::new("Cut", Act::Ed(Cmd::Cut)).accel("Ctrl+X").enabled(sel), MenuItem::new("Copy", Act::Ed(Cmd::Copy)).accel("Ctrl+C").enabled(sel), MenuItem::new("Select all", Act::Ed(Cmd::SelectAll)).accel("Ctrl+A"), MenuItem::Sep, MenuItem::new("Show in PDF", Act::Forward).accel("Ctrl+Shift+Y"), MenuItem::Sep]; m.extend(self.general_menu(g)); m
+    pub fn edit_menu(&mut self, g: &G) -> Vec<MenuItem<Act>> {
+        let Some(rel) = self.cur.clone() else { return vec![] }; let (Some(crate::proj::Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return vec![] };
+        let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); let i = v.menu(&mut d.buf, &cx); let ed = |l: &str, c: Cmd| MenuItem::new(l, Act::Ed(c)); let wrap = |l: &str, a: &str, b: &str| ed(l, Cmd::Wrap(a.into(), b.into())); let env = |l: &str, n: &str| ed(l, Cmd::InsertEnv(n.into())); let ins = |l: &str, t: &str, m: bool| ed(l, Cmd::Insert(t.into(), m)); let add = |w: &str| MenuItem::new(format!("Add “{w}” to dictionary"), Act::AddWord(w.into())); let mut m = vec![];
+        if let Some((r, w, fix)) = i.case { m.extend([ed(&fix, Cmd::ReplaceWord(r, fix.clone())), add(&w), MenuItem::Sep]); }
+        if let Some((r, w, l)) = i.unknown { for x in &l { m.push(ed(x, Cmd::ReplaceWord(r.clone(), x.clone()))); } if l.is_empty() { m.push(MenuItem::new("No spelling suggestions", Act::Esc).enabled(false)); } m.extend([add(&w), MenuItem::Sep]); }
+        m.extend([ed("Cut", Cmd::Cut).accel("Ctrl+X").enabled(i.selection), ed("Copy", Cmd::Copy).accel("Ctrl+C").enabled(i.selection), MenuItem::new("Paste", Act::Paste).accel("Ctrl+V"), ed("Select all", Cmd::SelectAll).accel("Ctrl+A"), MenuItem::Sep,
+            MenuItem::sub("Format", vec![wrap("Bold  \\textbf", "\\textbf{", "}"), wrap("Italic  \\textit", "\\textit{", "}"), wrap("Emphasis  \\emph", "\\emph{", "}"), wrap("Monospace  \\texttt", "\\texttt{", "}"), wrap("Inline math  $…$", "$", "$"), wrap("Quotes  \\enquote", "\\enquote{", "}"), wrap("Footnote", "\\footnote{", "}")]),
+            MenuItem::sub("Insert", vec![env("Figure", "figure"), env("Table", "table"), env("Equation", "equation"), env("Aligned equations", "align"), env("Bullet list", "itemize"), env("Numbered list", "enumerate"), MenuItem::Sep, ins("Section", "\\section{#}", false), ins("Subsection", "\\subsection{#}", false), ins("Citation  \\cite{}", "\\cite{#}", true), ins("Reference  \\ref{}", "\\ref{#}", true), ins("Label  \\label{}", "\\label{#}", false), ins("Value with unit  \\SI{}{}", "\\SI{#}{}", false)]),
+            ed("Toggle comment", Cmd::ToggleComment)]);
+        if i.foldable { m.extend([ed("Fold all", Cmd::FoldAll), ed("Unfold all", Cmd::UnfoldAll).enabled(i.folded)]); }
+        m.extend([MenuItem::Sep, MenuItem::new("Show this line in the PDF", Act::Forward).accel("Ctrl+Shift+Y"), MenuItem::new("Find & replace…", Act::Find), MenuItem::new("Recompile", Act::Compile)]); m
     }
     fn color_menu(&self, g: &G, key: String) -> MenuItem<Act> { let cur = g.s.tab_colors.get(&self.dir).and_then(|m| m.get(&key)).cloned().unwrap_or_default(); let mut l: Vec<_> = COLORS.iter().map(|(n, c)| MenuItem::new(*n, Act::Color(key.clone(), c.to_string())).checked(cur == *c)).collect(); l.push(MenuItem::Sep); l.push(MenuItem::new("No color", Act::Color(key, String::new())).checked(cur.is_empty())); MenuItem::sub("Change color", l) }
     fn tabs_row(&mut self, ui: &mut Ui, r: Rect, g: &mut G) {
@@ -91,7 +102,8 @@ impl Proj {
         if let Some(b) = &bib { if let Some(c) = self.color(g, &format!("f:{b}")) { p.circle_filled(pos2(br.left() + 7.0, br.top() + 8.0), 3.5, c); } if dirty(self, b) { p.circle_filled(pos2(br.right() - 7.0, br.top() + 8.0), 3.0, t.warn); } if q.clicked() { g.act(id, Act::Open(b.clone())); } else if q.secondary_clicked() { let m = vec![self.color_menu(g, format!("f:{b}")), MenuItem::Sep, MenuItem::new("Copy path", Act::Copy(b.clone()))]; g.popup(id, m); } }
         q.on_hover_text(bib.as_ref().map_or("No .bib file in this project".into(), |b| format!("{b} — bibliography"))); p.vline(br.right() + 3.0, Rangef::new(y + 9.0, r.bottom() - 9.0), Stroke::new(1.0, t.line2));
         // the others scroll sideways
-        let area = Rect::from_min_max(pos2(br.right() + 6.0, r.top()), pos2(r.right() - 6.0, r.bottom())); let p = p.with_clip_rect(area.intersect(p.clip_rect())); let mut x = area.left() - self.ui.tab_x; let x0 = x; let mut act_r = None; let hov = |q: &Response| q.contains_pointer();
+        let fr = Rect::from_center_size(pos2(r.right() - 20.0, y + h / 2.0 - 1.0), Vec2::splat(28.0)); let q = ui.interact(fr, Id::unique(("findbtn", id)), Sense::click()); g.name(|| "findBtn".into(), fr); if q.hovered() { p.rect_filled(fr, 8.0, t.hov); } icon_at(&p, fr.shrink(6.5), SEARCH, if q.hovered() { t.ink } else { t.mut_() }); if q.clicked() { g.act(id, if pdf_on { Act::PdfFind } else { Act::Find }); } q.on_hover_text("Find & replace (Ctrl+F)");
+        let area = Rect::from_min_max(pos2(br.right() + 6.0, r.top()), pos2(fr.left() - 4.0, r.bottom())); let p = p.with_clip_rect(area.intersect(p.clip_rect())); let mut x = area.left() - self.ui.tab_x; let x0 = x; let mut act_r = None; let hov = |q: &Response| q.contains_pointer();
         if docked {
             let split = self.half.is_some(); let gl = p.layout_no_wrap("PDF".into(), font_w(12.5, if pdf_on { 600 } else { 400 }), t.acc); let w = 12.0 + 16.0 + 6.0 + 7.0 + 6.0 + gl.size().x + if split { 12.0 } else { 6.0 + 22.0 + 6.0 }; let b = Rect::from_min_size(pos2(x, y), vec2(w, h)); let q = ui.interact(b.intersect(area), Id::unique(("pdftab", id)), Sense::click_and_drag()); g.name(|| "tab:pdf".into(), b); if pdf_on { act_r = Some(b); tab_bg(&p, b, t.ed_bg()); underline(&p, b, &t); } else if hov(&q) { tab_bg(&p, b, t.hov); }
             icon_at(&p, Rect::from_center_size(pos2(b.left() + 20.0, b.center().y), Vec2::splat(16.0)), FILE, t.acc); p.circle_filled(pos2(b.left() + 37.5, b.center().y), 3.5, t.ok); p.galley(pos2(b.left() + 47.0, b.center().y - gl.size().y / 2.0), gl, t.acc);
@@ -115,12 +127,14 @@ impl Proj {
     fn footer(&mut self, ui: &mut Ui, r: Rect, g: &mut G) {
         let t = th(ui.ctx()); ui.painter().rect_filled(r, 0.0, t.side); ui.painter().hline(r.x_range(), r.top() + 0.5, Stroke::new(1.0, t.line)); let id = self.id; let mut u = ui.new_child(UiBuilder::new().max_rect(r.shrink2(vec2(12.0, 0.0))).layout(Layout::right_to_left(Align::Center))); let u = &mut u; u.spacing_mut().item_spacing.x = 14.0;
         let lnk = |u: &mut Ui, s: &str, tip: &str| { let gl = u.painter().layout_no_wrap(s.into(), font(11.5), t.acc); let (r, q) = u.allocate_exact_size(gl.size() + vec2(14.0, 6.0), Sense::click()); if q.hovered() { u.painter().rect_filled(r, 7.0, t.hov); u.ctx().set_cursor_icon(CursorIcon::PointingHand); } u.painter().galley(r.center() - gl.size() / 2.0, gl, t.acc); if tip.is_empty() { q } else { q.on_hover_text(tip) } }; let txt = |u: &mut Ui, s: &str| { u.add(Label::new(RichText::new(s).font(font(11.5)).color(t.mut_())).extend().selectable(false)); };
-        let path = self.cur.as_ref().map_or("—".into(), |c| format!("{} / {c}", self.name)); let mut hint = None;
-        if let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) {
-            let q = lnk(u, "Show in PDF →", "Jump to this line in the PDF (Ctrl+Shift+Y)"); g.name(|| "fwdBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Forward); } let c = d.buf.sel.head; let line = d.buf.line(c.line); let col = line[..c.col.min(line.len())].encode_utf16().count(); txt(u, &format!("Ln {}, Col {}", c.line + 1, col + 1)); txt(u, if d.dirty() { "Unsaved…" } else { "Saved" }); let h = self.lang.footer_hint(line, c.col); hint = h;
+        let path = self.cur.as_ref().map_or("—".into(), |c| format!("{} / {c}", self.name)); let mut hint = None; let cur = self.cur.clone();
+        if let Some(rel) = &cur && let (Some(crate::proj::Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == *rel), self.docs.get_mut(rel)) {
+            let q = lnk(u, "Show in PDF →", "Jump to this line in the PDF (Ctrl+Shift+Y)"); g.name(|| "fwdBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Forward); } let (l, c) = v.status(&d.buf); txt(u, &format!("Ln {l}, Col {c}")); txt(u, if d.dirty() { "Unsaved…" } else { "Saved" });
+            let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); hint = v.hint(&mut d.buf, &cx);
         }
         let (c, tip) = self.lang.chip(); let q = lnk(u, &c, tip); g.name(|| "langBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Autocorrect); }
-        if let (Some(h), Some(c)) = (hint, &self.cur) && r.width() > 560.0 && self.editor_focus(u.ctx()) { let q = lnk(u, &h.footer(), ""); g.name(|| "spellHint".into(), q.rect); if q.clicked() { let l = self.docs.get(c).map_or(0, |d| d.buf.sel.head.line); g.act(id, match h { rc_lang::WordHint::Unknown { word, .. } => Act::AddWord(word), rc_lang::WordHint::Case { range, fix, .. } => Act::Replace(l, range, fix) }); } }
+        if !self.info.is_empty() { u.add(Label::new(RichText::new(&self.info).font(font(11.5)).color(t.ok)).extend().selectable(false)); }
+        if let Some((s, h)) = hint { let q = lnk(u, &s, ""); g.name(|| "spellHint".into(), q.rect); if q.clicked() { g.act(id, Act::HintClick(h)); } }
         let w = u.available_width(); let gl = elided(u.painter(), &path, font(11.5), t.mut_(), w); u.painter().galley(pos2(r.left() + 12.0, r.center().y - gl.size().y / 2.0), gl, t.mut_());
     }
 
@@ -151,7 +165,7 @@ impl Proj {
         match d {
             Drag::File { proj, rel, dir } => {
                 if proj != id { return; } ghost(&layer, m, util::base_name(&rel), &t); let ed = panes.iter().find(|x| x.0 == Pane::Ed).map(|x| x.1); let over = !dir && !self.pdf_tab && ed.is_some_and(|x| x.contains(m)) && self.editing().is_some();
-                if over { let x = ed.unwrap(); dashed(&layer, Rect::from_min_max(x.min + vec2(4.0, 45.0), x.max - vec2(4.0, 32.0)), 10.0, Stroke::new(2.0, t.acc)); } if up { g.drag = None; ctx.request_repaint(); if over { self.drop_at(m); self.act(Act::DropFile(rel), g); } }
+                if over { let x = ed.unwrap(); dashed(&layer, Rect::from_min_max(x.min + vec2(4.0, 45.0), x.max - vec2(4.0, 32.0)), 10.0, Stroke::new(2.0, t.acc)); } if up { g.drag = None; ctx.request_repaint(); if over { self.drop_at(&ctx, m); self.act(Act::DropFile(rel), g); } }
             }
             Drag::Pane(k, p) => {
                 if k != id { return; } ghost(&layer, m, p.title(), &t); let own = self.lay.group(p).is_some_and(|x| x.len() > 1); let grp: Vec<Pane> = self.lay.group(p).map(|x| x.to_vec()).unwrap_or_default(); let mut hit = None;
@@ -164,7 +178,7 @@ impl Proj {
         let _ = r;
     }
     /// Puts the caret where a file is dropped.
-    fn drop_at(&mut self, m: Pos2) { if let Some((v, b)) = self.editing() && let Some(p) = v.pos_at(b, m) { b.sel = rc_text::Sel::caret(p); } }
+    fn drop_at(&mut self, ctx: &Context, m: Pos2) { if let Some((v, b)) = self.editing() && let Some(p) = v.hit(ctx, b, m) { b.sel = rc_text::Sel::caret(p); } }
 
     /// Own window for the PDF, and dialogs. Runs also for projects in the background.
     pub fn overlays(&mut self, ctx: &Context, g: &mut G) {

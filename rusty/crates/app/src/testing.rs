@@ -76,7 +76,7 @@ impl Test {
         self.done = true; println!("passed: {} steps in {now:.1} s", self.steps.len()); h.quit();
     }
     fn fail(&mut self, ctx: &Context, h: &mut dyn Host, st: &Value, e: String) {
-        println!("FAIL step {} {}\n     {e}", self.i + 1, brief(st)); let s = h.state(); println!("state: {}", serde_json::to_string_pretty(&s).unwrap_or_default()); println!("texts: {:?}", self.texts.lock().iter().map(|x| x.0.as_str()).take(200).collect::<Vec<_>>());
+        println!("FAIL step {} {}\n     {e}", self.i + 1, brief(st)); let s = h.state(); println!("state: {}", s); println!("texts: {:?}", self.texts.lock().iter().map(|x| x.0.as_str()).take(200).collect::<Vec<_>>());
         self.failed = Some(e); self.done = true; self.shoot(ctx, self.shots.join("failure.png")); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); std::process::exit(1); });
     }
     fn shoot(&mut self, ctx: &Context, to: PathBuf) {

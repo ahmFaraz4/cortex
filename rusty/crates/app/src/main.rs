@@ -5,7 +5,6 @@ mod clip;
 mod comp;
 mod crash;
 mod dlg;
-mod ed;
 mod files;
 mod g;
 mod home;
