@@ -15,7 +15,7 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C07 | Opening a project compiles automatically (after the Overleaf fetch if linked), also when Auto is off. | index.html:3914 | missing | – | – |
 | C08 | Also compiled: after "Set as main document", after saving Settings (project open), after outside changes (Auto on, Claude not busy). | index.html:2743, index.html:4275, index.html:2701 | missing | – | – |
 | C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | done | tex/src/compile.rs `Compiler` | `crates/tex/tests/compile.rs` (real TeX Live 2023, Linux): requests_during_a_run (started by itself; with `set_typing` reported as `rerun`). |
-| C10 | A pending request stops further passes of the running compile. | index.html:3301 | done | tex/src/compile.rs `fast` | by reading only: no test counts the passes that are left out |
+| C10 | A pending request stops further passes of the running compile. | index.html:3301 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX Live 2023, Linux): requests_during_a_run |
 | C11 | No compile while an Overleaf merge is unresolved: status `Overleaf: resolve conflicts first`. | index.html:3223 | missing | – | – |
 | C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | partly | tex/src/compile.rs `Compiler::cancel` | NOT confirmed: on Linux an endless pdflatex went on for 110 s after `cancel()`, cause not found (suspect `rc_core::proc::kill_tree`); test cancel_stops_an_endless_loop is `#[ignore]`d. Windows uses `taskkill` and was not tried |
 
@@ -75,7 +75,7 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 |---|---|---|---|---|---|
 | C43 | Log panel slides up from the bottom of the PDF pane (46 % height, 8 px margin, radius 14 px); toggled by Logs button, Ctrl+L, menus; closed by ✕. | index.html:3408, index.html:331 | missing | – | – |
 | C44 | Tabs `Issues` and `Raw log`; raw log opens scrolled to the end and shows the last 300000 characters. | index.html:3410 | partly | tex/src/compile.rs `CompileResult::raw` | text only; the panel is the app's |
-| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | partly | tex/src/compile.rs `live_log` | not tested; the panel is the app's |
+| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | partly | tex/src/compile.rs `live_log` | `crates/tex/tests/compile.rs` (real TeX Live 2023, Linux): requests_during_a_run; the panel is the app's |
 | C46 | Logs button badge: number of errors (red), else number of warnings (yellow), else none. | index.html:3391 | partly | tex/src/compile.rs `errors`, `warnings` | numbers only; the badge is the app's |
 | C47 | Issue list sorted errors, warnings, boxes; each with a coloured tag, message, `file · line N`, and for errors the source context lines. Text can be selected. | index.html:3391, index.html:338 | partly | tex/src/log.rs `sorted` | unit tests in tex/src/log.rs. Logic only; the visible part is the app's and not checked here. |
 | C48 | Empty list: `No errors or warnings. Clean build.` | index.html:3396 | partly | tex/src/log.rs `NO_ISSUES` | text only; the panel is the app's |

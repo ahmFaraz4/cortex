@@ -177,7 +177,8 @@ fn requests_during_a_run() {
     // a request during a run starts by itself …
     let d = project("folge", &[("main.tex", DOC)]); let q = || CompileRequest::new(&d, "main.tex");
     let busy = |c: &mut Compiler| { c.compile(q()); let t = Instant::now(); while !c.poll().iter().any(|e| matches!(e, CompileEvent::Status(_))) { assert!(t.elapsed().as_secs() < 5); std::thread::sleep(Duration::from_millis(1)); } };
-    busy(&mut c); c.compile(q()); assert!(!wait(&mut c).0.unwrap().rerun); assert!(wait(&mut c).0.unwrap().pdf_ok);
+    c.set_live_log(true); busy(&mut c); c.compile(q()); let (r, ev) = wait(&mut c); let r = r.unwrap(); assert!(!r.rerun && r.passes == 1, "a waiting request stops further passes: {}", steps(&r));
+    assert!(ev.iter().any(|e| matches!(e, CompileEvent::Log)) && c.live_log().contains("$ ")); let r = wait(&mut c).0.unwrap(); assert!(r.pdf_ok && r.errors() + r.warnings() == 0, "references are complete then: {:?}", r.issues); c.set_live_log(false);
     // … but is only reported while the user types
     c.set_typing(true); busy(&mut c); c.compile(q()); assert!(wait(&mut c).0.unwrap().rerun); std::thread::sleep(Duration::from_millis(200)); assert!(!c.is_running() && c.poll().is_empty());
 }
