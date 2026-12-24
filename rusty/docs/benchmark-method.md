@@ -20,7 +20,17 @@ Does the native version answer faster than Cortex 2.0.3 in daily use? Both apps 
 
 The GitHub runner has **no graphics card and no real monitor**. This matters more than anything else here:
 
-- rustyCortex redraws its whole window with Direct3D 12. Without a GPU, Windows computes every pixel on the processor (WARP). An early trial needed about 11 ms + 130 ms per million pixels per frame, with 0.5 ms spent in the app itself. A PC with any GPU does this part in a fraction of the time.
+- rustyCortex redraws its whole window with Direct3D 12. Without a GPU, Windows computes every pixel on the processor (WARP). An early trial needed about 11 ms + 130 ms per million pixels per frame, with 0.5 ms spent in the app itself. A PC with any GPU does this part in a fraction of the time. Counted on the runner (run 51654389925, window 1600 x 900, idle = blinking caret, 2 pictures per second):
+
+  | Program | Renderer | CPU ms per picture (whole project window) | Idle, % of one core |
+  |---|---|---|---|
+  | rustyCortex | WARP (what Windows offers without a GPU) | about 1500 | 306 |
+  | technology spike, much simpler picture | WARP | about 690 | 0 (no blinking) |
+  | rustyCortex | SwiftShader | about 450 | 112 |
+  | rustyCortex | Mesa llvmpipe | about 50 | 12 |
+  | rustyCortex | Mesa lavapipe | about 40 | 7 |
+
+  One session each, 8 pictures or more per value. The same program and the same picture cost about 30 times more with WARP than with Mesa, so the slowness on the runner is that of the renderer; the app adds a factor of about 2 over the spike by painting more. Both waiting settings of the surface cost the same. **Consequence: rustyCortex is slow on a machine without a graphics chip (virtual machine, some remote desktops), and its blinking caret alone keeps the processor busy there.** How it behaves with a real graphics chip was not measured here.
 - Electron falls back to its own software drawing, which only redraws the changed part. The runner therefore favours Cortex for typing, scrolling and everything else that is painted.
 - So the **times until painted on the runner are not a forecast for a real PC**, in neither direction. Two window sizes are measured to show how much depends on the number of pixels, and CPU time per key is listed beside the latency (it also contains the software drawing).
 - Not comparable or not measured: delay of keyboard and monitor, vertical sync of a real screen, battery use, touchpad scrolling, very large PDFs. TeX itself is the same program for both and does not get faster.
