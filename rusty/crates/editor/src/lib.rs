@@ -4,13 +4,18 @@
 //! ```ignore
 //! for a in view.ui(ui, &mut buf, &mut EditorCx::new(&settings)) { match a { EditorAction::Changed => …, … } }
 //! ```
-pub mod edit;
+mod cards;
 mod draw;
+pub mod edit;
+mod find;
+mod hover;
 mod mouse;
 mod model;
+mod popup;
 mod view;
 pub mod wrap;
 
+pub use find::FindBar;
 pub use view::{EditorView, Geo};
 
 use rc_core::Settings;
@@ -18,10 +23,11 @@ use rc_lang::{grammar::GrItem, Lang, Previews};
 use rc_text::{marks::Marks, Pos};
 use std::{collections::BTreeMap, ops::Range};
 
-/// What the last compile said about a line: message(s) with the lines of the log around them.
+/// What the last compile said about a line.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Issue { /// only the number is coloured
-    pub warn: bool, pub text: String, pub log: String }
+    pub warn: bool, /// (message, lines of the log around it), shown when the mouse rests on a red line
+    pub msgs: Vec<(String, String)> }
 /// 0-based line → issue
 pub type Issues = BTreeMap<usize, Issue>;
 
@@ -29,8 +35,11 @@ pub type Issues = BTreeMap<usize, Issue>;
 pub enum ReviewKind { Comment, Ins, Del }
 /// An Overleaf comment or tracked change, for the text as it was before this frame.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ReviewMark { pub id: String, pub kind: ReviewKind, pub a: Pos, pub b: Pos, /// removed text, or the comment's text
-    pub text: String, pub selected: bool, pub author: String, pub color: egui::Color32, pub when: String }
+pub struct ReviewMark { pub id: String, pub kind: ReviewKind, pub a: Pos, pub b: Pos, /// removed or added text, or the comment's text
+    pub text: String, pub selected: bool, pub author: String, pub color: egui::Color32,
+    /// "22/12/2026", "20 h ago · inserted"
+    pub when: String, /// muted last line of the card: "1 reply", "Your suggestion · …"
+    pub note: String }
 
 /// Everything the view needs besides the text, borrowed for one frame.
 pub struct EditorCx<'a> {
@@ -43,10 +52,12 @@ pub struct EditorCx<'a> {
     pub ext: Option<&'a mut Marks>,
     pub review: &'a [ReviewMark],
     pub grammar: Option<&'a mut Vec<GrItem>>,
+    /// Find bar of this pane, drawn above the text while it is open.
+    pub find: Option<&'a mut FindBar>,
     /// While a sync runs: no edits, moving the caret works.
     pub read_only: bool,
 }
-impl<'a> EditorCx<'a> { pub fn new(settings: &'a Settings) -> Self { EditorCx { settings, file: "", lang: None, previews: None, issues: None, ext: None, review: &[], grammar: None, read_only: false } } }
+impl<'a> EditorCx<'a> { pub fn new(settings: &'a Settings) -> Self { EditorCx { settings, file: "", lang: None, previews: None, issues: None, ext: None, review: &[], grammar: None, find: None, read_only: false } } }
 
 /// What the app has to do.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,9 +71,24 @@ pub enum EditorAction {
     AddWord(String),
     /// Text for the footer's autocorrect info (green); empty = clear.
     AutoInfo(String),
-    /// Click on a comment or tracked change.
+    /// "Show in Review panel" on the card of a comment or tracked change.
     Review(String),
 }
+
+/// Entries of the editor menu that depend on the caret (`EditorView::menu`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MenuInfo {
+    /// index in `EditorCx::grammar`; label "→ …" and the reason. Run `EditorView::apply_grammar`, or remove it from the list to ignore it
+    pub grammar: Option<(usize, String, String)>,
+    /// known word with wrong capitals: bytes in the line, word, corrected form
+    pub case: Option<(Range<usize>, String, String)>,
+    /// unknown word: bytes in the line, word, suggestions (none: "No spelling suggestions")
+    pub unknown: Option<(Range<usize>, String, Vec<String>)>,
+    pub selection: bool, pub foldable: bool, pub folded: bool,
+}
+/// Clickable hint in the footer about the place of the caret; a click runs [`EditorView::apply_hint`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum Hint { Grammar(usize), Case(Range<usize>, String), Unknown(String) }
 
 /// Commands of menus and the toolbar, see [`EditorView::run`].
 #[derive(Clone, Debug, PartialEq)]

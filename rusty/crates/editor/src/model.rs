@@ -37,14 +37,15 @@ pub struct Ln { rows: u32, /// inside math at the start of the line
     math: bool, pub hid: bool, dirty: bool, pub lay: Option<Box<Lay>> }
 
 pub struct Model {
-    pub ln: Vec<Ln>, rev: u64, tops: Vec<u32>, tops_ok: usize, pub m: Metrics, size: f32,
+    pub ln: Vec<Ln>, rev: u64, /// address of the lines: another buffer with the same revision is noticed
+    src: usize, tops: Vec<u32>, tops_ok: usize, pub m: Metrics, size: f32,
     /// math states have to be checked from `.0`; before `.1` they are unknown
     math: (usize, usize), pub br: Option<Brackets>, pub br_rev: u64,
     folds_ix: Option<Folds>, pub folded: BTreeSet<usize>,
     /// lines that may have a `Lay`
     laid: Range<usize>, widths: HashMap<char, f32>,
 }
-impl Default for Model { fn default() -> Self { Model { ln: vec![], rev: 0, tops: vec![0], tops_ok: 0, m: Metrics { w: 0.0, cw: 0.0, tab: 4 }, size: 0.0, math: (0, 0), br: None, br_rev: 0, folds_ix: None, folded: Default::default(), laid: 0..0, widths: HashMap::new() } } }
+impl Default for Model { fn default() -> Self { Model { ln: vec![], rev: 0, src: 0, tops: vec![0], tops_ok: 0, m: Metrics { w: 0.0, cw: 0.0, tab: 4 }, size: 0.0, math: (0, 0), br: None, br_rev: 0, folds_ix: None, folded: Default::default(), laid: 0..0, widths: HashMap::new() } } }
 
 /// Several changes as one: (first line, old lines, new lines).
 fn union(ch: &[Change]) -> (usize, usize, usize) {
@@ -56,6 +57,7 @@ impl Model {
     /// Follows the buffer. `adv` gives the width of characters outside ASCII. Returns false if nothing changed.
     pub fn sync(&mut self, buf: &mut Buffer, m: &Metrics, size: f32, brackets: bool, adv: &dyn Fn(char) -> f32) -> bool {
         let ch = buf.take_changes(); let n = buf.line_count(); let mut did = false;
+        let src = buf.lines().as_ptr() as usize; if self.rev == buf.rev() && src != self.src { *self = Model { tops: vec![0], widths: std::mem::take(&mut self.widths), m: self.m.clone(), size: self.size, ..Default::default() }; } self.src = src;
         let known = !ch.is_empty() && ch[0].rev == self.rev + 1 && ch.last().unwrap().rev == buf.rev() && !self.ln.is_empty();
         if self.rev != buf.rev() || self.ln.is_empty() {
             did = true;
@@ -102,6 +104,7 @@ impl Model {
         while self.tops_ok < i { let k = self.tops_ok; self.tops[k + 1] = self.tops[k] + if self.ln[k].hid { 0 } else { self.ln[k].rows }; self.tops_ok += 1; }
         self.tops[i] as usize
     }
+    pub fn top_known(&self, i: usize) -> Option<usize> { (i <= self.tops_ok).then(|| self.tops[i] as usize) }
     pub fn rows(&mut self) -> usize { self.top(self.ln.len()) }
     /// Line and row inside it for a visible row number (the last one if `r` is too large).
     pub fn at_row(&mut self, r: usize) -> (usize, usize) {

@@ -84,7 +84,7 @@ const DOC: &str = include_str!("data/shot.tex");
 #[test]
 fn shots() {
     for (style, n) in [("slate", "editor-slate.png"), ("stone", "editor-stone.png")] {
-        let mut h = open(DOC, 760.0, 640.0, style); h.state_mut().issues.insert(9, Issue { text: "x".into(), ..Default::default() }); h.state_mut().issues.insert(4, Issue { warn: true, ..Default::default() });
+        let mut h = open(DOC, 760.0, 640.0, style); h.state_mut().issues.insert(9, Issue { msgs: vec![("Undefined control sequence.".into(), "l.10 ...".into())], ..Default::default() }); h.state_mut().issues.insert(4, Issue { warn: true, ..Default::default() });
         at(&mut h, 12, 6); shot(&mut h, n); h.state_mut().buf.sel = Sel { anchor: Pos::new(5, 10), head: Pos::new(14, 12) }; h.run_steps(1); shot(&mut h, &n.replace("editor", "editor-sel"));
     }
 }
@@ -102,4 +102,72 @@ fn timing() {
         ms.sort_by(f64::total_cmp); println!("typing, {n} lines: median {:.2} ms, p95 {:.2} ms, max {:.2} ms ({})", ms[ms.len() / 2], ms[ms.len() * 95 / 100], ms[ms.len() - 1], if cfg!(debug_assertions) { "debug" } else { "release" });
         if !cfg!(debug_assertions) { assert!(ms[ms.len() / 2] < 4.0); }
     }
+}
+
+// ---------------------------------------------------------------- with the language service
+struct Full { s: St, lang: rc_lang::Lang, prev: rc_lang::Previews, find: FindBar, gr: Vec<rc_lang::grammar::GrItem>, marks: rc_text::marks::Marks }
+fn app2(ui: &mut Ui, f: &mut Full) {
+    let s = &mut f.s; if s.first { return app(ui, s); }
+    let mut cx = EditorCx::new(&s.set); cx.issues = Some(&s.issues); cx.review = &s.review; cx.lang = Some(&f.lang); cx.previews = Some(&f.prev); cx.file = "main.tex"; cx.find = Some(&mut f.find); cx.grammar = Some(&mut f.gr); cx.ext = Some(&mut f.marks);
+    s.log.extend(s.view.ui(ui, &mut s.buf, &mut cx));
+}
+fn full(file: &str, w: f32, h: f32) -> Harness<'static, Full> {
+    static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| { let d = std::env::temp_dir().join(format!("rc-editor-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); unsafe { std::env::set_var("RUSTYCORTEX_HOME", &d) } });
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/sample"); let lang = rc_lang::Lang::new(rc_core::Waker::none()); let prev = rc_lang::Previews::new(&lang, rc_core::Waker::none());
+    let mut files = vec![]; let mut st = vec![root.clone()]; while let Some(d) = st.pop() { for e in std::fs::read_dir(d).unwrap().flatten() { if e.path().is_dir() { st.push(e.path()); } else { files.push(e.path().strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")); } } }
+    lang.scan(rc_lang::ScanInput { project: rc_lang::Project { dir: root.clone(), main: "main.tex".into(), lang: Some("en".into()), ..Default::default() }, files, open: Default::default() });
+    let t0 = std::time::Instant::now(); while !(lang.ready() && lang.project().dir == root && lang.dict_lang() == Some(rc_lang::DictLang::En)) { assert!(t0.elapsed().as_secs() < 30); std::thread::sleep(std::time::Duration::from_millis(20)); }
+    let mut view = EditorView::new(); view.focus(); let t = std::fs::read_to_string(root.join(file)).unwrap().replace("\r\n", "\n");
+    let s = St { buf: Buffer::new(&t), view, set: Settings::default(), issues: Default::default(), review: vec![], ro: false, log: vec![], first: true, style: "slate" };
+    let mut h = Harness::builder().with_size([w, h]).with_step_dt(1.0 / 60.0).wgpu().build_ui_state(app2, Full { s, lang, prev, find: FindBar::default(), gr: vec![], marks: Default::default() }); h.run_steps(3); h
+}
+type F = Harness<'static, Full>;
+fn ty(h: &mut F, t: &str) { for c in t.chars() { h.event(Event::Text(c.to_string())); h.run_steps(1); } }
+fn k(h: &mut F, m: Modifiers, k: Key) { h.key_press_modifiers(m, k); h.run_steps(2); }
+fn snap(h: &mut F, n: &str) { h.render().unwrap().save(rc_ui::testing::shot_dir().join(n)).unwrap(); }
+fn tx(h: &mut F) -> String { h.state_mut().s.buf.text().to_string() }
+fn wait(h: &mut F, what: &str, f: impl Fn(&Full) -> bool) { for _ in 0..400 { h.run_steps(1); if f(h.state()) { return; } std::thread::sleep(std::time::Duration::from_millis(5)); } panic!("waiting for {what}"); }
+fn spot(h: &F, l: usize, c: f32) -> Pos2 { let v = &h.state().s.view; let g = v.geo(); g.area.min + vec2(60.0 + c * g.cw, 12.0 + (l as f32 + 0.5) * g.lh - v.scroll_top() as f32) }
+
+#[test]
+fn suggestions() {
+    let mut h = full("main.tex", 1100.0, 760.0); h.state_mut().s.buf = Buffer::new("\\section{A}\n\n"); h.state_mut().s.buf.sel = Sel::caret(Pos::new(1, 0)); h.run_steps(2);
+    ty(&mut h, "\\cref{"); assert!(h.state().s.view.popup_open()); h.run_steps(20); std::thread::sleep(std::time::Duration::from_millis(300)); h.run_steps(20); snap(&mut h, "editor-ac.png");
+    k(&mut h, N, Key::ArrowDown); k(&mut h, N, Key::Enter); let t = tx(&mut h); assert!(t.starts_with("\\section{A}\n\\cref{") && t.trim_end().ends_with('}') && t.len() > 22, "{t}"); assert!(!h.state().s.view.popup_open());
+    ty(&mut h, " \\begin{ite"); assert!(h.state().s.view.popup_open()); k(&mut h, N, Key::Tab); let t = tx(&mut h); assert!(t.contains("\\begin{itemize}\n    \\item \n\\end{itemize}"), "{t}");
+    ty(&mut h, "\\se"); assert!(h.state().s.view.popup_open()); k(&mut h, N, Key::Escape); assert!(!h.state().s.view.popup_open()); assert!(h.state().s.view.had_keys(), "keeps the focus");
+    k(&mut h, C, Key::Z); assert!(!tx(&mut h).contains("\\se\n"));
+    // click on an entry
+    ty(&mut h, "\\alp"); h.run_steps(12); assert!(h.state().s.view.popup_open()); let c = h.state_mut().s.buf.sel.head; let p = h.state().s.view.point(&h.state().s.buf, c).unwrap() + vec2(30.0, 20.0 + 22.0);
+    h.event(Event::PointerMoved(p)); h.run_steps(1); h.event(Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: true, modifiers: N }); h.run_steps(1); h.event(Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: false, modifiers: N }); h.run_steps(2);
+    let t = tx(&mut h); assert!(t.contains("$\\alpha$"), "{t}"); ty(&mut h, "x"); assert!(tx(&mut h).contains("alpha$x") || tx(&mut h).contains("alphax$"));
+}
+#[test]
+fn autocorrect_and_hint() {
+    let mut h = full("main.tex", 700.0, 400.0); h.state_mut().s.buf = Buffer::new(""); h.run_steps(2); ty(&mut h, "teh "); assert_eq!(tx(&mut h), "the ");
+    assert!(h.state().s.log.iter().any(|a| matches!(a, EditorAction::AutoInfo(s) if s.starts_with("teh → the")))); k(&mut h, N, Key::Backspace); assert_eq!(tx(&mut h), "teh "); assert!(h.state().s.log.contains(&EditorAction::AddWord("teh".into()))); assert!(!h.state().s.view.popup_open());
+    ty(&mut h, "xqzzt"); let f = h.state_mut(); let mut cx = EditorCx::new(&f.s.set); cx.lang = Some(&f.lang); let i = f.s.view.hint(&mut f.s.buf, &cx).unwrap(); assert_eq!(i.0, "+ Add “xqzzt” to dictionary"); let m = f.s.view.menu(&mut f.s.buf, &cx); assert_eq!(m.unknown.unwrap().1, "xqzzt");
+}
+#[test]
+fn find_bar() {
+    let mut h = full("main.tex", 684.0, 700.0); let f = h.state_mut(); f.find.open(&f.s.buf); h.run_steps(20); ty(&mut h, "the"); h.run_steps(2); k(&mut h, N, Key::Enter); k(&mut h, N, Key::Enter); h.run_steps(30); assert_eq!(h.state_mut().s.buf.selected().to_lowercase(), "the"); snap(&mut h, "editor-find.png");
+    k(&mut h, S, Key::Enter); ty(&mut h, "zzz"); h.run_steps(2); snap(&mut h, "editor-find-none.png"); assert!(!tx(&mut h).contains("thezzz")); k(&mut h, N, Key::Escape); h.run_steps(2); assert_eq!((h.state().find.is_open(), h.state().s.view.had_keys()), (false, true));
+}
+#[test]
+fn hover_cards() {
+    let mut h = full("main.tex", 1000.0, 760.0); let t = tx(&mut h); let at = |s: &str| { let i = t.find(s).unwrap(); let l = t[..i].matches('\n').count(); (l, (i - t[..i].rfind('\n').map_or(0, |k| k + 1)) as f32 + 3.5) };
+    let (l, _) = at("\\begin{abstract}"); h.state_mut().s.issues.insert(l, Issue { warn: false, msgs: vec![("Undefined control sequence.".into(), "l.3 ... the period for four lengths. Every \\valuee\n                                                  is the mean".into())] });
+    let (a, b) = at("\\cref{"); let p = spot(&h, a, b); h.event(Event::PointerMoved(p)); h.run_steps(5); assert!(!h.state().s.view.card_open()); wait(&mut h, "label card", |f| f.s.view.card_open()); h.run_steps(20); snap(&mut h, "editor-hover-ref.png");
+    k(&mut h, N, Key::ArrowDown); assert!(!h.state().s.view.card_open(), "a key closes it");
+    let p = spot(&h, l, 5.0); h.event(Event::PointerMoved(p)); h.run_steps(90); assert!(!h.state().s.view.card_open(), "nothing before 2 s"); h.event(Event::PointerMoved(p + vec2(1.0, 0.0))); h.run_steps(45); assert!(h.state().s.view.card_open(), "message after 2 s"); snap(&mut h, "editor-hover-err.png");
+    let q = spot(&h, l + 9, 60.0); h.event(Event::PointerMoved(q)); h.run_steps(40); assert!(!h.state().s.view.card_open(), "gone on another line");
+}
+#[test]
+fn marks() {
+    let mut h = full("main.tex", 700.0, 700.0); let f = h.state_mut(); let was = f.s.buf.snapshot(); let t = f.s.buf.text().replace("damping", "DAMPING of").replace("\\maketitle\n", ""); rc_text::diff::set_text(&mut f.s.buf, &t); f.marks.changed(&was, &f.s.buf);
+    let r = |id: &str, kind, a: (usize, usize), b: (usize, usize), text: &str, selected| ReviewMark { id: id.into(), kind, a: Pos::new(a.0, a.1), b: Pos::new(b.0, b.1), text: text.into(), selected, author: "A. Author".into(), color: Color32::from_rgb(240, 136, 62), when: "22/12/2026".into(), note: "1 reply".into() };
+    f.s.review = vec![r("c", ReviewKind::Comment, (3, 7), (3, 18), "Which one?", false), r("i", ReviewKind::Ins, (4, 8), (4, 17), "new", false), r("d", ReviewKind::Del, (5, 6), (5, 6), "yesterday and the day before that one", false)];
+    let i = t.find("simple").unwrap(); f.gr = vec![rc_lang::grammar::GrItem { a: i, find: "simple".into(), replace: "plain".into(), why: "Style".into(), kind: "style".into() }]; h.run_steps(3); snap(&mut h, "editor-marks.png");
+    let p = spot(&h, 3, 10.0); h.event(Event::PointerMoved(p)); h.run_steps(40); assert!(h.state().s.view.card_open()); snap(&mut h, "editor-hover-review.png");
+    let f = h.state_mut(); let mut cx = EditorCx::new(&f.s.set); cx.grammar = Some(&mut f.gr); assert_eq!(f.s.view.apply_grammar(&mut f.s.buf, &mut cx, 0), vec![EditorAction::Changed]); assert!(f.gr.is_empty()); assert!(tx(&mut h).contains("plain pendulum"));
 }
