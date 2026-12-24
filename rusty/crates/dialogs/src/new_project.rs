@@ -35,6 +35,8 @@ impl NewProjectDlg {
         if let Some(c) = &mut self.confirm { match c.ui(ctx) { DlgResult::Open => {} DlgResult::Cancel => self.confirm = None, DlgResult::Ok(_) => { self.confirm = None; self.create(ctx, true, out); } } if r == DlgResult::Cancel { r = DlgResult::Open; } }
         r
     }
+    /// The project is being created, or a native dialog is open.
+    pub fn busy(&self) -> bool { self.busy || self.picking }
     fn tpl(&self) -> Option<&Template> { self.tpls.iter().flatten().find(|t| t.dir == self.sel) }
     /// Values of the chosen template; what was typed as title, subtitle and date stays.
     fn fill(&mut self, s: &Settings) {

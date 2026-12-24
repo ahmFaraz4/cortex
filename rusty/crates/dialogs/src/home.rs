@@ -19,7 +19,8 @@ pub enum HomeAction { /// a project of the list; its folder existed a moment ago
 pub enum TexState { #[default] Checking, Found(String), Missing }
 pub struct HomeCx<'a> { pub settings: &'a mut Settings, pub update: &'a Status, /// the app's icon, 38 × 38
     pub icon: Option<TextureId>, /// another dialog lies above Home
-    pub covered: bool }
+    pub covered: bool, /// offer "Get from Overleaf"
+    pub overleaf: bool }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Filter { All, Overleaf, Local }
@@ -82,6 +83,12 @@ impl Home {
     /// The folder of a project is gone: asks for its new place. `open`: open it afterwards. Several are asked one after another.
     pub fn relocate(&mut self, path: &str, open: bool) { self.queue.push_back((path.into(), open)); }
     pub fn dialog_open(&self) -> bool { self.copy.is_some() || self.reloc.is_some() }
+    /// A project is being copied.
+    pub fn busy(&self) -> bool { self.copy.as_ref().is_some_and(|c| c.n.is_some()) }
+    /// Closes the dialogs of Home (not while copying).
+    pub fn cancel(&mut self) { if !self.busy() { self.copy = None; self.reloc = None; } }
+    /// Looks for something on a thread.
+    pub fn loading(&self) -> bool { self.checking.is_some() || !self.queue.is_empty() || self.reloc.as_ref().is_some_and(|r| r.busy) }
 
     /// Draws Home into the whole of `ui`.
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut HomeCx) -> Vec<HomeAction> {
@@ -103,7 +110,7 @@ impl Home {
         if let Some(i) = cx.icon { p.image(i, Rect::from_min_size(pos2(x, y + 27.5), Vec2::splat(38.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE); }
         p.text(pos2(x + 49.0, y + 38.0), Align2::LEFT_CENTER, rc_core::APP, font_w(17.0, 700), t.ink);
         let g = elided(&p, &format!("LaTeX with live PDF · v{}", rc_core::VERSION), font(11.5), t.mut_(), 174.0); p.galley(pos2(x + 49.0, y + 59.0 - g.size().y / 2.0), g, t.mut_());
-        for (i, (id, icon, b, s, a)) in [("new", icons::PLUS, "New project", "From a template", HomeAction::NewProject), ("openFolder", icons::FOLDER, "Open folder", "Any folder with a .tex file", HomeAction::OpenFolder), ("overleaf", DL, "Get from Overleaf", "Paste a project link", HomeAction::Overleaf)].into_iter().enumerate() {
+        for (i, (id, icon, b, s, a)) in [("new", icons::PLUS, "New project", "From a template", HomeAction::NewProject), ("openFolder", icons::FOLDER, "Open folder", "Any folder with a .tex file", HomeAction::OpenFolder), ("overleaf", DL, "Get from Overleaf", "Paste a project link", HomeAction::Overleaf)].into_iter().take(if cx.overleaf { 3 } else { 2 }).enumerate() {
             let q = Rect::from_min_size(pos2(x, y + 89.3 + 59.5 * i as f32), vec2(223.0, 53.5)); let resp = ui.interact(q, Id::unique(("home-act", i)), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
             resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, b)); self.name(id, q);
             let pri = i == 0; let h = ui.ctx().animate_bool_with_time(resp.id, resp.hovered(), 0.15); let q = if resp.is_pointer_button_down_on() { q.scale_from_center(0.98) } else { q };

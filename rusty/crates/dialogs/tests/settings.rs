@@ -19,7 +19,7 @@ fn open(style: &str, tab: Tab, f: impl FnOnce(&mut St)) -> H {
     win(style, [1440.0, 900.0], st, move |ui, st| {
         let ctx = ui.ctx().clone(); if std::mem::take(&mut first) { let mut d = SettingsDlg::new(&ctx, &st.s, st.project.clone()); d.open_tab(st.tab); st.dlg = Some(d); }
         st.up.poll(); let n = st.ev.len();
-        if let Some(d) = &mut st.dlg { let mut cx = SettingsCx { settings: &mut st.s, updater: &mut st.up, words: st.lang.user_words().len(), token: st.token, account: &st.acc }; match d.ui(&ctx, &mut cx, &mut st.ev) { DlgResult::Open => {} DlgResult::Cancel => { st.dlg = None; st.cancelled = true; } DlgResult::Ok(s) => { st.dlg = None; st.saved = Some(s); } } }
+        if let Some(d) = &mut st.dlg { let mut cx = SettingsCx { settings: &mut st.s, updater: &mut st.up, words: st.lang.user_words().len(), token: st.token, account: &st.acc, overleaf: true }; match d.ui(&ctx, &mut cx, &mut st.ev) { DlgResult::Open => {} DlgResult::Cancel => { st.dlg = None; st.cancelled = true; } DlgResult::Ok(s) => { st.dlg = None; st.saved = Some(s); } } }
         for e in st.ev[n..].iter() { match e { SettingsEvent::Look => rc_ui::set_theme(&ctx, rc_ui::Theme::from_settings(&st.s, true)), SettingsEvent::OpenDictionary => st.dict = Some(DictDlg::default()), _ => {} } }
         if let Some(d) = &mut st.dict && d.ui(&ctx, &st.lang) != DlgResult::Open { st.dict = None; }
     })

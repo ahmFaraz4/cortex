@@ -13,9 +13,10 @@ pub enum Imported { /// ready to open
 enum Msg { /// project folder, from a .zip, what was found
     Found(PathBuf, bool, Box<Analysis>), Parent(String), None, Unpacking, Failed(String), Done(Result<String, String>) }
 struct Review { dir: PathBuf, zip: bool, a: Analysis, main: String, engine: String, junk: bool }
-pub struct ImportDlg { review: Option<Review>, busy: bool, jobs: Jobs<Msg>, sys: Sys }
+pub struct ImportDlg { /// offer "Overleaf project, kept in sync"
+    pub overleaf: bool, review: Option<Review>, busy: bool, jobs: Jobs<Msg>, sys: Sys }
 impl ImportDlg {
-    pub fn new(ctx: &Context, sys: Sys) -> Self { ImportDlg { review: None, busy: false, jobs: Jobs::new(frame::waker(ctx)), sys } }
+    pub fn new(ctx: &Context, sys: Sys) -> Self { ImportDlg { overleaf: true, review: None, busy: false, jobs: Jobs::new(frame::waker(ctx)), sys } }
     pub fn ui(&mut self, ctx: &Context, s: &mut Settings, out: &mut Vec<HomeAction>) -> DlgResult<Imported> {
         let mut done = None;
         for m in self.jobs.poll() { match m {
@@ -28,13 +29,15 @@ impl ImportDlg {
         if let Some(p) = done { frame::fade_out(ctx, "import-review"); return DlgResult::Ok(Imported::Open(p)); }
         if self.review.is_some() { self.review(ctx) } else { self.choose(ctx, s) }
     }
+    /// Unpacks, looks into the folder, or a native dialog is open.
+    pub fn busy(&self) -> bool { self.busy }
     fn choose(&mut self, ctx: &Context, s: &Settings) -> DlgResult<Imported> {
-        let busy = self.busy;
+        let (busy, ol) = (self.busy, self.overleaf);
         frame::run(ctx, "import", frame::WIDE, |d| {
             d.head("Import project", "Bring in a LaTeX project from VS Code, Overleaf, TeXstudio or any folder. rustyCortex finds the main document and the right compiler; your files stay as they are.");
             let hit = d.body(|ui| { let mut hit = None; let w = (ui.available_width() - 12.0) / 2.0;
                 ui.horizontal_top(|ui| { if card(ui, w, 66.0, icons::FOLDER, "Project folder", "e.g. a VS Code / TeXstudio project. Opened where it is — VS Code keeps working with it.", !busy) { hit = Some(0); } ui.add_space(12.0); if card(ui, w, 66.0, ZIP, "Overleaf .zip", "Overleaf → Menu → Download → Source. Unpacked into a new folder you choose.", !busy) { hit = Some(1); } });
-                ui.add_space(12.0); if card(ui, 2.0 * w + 12.0, 51.0, SYNC, "Overleaf project, kept in sync", "Work locally in rustyCortex, exchange changes with colleagues on Overleaf at the click of a button (Overleaf Git integration).", !busy) { hit = Some(2); } hit });
+                if !ol { return hit; } ui.add_space(12.0); if card(ui, 2.0 * w + 12.0, 51.0, SYNC, "Overleaf project, kept in sync", "Work locally in rustyCortex, exchange changes with colleagues on Overleaf at the click of a button (Overleaf Git integration).", !busy) { hit = Some(2); } hit });
             match hit { Some(0) => self.folder(s), Some(1) => self.zip(s), Some(_) => return DlgResult::Ok(Imported::Overleaf), None => {} }
             if d.foot(&[B::new("Back").enabled(!busy)]).is_some() { DlgResult::Cancel } else { DlgResult::Open }
         }, |c| c.any() && !busy)

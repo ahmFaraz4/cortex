@@ -17,7 +17,7 @@ fn start(style: &str, d: &Path, sys: Sys) -> H {
         let home = st.home.get_or_insert_with(|| { let mut h = Home::new(ui.ctx(), "", st.sys.clone()); h.names = Some(vec![]); h });
         home.set_tex(TexState::Found("TeX Live 2025".into()));
         let r = ui.ctx().content_rect(); let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(r.min + vec2(0.0, 46.0), r.max)));
-        let a = home.ui(&mut u, &mut HomeCx { settings: &mut st.s, update: &st.up, icon: None, covered: false }); st.got.extend(a);
+        let a = home.ui(&mut u, &mut HomeCx { settings: &mut st.s, update: &st.up, icon: None, covered: false, overleaf: true }); st.got.extend(a);
     });
     for _ in 0..60 { h.step(); std::thread::sleep(std::time::Duration::from_millis(5)); } h
 }

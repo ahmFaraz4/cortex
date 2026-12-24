@@ -17,7 +17,8 @@ pub enum Account { #[default] Checking, /// e-mail, may be empty
     Unknown }
 pub struct SettingsCx<'a> { pub settings: &'a mut Settings, pub updater: &'a mut Updater, /// number of own words
     pub words: usize, /// a Git token is stored
-    pub token: bool, pub account: &'a Account }
+    pub token: bool, pub account: &'a Account, /// this build can sync with Overleaf
+    pub overleaf: bool }
 /// Things to do at once, while the dialog stays open.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingsEvent { /// theme, style, scheme or font size changed (also back on Cancel): set the theme again
@@ -54,7 +55,12 @@ impl SettingsDlg {
             match d.foot(&[B::new("Cancel"), B::pri("Save")]) { Some(0) => DlgResult::Cancel, Some(_) => DlgResult::Ok(()), None => DlgResult::Open }
         }, |c| c.any());
         match r { DlgResult::Open => DlgResult::Open, DlgResult::Ok(()) => DlgResult::Ok(self.save(cx.settings)),
-            DlgResult::Cancel => { let s = &mut *cx.settings; let look = |s: &Settings| (s.theme.clone(), s.ui_dark.clone(), s.ui_light.clone(), s.ed_scheme.clone(), s.ed_font); if look(s) != look(&self.snap) { (s.theme, s.ui_dark, s.ui_light, s.ed_scheme, s.ed_font) = look(&self.snap); out.push(SettingsEvent::Look); } DlgResult::Cancel } }
+            DlgResult::Cancel => { if self.cancel(cx.settings) { out.push(SettingsEvent::Look); } DlgResult::Cancel } }
+    }
+    /// Puts the look back that was there when the dialog opened (it is shown live). True if it had changed. `ui` does it itself.
+    pub fn cancel(&self, s: &mut Settings) -> bool {
+        let look = |s: &Settings| (s.theme.clone(), s.ui_dark.clone(), s.ui_light.clone(), s.ed_scheme.clone(), s.ed_font); let old = look(&self.snap); if look(s) == old { return false; }
+        (s.theme, s.ui_dark, s.ui_light, s.ed_scheme, s.ed_font) = old; true
     }
     /// The look is stored already; everything else of the form is taken over now.
     fn save(&self, s: &mut Settings) -> SettingsSaved {
@@ -110,6 +116,7 @@ impl SettingsDlg {
     }
     fn overleaf(&mut self, ui: &mut Ui, cx: &SettingsCx, out: &mut Vec<SettingsEvent>) {
         let t = th(ui.ctx());
+        if !cx.overleaf { frame::hint(ui, "Overleaf sync, comments and tracked changes are not part of this test version of rustyCortex yet."); return; }
         frame::fld(ui, "Git token", |ui| {
             let b = [B::new(if cx.token { "Replace token…" } else { "Enter token…" }), B::ghost("Remove")];
             match frame::row(ui, if cx.token { "✓ Token saved (encrypted)" } else { "No token saved" }, if cx.token { t.ok } else { t.mut_() }, &b[..1 + usize::from(cx.token)]) { Some(0) => out.push(SettingsEvent::EnterToken), Some(_) => out.push(SettingsEvent::RemoveToken), None => {} }
