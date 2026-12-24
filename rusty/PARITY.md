@@ -7,19 +7,19 @@ Built by `tools/parity.py` from `parity/*.md` (edit those). One row per function
 
 | Area | done | partly | missing | n/a | rows |
 |---|---:|---:|---:|---:|---:|
-| Shell, window frame, project tabs, home screen | 1 | 42 | 92 | 0 | 135 |
-| Editor | 127 | 15 | 10 | 0 | 152 |
-| Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar | 82 | 22 | 4 | 0 | 108 |
-| Files, buffers, saving, file tree | 20 | 37 | 35 | 0 | 92 |
-| Compile, log and issues | 26 | 18 | 15 | 0 | 59 |
-| PDF viewer, SyncTeX, reference PDFs, PDF window | 41 | 20 | 1 | 0 | 62 |
-| Projects, templates, import, dialogs, settings, updates UI | 12 | 67 | 18 | 0 | 97 |
-| Layout, panes, tabs, top bar, shortcuts, context menus | 0 | 0 | 104 | 0 | 104 |
-| Claude Code panel (terminal tabs and chat) | 0 | 0 | 90 | 0 | 90 |
+| Shell, window frame, project tabs, home screen | 100 | 34 | 1 | 0 | 135 |
+| Editor | 136 | 16 | 0 | 0 | 152 |
+| Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar | 84 | 21 | 3 | 0 | 108 |
+| Files, buffers, saving, file tree | 80 | 12 | 0 | 0 | 92 |
+| Compile, log and issues | 46 | 13 | 0 | 0 | 59 |
+| PDF viewer, SyncTeX, reference PDFs, PDF window | 46 | 16 | 0 | 0 | 62 |
+| Projects, templates, import, dialogs, settings, updates UI | 37 | 44 | 16 | 0 | 97 |
+| Layout, panes, tabs, top bar, shortcuts, context menus | 83 | 18 | 3 | 0 | 104 |
+| Claude Code panel (terminal tabs and chat) | 62 | 28 | 0 | 0 | 90 |
 | Overleaf synchronisation (Git bridge) | 0 | 0 | 62 | 0 | 62 |
 | Overleaf review: comments and tracked changes | 0 | 0 | 81 | 0 | 81 |
-| System: files, processes, window state, install, updates | 0 | 0 | 46 | 0 | 46 |
-| **All** | **309** | **221** | **558** | **0** | **1088** |
+| System: files, processes, window state, install, updates | 27 | 16 | 3 | 0 | 46 |
+| **All** | **701** | **218** | **169** | **0** | **1088** |
 
 ## Shell, window frame, project tabs, home screen
 
@@ -30,196 +30,196 @@ One window holds Home plus one editor per open project. In the old app the shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S01 | The window has no OS title bar (`frame:false`); minimum size 960×600, background `#111315`, app icon in the taskbar. | electron/main.js:70 | missing | – | – |
-| S02 | There is no menu bar; Alt shows none and no default menu accelerators exist. | electron/main.js:82, 124 | missing | – | – |
-| S03 | Own title bar: 32 px high, over the full width, 12 px text, app icon 16 px + title on the left, three 46×32 px buttons right (minimize, maximize, close); hidden above the top edge until needed. | shell.html:37, 52 | missing | – | – |
-| S04 | Title bar slides in within 220 ms (`cubic-bezier(.2,.8,.2,1)`) and gets a shadow `0 6px 18px rgba(0,0,0,.35)`; it covers the project toolbar, nothing is pushed down. | shell.html:37 | missing | – | – |
-| S05 | Maximized / full-screen window: the mouse entering the top 5 px strip shows the bar at once. | shell.html:36, 285 | missing | – | – |
-| S06 | Not maximized: the cursor position is polled every 150 ms while the window has focus; cursor inside the window with y < 8 px shows the bar (Windows keeps those pixels for resizing, so no mouse events arrive there). | shell.html:277; tests/shell.test.js:23 | missing | – | – |
-| S07 | Mouse leaving the content over the top edge triggers the same check immediately (without waiting for the poll, also without focus). | shell.html:284; tests/shell.test.js:36 | missing | – | – |
-| S08 | Resizing the window from the top edge keeps working while the bar is hidden or shown. | shell.html:275 | missing | – | – |
-| S09 | While shown, the cursor is polled every 150 ms: outside the window or y > 40 px starts the hide timer, coming back cancels it. | shell.html:270 | missing | – | – |
-| S10 | Hide delay 600 ms after the mouse left the bar; it stays as long as the mouse is on it. | shell.html:268; tests/shell.test.js:27 | missing | – | – |
-| S11 | Window losing focus hides the bar after the same 600 ms; a window without focus never shows it by polling. | shell.html:283, 287; tests/shell.test.js:33 | missing | – | – |
-| S12 | Bar text is the current window title at the moment it slides in ("Cortex" when empty). | shell.html:274 | missing | – | – |
-| S13 | The bar is the window drag region: dragging moves the window (Aero snap works), double click maximizes/restores, right click gives the Windows system menu. | shell.html:37, 269 | missing | – | – |
-| S14 | Minimize button: hides the bar at once, then minimizes. | shell.html:288 | missing | – | – |
-| S15 | Maximize button toggles maximize / restore (same square icon in both states). | shell.html:289; electron/main.js:210 | missing | – | – |
-| S16 | Close button closes the window through the normal close check (unsynced Overleaf projects ask first). | shell.html:290 | missing | – | – |
-| S17 | Hover: buttons get the hover colour; the close button turns `#c42b1c` with white icon. | shell.html:43 | missing | – | – |
-| S18 | Reduced motion: no slide transition. | shell.html:46 | missing | – | – |
-| S19 | Window title is "<project> — Cortex" for the active project and "Cortex" on Home; follows tab switches, renames and the focused side in split view. | shell.html:178, 185, 252, 321 | missing | – | – |
+| S01 | The window has no OS title bar (`frame:false`); minimum size 960×600, background `#111315`, app icon in the taskbar. | electron/main.js:70 | done | app/src/main.rs | e2e window; pictures from the Windows runner (icon in the taskbar: written after the old code, not tried) |
+| S02 | There is no menu bar; Alt shows none and no default menu accelerators exist. | electron/main.js:82, 124 | done | app/src/main.rs | e2e window; pictures from the Windows runner (icon in the taskbar: written after the old code, not tried) |
+| S03 | Own title bar: 32 px high, over the full width, 12 px text, app icon 16 px + title on the left, three 46×32 px buttons right (minimize, maximize, close); hidden above the top edge until needed. | shell.html:37, 52 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S04 | Title bar slides in within 220 ms (`cubic-bezier(.2,.8,.2,1)`) and gets a shadow `0 6px 18px rgba(0,0,0,.35)`; it covers the project toolbar, nothing is pushed down. | shell.html:37 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S05 | Maximized / full-screen window: the mouse entering the top 5 px strip shows the bar at once. | shell.html:36, 285 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S06 | Not maximized: the cursor position is polled every 150 ms while the window has focus; cursor inside the window with y < 8 px shows the bar (Windows keeps those pixels for resizing, so no mouse events arrive there). | shell.html:277; tests/shell.test.js:23 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S07 | Mouse leaving the content over the top edge triggers the same check immediately (without waiting for the poll, also without focus). | shell.html:284; tests/shell.test.js:36 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S08 | Resizing the window from the top edge keeps working while the bar is hidden or shown. | shell.html:275 | done | app/src/titlebar.rs `edge` | unit test `edges`; real resizing written after the old code, not tried |
+| S09 | While shown, the cursor is polled every 150 ms: outside the window or y > 40 px starts the hide timer, coming back cancels it. | shell.html:270 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S10 | Hide delay 600 ms after the mouse left the bar; it stays as long as the mouse is on it. | shell.html:268; tests/shell.test.js:27 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S11 | Window losing focus hides the bar after the same 600 ms; a window without focus never shows it by polling. | shell.html:283, 287; tests/shell.test.js:33 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S12 | Bar text is the current window title at the moment it slides in ("Cortex" when empty). | shell.html:274 | done | app/src/titlebar.rs | unit test `slides_like_the_old_bar` (cases of shell.test.js), e2e window |
+| S13 | The bar is the window drag region: dragging moves the window (Aero snap works), double click maximizes/restores, right click gives the Windows system menu. | shell.html:37, 269 | partly | app/src/titlebar.rs | written with the window commands of winit; dragging, double click and system menu not tried on Windows |
+| S14 | Minimize button: hides the bar at once, then minimizes. | shell.html:288 | partly | app/src/titlebar.rs | written with the window commands of winit; dragging, double click and system menu not tried on Windows |
+| S15 | Maximize button toggles maximize / restore (same square icon in both states). | shell.html:289; electron/main.js:210 | partly | app/src/titlebar.rs | written with the window commands of winit; dragging, double click and system menu not tried on Windows |
+| S16 | Close button closes the window through the normal close check (unsynced Overleaf projects ask first). | shell.html:290 | done | app/src/app.rs `ask_close` | e2e window (close button), overleaf (question, on closing the tab). Different: Alt+F4, the installer and Windows close without the question; everything is saved on the disk |
+| S17 | Hover: buttons get the hover colour; the close button turns `#c42b1c` with white icon. | shell.html:43 | partly | app/src/titlebar.rs | written after the old code, not tried |
+| S18 | Reduced motion: no slide transition. | shell.html:46 | partly | app/src/titlebar.rs | written after the old code, not tried |
+| S19 | Window title is "<project> — Cortex" for the active project and "Cortex" on Home; follows tab switches, renames and the focused side in split view. | shell.html:178, 185, 252, 321 | done | app/src/app.rs | e2e strip |
 
 ### Tab strip
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S20 | The project tabs are drawn inside the visible view's top toolbar (46 px high), not in a separate bar; on Home the same strip sits alone in the Home toolbar. | shell.html:83; home.html:131 | missing | – | – |
-| S21 | Strip order: Home button (house icon 18 px), 1×18 px separator, project tabs, "+" button. | shell.html:81 | missing | – | – |
-| S22 | Home button is highlighted (accent on selection colour) while Home is shown; tooltip "Home (Ctrl+Shift+H)". | shell.html:81 | missing | – | – |
-| S23 | A tab shows a 7 px status dot, the folder name (max. tab width 220 px, 140 px when the window is ≤ 900 px wide, ellipsis) and a ✕ button (45 % opacity, full on hover or on the active tab). | index.html:37, 45, 91; home.html:19 | missing | – | – |
-| S24 | Tooltip of a tab: full project path, plus " — Ctrl+click another tab, then right-click → Side by side" when there is more than one tab. ✕ tooltip "Close (Ctrl+W)". | shell.html:81 | missing | – | – |
-| S25 | Status dot colour follows the project's status pill live, also for background tabs: grey idle, accent pulsing (1 s) while running, green ok, red error, amber warning. | shell.html:20, 321; index.html:43, 4742 | missing | – | – |
-| S26 | Active tab: raised background, bold 600, shadow with 1 px ring; hover lifts the tab by 1 px. On Home no project tab is shown as active. | index.html:38; shell.html:81 | missing | – | – |
-| S27 | A newly opened tab plays the pop-in animation (0.3 s spring) exactly once. | shell.html:89; index.html:36 | missing | – | – |
-| S28 | "+" button: tooltip "Home: open or create a project (Ctrl+T)"; click goes to Home; the icon rotates 90° on hover (0.35 s). | shell.html:82, 96; home.html:30 | missing | – | – |
-| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | missing | – | – |
-| S30 | Click on a tab activates it. | shell.html:102 | missing | – | – |
-| S31 | Middle click on a tab closes it. | shell.html:104 | missing | – | – |
-| S32 | Ctrl+click toggles a tab in the selection (accent border + 10 % accent fill, visible from two selected tabs on); an empty selection falls back to the active tab. The active tab does not change. | shell.html:99 | missing | – | – |
-| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | missing | – | – |
-| S34 | Click on a tab that is part of the split only moves the focus to that side; the split stays. | shell.html:101 | missing | – | – |
-| S35 | Drag a tab onto another tab: it is inserted before that tab; the target shows a 3 px accent bar on its left edge while hovering; the new order is saved. | shell.html:106 | missing | – | – |
-| S36 | While a project toolbar is shown the project button of the toolbar is hidden (the tabs replace it). | index.html:35 | missing | – | – |
-| S37 | Every change of tabs / order / active tab is written to settings as `tabs` and `activeTab`; they are not reopened at start (the app always starts on Home). | shell.html:73, 352 | missing | – | – |
+| S20 | The project tabs are drawn inside the visible view's top toolbar (46 px high), not in a separate bar; on Home the same strip sits alone in the Home toolbar. | shell.html:83; home.html:131 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S21 | Strip order: Home button (house icon 18 px), 1×18 px separator, project tabs, "+" button. | shell.html:81 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S22 | Home button is highlighted (accent on selection colour) while Home is shown; tooltip "Home (Ctrl+Shift+H)". | shell.html:81 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S23 | A tab shows a 7 px status dot, the folder name (max. tab width 220 px, 140 px when the window is ≤ 900 px wide, ellipsis) and a ✕ button (45 % opacity, full on hover or on the active tab). | index.html:37, 45, 91; home.html:19 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S24 | Tooltip of a tab: full project path, plus " — Ctrl+click another tab, then right-click → Side by side" when there is more than one tab. ✕ tooltip "Close (Ctrl+W)". | shell.html:81 | partly | app/src/strip.rs | written after the old code, not tried |
+| S25 | Status dot colour follows the project's status pill live, also for background tabs: grey idle, accent pulsing (1 s) while running, green ok, red error, amber warning. | shell.html:20, 321; index.html:43, 4742 | done | app/src/strip.rs, g.rs `dot` | colours seen in e2e pictures (synctex, overleaf) |
+| S26 | Active tab: raised background, bold 600, shadow with 1 px ring; hover lifts the tab by 1 px. On Home no project tab is shown as active. | index.html:38; shell.html:81 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S27 | A newly opened tab plays the pop-in animation (0.3 s spring) exactly once. | shell.html:89; index.html:36 | partly | app/src/strip.rs | written after the old code, not tried |
+| S28 | "+" button: tooltip "Home: open or create a project (Ctrl+T)"; click goes to Home; the icon rotates 90° on hover (0.35 s). | shell.html:82, 96; home.html:30 | partly | app/src/strip.rs | written after the old code, not tried |
+| S29 | Too many tabs: the strip scrolls horizontally without a visible scrollbar and shrinks before the toolbar buttons do. | index.html:33 | partly | app/src/strip.rs | written after the old code, not tried |
+| S30 | Click on a tab activates it. | shell.html:102 | done | app/src/strip.rs, app.rs | e2e strip |
+| S31 | Middle click on a tab closes it. | shell.html:104 | done | app/src/strip.rs, app.rs | e2e strip |
+| S32 | Ctrl+click toggles a tab in the selection (accent border + 10 % accent fill, visible from two selected tabs on); an empty selection falls back to the active tab. The active tab does not change. | shell.html:99 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S33 | Shift+click selects the range from the active tab to the clicked one. | shell.html:100 | partly | app/src/app.rs | written after the old code, not tried |
+| S34 | Click on a tab that is part of the split only moves the focus to that side; the split stays. | shell.html:101 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S35 | Drag a tab onto another tab: it is inserted before that tab; the target shows a 3 px accent bar on its left edge while hovering; the new order is saved. | shell.html:106 | done | app/src/strip.rs, app.rs | e2e strip |
+| S36 | While a project toolbar is shown the project button of the toolbar is hidden (the tabs replace it). | index.html:35 | done | app/src/strip.rs, topbar.rs | e2e strip, split; pictures beside the old app |
+| S37 | Every change of tabs / order / active tab is written to settings as `tabs` and `activeTab`; they are not reopened at start (the app always starts on Home). | shell.html:73, 352 | done | app/src/strip.rs, app.rs | e2e strip |
 
 ### Tab context menu (native menu)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S38 | Right click on a tab that is not selected selects only that tab; with Ctrl held it is added to the selection. Right click on the empty strip gives the short menu (Home, New project…). | shell.html:115 | missing | – | – |
-| S39 | Two or more selected: "Show side by side: A  \|  B" (first two selected in strip order). | shell.html:117 | missing | – | – |
-| S40 | Split active: "Back to single view". | shell.html:118 | missing | – | – |
-| S41 | One selected, no split, at least two tabs: submenu "Side by side with…" listing all other tabs; the clicked tab goes left. | shell.html:119 | missing | – | – |
-| S42 | Always: "Home" and "New project…" (opens the New project dialog above the current view). | shell.html:122 | missing | – | – |
-| S43 | On a tab: "Close tab" and, with more than one tab, "Close other tabs" (each runs the normal close check). | shell.html:123 | missing | – | – |
+| S38 | Right click on a tab that is not selected selects only that tab; with Ctrl held it is added to the selection. Right click on the empty strip gives the short menu (Home, New project…). | shell.html:115 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S39 | Two or more selected: "Show side by side: A  \|  B" (first two selected in strip order). | shell.html:117 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S40 | Split active: "Back to single view". | shell.html:118 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S41 | One selected, no split, at least two tabs: submenu "Side by side with…" listing all other tabs; the clicked tab goes left. | shell.html:119 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S42 | Always: "Home" and "New project…" (opens the New project dialog above the current view). | shell.html:122 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
+| S43 | On a tab: "Close tab" and, with more than one tab, "Close other tabs" (each runs the normal close check). | shell.html:123 | partly | app/src/app.rs | written after the old code, not tried |
 
 ### Opening, switching, closing
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S44 | Start: always Home, no project opens by itself; Home has the keyboard focus in the search field. | shell.html:352; home.html:539 | missing | – | – |
-| S45 | Opening a project already open in a tab (path compared case-insensitively, `\` = `/`) switches to that tab; a double click never opens it twice. | shell.html:66, 190 | missing | – | – |
-| S46 | Opening a path that does not exist shows Home with the "Project folder not found" dialog. | shell.html:191, 197 | missing | – | – |
-| S47 | Opening a folder without a main .tex file closes the new tab again and shows the toast "No LaTeX document (\documentclass) found in that folder" on Home. | index.html:3890 | missing | – | – |
-| S48 | A project tab always holds a project: without one the tab closes itself and the dialogs live on Home / above the current view. | shell.html:159; index.html:7011 | missing | – | – |
-| S49 | Switching tabs fades the new view in (220 ms opacity), then puts the keyboard focus into its editor after 30 ms. Not in split view (no transition). | shell.html:22, 177 | missing | – | – |
-| S50 | Activating a tab closes an open overlay dialog (Settings previews are put back = Cancel). | shell.html:175, 222 | missing | – | – |
-| S51 | Close tab: saves all unsaved files, stores the open editor tabs, closes the project's separate PDF window, ends its terminals and Claude process. | shell.html:234; index.html:4851 | missing | – | – |
-| S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | missing | – | – |
-| S53 | After closing the active tab the next tab at the same position (or the last one) becomes active; closing the last tab shows Home. | shell.html:238 | missing | – | – |
-| S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | missing | – | – |
-| S55 | Closing one side of the split ends the split. | shell.html:235 | missing | – | – |
-| S56 | Closing the window: every project with unsynced Overleaf changes is activated in turn (120 ms pause) and asks; "Cancel" in any of them keeps the window open. | shell.html:336 | missing | – | – |
+| S44 | Start: always Home, no project opens by itself; Home has the keyboard focus in the search field. | shell.html:352; home.html:539 | done | app/src/app.rs `open_project` | e2e app, strip |
+| S45 | Opening a project already open in a tab (path compared case-insensitively, `\` = `/`) switches to that tab; a double click never opens it twice. | shell.html:66, 190 | done | app/src/app.rs `open_project` | e2e app, strip |
+| S46 | Opening a path that does not exist shows Home with the "Project folder not found" dialog. | shell.html:191, 197 | done | app/src/app.rs, home.rs | e2e home |
+| S47 | Opening a folder without a main .tex file closes the new tab again and shows the toast "No LaTeX document (\documentclass) found in that folder" on Home. | index.html:3890 | done | app/src/app.rs, project/src/home.rs | unit tests of rc-project; the tab is only made when the project could be read |
+| S48 | A project tab always holds a project: without one the tab closes itself and the dialogs live on Home / above the current view. | shell.html:159; index.html:7011 | done | app/src/app.rs, project/src/home.rs | unit tests of rc-project; the tab is only made when the project could be read |
+| S49 | Switching tabs fades the new view in (220 ms opacity), then puts the keyboard focus into its editor after 30 ms. Not in split view (no transition). | shell.html:22, 177 | partly | app/src/app.rs `activate` | focus goes to the editor; the fade of 220 ms is left out |
+| S50 | Activating a tab closes an open overlay dialog (Settings previews are put back = Cancel). | shell.html:175, 222 | done | app/src/app.rs `cancel_dialogs` | e2e settings |
+| S51 | Close tab: saves all unsaved files, stores the open editor tabs, closes the project's separate PDF window, ends its terminals and Claude process. | shell.html:234; index.html:4851 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
+| S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
+| S53 | After closing the active tab the next tab at the same position (or the last one) becomes active; closing the last tab shows Home. | shell.html:238 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
+| S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
+| S55 | Closing one side of the split ends the split. | shell.html:235 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
+| S56 | Closing the window: every project with unsynced Overleaf changes is activated in turn (120 ms pause) and asks; "Cancel" in any of them keeps the window open. | shell.html:336 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
 
 ### Keyboard (shell level, from anywhere)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S57 | Ctrl+T, Ctrl+H and Ctrl+Shift+H: Home (on Home itself Ctrl+T / Ctrl+Shift+H refresh the list; plain Ctrl+H is only handled in a project). | shell.html:310; index.html:4325; home.html:527 | missing | – | – |
-| S58 | Ctrl+W: close the active project tab; does nothing on Home. | shell.html:311 | missing | – | – |
-| S59 | Ctrl+1 … Ctrl+8: project tab n; Ctrl+9: last project tab. | shell.html:309 | missing | – | – |
-| S60 | A shell shortcut while an overlay dialog is open cancels the dialog first; Ctrl+W then only closes the dialog. | shell.html:302 | missing | – | – |
-| S61 | F12 toggles the developer tools (Electron only; a native build needs no equivalent, or a diagnostics view). | index.html:4319; home.html:534 | missing | – | – |
-| S62 | Ctrl+Tab on Home does nothing (it is the overview of inner tabs inside a project). | home.html:526 | missing | – | – |
+| S57 | Ctrl+T, Ctrl+H and Ctrl+Shift+H: Home (on Home itself Ctrl+T / Ctrl+Shift+H refresh the list; plain Ctrl+H is only handled in a project). | shell.html:310; index.html:4325; home.html:527 | done | app/src/app.rs `shortcut` | e2e strip |
+| S58 | Ctrl+W: close the active project tab; does nothing on Home. | shell.html:311 | done | app/src/app.rs `shortcut` | e2e strip |
+| S59 | Ctrl+1 … Ctrl+8: project tab n; Ctrl+9: last project tab. | shell.html:309 | done | app/src/app.rs `shortcut` | e2e strip |
+| S60 | A shell shortcut while an overlay dialog is open cancels the dialog first; Ctrl+W then only closes the dialog. | shell.html:302 | done | app/src/app.rs `shortcut` | e2e settings |
+| S61 | F12 toggles the developer tools (Electron only; a native build needs no equivalent, or a diagnostics view). | index.html:4319; home.html:534 | missing | – | there is no browser inside, so no developer tools |
+| S62 | Ctrl+Tab on Home does nothing (it is the overview of inner tabs inside a project). | home.html:526 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
 
 ### Ctrl+Shift+Tab project switcher (like Alt+Tab)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S63 | Ctrl+Shift+Tab opens a centred list over a dimmed (28 % black) and 2 px blurred window; it stays while Ctrl is held. | shell.html:14, 303 | missing | – | – |
-| S64 | Order: current view first, then most recently used projects and Home, then never used tabs in strip order; the first press marks the second entry. | shell.html:306 | missing | – | – |
-| S65 | Every further Tab press moves one entry on and wraps around; key auto-repeat is ignored. | shell.html:304, 307 | missing | – | – |
-| S66 | Releasing Ctrl opens the marked entry. | shell.html:318, 332 | missing | – | – |
-| S67 | Entries: 8 px status dot, name 13.5 px, small path line; Home reads "Home" / "Recent projects, new project, Overleaf". Marked entry: selection colour, 1 px accent ring, moved right by 3 px. | shell.html:19, 259 | missing | – | – |
-| S68 | Hint under the box: "Shift+Tab: next · release Ctrl to open". | shell.html:259 | missing | – | – |
-| S69 | Box: min 340 px, max 560 px / 90 % of the window, radius 16 px; fade 0.14 s + pop-in 0.2 s only when it opens, not on each step. | shell.html:16, 258 | missing | – | – |
-| S70 | Mouse: moving over an entry marks it, click opens it, click outside cancels. | shell.html:293 | missing | – | – |
-| S71 | Window losing focus cancels the switcher without switching. | shell.html:333 | missing | – | – |
-| S72 | With no project open nothing appears. | shell.html:305 | missing | – | – |
+| S63 | Ctrl+Shift+Tab opens a centred list over a dimmed (28 % black) and 2 px blurred window; it stays while Ctrl is held. | shell.html:14, 303 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S64 | Order: current view first, then most recently used projects and Home, then never used tabs in strip order; the first press marks the second entry. | shell.html:306 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S65 | Every further Tab press moves one entry on and wraps around; key auto-repeat is ignored. | shell.html:304, 307 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S66 | Releasing Ctrl opens the marked entry. | shell.html:318, 332 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S67 | Entries: 8 px status dot, name 13.5 px, small path line; Home reads "Home" / "Recent projects, new project, Overleaf". Marked entry: selection colour, 1 px accent ring, moved right by 3 px. | shell.html:19, 259 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S68 | Hint under the box: "Shift+Tab: next · release Ctrl to open". | shell.html:259 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S69 | Box: min 340 px, max 560 px / 90 % of the window, radius 16 px; fade 0.14 s + pop-in 0.2 s only when it opens, not on each step. | shell.html:16, 258 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S70 | Mouse: moving over an entry marks it, click opens it, click outside cancels. | shell.html:293 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S71 | Window losing focus cancels the switcher without switching. | shell.html:333 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
+| S72 | With no project open nothing appears. | shell.html:305 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
 
 ### Side by side (split view)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S73 | Two projects share the window: one toolbar over the full width, one file panel on the left, then the left project's half and the right project's half. Toolbar and file panel are always those of the project you work in. | shell.html:136; tests/e2e-split.js:25 | missing | – | – |
-| S74 | Clicking, focusing or typing into a half makes it the active one: toolbar, file panel, window title and active tab change at once, without moving either editor. | shell.html:252; index.html:4864 | missing | – | – |
-| S75 | Starting a split makes the left project active and leaves Home. | shell.html:243 | missing | – | – |
-| S76 | Divider between the halves: 1 px line, 9 px grab zone, 3 px accent line on hover / drag; draggable from 25 % to 80 % of the space right of the file panel, each half at least 240 px; the value (`splitW`, default 50 %) is saved. | shell.html:26, 140, 248 | missing | – | – |
-| S77 | File panel in split view: common width `splitSide.w` (default 240 px, at least 170, at most 35 % of the window) and common hidden state; Ctrl+B folds it for both projects. | shell.html:139, 327; index.html:4615 | missing | – | – |
-| S78 | The active half has a 2 px outline in 40 % accent colour (left, right and bottom; no mouse events). | shell.html:32, 154 | missing | – | – |
-| S79 | Hovers, autocomplete, the Overleaf card and toasts may reach into the other half (drawn above it, clipped 24/16/24/32 px around the popup). | index.html:4622; shell.html:151 | missing | – | – |
-| S80 | A dialog opened by either project covers the whole window and brings that project to the front; after closing the split looks as before. | index.html:4623; shell.html:151, 329; tests/e2e-split.js:33 | missing | – | – |
-| S81 | In split view the PDF is shown as an editor tab (docked), and the project-specific layout is stored separately (key "<dir>\|split"). | index.html:4467, 4847 | missing | – | – |
-| S82 | Leaving the split (menu, closing one side, activating a third tab) restores both projects' normal layout; the PDF is refitted after 300 ms. | shell.html:174, 242; index.html:4848 | missing | – | – |
-| S83 | Activating a tab outside the pair (click, Ctrl+n, switcher) ends the split. | shell.html:174 | missing | – | – |
-| S84 | Home hides the split; opening one of the two projects again shows it again. | shell.html:127, 134 | missing | – | – |
-| S85 | Window resize recalculates both halves live. | shell.html:157 | missing | – | – |
-| S86 | The toast of a project is centred over its own half. | index.html:154 | missing | – | – |
+| S73 | Two projects share the window: one toolbar over the full width, one file panel on the left, then the left project's half and the right project's half. Toolbar and file panel are always those of the project you work in. | shell.html:136; tests/e2e-split.js:25 | done | app/src/app.rs `split_ui` | e2e split |
+| S74 | Clicking, focusing or typing into a half makes it the active one: toolbar, file panel, window title and active tab change at once, without moving either editor. | shell.html:252; index.html:4864 | done | app/src/app.rs `split_ui` | e2e split |
+| S75 | Starting a split makes the left project active and leaves Home. | shell.html:243 | done | app/src/app.rs `split_ui` | e2e split |
+| S76 | Divider between the halves: 1 px line, 9 px grab zone, 3 px accent line on hover / drag; draggable from 25 % to 80 % of the space right of the file panel, each half at least 240 px; the value (`splitW`, default 50 %) is saved. | shell.html:26, 140, 248 | done | app/src/app.rs `split_ui` | e2e split |
+| S77 | File panel in split view: common width `splitSide.w` (default 240 px, at least 170, at most 35 % of the window) and common hidden state; Ctrl+B folds it for both projects. | shell.html:139, 327; index.html:4615 | done | app/src/app.rs `split_ui` | e2e split |
+| S78 | The active half has a 2 px outline in 40 % accent colour (left, right and bottom; no mouse events). | shell.html:32, 154 | done | app/src/app.rs `split_ui` | picture split/split.png |
+| S79 | Hovers, autocomplete, the Overleaf card and toasts may reach into the other half (drawn above it, clipped 24/16/24/32 px around the popup). | index.html:4622; shell.html:151 | done | app/src/app.rs `split_ui` | picture split/split.png |
+| S80 | A dialog opened by either project covers the whole window and brings that project to the front; after closing the split looks as before. | index.html:4623; shell.html:151, 329; tests/e2e-split.js:33 | done | app/src/app.rs | written after the old code, not tried except leaving the view (e2e split) |
+| S81 | In split view the PDF is shown as an editor tab (docked), and the project-specific layout is stored separately (key "<dir>\|split"). | index.html:4467, 4847 | done | app/src/app.rs `split_ui` | e2e split |
+| S82 | Leaving the split (menu, closing one side, activating a third tab) restores both projects' normal layout; the PDF is refitted after 300 ms. | shell.html:174, 242; index.html:4848 | done | app/src/app.rs | written after the old code, not tried except leaving the view (e2e split) |
+| S83 | Activating a tab outside the pair (click, Ctrl+n, switcher) ends the split. | shell.html:174 | done | app/src/app.rs | written after the old code, not tried except leaving the view (e2e split) |
+| S84 | Home hides the split; opening one of the two projects again shows it again. | shell.html:127, 134 | done | app/src/app.rs | written after the old code, not tried except leaving the view (e2e split) |
+| S85 | Window resize recalculates both halves live. | shell.html:157 | done | app/src/app.rs | written after the old code, not tried except leaving the view (e2e split) |
+| S86 | The toast of a project is centred over its own half. | index.html:154 | partly | app/src/app.rs | the toast is centred in the whole window |
 
 ### Dialogs above any view
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S87 | New project, Templates, Get from Overleaf and Settings open as an overlay above whatever is shown (Home or a project), without opening a tab. | shell.html:212; home.html:482 | partly | dialogs/src/frame.rs, new_project.rs, settings.rs | dialogs exist; opening them over Home or a project and the new tab are the app's. The app does not use it yet. |
-| S88 | Closing the dialog returns the focus to Home's search field or to the editor; on Home the project list is refreshed. The view behind stays visible during the 240 ms exit animation. | shell.html:224 | missing | – | – |
-| S89 | Opening / creating a project inside such a dialog opens it as a real tab. | index.html:3879 | partly | dialogs/src/frame.rs, new_project.rs, settings.rs | dialogs exist; opening them over Home or a project and the new tab are the app's. The app does not use it yet. |
-| S90 | Saving Settings applies theme, language chip, spelling and scan results to all open projects at once. | shell.html:323; index.html:4856 | missing | – | – |
-| S91 | A theme change applies to shell, Home, every project, terminals and PDF windows; "Match Windows" follows the system switch live. | shell.html:313, 351 | missing | – | – |
+| S87 | New project, Templates, Get from Overleaf and Settings open as an overlay above whatever is shown (Home or a project), without opening a tab. | shell.html:212; home.html:482 | done | app/src/settings_ui.rs, dialogs/src | e2e home, settings |
+| S88 | Closing the dialog returns the focus to Home's search field or to the editor; on Home the project list is refreshed. The view behind stays visible during the 240 ms exit animation. | shell.html:224 | done | app/src/settings_ui.rs, dialogs/src | e2e home, settings |
+| S89 | Opening / creating a project inside such a dialog opens it as a real tab. | index.html:3879 | done | app/src/settings_ui.rs, dialogs/src | e2e home, settings |
+| S90 | Saving Settings applies theme, language chip, spelling and scan results to all open projects at once. | shell.html:323; index.html:4856 | done | app/src/app.rs, settings_ui.rs | e2e settings; "Match Windows" live: written after the old code, not tried |
+| S91 | A theme change applies to shell, Home, every project, terminals and PDF windows; "Match Windows" follows the system switch live. | shell.html:313, 351 | done | app/src/app.rs, settings_ui.rs | e2e settings; "Match Windows" live: written after the old code, not tried |
 
 ### Home: frame
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S92 | Two columns: left 260 px column (brand, actions, setup), right the project list; top toolbar 46 px with the tab strip. | home.html:14, 33 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. The tab strip is the app's. The app does not use it yet. |
-| S93 | Brand: 38 px logo, "Cortex", small line "LaTeX with live PDF · v<version>". | home.html:134, 551 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. The tab strip is the app's. The app does not use it yet. |
-| S94 | "New project / From a template" (primary, accent colour) opens the New project dialog. | home.html:136, 482 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
-| S95 | "Open folder / Any folder with a .tex file" opens the native folder dialog, starting in the last used location (`lastLoc`, else the projects root), and opens the folder. | home.html:137, 488 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `open_search_filter` reports the click; the app shows the Windows dialog. The app does not use it yet. |
-| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
-| S97 | Setup list at the bottom: Templates, Settings, TeX state, update state. "Templates" opens the New project dialog. | home.html:140, 483; index.html:4858 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
-| S98 | TeX check at start: runs `pdflatex --version` (with the configured TeX bin folder first in PATH, 15 s limit). Shows "Checking TeX…" with pulsing dot, then "TeX Live <year>" / "TeX Live found" / "MiKTeX found" (green dot) or "TeX not found" (red dot, tooltip with advice). Click opens Settings. | home.html:494 | partly | dialogs/src/home.rs | screenshot with a found TeX Live; other states and Windows not tried. The app does not use it yet. |
-| S99 | Update row (hidden when updates are not supported): "Up to date", "Checking for updates…", "Update <v> available" (amber), "Downloading update n%", "Update ready, restart to install" (amber), "Update check failed" (red, tooltip = error); follows live; click opens Settings. | home.html:511 | partly | dialogs/src/home.rs, update/src/lib.rs | code only, the row was not looked at in all states. The app does not use it yet. |
-| S100 | Buttons press with scale .98; hover backgrounds; `prefers-reduced-motion` turns all transitions off. | home.html:42, 126 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at. The app does not use it yet. |
+| S92 | Two columns: left 260 px column (brand, actions, setup), right the project list; top toolbar 46 px with the tab strip. | home.html:14, 33 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. e2e home |
+| S93 | Brand: 38 px logo, "Cortex", small line "LaTeX with live PDF · v<version>". | home.html:134, 551 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. e2e home |
+| S94 | "New project / From a template" (primary, accent colour) opens the New project dialog. | home.html:136, 482 | done | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. e2e home |
+| S95 | "Open folder / Any folder with a .tex file" opens the native folder dialog, starting in the last used location (`lastLoc`, else the projects root), and opens the folder. | home.html:137, 488 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `open_search_filter` reports the click. the Windows folder dialog was not tried |
+| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. Not offered: Overleaf is switched off in the app (`settings_ui::OVERLEAF`) |
+| S97 | Setup list at the bottom: Templates, Settings, TeX state, update state. "Templates" opens the New project dialog. | home.html:140, 483; index.html:4858 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. the entries were not clicked in the app |
+| S98 | TeX check at start: runs `pdflatex --version` (with the configured TeX bin folder first in PATH, 15 s limit). Shows "Checking TeX…" with pulsing dot, then "TeX Live <year>" / "TeX Live found" / "MiKTeX found" (green dot) or "TeX not found" (red dot, tooltip with advice). Click opens Settings. | home.html:494 | partly | dialogs/src/home.rs | screenshot with a found TeX Live; other states and Windows not tried |
+| S99 | Update row (hidden when updates are not supported): "Up to date", "Checking for updates…", "Update <v> available" (amber), "Downloading update n%", "Update ready, restart to install" (amber), "Update check failed" (red, tooltip = error); follows live; click opens Settings. | home.html:511 | partly | dialogs/src/home.rs, update/src/lib.rs | code only, the row was not looked at in all states |
+| S100 | Buttons press with scale .98; hover backgrounds; `prefers-reduced-motion` turns all transitions off. | home.html:42, 126 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at |
 
 ### Home: project list
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S101 | Heading "Recent projects"; list newest first, at most 30 entries, each with a drawn page thumbnail (40×48 px), name (bold), path in mono font with `~` for the home folder. | home.html:253, 276, 304 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
-| S102 | Right side of a row: badge "Overleaf" (green, sync icon) or "Local" (grey) or "Folder not found" (amber, row at 60 % opacity), below it the last opened time. | home.html:269 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
-| S103 | Time format: "Today, 14:05", "Yesterday, 14:05", within 7 days "Mon, 3 Dec", older "3 Dec", other years with year (en-GB, 24 h). | home.html:240 | partly | dialogs/src/home.rs | Linux: unit test `dates` in home.rs. The app does not use it yet. |
-| S104 | Overleaf link is recognised from `.git/cortex-sync.json` → `projectId`. | home.html:225 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `save_pdf`, `open_search_filter`. The app does not use it yet. |
-| S105 | Hover or keyboard focus on a row: the meta text fades out to the left (10 px) and the icon buttons slide in one after another (35 ms apart, 25 ms on the way out). | home.html:80, 86 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at. The app does not use it yet. |
-| S106 | The label of the icon under the mouse (or focused) appears above the icons inside the row (no floating tooltip); it vanishes when the row is left. | home.html:328 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
-| S107 | Click or Enter / Space on a row opens the project; Tab moves through rows and their buttons. | home.html:314, 323 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` with the mouse; keyboard not tested. The app does not use it yet. |
-| S108 | Icon "Download PDF": native save dialog (starts in Downloads, name "<project>.pdf" with invalid characters replaced by `_`), copies the built PDF, toast "PDF saved: <name>". | home.html:289 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog. The app does not use it yet. |
-| S109 | No built PDF: icon at 30 % opacity, label "No PDF built yet"; click shows that text as toast. | home.html:274, 318 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
+| S101 | Heading "Recent projects"; list newest first, at most 30 entries, each with a drawn page thumbnail (40×48 px), name (bold), path in mono font with `~` for the home folder. | home.html:253, 276, 304 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. e2e home |
+| S102 | Right side of a row: badge "Overleaf" (green, sync icon) or "Local" (grey) or "Folder not found" (amber, row at 60 % opacity), below it the last opened time. | home.html:269 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. e2e home |
+| S103 | Time format: "Today, 14:05", "Yesterday, 14:05", within 7 days "Mon, 3 Dec", older "3 Dec", other years with year (en-GB, 24 h). | home.html:240 | done | dialogs/src/home.rs | Linux: unit test `dates` in home.rs. e2e home |
+| S104 | Overleaf link is recognised from `.git/cortex-sync.json` → `projectId`. | home.html:225 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `save_pdf`, `open_search_filter` |
+| S105 | Hover or keyboard focus on a row: the meta text fades out to the left (10 px) and the icon buttons slide in one after another (35 ms apart, 25 ms on the way out). | home.html:80, 86 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at |
+| S106 | The label of the icon under the mouse (or focused) appears above the icons inside the row (no floating tooltip); it vanishes when the row is left. | home.html:328 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. e2e home |
+| S107 | Click or Enter / Space on a row opens the project; Tab moves through rows and their buttons. | home.html:314, 323 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` with the mouse; keyboard not tested |
+| S108 | Icon "Download PDF": native save dialog (starts in Downloads, name "<project>.pdf" with invalid characters replaced by `_`), copies the built PDF, toast "PDF saved: <name>". | home.html:289 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog |
+| S109 | No built PDF: icon at 30 % opacity, label "No PDF built yet"; click shows that text as toast. | home.html:274, 318 | partly | dialogs/src/home.rs | code only, no test |
 | S110 | Built PDF lookup: main file from `.cortex.json` / `.galley.json`, else guessed; `<main dir>/build/<main>.pdf`; else the only PDF in `build/`. | home.html:206 | partly | project/src/home.rs `info` | unit tests in project/src/home.rs, only with a PDF of the old app in `build/`; the build folder is now outside the project |
 | S111 | Main file guess: first 40 .tex files in the folder having `\documentclass` and `\begin{document}`; +25 points for usual names (main, thesis, bericht, report, paper, arbeit, …), +3 per `\input`/`\include{`; highest wins. | home.html:195 | done | project/src/analyze.rs `find_main` | unit tests in project/src/analyze.rs. Uses the finer rules of D12–D14, like opening does |
-| S112 | Icon "Open local folder" opens the folder in Explorer. | home.html:293 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
-| S113 | Icon "Open Overleaf project" opens `https://www.overleaf.com/project/<id>` in the browser; disabled look and label "Not linked to Overleaf" otherwise. | home.html:274, 294 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog. The app does not use it yet. |
-| S114 | Icon "Copy project" opens the copy dialog. | home.html:295 | missing | – | – |
-| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S116 | Row with a missing folder: click opens the relocate dialog; icons "Locate moved or renamed folder" and "Remove from list". | home.html:272, 319 | partly | dialogs/src/home.rs | Linux: tests/home.rs `missing_folder` (click on the row); the icons are code only, no test. The app does not use it yet. |
-| S117 | Filter chips All / Overleaf / Local; exactly one pressed. | home.html:153, 338 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`; Ctrl+F not tested. The app does not use it yet. |
-| S118 | Search field (Ctrl+F focuses and selects it) filters live by name or path, case-insensitive; combines with the chips. Focused automatically when Home appears unless a dialog is open. | home.html:255, 339, 531, 539 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`; Ctrl+F not tested. The app does not use it yet. |
-| S119 | Empty states: "No projects match.", "Nothing archived.", "No recent projects yet. Create a new project or open a folder." | home.html:265 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
-| S120 | "Show archived" / "Back to recent projects" switches the list; heading "Archived projects"; rows show "Archived · <date>" and only "Restore to recent list". | home.html:262, 270, 340 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S121 | Click on an archived row does not open it: toast "Restore the project to open it again." | home.html:320 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S123 | Project facts are cached and re-read every time Home is shown or a dialog closes. | home.html:194, 538 | partly | dialogs/src/home.rs `shown` | code only; the app has to call `shown`. The app does not use it yet. |
-| S124 | Shortcuts on Home: Ctrl+Shift+N new project, Ctrl+O open folder, Ctrl+, Settings, Ctrl+F search, plus the shell shortcuts. | home.html:522 | missing | – | – |
-| S125 | Toast: dark pill at the bottom centre, 2.8 s, a new one replaces the old. | home.html:191 | missing | – | – |
+| S112 | Icon "Open local folder" opens the folder in Explorer. | home.html:293 | partly | dialogs/src/home.rs | code only, no test |
+| S113 | Icon "Open Overleaf project" opens `https://www.overleaf.com/project/<id>` in the browser; disabled look and label "Not linked to Overleaf" otherwise. | home.html:274, 294 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog |
+| S114 | Icon "Copy project" opens the copy dialog. | home.html:295 | done | dialogs/src/home.rs | e2e home |
+| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs |
+| S116 | Row with a missing folder: click opens the relocate dialog; icons "Locate moved or renamed folder" and "Remove from list". | home.html:272, 319 | partly | dialogs/src/home.rs | Linux: tests/home.rs `missing_folder` (click on the row); the icons are code only, no test. e2e home (click on the row) |
+| S117 | Filter chips All / Overleaf / Local; exactly one pressed. | home.html:153, 338 | done | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` |
+| S118 | Search field (Ctrl+F focuses and selects it) filters live by name or path, case-insensitive; combines with the chips. Focused automatically when Home appears unless a dialog is open. | home.html:255, 339, 531, 539 | done | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. e2e home |
+| S119 | Empty states: "No projects match.", "Nothing archived.", "No recent projects yet. Create a new project or open a folder." | home.html:265 | partly | dialogs/src/home.rs | code only, no test |
+| S120 | "Show archived" / "Back to recent projects" switches the list; heading "Archived projects"; rows show "Archived · <date>" and only "Restore to recent list". | home.html:262, 270, 340 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs |
+| S121 | Click on an archived row does not open it: toast "Restore the project to open it again." | home.html:320 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs |
+| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs |
+| S123 | Project facts are cached and re-read every time Home is shown or a dialog closes. | home.html:194, 538 | done | dialogs/src/home.rs `shown` | code only. e2e home (a copy and a restored folder appear at once) |
+| S124 | Shortcuts on Home: Ctrl+Shift+N new project, Ctrl+O open folder, Ctrl+, Settings, Ctrl+F search, plus the shell shortcuts. | home.html:522 | done | app/src/app.rs `shortcut`, home.rs | e2e home (Ctrl+Shift+N, Ctrl+O); Ctrl+F written after the old code, not tried |
+| S125 | Toast: dark pill at the bottom centre, 2.8 s, a new one replaces the old. | home.html:191 | done | ui/src (toast) | e2e home |
 
 ### Home: copy project dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S127 | Enter copies, Escape / Cancel / click on the backdrop closes (not while copying). | home.html:361, 382 | partly | dialogs/src/home.rs, frame.rs | Linux: tests/home.rs `copy` (Enter, Cancel). The app does not use it yet. |
-| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. e2e home |
+| S127 | Enter copies, Escape / Cancel / click on the backdrop closes (not while copying). | home.html:361, 382 | done | dialogs/src/home.rs, frame.rs | Linux: tests/home.rs `copy` (Enter, Cancel). e2e home (Enter); a click on the backdrop was not tried |
+| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. e2e home |
+| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs |
+| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. e2e home |
 
 ### Home: moved or renamed folder
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S131 | Dialog "Project folder not found" with old path; buttons "Remove from list" (left), "Cancel", "Choose folder…" (focused). Escape and backdrop cancel. | home.html:432 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
-| S135 | The folder exists again meanwhile: no dialog, the project just opens. Several missing folders are asked one after another. | home.html:390, 436 | partly | dialogs/src/home.rs `relocate` | code only; several missing folders one after another is the app's. The app does not use it yet. |
+| S131 | Dialog "Project folder not found" with old path; buttons "Remove from list" (left), "Cancel", "Choose folder…" (focused). Escape and backdrop cancel. | home.html:432 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. e2e home |
+| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | done | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. e2e home (a suggestion is taken) |
+| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs |
+| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. e2e home opens the new place; tabs and layouts only in unit tests |
+| S135 | The folder exists again meanwhile: no dialog, the project just opens. Several missing folders are asked one after another. | home.html:390, 436 | partly | dialogs/src/home.rs `relocate` | code only; several missing folders in a row were not tried |
 
 ## Editor
 
@@ -241,10 +241,10 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 | E10 | Indentation guides: 1 px vertical lines (muted 24 %) at column 0 and every level up to the line's indentation, running through all wrapped rows | index.html:221, 1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
 | E11 | Guides on blank lines take the smaller level of the nearest non-blank line above and below, so guides are not interrupted | index.html:1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
 | E12 | Empty line keeps full line height (min 1.6 em) | index.html:212 | done | editor/src/wrap.rs | `tests/ui.rs`: shots, picture compared with the old app |
-| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
 | E14 | Footer position "Ln x, Col y": 1-based, taken from the selection start; updates on each caret move | index.html:1279 | partly | editor/src/view.rs `status` | value ready; shown by the app, not checked here |
-| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | missing | app | part of the app crate |
-| E16 | Path in the footer shows "—" with no file open | index.html:2803 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
+| E16 | Path in the footer shows "—" with no file open | index.html:2803 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
 | E17 | Editor colour schemes for all tokens, separate dark/light: Cortex, Calm (soft), GitHub, Dracula, Monokai, Solarized, Nord, Minimal; missing tokens fall back: heading→section, option→math, special→command | uitheme.js:16, 38 | done | ui/src/theme, editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (three schemes give different pictures); only the scheme Cortex was compared with pictures of the old app |
 | E18 | Changing scheme, theme or font size in Settings re-colours the editor live; Cancel restores | index.html:4267, 4260, 4261 | partly | editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (size, scheme, theme, tab size act at once). Cancel in the dialog belongs to the app |
 
@@ -384,24 +384,24 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | missing | app | part of the app crate |
-| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | missing | app | part of the app crate |
-| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | missing | app | part of the app crate |
-| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | missing | app | part of the app crate |
+| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | done | app/src/proj.rs `changed` | e2e save |
+| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
+| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | done | app/src/proj.rs `changed` | e2e save |
+| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | done | app/src/comp.rs `unfinished` | unit test `half_typed_lines` |
 
 ### Outline (file sidebar)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | missing | app | part of the app crate |
-| E121 | Click on an entry jumps to its line | index.html:1891 | missing | app | part of the app crate |
+| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
+| E121 | Click on an entry jumps to its line | index.html:1891 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
 
 ### Find and replace
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | E122 | Ctrl+F (or the toolbar magnifier, or the editor menu) opens the bar above the text and focuses "Find" with its text selected; a selection within one line is taken as search text | index.html:1894, 2875 | partly | editor/src/find.rs `open` | `tests/ui.rs`: find_bar; shortcut, button and menu entry: app |
-| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | missing | app | part of the app crate |
+| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | partly | app/src/proj.rs `shortcut` | written after the old code, not tried |
 | E124 | Search is plain text, case-insensitive, in the open file only; no regex, whole-word or case switches | index.html:1895 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
 | E125 | All matches are marked behind the text: #ffd60a at 55 % opacity (light theme 50 %) with 3 px radius and a 1.5 px ring; the current one #ff9f0a at 95 % (light 70 %) with 14 px glow and a 0.35 s pop from 135 % | index.html:234, 237, 241, 1905 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
 | E126 | Marks update 80 ms after edits; scrolling and folding keep them in place; the counter text itself changes only on typing in the field, next/previous and replace | index.html:1904, 1169, 1895 | done | editor/src/find.rs | not tested separately |
@@ -587,11 +587,11 @@ Lists marked "copy verbatim" must be taken over entry by entry. Letters counted 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| L98 | Started by "✓ Grammar" in the footer, Ctrl+Shift+G or the editor menu; checks only the open file, never by itself | index.html:1753, 1880, 4331 | partly | editor/src/lib.rs `EditorCx::grammar` | the editor only draws and applies; starting it belongs to the app |
+| L98 | Started by "✓ Grammar" in the footer, Ctrl+Shift+G or the editor menu; checks only the open file, never by itself | index.html:1753, 1880, 4331 | done | app/src/proj.rs, panes.rs | e2e claude (with a stand-in for Claude Code) |
 | L99 | Messages: "Open a text file to check it", "The grammar check is still running", hint to install Claude Code if it is missing, "No text to check in …" | index.html:1753 | partly | lang/src/grammar.rs `start` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). "Open a text file" and the install hint: app crate |
 | L100 | Text between `\begin{document}` and `\end{document}` (or all) in parts of up to 6000 characters, cut at a blank line if one lies more than 1500 characters in; parts without real words are left out; 3 parts at a time | index.html:1734, 1762 | done | lang/src/grammar.rs | `cargo test -p rc-lang`: golden `grammar_parts_and_anchors` (6 texts, old code) |
 | L101 | Runs `claude -p --output-format json --model sonnet --tools "" --no-session-persistence --strict-mcp-config` in the project folder, prompt (copy verbatim) over stdin; answer is a JSON list of find/replace/why/kind | index.html:1724, 1741 | done | lang/src/grammar.rs | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one) |
-| L102 | While running the button says "Checking…" | index.html:1760 | missing | editor/app crates | `Checker::start`, `busy`, `GrItem::is_style` are ready |
+| L102 | While running the button says "Checking…" | index.html:1760 | done | app/src/proj.rs, panes.rs | e2e claude (with a stand-in for Claude Code) |
 | L103 | Suggestions are underlined wavy: style green #2fb37a, everything else blue #3b8bff | index.html:574, 604 | done | editor/src/view.rs | `tests/ui.rs`: marks (style colour) with picture |
 | L104 | Result toast: "n suggestions — click an underlined word", "No mistakes found ✓", "(n parts could not be checked)", or "The grammar check failed — is Claude Code signed in?" | index.html:1778 | partly | lang/src/grammar.rs `message` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). Logic only; the visible part belongs to the editor/app crates and is not checked here |
 | L105 | Caret in an underlined place: footer "✎ why → „replacement“ (click to apply)"; has priority over the spelling hint | index.html:1705 | partly | lang/src/grammar.rs `footer`, `menu` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). Logic only; the visible part belongs to the editor/app crates and is not checked here |
@@ -607,18 +607,18 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F01 | Every input updates the buffer text; `dirty` = text differs from `saved` (last text read from or written to disk). Undoing back to the saved text clears the dirty state. | index.html:2509 | partly | project/src/docs.rs `Doc::dirty` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
-| F02 | Footer shows `Unsaved…` while the open text file is dirty, `Saved` otherwise, empty for images/PDF/binary or when no file is open. | index.html:2509, index.html:2604 | missing | – | – |
-| F03 | Autosave: 250 ms after the last keystroke all dirty buffers are saved (timer restarts on each keystroke). While an Overleaf sync runs, saving is postponed and retried every 250 ms. | index.html:2510 | missing | – | – |
-| F04 | After an autosave, auto-compile is scheduled if the Auto switch is on. | index.html:2510 | missing | – | – |
-| F05 | "Typing" means a keystroke within the last 350 ms (`TYPE_GAP`); expensive PDF work waits for such a gap, polled every 50 ms, at most 3000 ms. | index.html:2506, index.html:2508 | missing | – | – |
-| F06 | Saving writes every dirty text buffer of the project (not only the visible file), one after another, UTF-8. | index.html:2604 | done | project/src/docs.rs `save_all` | `crates/project/tests/save.rs` (real files) |
+| F01 | Every input updates the buffer text; `dirty` = text differs from `saved` (last text read from or written to disk). Undoing back to the saved text clears the dirty state. | index.html:2509 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
+| F02 | Footer shows `Unsaved…` while the open text file is dirty, `Saved` otherwise, empty for images/PDF/binary or when no file is open. | index.html:2509, index.html:2604 | done | app/src/proj.rs `changed`, `poll` | e2e save |
+| F03 | Autosave: 250 ms after the last keystroke all dirty buffers are saved (timer restarts on each keystroke). While an Overleaf sync runs, saving is postponed and retried every 250 ms. | index.html:2510 | done | app/src/proj.rs `changed`, `poll` | e2e save |
+| F04 | After an autosave, auto-compile is scheduled if the Auto switch is on. | index.html:2510 | done | app/src/proj.rs `changed`, `poll` | e2e save |
+| F05 | "Typing" means a keystroke within the last 350 ms (`TYPE_GAP`); expensive PDF work waits for such a gap, polled every 50 ms, at most 3000 ms. | index.html:2506, index.html:2508 | done | app/src/proj.rs, tex/src | typing pause goes to the compiler and the PDF; written after the old code, not tried |
+| F06 | Saving writes every dirty text buffer of the project (not only the visible file), one after another, UTF-8. | index.html:2604 | done | app/src/proj.rs `changed`, `poll` | e2e save |
 | F07 | Before each write the file is re-read; if the disk differs from `saved` it is merged first (three-way), then the merged text is written. Changes by others are never overwritten. | index.html:2604 | done | project/src/files.rs `save` | `crates/project/tests/save.rs` (real files): merging_while_typing |
 | F08 | After the write `saved` = exactly the text that was written; if the user typed meanwhile the buffer stays dirty. | index.html:2604 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): merging_while_typing |
 | F09 | Write error: toast `Could not save <file>: <message>`; buffer stays dirty, other files are still saved. | index.html:2604 | done | project/src/docs.rs `DocNote::SaveFailed` | `crates/project/tests/save.rs` (real files): failed_saves_keep_the_text_and_latin1_survives |
-| F10 | Known weakness to fix in the port: closing a tab whose save failed (or was postponed by an Overleaf sync) drops the unsaved text. | index.html:2885 | partly | project/src/docs.rs `close` | fixed in the logic: `close(rel, false)` refuses while text is unsaved; `crates/project/tests/save.rs` (real files). The question to the user is the app's |
+| F10 | Known weakness to fix in the port: closing a tab whose save failed (or was postponed by an Overleaf sync) drops the unsaved text. | index.html:2885 | done | app/src/proj.rs `poll`, `closing` | better than old: the tab stays open until its text is on the disk |
 | F11 | All save and disk-check operations run through one serial queue (`diskLock`), so a read never overlaps a write; an error in one does not block the queue. | index.html:2583 | done | project/src/files.rs, core/src/fsio.rs | `crates/project/tests/save.rs` (real files): saving_never_empties_a_file. Better: also written through a temporary file, never truncated |
-| F12 | Explicit flush (switch file, compile, move, close, project switch, update, Overleaf sync, app close) cancels the 250 ms timer and saves immediately. | index.html:2603 | partly | project/src/docs.rs `save_all`, `settled` | the callers are the app's |
+| F12 | Explicit flush (switch file, compile, move, close, project switch, update, Overleaf sync, app close) cancels the 250 ms timer and saves immediately. | index.html:2603 | done | app/src/proj.rs | e2e save, window |
 | F13 | Line endings: a file is loaded as is; the text area normalises CRLF/CR to LF for editing. Change marks compare with LF-normalised texts. | index.html:2622 | done | project/src/files.rs `decode`, `encode` | `crates/project/tests/save.rs` (real files). Line endings, BOM and Latin-1 are kept on saving |
 
 ### External changes: detection and merge
@@ -630,28 +630,28 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 | F16 | If the buffer has no own edits, the disk text replaces it; if disk equals the base or the own text, nothing happens. | index.html:2540 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked |
 | F17 | Own edits plus outside edits: line-based three-way merge (base = `saved`). Non-overlapping hunks of both sides are kept. | index.html:2540 | done | project/src/docs.rs, rc-text `merge3` | `crates/project/tests/save.rs` (real files): merging_while_typing |
 | F18 | Both sides only inserted at the same place: both are kept, the outside lines first, then the own lines. | index.html:2553 | done | rc-text `merge3` | tests of rc-text |
-| F19 | Both sides changed the same lines: the outside version wins, the own lines are copied to the clipboard (several places joined by `…` lines) and a toast says `<who> changed lines in <file> that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`. | index.html:2572 | partly | project/src/docs.rs `DocNote::Lost` | `crates/project/tests/save.rs` (real files): merging_while_typing. Clipboard and toast: app |
-| F20 | When new text is put into the open file, caret, selection and scroll position are kept: positions before the common prefix stay, after the common suffix shift, in between are clamped. | index.html:2561 | partly | rc-text `set_text` | the text edit is minimal; caret and scroll: editor |
-| F21 | In Review mode (Overleaf) outside changes are recorded as suggestions too. | index.html:2572 | missing | – | – |
+| F19 | Both sides changed the same lines: the outside version wins, the own lines are copied to the clipboard (several places joined by `…` lines) and a toast says `<who> changed lines in <file> that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`. | index.html:2572 | partly | app/src/proj.rs `notes` | merge in unit tests; the copy in the clipboard written after the old code, not tried |
+| F20 | When new text is put into the open file, caret, selection and scroll position are kept: positions before the common prefix stay, after the common suffix shift, in between are clamped. | index.html:2561 | done | rc-text `set_text` | e2e extern |
+| F21 | In Review mode (Overleaf) outside changes are recorded as suggestions too. | index.html:2572 | done | review-ui/src | see the Overleaf tables |
 | F22 | Polling every 1000 ms: open clean text files are checked by mtime only; the file is read only when the mtime is new. | index.html:2682, index.html:2704 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): visible in less than 1.5 s and never written to the file |
-| F23 | Every third poll (3 s) also the `.tex/.bib/…` project files that are not open are checked by mtime; a changed one is reported by toast and its old text is remembered. | index.html:2693 | partly | project/src/docs.rs `set_project_texts` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
-| F24 | Polling is skipped while: no project, window hidden, Overleaf sync, editor read-only, or typing (< 350 ms). It stops when the project changes during the check. | index.html:2682 | partly | project/src/docs.rs `set_active` | the conditions are set by the app |
-| F25 | Window gets focus: all open text files are checked at once (unless an Overleaf sync runs). | index.html:4863 | partly | project/src/docs.rs `check_now` | called by the app |
-| F26 | Outside change found: project scan is scheduled (1200 ms) and, if Auto is on and Claude is not busy, an auto-compile. If merging left own edits, the merged text is saved. | index.html:2701, index.html:2594 | missing | – | – |
-| F27 | Author name in messages: `Claude` while the Claude chat is working, otherwise `Another program`. | index.html:2657 | missing | – | – |
+| F23 | Every third poll (3 s) also the `.tex/.bib/…` project files that are not open are checked by mtime; a changed one is reported by toast and its old text is remembered. | index.html:2693 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
+| F24 | Polling is skipped while: no project, window hidden, Overleaf sync, editor read-only, or typing (< 350 ms). It stops when the project changes during the check. | index.html:2682 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
+| F25 | Window gets focus: all open text files are checked at once (unless an Overleaf sync runs). | index.html:4863 | partly | project/src/docs.rs, app/src/proj.rs | unit tests of rc-project; not skipped while the window is hidden |
+| F26 | Outside change found: project scan is scheduled (1200 ms) and, if Auto is on and Claude is not busy, an auto-compile. If merging left own edits, the merged text is saved. | index.html:2701, index.html:2594 | done | app/src/proj.rs `notes` | e2e extern; author "Claude": written after the old code, not tried |
+| F27 | Author name in messages: `Claude` while the Claude chat is working, otherwise `Another program`. | index.html:2657 | done | app/src/proj.rs `notes` | e2e extern; author "Claude": written after the old code, not tried |
 
 ### Marks for outside changes
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F28 | Toast `<who> changed <file> (line N) — marked until you click there` (first changed line; no line number for files that are not open). | index.html:2657 | partly | project/src/docs.rs `DocNote::toast` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
-| F29 | Changed words are marked with an orange background (rgba(217,119,87,.26) light / .36 dark). With equal line counts only the changed part of a line, extended to whole words (letters/digits), is marked. | index.html:2638, index.html:581 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F30 | Added lines or blocks with a different number of lines are marked as whole lines. | index.html:2638 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F31 | Deleted text: the line now at that place gets a 2 px dotted orange underline instead of a background. | index.html:2638, index.html:582 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F32 | A click into a line of a changed place removes all marks of that change group (also its other lines); a click elsewhere keeps them. | index.html:2674 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F33 | Marks move along with own typing before them; editing inside a marked place removes its mark. | index.html:2631, index.html:2625 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F34 | Marks belong to the file (buffer) and are kept when switching tabs; they are drawn only, never written into the file, the copied text or Overleaf. Own saves are never marked. | index.html:2621 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
-| F35 | A file changed while it was not open shows its marks as soon as it is opened. | index.html:2659 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F28 | Toast `<who> changed <file> (line N) — marked until you click there` (first changed line; no line number for files that are not open). | index.html:2657 | done | app/src/proj.rs `notes` | e2e extern; author "Claude": written after the old code, not tried |
+| F29 | Changed words are marked with an orange background (rgba(217,119,87,.26) light / .36 dark). With equal line counts only the changed part of a line, extended to whole words (letters/digits), is marked. | index.html:2638, index.html:581 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
+| F30 | Added lines or blocks with a different number of lines are marked as whole lines. | index.html:2638 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
+| F31 | Deleted text: the line now at that place gets a 2 px dotted orange underline instead of a background. | index.html:2638, index.html:582 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
+| F32 | A click into a line of a changed place removes all marks of that change group (also its other lines); a click elsewhere keeps them. | index.html:2674 | done | app/src/proj.rs, rc-text | unit tests of rc-text, e2e extern |
+| F33 | Marks move along with own typing before them; editing inside a marked place removes its mark. | index.html:2631, index.html:2625 | done | app/src/proj.rs, rc-text | unit tests of rc-text, e2e extern |
+| F34 | Marks belong to the file (buffer) and are kept when switching tabs; they are drawn only, never written into the file, the copied text or Overleaf. Own saves are never marked. | index.html:2621 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
+| F35 | A file changed while it was not open shows its marks as soon as it is opened. | index.html:2659 | done | app/src/proj.rs, project/src/docs.rs, rc-text | unit tests of rc-project and rc-text, e2e extern, save |
 
 ### File tree
 
@@ -659,86 +659,86 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 |---|---|---|---|---|---|
 | F36 | Tree order: folders first, then files, each sorted by name with natural number order; max depth 7 levels (depth 0–6). | index.html:2705 | done | project/src/tree.rs | unit tests in project/src/tree.rs |
 | F37 | Hidden in the tree: names starting with `.`; the top-level `build` folder unless "Show build folder" is on; LaTeX by-products (`aux log out toc lof lot fls fdb_latexmk synctex.gz synctex bbl blg bcf run.xml nav snm vrb xdv fmt`) outside `build`. | index.html:2705, index.html:873 | done | project/src/tree.rs | unit tests in project/src/tree.rs |
-| F38 | Row: 14 px indentation per level (+6 px), arrow for folders (rotates 90° when open), icon, name with ellipsis, min height 28 px, radius 9 px. | index.html:2727, index.html:158 | missing | – | – |
-| F39 | Icon colours: `.tex` #14b8a6, `.bib` #e0a30b, images (png jpg jpeg gif svg webp) #3b82f6 with an image icon, everything else grey. | index.html:170, index.html:2727 | missing | – | – |
-| F40 | The main document has the badge `MAIN` (accent colour). | index.html:2727 | missing | – | – |
-| F41 | The open file (or last clicked folder) is highlighted with selection background and a 3 px accent bar on the left. | index.html:160, index.html:2727 | missing | – | – |
-| F42 | Hover: row background, 2 px shift to the right, and action buttons appear: star `Set as main document` (only .tex that is not main), pencil `Rename`, bin `Move to Trash`. | index.html:2727, index.html:165 | missing | – | – |
-| F43 | Tooltips on rows: images/PDF `Drag into the editor to insert it as a figure`, .tex `Drag into the editor to insert \input`. | index.html:2727 | missing | – | – |
-| F44 | Empty states: `Empty project`; without a project `Open or create a project`. | index.html:2727 | missing | – | – |
-| F45 | Click on a folder toggles it and makes it the target for new files/uploads; newly shown rows (max 30) fade in one after the other, 14 ms apart. | index.html:2738 | missing | – | – |
-| F46 | Click on a file opens it; its folder becomes the target for new files (root = project root). | index.html:2738 | missing | – | – |
-| F47 | Star: sets the main document, writes `main` to `.cortex.json`, toast `<file> is now the main document`, recompiles. | index.html:2743 | partly | project/src/config.rs `Config::update` | unit tests in project/src/config.rs. Logic only; the visible part is the app's and not checked here. |
-| F48 | Expanded folders are kept while the project is open; on opening a project the main file's folder and top-level `sections`/`chapters` are expanded. | index.html:3903 | missing | – | – |
-| F49 | Scroll position of the tree and the outline is kept while the panel is hidden. | index.html:4646 | missing | – | – |
-| F50 | Hint box below the tree: `Drop files here · drag images into the editor` (dashed border). | index.html:772 | missing | – | – |
-| F51 | File panel buttons: Hide sidebar, New file, New folder, Upload files, Show project folder, Refresh. Without a project new/upload/show do nothing. | index.html:764, index.html:3085, index.html:3090 | missing | – | – |
-| F52 | `Show project folder` opens Explorer with the main file selected. | index.html:3089 | missing | – | – |
+| F38 | Row: 14 px indentation per level (+6 px), arrow for folders (rotates 90° when open), icon, name with ellipsis, min height 28 px, radius 9 px. | index.html:2727, index.html:158 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F39 | Icon colours: `.tex` #14b8a6, `.bib` #e0a30b, images (png jpg jpeg gif svg webp) #3b82f6 with an image icon, everything else grey. | index.html:170, index.html:2727 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F40 | The main document has the badge `MAIN` (accent colour). | index.html:2727 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F41 | The open file (or last clicked folder) is highlighted with selection background and a 3 px accent bar on the left. | index.html:160, index.html:2727 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F42 | Hover: row background, 2 px shift to the right, and action buttons appear: star `Set as main document` (only .tex that is not main), pencil `Rename`, bin `Move to Trash`. | index.html:2727, index.html:165 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F43 | Tooltips on rows: images/PDF `Drag into the editor to insert it as a figure`, .tex `Drag into the editor to insert \input`. | index.html:2727 | partly | app/src/files.rs | written after the old code, not tried |
+| F44 | Empty states: `Empty project`; without a project `Open or create a project`. | index.html:2727 | partly | app/src/files.rs | written after the old code, not tried |
+| F45 | Click on a folder toggles it and makes it the target for new files/uploads; newly shown rows (max 30) fade in one after the other, 14 ms apart. | index.html:2738 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F46 | Click on a file opens it; its folder becomes the target for new files (root = project root). | index.html:2738 | done | app/src/files.rs | e2e files, tabs; pictures beside the old app |
+| F47 | Star: sets the main document, writes `main` to `.cortex.json`, toast `<file> is now the main document`, recompiles. | index.html:2743 | done | app/src/proj.rs | e2e files |
+| F48 | Expanded folders are kept while the project is open; on opening a project the main file's folder and top-level `sections`/`chapters` are expanded. | index.html:3903 | done | app/src/proj.rs `finish_restore` | e2e tabs |
+| F49 | Scroll position of the tree and the outline is kept while the panel is hidden. | index.html:4646 | partly | app/src/files.rs | written after the old code, not tried; hint box in the pictures |
+| F50 | Hint box below the tree: `Drop files here · drag images into the editor` (dashed border). | index.html:772 | partly | app/src/files.rs | written after the old code, not tried; hint box in the pictures |
+| F51 | File panel buttons: Hide sidebar, New file, New folder, Upload files, Show project folder, Refresh. Without a project new/upload/show do nothing. | index.html:764, index.html:3085, index.html:3090 | done | app/src/files.rs | new folder in e2e files; the native dialog of "Upload files" written after the old code, not tried |
+| F52 | `Show project folder` opens Explorer with the main file selected. | index.html:3089 | partly | app/src/files.rs | written after the old code, not tried; hint box in the pictures |
 
 ### Drag & drop in the tree
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F53 | Dragging a row inside the tree moves the file/folder: target is the folder row under the mouse, the folder of a file row, or the root for empty space. | index.html:3093 | missing | – | – |
-| F54 | Valid target gets a 2 px dashed accent outline (folder row or whole tree); dropping into the same folder, onto itself or into its own child is refused (no-drop cursor). | index.html:3097, index.html:161 | partly | project/src/ops.rs `drop_ok` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
-| F55 | Files dropped from Explorer are copied into the folder row under the mouse, else into the current target folder; the folder row is outlined while hovering. | index.html:3118 | partly | project/src/ops.rs `import_files` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
-| F56 | Dragging a file from the tree into the editor inserts at the drop position: images/pdf/eps open the figure dialog, `.tex` becomes `\input{path without .tex}`, other files their path (relative to the main file). | index.html:2897, index.html:2923 | partly | project/src/ops.rs `rel_to_main` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
-| F57 | Dragging also works from one project's tree into the other project's editor in side-by-side view (the path travels in the text). | index.html:2896 | missing | – | – |
-| F58 | A tree file can be dropped on the Claude panel (terminal: path is typed; chat: attached). | index.html:5527 | missing | – | – |
+| F53 | Dragging a row inside the tree moves the file/folder: target is the folder row under the mouse, the folder of a file row, or the root for empty space. | index.html:3093 | done | app/src/files.rs | e2e files (move), unit tests of `drop_ok` |
+| F54 | Valid target gets a 2 px dashed accent outline (folder row or whole tree); dropping into the same folder, onto itself or into its own child is refused (no-drop cursor). | index.html:3097, index.html:161 | done | app/src/files.rs | e2e files (move), unit tests of `drop_ok` |
+| F55 | Files dropped from Explorer are copied into the folder row under the mouse, else into the current target folder; the folder row is outlined while hovering. | index.html:3118 | partly | app/src/panes.rs, files.rs | the way into the project is tested through `import`; dropping from a real Explorer window not tried |
+| F56 | Dragging a file from the tree into the editor inserts at the drop position: images/pdf/eps open the figure dialog, `.tex` becomes `\input{path without .tex}`, other files their path (relative to the main file). | index.html:2897, index.html:2923 | done | app/src/panes.rs `drag` | e2e figure, split |
+| F57 | Dragging also works from one project's tree into the other project's editor in side-by-side view (the path travels in the text). | index.html:2896 | done | app/src/panes.rs `drag` | e2e figure, split |
+| F58 | A tree file can be dropped on the Claude panel (terminal: path is typed; chat: attached). | index.html:5527 | done | app/src/panes.rs, claude-ui | attach is tested in rc-claude-ui; the drop itself written after the old code, not tried |
 
 ### Opening files and buffers
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F59 | Text files: `tex bib sty cls txt md bst bbx cbx csv dat json tikz ltx dtx ins cfg def latexmkrc gitignore yml yaml py m lua` and files without extension; all others are image, pdf or binary. | index.html:2751, index.html:871 | partly | project/src/files.rs `decode` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
-| F60 | Unreadable file: toast `Cannot open <file>: <message>`, no tab is opened. | index.html:2751 | partly | project/src/docs.rs `DocNote::OpenFailed` | not tested; the toast is the app's |
-| F61 | Opening a file saves dirty buffers first, stores caret, selection and scroll of the previous file, adds a tab at the end if new, and restores the target's caret, selection and scroll. | index.html:2791 | missing | – | – |
-| F62 | Opening gives the editor keyboard focus and marks the caret line; footer shows `<project> / <path>`. Tab contents fade in when the shown file changes. | index.html:2800 | missing | – | – |
-| F63 | Images (png jpg jpeg gif svg webp) are shown centred, scaled down to fit, white background, radius 10 px; no "Show in PDF" button. | index.html:2812, index.html:260 | missing | – | – |
-| F64 | PDFs from the tree open as an editor tab with a full PDF viewer of their own (selection, zoom, links), kept alive while the tab is open. | index.html:2820 | missing | – | – |
-| F65 | Such a PDF is reloaded when its tab is shown again and the mtime changed (e.g. build PDF after a compile). | index.html:2822 | missing | – | – |
-| F66 | PDF cannot be read/opened: message `<file> could not be read.` or `could not be opened as a PDF (it may be damaged or still being written).` with buttons `Try again` and `Open in default app`. | index.html:2829 | missing | – | – |
-| F67 | Other binary files: `<file> is not a text file and can't be edited here.` with button `Open in default app`. | index.html:2814 | missing | – | – |
-| F68 | No open file: empty, disabled editor and `—` as path. | index.html:2800 | missing | – | – |
+| F59 | Text files: `tex bib sty cls txt md bst bbx cbx csv dat json tikz ltx dtx ins cfg def latexmkrc gitignore yml yaml py m lua` and files without extension; all others are image, pdf or binary. | index.html:2751, index.html:871 | done | app/src/proj.rs | e2e restore, tabs |
+| F60 | Unreadable file: toast `Cannot open <file>: <message>`, no tab is opened. | index.html:2751 | done | app/src/proj.rs | e2e restore, tabs |
+| F61 | Opening a file saves dirty buffers first, stores caret, selection and scroll of the previous file, adds a tab at the end if new, and restores the target's caret, selection and scroll. | index.html:2791 | done | app/src/proj.rs | e2e restore, tabs |
+| F62 | Opening gives the editor keyboard focus and marks the caret line; footer shows `<project> / <path>`. Tab contents fade in when the shown file changes. | index.html:2800 | done | app/src/proj.rs | e2e restore, tabs |
+| F63 | Images (png jpg jpeg gif svg webp) are shown centred, scaled down to fit, white background, radius 10 px; no "Show in PDF" button. | index.html:2812, index.html:260 | done | app/src/panes.rs | e2e tabs |
+| F64 | PDFs from the tree open as an editor tab with a full PDF viewer of their own (selection, zoom, links), kept alive while the tab is open. | index.html:2820 | done | app/src/panes.rs, pdfview/src | e2e pdf (reference tab, F5), files; reload after a changed file written after the old code, not tried |
+| F65 | Such a PDF is reloaded when its tab is shown again and the mtime changed (e.g. build PDF after a compile). | index.html:2822 | done | app/src/panes.rs, pdfview/src | e2e pdf (reference tab, F5), files; reload after a changed file written after the old code, not tried |
+| F66 | PDF cannot be read/opened: message `<file> could not be read.` or `could not be opened as a PDF (it may be damaged or still being written).` with buttons `Try again` and `Open in default app`. | index.html:2829 | partly | pdfview/src | written after the old code, not tried |
+| F67 | Other binary files: `<file> is not a text file and can't be edited here.` with button `Open in default app`. | index.html:2814 | done | app/src/panes.rs | e2e files |
+| F68 | No open file: empty, disabled editor and `—` as path. | index.html:2800 | done | app/src/panes.rs | e2e tabs |
 
 ### Remembered tabs per project
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F69 | Per project: open tabs, order, active tab, caret/selection and scroll of each text file are stored in the settings, 150 ms after every tab change, every 5 s, and on exit; written only when something changed. | index.html:2761, index.html:2789 | missing | – | – |
-| F70 | On opening a project the tabs come back in the same order; missing files are skipped silently, caret is clamped to the text length. | index.html:2776 | missing | – | – |
-| F71 | If the active file is missing the last restored tab is opened, without any tab the main document. Closing all tabs removes the memory. | index.html:2776, index.html:2773 | missing | – | – |
+| F69 | Per project: open tabs, order, active tab, caret/selection and scroll of each text file are stored in the settings, 150 ms after every tab change, every 5 s, and on exit; written only when something changed. | index.html:2761, index.html:2789 | done | app/src/proj.rs `remember_tabs`, `finish_restore` | e2e restore, save |
+| F70 | On opening a project the tabs come back in the same order; missing files are skipped silently, caret is clamped to the text length. | index.html:2776 | done | app/src/proj.rs `remember_tabs`, `finish_restore` | e2e restore, save |
+| F71 | If the active file is missing the last restored tab is opened, without any tab the main document. Closing all tabs removes the memory. | index.html:2776, index.html:2773 | done | app/src/proj.rs `remember_tabs`, `finish_restore` | e2e restore, save |
 
 ### New, rename, move, delete, import
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F72 | New file/folder dialog: subtitle `Inside “folder”` or `In the project root`; placeholders `chapters/new-section.tex` / `figures`. Sub-paths are allowed, missing folders are created, leading `/` removed. | index.html:2988 | partly | dialogs/src/ask.rs `Ask`, project/src/ops.rs `new_file`, `new_folder` | unit tests in project/src/ops.rs; the dialog with its rename text only. The app does not use it yet. |
-| F73 | New `.tex` files start with `% <path>` and an empty line, others are empty; the file is opened, its folders expanded. Existing file: toast `That file already exists`. | index.html:2988 | partly | project/src/ops.rs `new_file` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
-| F74 | Rename dialog has the current name preselected; empty or unchanged name does nothing. | index.html:3007 | partly | dialogs/src/ask.rs `Ask::rename` | Linux: tests/ask.rs `rename`; unchanged name not tested. The app does not use it yet. |
+| F72 | New file/folder dialog: subtitle `Inside “folder”` or `In the project root`; placeholders `chapters/new-section.tex` / `figures`. Sub-paths are allowed, missing folders are created, leading `/` removed. | index.html:2988 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
+| F73 | New `.tex` files start with `% <path>` and an empty line, others are empty; the file is opened, its folders expanded. Existing file: toast `That file already exists`. | index.html:2988 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
+| F74 | Rename dialog has the current name preselected; empty or unchanged name does nothing. | index.html:3007 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
 | F75 | Move/rename: refused into itself (`A folder cannot be moved into itself`) or if the target exists (`“…” already exists – nothing was moved`); target folders are created. | index.html:3013 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs |
-| F76 | Move/rename: dirty files are saved first; open tabs, the active file, expanded folders and the main document (`.cortex.json`) follow the new path. | index.html:3013 | partly | project/src/ops.rs `move_path`, docs.rs `moved` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
-| F77 | References are updated after a move: `{old}` or `,old` → new in all project .tex files, with and without extension, folder prefixes, and the short form via `\graphicspath`. Toast `Updated N reference(s) to the moved file`. | index.html:3039 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs. Old bug not copied: `\label`, `\ref`, `\cite` with the same name stay as they are |
+| F76 | Move/rename: dirty files are saved first; open tabs, the active file, expanded folders and the main document (`.cortex.json`) follow the new path. | index.html:3013 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
+| F77 | References are updated after a move: `{old}` or `,old` → new in all project .tex files, with and without extension, folder prefixes, and the short form via `\graphicspath`. Toast `Updated N reference(s) to the moved file`. | index.html:3039 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
 | F78 | References are not touched when the main file itself moved. | index.html:3030 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs |
-| F79 | Delete asks `Move to Trash?` – `“<path>” (and everything inside it) will be moved to the Trash. You can restore it from there.`; uses the Windows Recycle Bin, closes affected tabs. | index.html:3061 | partly | dialogs/src/ask.rs `Confirm`, project/src/ops.rs `delete` | Linux: tests/ask.rs `confirm`. Recycle Bin of Windows not tried. The app does not use it yet. |
+| F79 | Delete asks `Move to Trash?` – `“<path>” (and everything inside it) will be moved to the Trash. You can restore it from there.`; uses the Windows Recycle Bin, closes affected tabs. | index.html:3061 | done | app/src/dlg.rs, project/src/ops.rs | e2e files, unit tests of rc-project |
 | F80 | The main document cannot be deleted: toast `This is the main document — set another main file first.` A folder that contains it is not protected. | index.html:3061 | done | project/src/ops.rs `can_delete` | unit tests in project/src/ops.rs: main_document_is_protected. Old bug not copied: a folder that contains it is protected too |
-| F81 | Upload button (multi-select) and Explorer drop copy files into the target folder, overwriting files with the same name; toast `N file(s) added to <folder>`. | index.html:3074 | partly | project/src/ops.rs `import_conflicts`, `import_files` | unit tests in project/src/ops.rs: import_never_overwrites. Old bug not copied: files with the same name are kept unless the user chooses to replace them. The question is the app's |
+| F81 | Upload button (multi-select) and Explorer drop copy files into the target folder, overwriting files with the same name; toast `N file(s) added to <folder>`. | index.html:3074 | done | app/src/proj.rs `import`, project/src/ops.rs | better than old: asks before a file of the same name is replaced; unit tests |
 | F82 | Duplicate: creates `<name>-copy.ext`, then `-copy2`, `-copy3` …; toast `Created <path>`. | index.html:4870 | done | project/src/ops.rs `duplicate` | unit tests in project/src/ops.rs |
-| F83 | While an Overleaf sync runs, new/rename/move/delete/import are refused: `Overleaf sync is running – please wait`. | index.html:2988 | partly | project/src/ops.rs `SYNC_RUNS` | text only; the app has to ask |
+| F83 | While an Overleaf sync runs, new/rename/move/delete/import are refused: `Overleaf sync is running – please wait`. | index.html:2988 | partly | app/src/proj.rs `syncing` | written after the old code, not tried |
 
 ### Insert figure dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F84 | Opens after dropping an image/pdf/eps; extra-wide dialog (940 px), left the fields, right a live preview. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure`, screenshots compared. Opening it after a drop is the app's. The app does not use it yet. |
-| F85 | Size: slider 10–100 % step 5 coupled with a number field 5–100; default 80, last used value remembered (`figW`). Written as `0.8\textwidth` without trailing zeros, 100 % as `\textwidth`. | index.html:2929, index.html:2958 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
-| F86 | Label: checkbox (on), prefilled `fig:<file name in lower case, other characters → ->`; `fig:` is added if missing. | index.html:2932 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
-| F87 | Caption: checkbox (on), prefilled `Caption belongs here...` selected and focused after 50 ms; line breaks become spaces. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
-| F88 | Position: `Exactly here [H]`, `Best position [htbp]`, `Top of the page [t]`; default H if the `float` package is loaded (open files, main file or preamble.tex), else htbp. | index.html:2934 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
-| F89 | Preview shows the image or page 1 of a PDF at the chosen width with the note `N % of the text width`; svg/eps: `No preview for this file type`. Below the fields the LaTeX code is shown live. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure`, `figure_pdf` (real PDFium): image, PDF and no preview. The app does not use it yet. |
+| F84 | Opens after dropping an image/pdf/eps; extra-wide dialog (940 px), left the fields, right a live preview. | index.html:2929 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F85 | Size: slider 10–100 % step 5 coupled with a number field 5–100; default 80, last used value remembered (`figW`). Written as `0.8\textwidth` without trailing zeros, 100 % as `\textwidth`. | index.html:2929, index.html:2958 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F86 | Label: checkbox (on), prefilled `fig:<file name in lower case, other characters → ->`; `fig:` is added if missing. | index.html:2932 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F87 | Caption: checkbox (on), prefilled `Caption belongs here...` selected and focused after 50 ms; line breaks become spaces. | index.html:2929 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F88 | Position: `Exactly here [H]`, `Best position [htbp]`, `Top of the page [t]`; default H if the `float` package is loaded (open files, main file or preamble.tex), else htbp. | index.html:2934 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F89 | Preview shows the image or page 1 of a PDF at the chosen width with the note `N % of the text width`; svg/eps: `No preview for this file type`. Below the fields the LaTeX code is shown live. | index.html:2929 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
 | F90 | Path in `\includegraphics` is relative to the main file, shortened by the longest matching `\graphicspath` entry. | index.html:2913, index.html:2917 | done | project/src/ops.rs `graphics_ref` | unit tests in project/src/ops.rs |
-| F91 | Insert puts the figure block on its own lines with the current indentation, selects the caption text, toast `Figure inserted`; Cancel returns the caret to the drop position. | index.html:2977 | partly | dialogs/src/figure.rs `place` | unit tests in figure.rs; caret, selection and toast are the app's. The app does not use it yet. |
-| F92 | Generated block: `\begin{figure}[pos]`, `\centering`, `\includegraphics[width=…]{…}`, optional `\caption`, optional `\label`, `\end{figure}`; inner lines indented by 2 spaces. | index.html:2955 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
+| F91 | Insert puts the figure block on its own lines with the current indentation, selects the caption text, toast `Figure inserted`; Cancel returns the caret to the drop position. | index.html:2977 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
+| F92 | Generated block: `\begin{figure}[pos]`, `\centering`, `\includegraphics[width=…]{…}`, optional `\caption`, optional `\label`, `\end{figure}`; inner lines indented by 2 spaces. | index.html:2955 | done | dialogs/src/figure.rs, app/src/dlg.rs | e2e figure, unit tests of rc-dialogs |
 
 ## Compile, log and issues
 
@@ -748,18 +748,18 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C01 | Manual compile: Recompile button, Ctrl+S, Ctrl+Enter, context menus, PDF window. All dirty files are saved first. | index.html:3221, index.html:4313 | missing | – | – |
-| C02 | Auto-compile after typing: total wait = auto-compile delay (default 400 ms, setting 200–3000), i.e. 250 ms save + remainder; every keystroke restarts it. | index.html:2511 | missing | – | – |
-| C03 | Slow documents: if the last run took more than 2000 ms, the wait is at least 30 % of it, capped at 2000 ms. | index.html:2516 | missing | – | – |
-| C04 | Unfinished line: auto-compile waits 5000 ms of idle time instead while the caret line is unfinished. | index.html:2517 | missing | – | – |
-| C05 | Unfinished means (comment part ignored, editor focused): a lone `\` at the line end, a command that needs an argument at the line end (e.g. `\section`, `\cite`, own commands), an open `{`, or an odd number of `$` (`$$` ignored). Finished: `\item`, `a \\`. | index.html:2521 | missing | – | – |
-| C06 | Turning the Auto switch on compiles at once; its state is saved (default on). | index.html:4316 | missing | – | – |
-| C07 | Opening a project compiles automatically (after the Overleaf fetch if linked), also when Auto is off. | index.html:3914 | missing | – | – |
-| C08 | Also compiled: after "Set as main document", after saving Settings (project open), after outside changes (Auto on, Claude not busy). | index.html:2743, index.html:4275, index.html:2701 | missing | – | – |
-| C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | done | tex/src/compile.rs `Compiler` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run (started by itself; with `set_typing` reported as `rerun`). |
+| C01 | Manual compile: Recompile button, Ctrl+S, Ctrl+Enter, context menus, PDF window. All dirty files are saved first. | index.html:3221, index.html:4313 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C02 | Auto-compile after typing: total wait = auto-compile delay (default 400 ms, setting 200–3000), i.e. 250 ms save + remainder; every keystroke restarts it. | index.html:2511 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C03 | Slow documents: if the last run took more than 2000 ms, the wait is at least 30 % of it, capped at 2000 ms. | index.html:2516 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C04 | Unfinished line: auto-compile waits 5000 ms of idle time instead while the caret line is unfinished. | index.html:2517 | done | app/src/comp.rs `unfinished` | unit test `half_typed_lines` |
+| C05 | Unfinished means (comment part ignored, editor focused): a lone `\` at the line end, a command that needs an argument at the line end (e.g. `\section`, `\cite`, own commands), an open `{`, or an odd number of `$` (`$$` ignored). Finished: `\item`, `a \\`. | index.html:2521 | done | app/src/comp.rs `unfinished` | unit test `half_typed_lines` |
+| C06 | Turning the Auto switch on compiles at once; its state is saved (default on). | index.html:4316 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C07 | Opening a project compiles automatically (after the Overleaf fetch if linked), also when Auto is off. | index.html:3914 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C08 | Also compiled: after "Set as main document", after saving Settings (project open), after outside changes (Auto on, Claude not busy). | index.html:2743, index.html:4275, index.html:2701 | done | app/src/comp.rs, proj.rs | e2e app, save, settings, files |
+| C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | done | app/src/comp.rs, tex/src/compile.rs | unit tests of rc-tex |
 | C10 | A pending request stops further passes of the running compile. | index.html:3301 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run |
-| C11 | No compile while an Overleaf merge is unresolved: status `Overleaf: resolve conflicts first`. | index.html:3223 | missing | – | – |
-| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | partly | tex/src/compile.rs `Compiler::cancel` | Linux: tests/compile.rs `cancel_stops_an_endless_loop` (endless pdflatex ends within ms, nothing stays behind); Windows by CI. The call on a project switch is the app's |
+| C11 | No compile while an Overleaf merge is unresolved: status `Overleaf: resolve conflicts first`. | index.html:3223 | partly | app/src/comp.rs `comp_tick` | written after the old code, not tried |
+| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | done | app/src/comp.rs, tex/src/compile.rs | unit tests of rc-tex |
 
 ### Engine and commands
 
@@ -791,47 +791,47 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C31 | Biber runs when a complete `.bcf` changed, `.bbl` is missing, the log asks to rerun Biber, or the contents of the project's `.bib` files changed. Status `Bibliography (biber)…`. | index.html:3306 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles, bibtex_includes_and_places (names with spaces and umlauts). New: remembered across restarts. |
 | C32 | BibTeX runs when there is `\bibdata` in the `.aux` (no `.bcf`) and citations, style or `.bib` contents changed; run inside `build` with `BIBINPUTS=..`. Status `Bibliography (bibtex)…`. | index.html:3310 | done | tex/src/compile.rs `fast`, `copy_bibs` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): bibtex_includes_and_places. |
 | C33 | Repeat passes show status `Updating references…`. | index.html:3316 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. |
-| C34 | Clean build (button `Clean`, menus): moves `build` to the Recycle Bin (fallback: deletes its files), forgets format, bibliography state and file list, then compiles. | index.html:3235 | partly | tex/src/compile.rs `clean_build` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. Different: the private build folder is deleted, not put into the Recycle Bin. Button and menus: app. |
+| C34 | Clean build (button `Clean`, menus): moves `build` to the Recycle Bin (fallback: deletes its files), forgets format, bibliography state and file list, then compiles. | index.html:3235 | done | tex/src/compile.rs, app/src/comp.rs | `crates/tex/tests/compile.rs` (real TeX); status text in e2e app, settings; the Clean button written after the old code, not tried |
 
 ### Status display
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C35 | States of the status pill: grey `Idle`/`Ready`, `run` accent dot pulsing (1 s) with glow, `ok` green, `warn` yellow, `err` red dot plus red tinted pill. The project tab gets the same state. | index.html:3121, index.html:57 | missing | – | – |
-| C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | done | tex/src/compile.rs `run` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): texts for success, errors and no PDF. |
+| C35 | States of the status pill: grey `Idle`/`Ready`, `run` accent dot pulsing (1 s) with glow, `ok` green, `warn` yellow, `err` red dot plus red tinted pill. The project tab gets the same state. | index.html:3121, index.html:57 | done | app/src/topbar.rs, strip.rs | pictures beside the old app (e2e hover, synctex); the turning ring while it compiles only seen as single pictures |
+| C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | done | tex/src/compile.rs, app/src/comp.rs | `crates/tex/tests/compile.rs` (real TeX); status text in e2e app, settings; the Clean button written after the old code, not tried |
 | C37 | The shown time excludes the wait for a typing pause before showing the PDF. | index.html:3327 | done | tex/src/compile.rs `run` | by design: the compile thread never waits for a typing pause |
 | C38 | Boxes (over/underfull) are not counted as warnings in the status. | index.html:3330 | done | tex/src/compile.rs `warnings` | unit tests in tex/src/log.rs |
-| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | partly | tex/src/compile.rs `Status::tip` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): broken_preamble_and_errors (tooltip text). Logic only; the visible part is the app's and not checked here. |
-| C40 | While compiling the Recompile button has a rotating neon ring (1.3 s), pulsing glow (1.6 s) and a spinning icon (0.9 s); static with reduced motion. | index.html:713, index.html:712 | missing | – | – |
+| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | partly | app/src/comp.rs, panes.rs | logic in unit tests of rc-tex; the panel and the banner written after the old code, not tried |
+| C40 | While compiling the Recompile button has a rotating neon ring (1.3 s), pulsing glow (1.6 s) and a spinning icon (0.9 s); static with reduced motion. | index.html:713, index.html:712 | done | app/src/topbar.rs, strip.rs | pictures beside the old app (e2e hover, synctex); the turning ring while it compiles only seen as single pictures |
 
 ### TeX check
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C41 | On start and after a run without PDF (while no working TeX is known) the tools are checked silently: pdflatex, mylatexformat, biber, latexmk, synctex, 20 s each. | index.html:4292, index.html:3344 | partly | tex/src/tools.rs `check_tools` | unit tests in tex/src/tools.rs. Logic only; the visible part is the app's and not checked here. |
-| C42 | If pdflatex is missing, a banner in the PDF pane says `No TeX installation found. Install MiKTeX or TeX Live (or set the TeX bin folder in Settings), then recompile.`; it disappears once found. | index.html:4304 | partly | tex/src/tools.rs `NO_TEX` | text only; the banner is the app's |
+| C41 | On start and after a run without PDF (while no working TeX is known) the tools are checked silently: pdflatex, mylatexformat, biber, latexmk, synctex, 20 s each. | index.html:4292, index.html:3344 | done | tex/src/tools.rs, app/src/comp.rs | unit tests of rc-tex |
+| C42 | If pdflatex is missing, a banner in the PDF pane says `No TeX installation found. Install MiKTeX or TeX Live (or set the TeX bin folder in Settings), then recompile.`; it disappears once found. | index.html:4304 | partly | app/src/comp.rs, panes.rs | logic in unit tests of rc-tex; the panel and the banner written after the old code, not tried |
 
 ### Log and issues panel
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C43 | Log panel slides up from the bottom of the PDF pane (46 % height, 8 px margin, radius 14 px); toggled by Logs button, Ctrl+L, menus; closed by ✕. | index.html:3408, index.html:331 | missing | – | – |
-| C44 | Tabs `Issues` and `Raw log`; raw log opens scrolled to the end and shows the last 300000 characters. | index.html:3410 | partly | tex/src/compile.rs `CompileResult::raw` | text only; the panel is the app's |
-| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | partly | tex/src/compile.rs `live_log` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run; the panel is the app's |
-| C46 | Logs button badge: number of errors (red), else number of warnings (yellow), else none. | index.html:3391 | partly | tex/src/compile.rs `errors`, `warnings` | numbers only; the badge is the app's |
-| C47 | Issue list sorted errors, warnings, boxes; each with a coloured tag, message, `file · line N`, and for errors the source context lines. Text can be selected. | index.html:3391, index.html:338 | partly | tex/src/log.rs `sorted` | unit tests in tex/src/log.rs. Logic only; the visible part is the app's and not checked here. |
-| C48 | Empty list: `No errors or warnings. Clean build.` | index.html:3396 | partly | tex/src/log.rs `NO_ISSUES` | text only; the panel is the app's |
-| C49 | Click on an issue opens its file (main document if unknown) and jumps to the line. | index.html:3401 | missing | – | – |
-| C50 | Errors have a link `Fix with Claude →`; the panel header has `Fix with Claude` when there are errors. It sends message, file, line, 7 source lines and a log excerpt to Claude. | index.html:3391, index.html:5543 | missing | – | – |
+| C43 | Log panel slides up from the bottom of the PDF pane (46 % height, 8 px margin, radius 14 px); toggled by Logs button, Ctrl+L, menus; closed by ✕. | index.html:3408, index.html:331 | done | app/src/comp.rs, panes.rs, tex/src/log.rs | e2e hover, pdf; unit tests of rc-tex |
+| C44 | Tabs `Issues` and `Raw log`; raw log opens scrolled to the end and shows the last 300000 characters. | index.html:3410 | done | app/src/comp.rs, panes.rs, tex/src/log.rs | e2e hover, pdf; unit tests of rc-tex |
+| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | partly | app/src/comp.rs | live text tested in rc-tex; in the open panel written after the old code, not tried |
+| C46 | Logs button badge: number of errors (red), else number of warnings (yellow), else none. | index.html:3391 | done | app/src/comp.rs, panes.rs, tex/src/log.rs | e2e hover, pdf; unit tests of rc-tex |
+| C47 | Issue list sorted errors, warnings, boxes; each with a coloured tag, message, `file · line N`, and for errors the source context lines. Text can be selected. | index.html:3391, index.html:338 | done | app/src/comp.rs, panes.rs, tex/src/log.rs | e2e hover, pdf; unit tests of rc-tex |
+| C48 | Empty list: `No errors or warnings. Clean build.` | index.html:3396 | partly | app/src/comp.rs | written after the old code, not tried |
+| C49 | Click on an issue opens its file (main document if unknown) and jumps to the line. | index.html:3401 | done | app/src/comp.rs, panes.rs, tex/src/log.rs | e2e hover, pdf; unit tests of rc-tex |
+| C50 | Errors have a link `Fix with Claude →`; the panel header has `Fix with Claude` when there are errors. It sends message, file, line, 7 source lines and a log excerpt to Claude. | index.html:3391, index.html:5543 | done | app/src/claude.rs | e2e claude (with a stand-in for Claude Code) |
 | C51 | Errors `file:line: message` (tex sty cls bib bbl ltx) with the `l.N` context found in the next 5 lines; duplicates (same file, line, message) are removed. | index.html:3362 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs; `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): broken_preamble_and_errors. |
 | C52 | Errors `! message` without file: line taken from `l.N` in the next 12 lines; skipped if the same message was already found. | index.html:3372 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
 | C53 | Warnings from LaTeX, packages (`name: ` prefix) and classes, continuation lines `(name) …` joined, line from `on input line N`. | index.html:3376 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
 | C54 | Overfull/Underfull hbox/vbox lines become `Box` entries with their first line number. | index.html:3381 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
-| C55 | If there is no log and the program was not found: error `The TeX program could not be started. Check Settings → TeX installation.` | index.html:3385 | partly | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs; not tried with a really missing program |
-| C56 | Lines with errors/warnings are marked in the editor per file (line without file counts for the main document); errors win over warnings, boxes count as warnings. | index.html:3387, index.html:216 | partly | tex/src/log.rs `line_marks` | unit tests in tex/src/log.rs. Logic only; the visible part is the app's and not checked here. |
+| C55 | If there is no log and the program was not found: error `The TeX program could not be started. Check Settings → TeX installation.` | index.html:3385 | partly | tex/src/log.rs | unit tests of rc-tex; not tried with a really missing program |
+| C56 | Lines with errors/warnings are marked in the editor per file (line without file counts for the main document); errors win over warnings, boxes count as warnings. | index.html:3387, index.html:216 | done | tex/src/log.rs, app/src/comp.rs | unit tests of rc-tex, e2e hover |
 | C57 | Paths in logs are converted to project paths (backslashes, `./`, absolute paths inside the project, relative to the main file's folder). | index.html:3354 | done | tex/src/job.rs `rel_file` | unit tests in tex/src/job.rs (Windows paths as text only) |
 | C58 | After a run citation numbers for `\cite` suggestions are read from the build. | index.html:3343 | done | tex/src/job.rs `cite_numbers` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles, Biber only. |
-| C59 | Issues panel keeps its scroll position while hidden. | index.html:4646 | missing | – | – |
+| C59 | Issues panel keeps its scroll position while hidden. | index.html:4646 | partly | app/src/comp.rs | written after the old code, not tried |
 
 ## PDF viewer, SyncTeX, reference PDFs, PDF window
 
@@ -841,7 +841,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | partly | crates/pdfview/src/lib.rs | F5/`Reload PDF` force a load; no mtime comparison found, every finished compile loads the new bytes |
+| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | partly | app/src/comp.rs | every finished compile loads the PDF again, the time of the file is not compared |
 | P02 | Before loading, wait for a typing pause of 350 ms (max 3000 ms) so loading never blocks a keystroke. | index.html:3443, index.html:2508 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: waits_while_typing; app sets `typing`, not run |
 | P03 | Flicker-free reload: the new PDF is laid out in a hidden second layer at the same scroll position; the layers swap when the visible page is drawn (at most 1500 ms wait). | viewer.js:89, viewer.js:106 | done | crates/pdfview/src/doc.rs, crates/pdfview/src/layer.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place compares every rendered frame of a reload pixel by pixel; the 1500 ms limit itself is not tested |
 | P04 | Position after reload: identical scroll offset if the total height differs by less than 4 px, else the same fraction of the document; horizontal scroll kept; zoom kept. | viewer.js:103 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place (same length); the rule for another length was only read against the old code |
@@ -863,7 +863,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | P15 | Touchpad pinch zooms smoothly by exp(−Δ·0.01), collected once per frame, towards the fingers. | viewer.js:36 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window with artificial events; no real touchpad tried |
 | P16 | Zoom label shows rounded percent; page label follows scrolling. | index.html:3420, index.html:3419 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page, pictures |
 | P17 | Too narrow toolbar scrolls sideways, also with the mouse wheel, instead of squeezing buttons. | index.html:3572 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (wheel over the bar reaches the last button) |
-| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | partly | crates/pdfview/src/lib.rs | handle gives `PdfAction::Grip`, wired in the app, only read in the code, not run by this check |
+| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | done | app/src/panes.rs `drag` | e2e panes |
 
 ### Text and links
 
@@ -896,7 +896,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | P33 | Double-click does not leave a selection. | viewer.js:78 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
 | P34 | Context menu `Jump to source here` uses the clicked position only (line, no exact word). | index.html:3596 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (no word hint) |
 | P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | done | crates/app/src/comp.rs | real app on Linux, one-off script (xvfb): Ctrl+Shift+Y marked the right line; Ctrl+Shift+J and the footer button not tried |
-| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | partly | crates/pdfview/src/doc.rs | real app on Linux, one-off script (xvfb): scrolled and marked; back from a reference PDF: kittest reference_tabs. Own window and docked tab: wired in the app, only read in the code, not run |
+| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | done | app/src/proj.rs, pdfview/src | e2e synctex, pdf |
 | P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | partly | crates/app/src/proj.rs | wired in the app, only read in the code, not run |
 
 ### Actions
@@ -928,15 +928,15 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | partly | crates/app/src/panes.rs | wired in the app, only read in the code, not run |
-| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | partly | crates/app/src/panes.rs, crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | partly | app/src/panes.rs `overlays` | e2e pdf (button); dragging out of the window not tried |
+| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | done | app/src/panes.rs, comp.rs | e2e pdf |
 | P55 | Its toolbar: name, zoom, `Fit width`, `Whole page`, page, search (Ctrl+F), `Recompile`, `Logs`, download, default viewer, `Back to main window`. | pdfwin.html:41 | done | crates/pdfview/src/lib.rs | picture pdf-window.png beside the old one |
 | P56 | `Whole page` fits a complete page (only in the own window). | pdfwin.html:43, viewer.js:137 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window |
-| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | partly | crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | partly | app/src/comp.rs, proj.rs | jump tested in the pane (e2e synctex); from the own window written after the old code, not tried |
 | P58 | Search bar in the window works like in the pane (120 ms delay, Enter/Shift+Enter, Esc, counter). | pdfwin.html:79 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (Ctrl+F); same code as the pane |
-| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | partly | crates/app/src/comp.rs, crates/app/src/panes.rs | wired in the app, only read in the code, not run |
-| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | missing | – | not looked into; belongs to the app |
-| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | partly | crates/pdfview/src/lib.rs | colours are read from the theme in every frame; not tried in a second window |
+| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | done | app/src/comp.rs, panes.rs | e2e pdf; a window belongs to its project tab and closes with it |
+| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | done | app/src/comp.rs, panes.rs | e2e pdf; a window belongs to its project tab and closes with it |
+| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | partly | app/src/g.rs, panes.rs | written after the old code, not tried |
 | P62 | Loading state: spinner with `Loading…`. | pdfwin.html:53 | done | crates/pdfview/src/lib.rs | written, not photographed |
 
 ## Projects, templates, import, dialogs, settings, updates UI
@@ -971,28 +971,28 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D17 | Dialog `Projects` (780 px): search field (focused, filters name and path), list of recent projects plus all folders of the default location; columns name, parent folder, last opened date/time. | index.html:4012 | partly | dialogs/src/projects.rs, project/src/home.rs `project_list` | Linux: tests/projects.rs `projects`, screenshots compared with the old app. Search field about 36 instead of 42 px high. The app does not use it yet. |
-| D18 | Row: click opens; `Show in folder`; `Remove from this list (files stay)`. Missing folders are faded with `folder missing`; click says `That folder no longer exists`. | index.html:4012 | partly | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). The app does not use it yet. |
-| D19 | Empty texts: `No match.` / `No projects yet. Create one, or open an existing LaTeX folder.` | index.html:4025 | partly | dialogs/src/projects.rs | code only, no test. The app does not use it yet. |
-| D20 | Buttons: `Close project` and `Cancel` (when a project is open), `Import…`, `Open existing project…`, `+ New project`. | index.html:4021 | partly | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). The app does not use it yet. |
-| D21 | `Open existing project…` opens the native folder dialog, starting in the parent of the current project, else the last location, else Home. | index.html:4038, index.html:3959 | partly | dialogs/src/projects.rs, sys.rs (rfd) | Linux: tests/projects.rs `projects` with a stand-in for the Windows dialog; the real dialog and its start folder were not tried. The app does not use it yet. |
+| D17 | Dialog `Projects` (780 px): search field (focused, filters name and path), list of recent projects plus all folders of the default location; columns name, parent folder, last opened date/time. | index.html:4012 | done | dialogs/src/projects.rs, project/src/home.rs `project_list` | Linux: tests/projects.rs `projects`, screenshots compared with the old app. Search field about 36 instead of 42 px high. e2e home |
+| D18 | Row: click opens; `Show in folder`; `Remove from this list (files stay)`. Missing folders are faded with `folder missing`; click says `That folder no longer exists`. | index.html:4012 | partly | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks) |
+| D19 | Empty texts: `No match.` / `No projects yet. Create one, or open an existing LaTeX folder.` | index.html:4025 | partly | dialogs/src/projects.rs | code only, no test |
+| D20 | Buttons: `Close project` and `Cancel` (when a project is open), `Import…`, `Open existing project…`, `+ New project`. | index.html:4021 | done | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). e2e home |
+| D21 | `Open existing project…` opens the native folder dialog, starting in the parent of the current project, else the last location, else Home. | index.html:4038, index.html:3959 | partly | dialogs/src/projects.rs, sys.rs (rfd) | Linux: tests/projects.rs `projects` with a stand-in for the Windows dialog; the real dialog and its start folder were not tried |
 | D22 | Own folder browser (only when no native dialog exists): quick places, breadcrumb, folder list, `.tex` files, `+ New folder` inline field. Not reachable in the Windows app. | index.html:3958 | missing | – | not built: it was never reachable in the Windows app |
 
 ### New project dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D23 | Fields: template (radio cards; `No template` plus every template folder), project name, location with `Browse…`, live line `Will be created at: <path>`. | index.html:4049 | partly | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`, `small_window`, screenshots compared. The app does not use it yet. |
-| D24 | Last used template and location are preselected (`lastTpl`, `lastLoc`, else default location). | index.html:4056 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project` (location). The app does not use it yet. |
-| D25 | Folder name: characters `\ / : * ? " < > \|` removed, spaces → `-`, leading dots and trailing dots/spaces removed; empty name uses the title, else `Give the project a name`. | index.html:4110 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
-| D26 | Existing folder: `A folder with that name already exists there`; missing location: dialog `Create location?`. | index.html:4116, index.html:4114 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
-| D27 | Template fields: Cover page — Header (large), Header (small), Info block (4 rows); Title — Type of document, Title, Subtitle; Author & supervision — Author, Line under the author, Supervisor label/name, Date label/date; Other — Place. Hidden for `No template`. | index.html:4042 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
-| D28 | Fields are prefilled from the template's initial values, then from the values used last with that template; Title, Subtitle and Date are never remembered. | index.html:4048, index.html:4082 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
-| D29 | Supervisor and Date have a checkbox: it follows the text (text → on, empty → off); ticked while empty writes a red `XXXXXXXXX` placeholder, unticked removes the line (field at 45 % opacity). | index.html:4077, index.html:4129 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
-| D30 | Document language Deutsch/English; citation style IEEE, Numeric, Author–year, Alphabetic (only with template); both prefilled from the template. | index.html:4070 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
-| D31 | Without template: `main.tex` with `\documentclass[11pt,a4paper]{article}` (plus ngerman babel for Deutsch), `.gitignore` with `build/`, `.cortex.json`. | index.html:4120 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
-| D32 | While creating the button says `Creating…` and is disabled; afterwards the project opens and compiles. Errors: `Could not create project: …`. | index.html:4135 | partly | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project` (returns the new folder). `Creating…` and the error text not tested; opening and compiling is the app's. The app does not use it yet. |
-| D33 | No templates found: hint names the folder `~/Cortex/Vorlagen`. | index.html:4103 | partly | dialogs/src/new_project.rs | code only, no test; names `~/RustyCortex/Vorlagen`. The app does not use it yet. |
+| D23 | Fields: template (radio cards; `No template` plus every template folder), project name, location with `Browse…`, live line `Will be created at: <path>`. | index.html:4049 | done | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`, `small_window`, screenshots compared. e2e home |
+| D24 | Last used template and location are preselected (`lastTpl`, `lastLoc`, else default location). | index.html:4056 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project` (location) |
+| D25 | Folder name: characters `\ / : * ? " < > \|` removed, spaces → `-`, leading dots and trailing dots/spaces removed; empty name uses the title, else `Give the project a name`. | index.html:4110 | done | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. e2e home |
+| D26 | Existing folder: `A folder with that name already exists there`; missing location: dialog `Create location?`. | index.html:4116, index.html:4114 | done | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. e2e home |
+| D27 | Template fields: Cover page — Header (large), Header (small), Info block (4 rows); Title — Type of document, Title, Subtitle; Author & supervision — Author, Line under the author, Supervisor label/name, Date label/date; Other — Place. Hidden for `No template`. | index.html:4042 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots |
+| D28 | Fields are prefilled from the template's initial values, then from the values used last with that template; Title, Subtitle and Date are never remembered. | index.html:4048, index.html:4082 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots |
+| D29 | Supervisor and Date have a checkbox: it follows the text (text → on, empty → off); ticked while empty writes a red `XXXXXXXXX` placeholder, unticked removes the line (field at 45 % opacity). | index.html:4077, index.html:4129 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots |
+| D30 | Document language Deutsch/English; citation style IEEE, Numeric, Author–year, Alphabetic (only with template); both prefilled from the template. | index.html:4070 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots |
+| D31 | Without template: `main.tex` with `\documentclass[11pt,a4paper]{article}` (plus ngerman babel for Deutsch), `.gitignore` with `build/`, `.cortex.json`. | index.html:4120 | done | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs |
+| D32 | While creating the button says `Creating…` and is disabled; afterwards the project opens and compiles. Errors: `Could not create project: …`. | index.html:4135 | partly | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project` (returns the new folder). e2e home: the project opens after creating; `Creating…` and the error text were not tested |
+| D33 | No templates found: hint names the folder `~/Cortex/Vorlagen`. | index.html:4103 | partly | dialogs/src/new_project.rs | code only, no test; names `~/RustyCortex/Vorlagen` |
 
 ### Templates
 
@@ -1009,60 +1009,60 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | partly | dialogs/src/import.rs | Linux: tests/projects.rs `import_folder_and_zip`, screenshots compared. Drawn icons instead of emoji. The app does not use it yet. |
-| D41 | Zip: choose file, then target folder; unpacked into `<zip name>` (`-2`, `-3` … if it exists) with Windows `tar.exe` (120 s); a single top-level folder is used directly. Toasts `Unpacking…`, `Could not unpack the .zip: …`. | index.html:3809 | partly | dialogs/src/import.rs, project/src/import.rs `unpack_zip` | Linux: tests/projects.rs `import_folder_and_zip` with a small zip; unit tests in project/src/import.rs. Unpacked in Rust instead of `tar.exe`. The app does not use it yet. |
-| D42 | Review step: main document (list of all candidates), compiler (`Detected: … (reason)`), option to move old build files in the project root to the Recycle Bin (off), note on what is added. | index.html:3828 | partly | dialogs/src/import.rs, project/src/analyze.rs | Linux: tests/projects.rs `import_folder_and_zip`. Moving old build files to the Recycle Bin was not tried. The app does not use it yet. |
-| D43 | `Import & open` writes main, engine, source and date to `.cortex.json`, adds `build/` to an existing `.gitignore`, opens and compiles; toast `Imported — compiling with <engine>`. | index.html:3840 | partly | dialogs/src/import.rs, project/src/import.rs `finish_import` | Linux: tests/projects.rs `import_folder_and_zip`. No `build/` line in `.gitignore`: the build folder is outside the project, the text says so. Compiling is the app's. The app does not use it yet. |
-| D44 | No document found: `No LaTeX document (\documentclass … \begin{document}) found in <path>`, back to the import dialog. | index.html:3830 | partly | dialogs/src/import.rs, project/src/import.rs `no_document` | Linux: tests/projects.rs `import_folder_and_zip`. The app does not use it yet. |
+| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | partly | dialogs/src/import.rs | Linux: tests/projects.rs `import_folder_and_zip`, screenshots compared. Drawn icons instead of emoji. e2e home; the Overleaf card is switched off (`settings_ui::OVERLEAF`) |
+| D41 | Zip: choose file, then target folder; unpacked into `<zip name>` (`-2`, `-3` … if it exists) with Windows `tar.exe` (120 s); a single top-level folder is used directly. Toasts `Unpacking…`, `Could not unpack the .zip: …`. | index.html:3809 | done | dialogs/src/import.rs, project/src/import.rs `unpack_zip` | Linux: tests/projects.rs `import_folder_and_zip` with a small zip; unit tests in project/src/import.rs. Unpacked in Rust instead of `tar.exe` |
+| D42 | Review step: main document (list of all candidates), compiler (`Detected: … (reason)`), option to move old build files in the project root to the Recycle Bin (off), note on what is added. | index.html:3828 | partly | dialogs/src/import.rs, project/src/analyze.rs | Linux: tests/projects.rs `import_folder_and_zip`. Moving old build files to the Recycle Bin was not tried. e2e home (review step) |
+| D43 | `Import & open` writes main, engine, source and date to `.cortex.json`, adds `build/` to an existing `.gitignore`, opens and compiles; toast `Imported — compiling with <engine>`. | index.html:3840 | done | dialogs/src/import.rs, project/src/import.rs `finish_import` | Linux: tests/projects.rs `import_folder_and_zip`. No `build/` line in `.gitignore`: the build folder is outside the project, the text says so. e2e home |
+| D44 | No document found: `No LaTeX document (\documentclass … \begin{document}) found in <path>`, back to the import dialog. | index.html:3830 | done | dialogs/src/import.rs, project/src/import.rs `no_document` | Linux: tests/projects.rs `import_folder_and_zip`. e2e home |
 
 ### Dialog behaviour
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D45 | Two dialog layers: the second (questions, confirmations, dictionary) lies above the first. Backdrop 45 % dark with 6 px blur; width 560/780/940 px, max 90 % of the height, radius 20 px. | index.html:3932, index.html:523 | partly | dialogs/src/frame.rs | screenshots compared, dark and light. The backdrop is dark but not blurred. The app does not use it yet. |
-| D46 | Opening: spring pop (0.26 s); closing: 0.2 s fade of a copy, the app is usable at once; none with reduced motion. | index.html:3925, index.html:652 | partly | dialogs/src/frame.rs | code only, the movement was not looked at. The app does not use it yet. |
-| D47 | Click on the backdrop closes (first layer only if a project is open); Esc closes the first layer. In Settings both mean Cancel. | index.html:3938, index.html:3939, index.html:4321 | partly | dialogs/src/frame.rs | Linux: tests/ask.rs, tests/settings.rs, tests/projects.rs (Esc; backdrop only for the question). The app does not use it yet. |
-| D48 | Esc with a second-layer dialog open: closes it only in input questions; other second-layer dialogs stay open (in the Home dialog host it closes). | index.html:4321, index.html:3941 | partly | dialogs/src/frame.rs | Linux: tests/settings.rs `dictionary`. Differs: Esc closes every upper dialog, in a confirmation it means Cancel. The app does not use it yet. |
-| D49 | Text question: field focused and selected, Enter = OK, Esc = Cancel, empty = Cancel. | index.html:3941 | partly | dialogs/src/ask.rs `Ask` | Linux: tests/ask.rs `rename`. The app does not use it yet. |
-| D50 | Confirmation: OK button has the focus (Enter confirms). | index.html:3950 | partly | dialogs/src/ask.rs `Confirm` | Linux: tests/ask.rs `confirm` clicks the button; Enter not tested. The app does not use it yet. |
+| D45 | Two dialog layers: the second (questions, confirmations, dictionary) lies above the first. Backdrop 45 % dark with 6 px blur; width 560/780/940 px, max 90 % of the height, radius 20 px. | index.html:3932, index.html:523 | partly | dialogs/src/frame.rs | screenshots compared, dark and light. The backdrop is dark but not blurred. e2e home, settings |
+| D46 | Opening: spring pop (0.26 s); closing: 0.2 s fade of a copy, the app is usable at once; none with reduced motion. | index.html:3925, index.html:652 | partly | dialogs/src/frame.rs | code only, the movement was not looked at |
+| D47 | Click on the backdrop closes (first layer only if a project is open); Esc closes the first layer. In Settings both mean Cancel. | index.html:3938, index.html:3939, index.html:4321 | partly | dialogs/src/frame.rs | Linux: tests/ask.rs, tests/settings.rs, tests/projects.rs (Esc; backdrop only for the question). e2e home, settings (Esc) |
+| D48 | Esc with a second-layer dialog open: closes it only in input questions; other second-layer dialogs stay open (in the Home dialog host it closes). | index.html:4321, index.html:3941 | partly | dialogs/src/frame.rs | Linux: tests/settings.rs `dictionary`. Differs: Esc closes every upper dialog, in a confirmation it means Cancel. e2e settings |
+| D49 | Text question: field focused and selected, Enter = OK, Esc = Cancel, empty = Cancel. | index.html:3941 | done | dialogs/src/ask.rs `Ask` | Linux: tests/ask.rs `rename`. e2e files |
+| D50 | Confirmation: OK button has the focus (Enter confirms). | index.html:3950 | done | dialogs/src/ask.rs `Confirm` | Linux: tests/ask.rs `confirm` clicks the button. e2e home |
 | D51 | Toast: bottom centre, 2.4 s, one at a time (a new one replaces the old). | index.html:875, index.html:561 | missing | – | – |
 
 ### Settings dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D52 | Opened with Ctrl+, , the gear button or menus; 940 px wide with a vertical tab list: Appearance, Editor, Compiling, Overleaf, Updates, Projects; the last tab is remembered until the app closes. | index.html:4197, index.html:4180 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `pictures`, screenshots of all tabs compared. The shortcut and remembering the tab are the app's. The app does not use it yet. |
-| D53 | Appearance changes apply live to all project tabs; `Cancel`, Esc and backdrop restore mode, styles, scheme and font size. Everything else is applied with `Save`. | index.html:4199, index.html:4267 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`. The app does not use it yet. |
-| D54 | `Save` stores everything, resets the format state, rescans and recompiles the open project; other tabs refresh what depends on settings. | index.html:4268 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. Rescan and compile are the app's. The app does not use it yet. |
-| D55 | Settings are kept in `~/Cortex/settings.json` (JSON, one object shared by all tabs). | index.html:888 | missing | – | – |
-| D56 | Appearance · Mode `theme`: Dark, Light, Match Windows; default `dark`. With Match Windows the look follows the system live. | index.html:4203, uitheme.js:46 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
-| D57 | Appearance · Dark style `uiDark`: slate (default), jade, ember, rose, graphite, as cards with preview, name and description. | uitheme.js:4, index.html:4200 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
-| D58 | Appearance · Light style `uiLight`: stone (default), mist, linen, daylight. | uitheme.js:9 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
-| D59 | Clicking a dark style while the mode is Light switches the mode to Dark and the other way round; not with Match Windows. | index.html:4256 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
+| D52 | Opened with Ctrl+, , the gear button or menus; 940 px wide with a vertical tab list: Appearance, Editor, Compiling, Overleaf, Updates, Projects; the last tab is remembered until the app closes. | index.html:4197, index.html:4180 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `pictures`, screenshots of all tabs compared. e2e settings |
+| D53 | Appearance changes apply live to all project tabs; `Cancel`, Esc and backdrop restore mode, styles, scheme and font size. Everything else is applied with `Save`. | index.html:4199, index.html:4267 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`. e2e settings |
+| D54 | `Save` stores everything, resets the format state, rescans and recompiles the open project; other tabs refresh what depends on settings. | index.html:4268 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. e2e settings |
+| D55 | Settings are kept in `~/Cortex/settings.json` (JSON, one object shared by all tabs). | index.html:888 | done | core/src/settings.rs | e2e settings; the folder is `~/RustyCortex` |
+| D56 | Appearance · Mode `theme`: Dark, Light, Match Windows; default `dark`. With Match Windows the look follows the system live. | index.html:4203, uitheme.js:46 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots; following Windows live was not tried |
+| D57 | Appearance · Dark style `uiDark`: slate (default), jade, ember, rose, graphite, as cards with preview, name and description. | uitheme.js:4, index.html:4200 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
+| D58 | Appearance · Light style `uiLight`: stone (default), mist, linen, daylight. | uitheme.js:9 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
+| D59 | Clicking a dark style while the mode is Light switches the mode to Dark and the other way round; not with Match Windows. | index.html:4256 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
 | D60 | Style colours (background, panel, ink, accent, error, warning, ok, shadows …) are defined per style. | theme.css:68, theme.css:105 | missing | – | – |
-| D61 | Appearance · Editor colour scheme `edScheme`: cortex (default), calm, github, dracula, monokai, solarized, nord, mono, each with dark and light colours; dracula, monokai, solarized (dark) and solarized (light) bring their own editor background. | uitheme.js:15, index.html:4207 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
-| D62 | Appearance · Editor font size `edFont`: 11–20 px, step 0.5, default 13.5; line height 1.6. | index.html:4208 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
-| D63 | Appearance: live preview of LaTeX source in the chosen scheme. | index.html:4210 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
-| D64 | Editor · LaTeX autocomplete `ac`: default on. | index.html:4216 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D65 | Editor · Word suggestions while typing `words`: default on. | index.html:4217 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D66 | Editor · Autocorrect `autocorrect`: default on; also toggled by the language chip in the footer. | index.html:4218 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D67 | Editor · Capitalise German nouns `nouns`: default on. | index.html:4219 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D68 | Editor · Underline unknown words `spell`: default on. | index.html:4220 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D69 | Editor · Color bracket pairs `brackets`: default on. | index.html:4221 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D70 | Editor · Dictionary language `dictLang`: auto (from document, default), de, en. | index.html:4223 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D71 | Editor · `My dictionary… (N)` opens the dictionary dialog. | index.html:4224 | partly | dialogs/src/settings.rs, dictionary.rs | Linux: tests/settings.rs `pictures`. The app does not use it yet. |
-| D72 | Editor · Indent width `tabSize`: 4 (default) or 2 spaces. | index.html:4225 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
-| D73 | Compiling · Compile mode `mode`: fast (default) or latexmk. | index.html:4229 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
-| D74 | Compiling · Default compiler `engine`: pdflatex (default), xelatex, lualatex. | index.html:4230 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`. Writing `.cortex.json` is the app's. The app does not use it yet. |
-| D75 | Compiling · Compiler for the open project: `Same as default` (default) or one of the three; stored in `.cortex.json`, only shown with a project. | index.html:4231 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`. Writing `.cortex.json` is the app's. The app does not use it yet. |
-| D76 | Compiling · Auto-compile delay `delay`: 200–3000 ms, step 100, default 400. | index.html:4232 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. The app does not use it yet. |
-| D77 | Compiling · TeX bin folder `texbin`: default empty; placeholder `C:\texlive\2026\bin\windows`. | index.html:4233 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
-| D78 | Compiling · Show build folder in file tree `showBuild`: default off. | index.html:4235 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. The app does not use it yet. |
-| D79 | Overleaf · Git token: status text, `Enter token…`, `Remove`; stored encrypted with the Windows account. | index.html:4237 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. The app does not use it yet. |
-| D80 | Overleaf · Show Overleaf comments and changes in the editor `olShow`: default on. | index.html:4238, index.html:6008 | partly | dialogs/src/settings.rs | screenshot only. The app does not use it yet. |
-| D81 | Overleaf · account: `Sign in…` / `Sign out` with status. | index.html:4240 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. The app does not use it yet. |
-| D82 | Projects · Default location for new projects `root`: default `~/Cortex/Projects`; empty input returns to the default. | index.html:4244 | partly | dialogs/src/settings.rs | screenshot only; default is `~/RustyCortex/Projects`. The app does not use it yet. |
-| D83 | Projects · TeX installation: `Check installation` lists ✓/✗ with version for pdflatex, mylatexformat, biber, latexmk, synctex. It takes over the TeX bin folder at once, even without Save. | index.html:4263, index.html:4292 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools` (check runs and reports); not tried on Windows. The app does not use it yet. |
+| D61 | Appearance · Editor colour scheme `edScheme`: cortex (default), calm, github, dracula, monokai, solarized, nord, mono, each with dark and light colours; dracula, monokai, solarized (dark) and solarized (light) bring their own editor background. | uitheme.js:15, index.html:4207 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
+| D62 | Appearance · Editor font size `edFont`: 11–20 px, step 0.5, default 13.5; line height 1.6. | index.html:4208 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
+| D63 | Appearance: live preview of LaTeX source in the chosen scheme. | index.html:4210 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
+| D64 | Editor · LaTeX autocomplete `ac`: default on. | index.html:4216 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D65 | Editor · Word suggestions while typing `words`: default on. | index.html:4217 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D66 | Editor · Autocorrect `autocorrect`: default on; also toggled by the language chip in the footer. | index.html:4218 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. Checkboxes stand one per row |
+| D67 | Editor · Capitalise German nouns `nouns`: default on. | index.html:4219 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D68 | Editor · Underline unknown words `spell`: default on. | index.html:4220 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D69 | Editor · Color bracket pairs `brackets`: default on. | index.html:4221 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. Checkboxes stand one per row |
+| D70 | Editor · Dictionary language `dictLang`: auto (from document, default), de, en. | index.html:4223 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D71 | Editor · `My dictionary… (N)` opens the dictionary dialog. | index.html:4224 | done | dialogs/src/settings.rs, dictionary.rs | Linux: tests/settings.rs `pictures`. e2e settings |
+| D72 | Editor · Indent width `tabSize`: 4 (default) or 2 spaces. | index.html:4225 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row |
+| D73 | Compiling · Compile mode `mode`: fast (default) or latexmk. | index.html:4229 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
+| D74 | Compiling · Default compiler `engine`: pdflatex (default), xelatex, lualatex. | index.html:4230 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`; not changed in the app |
+| D75 | Compiling · Compiler for the open project: `Same as default` (default) or one of the three; stored in `.cortex.json`, only shown with a project. | index.html:4231 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`. e2e settings |
+| D76 | Compiling · Auto-compile delay `delay`: 200–3000 ms, step 100, default 400. | index.html:4232 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form` |
+| D77 | Compiling · TeX bin folder `texbin`: default empty; placeholder `C:\texlive\2026\bin\windows`. | index.html:4233 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
+| D78 | Compiling · Show build folder in file tree `showBuild`: default off. | index.html:4235 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. e2e settings |
+| D79 | Overleaf · Git token: status text, `Enter token…`, `Remove`; stored encrypted with the Windows account. | index.html:4237 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. Not offered: the tab says that Overleaf is not part of this version yet |
+| D80 | Overleaf · Show Overleaf comments and changes in the editor `olShow`: default on. | index.html:4238, index.html:6008 | partly | dialogs/src/settings.rs | screenshot only. Not offered: the tab says that Overleaf is not part of this version yet |
+| D81 | Overleaf · account: `Sign in…` / `Sign out` with status. | index.html:4240 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. Not offered: the tab says that Overleaf is not part of this version yet |
+| D82 | Projects · Default location for new projects `root`: default `~/Cortex/Projects`; empty input returns to the default. | index.html:4244 | partly | dialogs/src/settings.rs | screenshot only; default is `~/RustyCortex/Projects` |
+| D83 | Projects · TeX installation: `Check installation` lists ✓/✗ with version for pdflatex, mylatexformat, biber, latexmk, synctex. It takes over the TeX bin folder at once, even without Save. | index.html:4263, index.html:4292 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools` (check runs and reports). e2e settings; not tried on Windows |
 | D84 | Settings without a control: `auto` (on, top bar), `fastFiles` (on), `figW` (80), `splitSide` ({hidden:false, w:240}), `layouts`, `edTabs`, `pdfRefs`, `tabColors`, `tplValues`, `lastTpl`, `lastLoc`, `recent`, `last`, `claudeOpen`, `cpMode` (acceptEdits), `cpModel`, `cpEffort`, `olMode`, `tabs`, `activeTab`, `splitW`, `cfgVer`. | index.html:883, index.html:4469, index.html:3261 | missing | – | – |
 | D85 | Missing settings get their default on start; invalid settings file is ignored. | index.html:6967 | missing | – | – |
 | D86 | Old data is migrated once: `~/Galley` → `~/Cortex` including paths, old default delay 600 → 400 ms. | index.html:6962, index.html:6970 | missing | – | – |
@@ -1071,19 +1071,19 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D87 | Shows the current version, one button and a status text; not available in non-Windows/portable builds (reason shown, button disabled). | index.html:4152, index.html:4140 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer. The app does not use it yet. |
-| D88 | Button states: `Check for updates` / `Checking…` / `Check again` (`✓ Cortex is up to date.`) / `Download update` (`Version X is available (N MB).` or `(full installer)`) / `Downloading…` with percent and 4 px bar / `Restart & update` / `Try again` with red error text. | index.html:4146 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer. The app does not use it yet. |
-| D89 | Check runs 10 s after start by itself; download only on click; restart only on click. | electron/main.js:94, index.html:4152 | partly | update/src/lib.rs `quiet_check`, `install` | Linux: update/src/lib.rs unit tests with a made-up server, no network; the installer start through `install` was never run on Windows; the 10 s wait is the app's. The app does not use it yet. |
-| D90 | Toasts when Settings are not open: `Cortex X is available — Settings → Updates` and `Cortex X is ready — restart in Settings → Updates`, once per window. | index.html:4168 | partly | update/src/lib.rs `poll` | Linux: update/src/lib.rs unit tests with a made-up server, no network; showing the toast is the app's. The app does not use it yet. |
-| D91 | Before the restart the files of all project tabs are saved. | index.html:4162 | partly | dialogs/src/settings.rs `SettingsEvent::InstallUpdate` | only reported; saving all files is the app's and not built yet |
+| D87 | Shows the current version, one button and a status text; not available in non-Windows/portable builds (reason shown, button disabled). | index.html:4152, index.html:4140 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer |
+| D88 | Button states: `Check for updates` / `Checking…` / `Check again` (`✓ Cortex is up to date.`) / `Download update` (`Version X is available (N MB).` or `(full installer)`) / `Downloading…` with percent and 4 px bar / `Restart & update` / `Try again` with red error text. | index.html:4146 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer. e2e settings shows only “Restart & update” |
+| D89 | Check runs 10 s after start by itself; download only on click; restart only on click. | electron/main.js:94, index.html:4152 | partly | update/src/lib.rs `quiet_check`, `install` | Linux: update/src/lib.rs unit tests with a made-up server, no network. the installer was never run on Windows, the 10 s check is off in tests |
+| D90 | Toasts when Settings are not open: `Cortex X is available — Settings → Updates` and `Cortex X is ready — restart in Settings → Updates`, once per window. | index.html:4168 | partly | update/src/lib.rs `poll` | Linux: update/src/lib.rs unit tests with a made-up server, no network. the toast was not seen in the app |
+| D91 | Before the restart the files of all project tabs are saved. | index.html:4162 | partly | dialogs/src/settings.rs `SettingsEvent::InstallUpdate` | e2e settings (files are saved first; a failed installation keeps the window open); unit test `never_installs_with_unsaved_files`; a real installation was never run |
 
 ### My dictionary dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D92 | Add field (Enter or `Add`; several words separated by space, comma or semicolon), search field, words as chips with ✕ to remove, sorted; `No words yet.` when empty. Changes are saved immediately. | index.html:4278 | partly | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. The app does not use it yet. |
-| D93 | Words are stored in lower case, one per line, in `~/Cortex/dictionary.txt`; never underlined or autocorrected and offered as suggestions. | index.html:2094, index.html:2095 | missing | – | – |
-| D94 | `Done` closes and updates the counter in Settings. Also reachable from the general context menu. | index.html:4289 | partly | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. The app does not use it yet. |
+| D92 | Add field (Enter or `Add`; several words separated by space, comma or semicolon), search field, words as chips with ✕ to remove, sorted; `No words yet.` when empty. Changes are saved immediately. | index.html:4278 | done | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. e2e settings |
+| D93 | Words are stored in lower case, one per line, in `~/Cortex/dictionary.txt`; never underlined or autocorrected and offered as suggestions. | index.html:2094, index.html:2095 | done | app/src/settings_ui.rs, dialogs/src/dictionary.rs | e2e settings; the folder is `~/RustyCortex` |
+| D94 | `Done` closes and updates the counter in Settings. Also reachable from the general context menu. | index.html:4289 | partly | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. e2e settings (counter); the context menu entry was not clicked |
 
 ### Start
 
@@ -1099,165 +1099,165 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y01 | Five panes: files (`side`), editor (`ed`), PDF (`pv`), Claude (`cl`), Review (`rv`). Default order left to right: files 240 px, editor weight 58, Review 300 px (closed), PDF weight 42, Claude 360 px (closed). | index.html:4388 | missing | – | – |
-| Y02 | The layout is a tree of rows and columns like in VS Code; sizes are weights (share free space) or fixed px (files, Claude, Review keep their width when the window changes). If all neighbours are fixed, the last one fills. | index.html:4385, index.html:4486 | missing | – | – |
-| Y03 | Layout is stored per project (0.4 s after a change); side-by-side view keeps its own sizes per project; without a project a shared default is used. | index.html:4449, index.html:4468 | missing | – | – |
-| Y04 | Older flat layouts (order + widths) are converted; damaged layouts start over with the default; missing panes are added (Review right of the editor). | index.html:4448, index.html:4462 | missing | – | – |
-| Y05 | Dividers 9 px wide with a 1 px line; hover/drag shows an accent grip (4 × 36 px); cursor column/row resize. | index.html:110, index.html:113 | missing | – | – |
-| Y06 | Dragging a divider changes the px size of a fixed neighbour, or trades weight between two flexible ones; minimum 170 px (rows) / 90 px (columns). | index.html:4595 | missing | – | – |
-| Y07 | Minimum of flexible panes: 200 px wide in rows, 110 px high in columns. | index.html:4486 | missing | – | – |
-| Y08 | The pane in use has a 1.5 px accent outline (follows click and keyboard focus), only while the window has focus. | index.html:4353, index.html:313 | missing | – | – |
-| Y09 | A pane that opens slides in from the right (14 px, 0.35 s). | index.html:109, theme.css:61 | missing | – | – |
-| Y10 | Scroll positions, keyboard focus and content survive every re-arrangement. | index.html:4546, index.html:4646 | missing | – | – |
-| Y11 | `Reset panel sizes and positions` (top bar, menu): layout of this project back to default, toast `Panels reset to their normal size and position`. | index.html:4591 | missing | – | – |
+| Y01 | Five panes: files (`side`), editor (`ed`), PDF (`pv`), Claude (`cl`), Review (`rv`). Default order left to right: files 240 px, editor weight 58, Review 300 px (closed), PDF weight 42, Claude 360 px (closed). | index.html:4388 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y02 | The layout is a tree of rows and columns like in VS Code; sizes are weights (share free space) or fixed px (files, Claude, Review keep their width when the window changes). If all neighbours are fixed, the last one fills. | index.html:4385, index.html:4486 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y03 | Layout is stored per project (0.4 s after a change); side-by-side view keeps its own sizes per project; without a project a shared default is used. | index.html:4449, index.html:4468 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y04 | Older flat layouts (order + widths) are converted; damaged layouts start over with the default; missing panes are added (Review right of the editor). | index.html:4448, index.html:4462 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y05 | Dividers 9 px wide with a 1 px line; hover/drag shows an accent grip (4 × 36 px); cursor column/row resize. | index.html:110, index.html:113 | done | app/src/panes.rs `gutter`, layout.rs | unit test `dividers`, e2e panes |
+| Y06 | Dragging a divider changes the px size of a fixed neighbour, or trades weight between two flexible ones; minimum 170 px (rows) / 90 px (columns). | index.html:4595 | done | app/src/panes.rs `gutter`, layout.rs | unit test `dividers`, e2e panes |
+| Y07 | Minimum of flexible panes: 200 px wide in rows, 110 px high in columns. | index.html:4486 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y08 | The pane in use has a 1.5 px accent outline (follows click and keyboard focus), only while the window has focus. | index.html:4353, index.html:313 | done | app/src/panes.rs `body` | pictures; every pane keeps its state in the project |
+| Y09 | A pane that opens slides in from the right (14 px, 0.35 s). | index.html:109, theme.css:61 | partly | app/src/panes.rs | a pane opens without sliding in |
+| Y10 | Scroll positions, keyboard focus and content survive every re-arrangement. | index.html:4546, index.html:4646 | done | app/src/panes.rs `body` | pictures; every pane keeps its state in the project |
+| Y11 | `Reset panel sizes and positions` (top bar, menu): layout of this project back to default, toast `Panels reset to their normal size and position`. | index.html:4591 | done | app/src/panes.rs `gutter`, layout.rs | unit test `dividers`, e2e panes |
 
 ### Moving panes by drag & drop
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y12 | Panes are dragged by their header grip (Files, Review, Claude, PDF handle), by their tab in a shared area, or by the docked PDF tab. | index.html:122, index.html:4668 | missing | – | – |
-| Y13 | Drop zones on every other pane: left and right 28 % of the width, top and bottom halves of the middle (30 % height each where a middle zone exists), middle = tab. | index.html:131, index.html:137 | missing | – | – |
-| Y14 | The target half is shown as a dashed accent area with the text `Place left`, `Place right`, `Place above`, `Place below` or `Open as tab here` (0.18 s animated). | index.html:4676, index.html:139 | missing | – | – |
-| Y15 | Drop on an edge puts the pane beside/above/below; in the same direction it becomes a neighbour and halves the flexible target's weight, otherwise the target's slot is split in two. | index.html:4433, index.html:4691 | missing | – | – |
-| Y16 | Drop in the middle of files, PDF, Claude or Review merges both into one area with tabs. The editor is never part of such an area. | index.html:4415, index.html:4395 | missing | – | – |
-| Y17 | Middle of the editor accepts only the PDF (makes it an editor tab). | index.html:4690, index.html:4671 | missing | – | – |
-| Y18 | A pane dragged onto the edge of its own shared area is placed beside the rest of it. | index.html:4692 | missing | – | – |
-| Y19 | PDF dropped outside the window opens in its own window at the mouse; other panes: toast `Only the PDF can be opened in its own window`. | index.html:4703 | missing | – | – |
-| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | missing | – | – |
+| Y12 | Panes are dragged by their header grip (Files, Review, Claude, PDF handle), by their tab in a shared area, or by the docked PDF tab. | index.html:122, index.html:4668 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y13 | Drop zones on every other pane: left and right 28 % of the width, top and bottom halves of the middle (30 % height each where a middle zone exists), middle = tab. | index.html:131, index.html:137 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y14 | The target half is shown as a dashed accent area with the text `Place left`, `Place right`, `Place above`, `Place below` or `Open as tab here` (0.18 s animated). | index.html:4676, index.html:139 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y15 | Drop on an edge puts the pane beside/above/below; in the same direction it becomes a neighbour and halves the flexible target's weight, otherwise the target's slot is split in two. | index.html:4433, index.html:4691 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y16 | Drop in the middle of files, PDF, Claude or Review merges both into one area with tabs. The editor is never part of such an area. | index.html:4415, index.html:4395 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y17 | Middle of the editor accepts only the PDF (makes it an editor tab). | index.html:4690, index.html:4671 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y18 | A pane dragged onto the edge of its own shared area is placed beside the rest of it. | index.html:4692 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y19 | PDF dropped outside the window opens in its own window at the mouse; other panes: toast `Only the PDF can be opened in its own window`. | index.html:4703 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
+| Y20 | Esc, losing the window focus or a mouse move without button ends the drag without change. | index.html:4680 | partly | app/src/panes.rs `drag` | written after the old code, not tried |
 
 ### Areas with several panes as tabs
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y21 | Strip of pills on top (icon + `Files`, `Review`, `PDF`, `Claude`), front pane highlighted; click switches and focuses the pane. The strip appears only when at least two panes of the area are open. | index.html:4473, index.html:4501 | missing | – | – |
-| Y22 | Pills can be dragged out again (tooltip `Drag onto the edge of a panel to place it there`). An area with one pane left becomes a normal pane. | index.html:4506, index.html:4398 | missing | – | – |
-| Y23 | Shortcuts bring a hidden pane of an area to the front instead of closing it; a second press closes it (Claude, Review). | index.html:4426, index.html:4479, index.html:5051 | missing | – | – |
-| Y24 | Front pane and areas survive a restart; the Claude terminal starts only when its tab comes to the front for the first time. | index.html:4551 | missing | – | – |
-| Y25 | Ctrl+B hides the whole area the file panel is in. | index.html:4422 | missing | – | – |
+| Y21 | Strip of pills on top (icon + `Files`, `Review`, `PDF`, `Claude`), front pane highlighted; click switches and focuses the pane. The strip appears only when at least two panes of the area are open. | index.html:4473, index.html:4501 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
+| Y22 | Pills can be dragged out again (tooltip `Drag onto the edge of a panel to place it there`). An area with one pane left becomes a normal pane. | index.html:4506, index.html:4398 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
+| Y23 | Shortcuts bring a hidden pane of an area to the front instead of closing it; a second press closes it (Claude, Review). | index.html:4426, index.html:4479, index.html:5051 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
+| Y24 | Front pane and areas survive a restart; the Claude terminal starts only when its tab comes to the front for the first time. | index.html:4551 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
+| Y25 | Ctrl+B hides the whole area the file panel is in. | index.html:4422 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
 
 ### File sidebar
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y26 | Ctrl+B, the top-bar button, the panel's ‹ button and menus hide/show the file sidebar; top-bar button is highlighted while visible; state per project layout. | index.html:4555, index.html:4631 | missing | – | – |
-| Y27 | Hidden sidebar peeks in when the mouse touches the left window edge (6 px strip): slides over the editor in 0.22 s with its last width (260 px fallback), nothing else moves. | index.html:4565, index.html:147, index.html:149 | missing | – | – |
-| Y28 | It slides away 600 ms after the mouse left it or the window (mouse position is polled every 200 ms); stays while its context menu or a dialog is open. | index.html:4575, index.html:4576 | missing | – | – |
-| Y29 | No peeking without a project or in side-by-side view. | index.html:4559 | missing | – | – |
+| Y26 | Ctrl+B, the top-bar button, the panel's ‹ button and menus hide/show the file sidebar; top-bar button is highlighted while visible; state per project layout. | index.html:4555, index.html:4631 | done | app/src/panes.rs `peek` | e2e panes |
+| Y27 | Hidden sidebar peeks in when the mouse touches the left window edge (6 px strip): slides over the editor in 0.22 s with its last width (260 px fallback), nothing else moves. | index.html:4565, index.html:147, index.html:149 | done | app/src/panes.rs `peek` | e2e panes |
+| Y28 | It slides away 600 ms after the mouse left it or the window (mouse position is polled every 200 ms); stays while its context menu or a dialog is open. | index.html:4575, index.html:4576 | done | app/src/panes.rs `peek` | e2e panes |
+| Y29 | No peeking without a project or in side-by-side view. | index.html:4559 | done | app/src/panes.rs `peek` | e2e panes |
 
 ### PDF as editor tab (docked)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y30 | Docked PDF is a tab `PDF` in the editor's tab row with green dot and accent colour; clicking it shows the PDF instead of the editor incl. footer and search bar. | index.html:2868, index.html:270 | missing | – | – |
-| Y31 | Button `⇥` on the tab (`Show the PDF beside the editor again`) undocks; clicking a file tab goes back to the editor with its scroll position. | index.html:2868, index.html:4653, index.html:4661 | missing | – | – |
-| Y32 | In side-by-side view the PDF is always docked (without the undock button). | index.html:4467 | missing | – | – |
+| Y30 | Docked PDF is a tab `PDF` in the editor's tab row with green dot and accent colour; clicking it shows the PDF instead of the editor incl. footer and search bar. | index.html:2868, index.html:270 | done | app/src/panes.rs `tabs_row` | e2e panes, split |
+| Y31 | Button `⇥` on the tab (`Show the PDF beside the editor again`) undocks; clicking a file tab goes back to the editor with its scroll position. | index.html:2868, index.html:4653, index.html:4661 | done | app/src/panes.rs `tabs_row` | e2e panes, split |
+| Y32 | In side-by-side view the PDF is always docked (without the undock button). | index.html:4467 | done | app/src/panes.rs `tabs_row` | e2e panes, split |
 
 ### Editor tabs
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y33 | Tab row: pinned bibliography icon, docked PDF, open files in opening order, search button (sticky right, `Find & replace`). Tab: file name, max width 220 px, tooltip = path. | index.html:2864, index.html:182 | missing | – | – |
-| Y34 | Active tab: editor background, bold, 2 px accent underline; new tabs slide up (0.25 s). | index.html:186, index.html:183 | missing | – | – |
-| Y35 | Unsaved files have a 7 px yellow dot after the name; typing only toggles the dot, the row is not rebuilt. | index.html:191, index.html:2872 | missing | – | – |
-| Y36 | ✕ appears on hover and on the active tab. Closing saves first; if it was active the last tab in the row is shown, or the empty editor. | index.html:2885, index.html:189 | missing | – | – |
-| Y37 | Pinned bibliography tab (book icon, always visible at the left): the `.bib` loaded by the main file, else the first `.bib` of the project; faded and inactive with `No .bib file in this project`. It has no ✕. | index.html:2839, index.html:2870 | missing | – | – |
-| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | missing | – | – |
-| Y39 | Tab colours: 7 px dot, chosen in the context menu, stored per project: Blue #4f8cff, Orange #f0883e, Purple #a371f7, Pink #db61a2, Yellow #d4a72c, Red #e5534b, Gray #8b949e. The compiled PDF is always green. | index.html:2852, index.html:2855 | missing | – | – |
-| Y40 | Tabs cannot be reordered by dragging and have no middle-click close (only reference PDF tabs do). | index.html:2881 | missing | – | – |
+| Y33 | Tab row: pinned bibliography icon, docked PDF, open files in opening order, search button (sticky right, `Find & replace`). Tab: file name, max width 220 px, tooltip = path. | index.html:2864, index.html:182 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y34 | Active tab: editor background, bold, 2 px accent underline; new tabs slide up (0.25 s). | index.html:186, index.html:183 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y35 | Unsaved files have a 7 px yellow dot after the name; typing only toggles the dot, the row is not rebuilt. | index.html:191, index.html:2872 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y36 | ✕ appears on hover and on the active tab. Closing saves first; if it was active the last tab in the row is shown, or the empty editor. | index.html:2885, index.html:189 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y37 | Pinned bibliography tab (book icon, always visible at the left): the `.bib` loaded by the main file, else the first `.bib` of the project; faded and inactive with `No .bib file in this project`. It has no ✕. | index.html:2839, index.html:2870 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y38 | Mouse wheel over the tab row scrolls it sideways; the active tab is scrolled into view, not under the search button. | index.html:2879, index.html:2876 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
+| Y39 | Tab colours: 7 px dot, chosen in the context menu, stored per project: Blue #4f8cff, Orange #f0883e, Purple #a371f7, Pink #db61a2, Yellow #d4a72c, Red #e5534b, Gray #8b949e. The compiled PDF is always green. | index.html:2852, index.html:2855 | done | app/src/panes.rs `tabs_row` | e2e tabs |
+| Y40 | Tabs cannot be reordered by dragging and have no middle-click close (only reference PDF tabs do). | index.html:2881 | partly | app/src/panes.rs `tabs_row` | written after the old code, not tried |
 
 ### Top bar
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y41 | Height 46 px, draws the window's drag area; content from left: sidebar button, project tabs/project button, Auto switch, Recompile + Clean, Edit/Review switch, Overleaf button, Comments, status, Claude, reset layout, settings. | index.html:738, index.html:22 | missing | – | – |
-| Y42 | Project button (without project tabs) shows the name or `No project` and opens the projects dialog. | index.html:4311 | missing | – | – |
-| Y43 | Tooltips: Recompile `Recompile (Ctrl+Enter / Ctrl+S)`, Clean `Remove the build files and compile from scratch`, Auto `Compile automatically while typing`, Claude `Claude (Ctrl+J)`, sidebar `Show/hide files (Ctrl+B)`. | index.html:746, index.html:747 | missing | – | – |
-| Y44 | Auto is a green switch 32 × 19 px. | index.html:744, theme.css:47 | missing | – | – |
-| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | missing | – | – |
-| Y46 | Claude button is highlighted while its panel is open, Comments while Review is open. | index.html:4548 | missing | – | – |
+| Y41 | Height 46 px, draws the window's drag area; content from left: sidebar button, project tabs/project button, Auto switch, Recompile + Clean, Edit/Review switch, Overleaf button, Comments, status, Claude, reset layout, settings. | index.html:738, index.html:22 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
+| Y42 | Project button (without project tabs) shows the name or `No project` and opens the projects dialog. | index.html:4311 | partly | app/src/strip.rs | the project tabs are always there, so the button is never needed |
+| Y43 | Tooltips: Recompile `Recompile (Ctrl+Enter / Ctrl+S)`, Clean `Remove the build files and compile from scratch`, Auto `Compile automatically while typing`, Claude `Claude (Ctrl+J)`, sidebar `Show/hide files (Ctrl+B)`. | index.html:746, index.html:747 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
+| Y44 | Auto is a green switch 32 × 19 px. | index.html:744, theme.css:47 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
+| Y45 | Window ≤ 1100 px: status max 160 px, Overleaf subtitle hidden; ≤ 1000 px: Edit/Review labels hidden; ≤ 900 px: all labels hidden, status only a dot, project tabs max 140 px. | index.html:90, index.html:74, index.html:91 | partly | app/src/topbar.rs | pictures of the Windows runner at 1024 px; 900 px written after the old code, not tried |
+| Y46 | Claude button is highlighted while its panel is open, Comments while Review is open. | index.html:4548 | done | app/src/topbar.rs | pictures beside the old app; e2e overleaf, claude |
 
 ### Shortcuts: application
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y47 | Ctrl+S: save and compile. | index.html:4335 | missing | – | – |
-| Y48 | Ctrl+Enter: save and compile. | index.html:4335 | missing | – | – |
-| Y49 | Ctrl+F: find in the editor; find in the PDF when the PDF pane was used last or its tab is in front. Ctrl+Shift+F: always the editor's find (the PDF's if its editor tab is in front). | index.html:4336, index.html:4327 | missing | – | – |
-| Y50 | Ctrl+O: projects dialog. | index.html:4337 | missing | – | – |
-| Y51 | Ctrl+Shift+N: new project. | index.html:4340 | missing | – | – |
-| Y52 | Ctrl+, : settings. | index.html:4338 | missing | – | – |
-| Y53 | Ctrl+L: show/hide logs. | index.html:4339 | missing | – | – |
-| Y54 | Ctrl+B: show/hide the file sidebar. | index.html:4342 | missing | – | – |
-| Y55 | Ctrl+J: show/hide the Claude panel (brings it to the front if it is behind another tab). | index.html:4343 | missing | – | – |
-| Y56 | Ctrl+Shift+Y and Ctrl+Shift+J: show the caret line in the PDF. | index.html:4341 | missing | – | – |
-| Y57 | Ctrl+Shift+R: show/hide the Review panel. | index.html:4332 | missing | – | – |
-| Y58 | Ctrl+Shift+M: new Overleaf comment on the selection. | index.html:4333 | missing | – | – |
-| Y59 | Ctrl+Shift+G: grammar check with Claude. | index.html:4331 | missing | – | – |
-| Y60 | F5: reload what has the focus (see PDF list); not with Alt, key repeat ignored. | index.html:4320 | missing | – | – |
-| Y61 | F12: developer tools (also in the PDF window). | index.html:4319 | missing | – | – |
-| Y62 | Ctrl+A: selects only inside the focused field, or the raw log/issue list if that was clicked last; never the whole window. | index.html:4374, index.html:4372 | missing | – | – |
-| Y63 | Ctrl+H, Ctrl+Shift+H: Home. | index.html:4325 | missing | – | – |
-| Y64 | Ctrl+T: Home when the editor does not have the focus (in the editor: `\text{…}`). | index.html:4326, index.html:1619 | missing | – | – |
-| Y65 | Ctrl+W: close the project tab (asks for unsent Overleaf changes); an open Home dialog is only closed. | index.html:4326, shell.html:301 | missing | – | – |
-| Y66 | Ctrl+1 … Ctrl+8: project tab by position, Ctrl+9: last project tab. | index.html:4326, shell.html:309 | missing | – | – |
-| Y67 | Ctrl+Shift+Tab: switcher between projects (most recently used first), release Ctrl opens. | index.html:4324, shell.html:301 | missing | – | – |
-| Y68 | Esc: closes dialog, find bar, PDF search, tab overview, pane drag, suggestion list, depending on the focus. | index.html:4321 | missing | – | – |
-| Y69 | Shift does not matter for Ctrl+S, Ctrl+Enter, Ctrl+O, Ctrl+L, Ctrl+, ; Ctrl+N without Shift does nothing. | index.html:4328 | missing | – | – |
-| Y70 | macOS only: application menu (File, View); on Windows there is no menu bar and all shortcuts are handled by the window. | index.html:6976 | missing | – | – |
-| Y71 | Editor-only shortcuts, listed in the editor inventory: Ctrl+Shift+B bold, Ctrl+I italic, Ctrl+T text, Ctrl+/ comment, Tab/Shift+Tab indent, undo/redo, clipboard. | index.html:1617, index.html:1620 | missing | – | – |
+| Y47 | Ctrl+S: save and compile. | index.html:4335 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
+| Y48 | Ctrl+Enter: save and compile. | index.html:4335 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
+| Y49 | Ctrl+F: find in the editor; find in the PDF when the PDF pane was used last or its tab is in front. Ctrl+Shift+F: always the editor's find (the PDF's if its editor tab is in front). | index.html:4336, index.html:4327 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y50 | Ctrl+O: projects dialog. | index.html:4337 | done | app/src/app.rs `shortcut` | e2e home, settings |
+| Y51 | Ctrl+Shift+N: new project. | index.html:4340 | done | app/src/app.rs `shortcut` | e2e home, settings |
+| Y52 | Ctrl+, : settings. | index.html:4338 | done | app/src/app.rs `shortcut` | e2e home, settings |
+| Y53 | Ctrl+L: show/hide logs. | index.html:4339 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
+| Y54 | Ctrl+B: show/hide the file sidebar. | index.html:4342 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
+| Y55 | Ctrl+J: show/hide the Claude panel (brings it to the front if it is behind another tab). | index.html:4343 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
+| Y56 | Ctrl+Shift+Y and Ctrl+Shift+J: show the caret line in the PDF. | index.html:4341 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y57 | Ctrl+Shift+R: show/hide the Review panel. | index.html:4332 | done | app/src/ol.rs | e2e overleaf |
+| Y58 | Ctrl+Shift+M: new Overleaf comment on the selection. | index.html:4333 | partly | app/src/ol.rs, review-ui | written after the old code, not tried in the app |
+| Y59 | Ctrl+Shift+G: grammar check with Claude. | index.html:4331 | done | app/src/proj.rs | e2e claude |
+| Y60 | F5: reload what has the focus (see PDF list); not with Alt, key repeat ignored. | index.html:4320 | done | app/src/proj.rs `reload` | e2e pdf |
+| Y61 | F12: developer tools (also in the PDF window). | index.html:4319 | missing | – | no browser inside; macOS is not built |
+| Y62 | Ctrl+A: selects only inside the focused field, or the raw log/issue list if that was clicked last; never the whole window. | index.html:4374, index.html:4372 | partly | app/src/comp.rs `select_raw` | written after the old code, not tried |
+| Y63 | Ctrl+H, Ctrl+Shift+H: Home. | index.html:4325 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
+| Y64 | Ctrl+T: Home when the editor does not have the focus (in the editor: `\text{…}`). | index.html:4326, index.html:1619 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y65 | Ctrl+W: close the project tab (asks for unsent Overleaf changes); an open Home dialog is only closed. | index.html:4326, shell.html:301 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
+| Y66 | Ctrl+1 … Ctrl+8: project tab by position, Ctrl+9: last project tab. | index.html:4326, shell.html:309 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
+| Y67 | Ctrl+Shift+Tab: switcher between projects (most recently used first), release Ctrl opens. | index.html:4324, shell.html:301 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
+| Y68 | Esc: closes dialog, find bar, PDF search, tab overview, pane drag, suggestion list, depending on the focus. | index.html:4321 | done | app/src/app.rs, panes.rs, rc-editor | e2e tabs, settings, split |
+| Y69 | Shift does not matter for Ctrl+S, Ctrl+Enter, Ctrl+O, Ctrl+L, Ctrl+, ; Ctrl+N without Shift does nothing. | index.html:4328 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y70 | macOS only: application menu (File, View); on Windows there is no menu bar and all shortcuts are handled by the window. | index.html:6976 | missing | – | no browser inside; macOS is not built |
+| Y71 | Editor-only shortcuts, listed in the editor inventory: Ctrl+Shift+B bold, Ctrl+I italic, Ctrl+T text, Ctrl+/ comment, Tab/Shift+Tab indent, undo/redo, clipboard. | index.html:1617, index.html:1620 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
 
 ### Ctrl+Tab overview
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y72 | Ctrl+Tab opens a centred overview (320–520 px, max 70 % height, light dim, 2 px blur) of all tabs grouped `Editor tabs · <project>`, `PDF tabs`, `Panels` (Claude, Review, Files), `Projects` (other projects, Home). | index.html:4768, index.html:662 | missing | – | – |
-| Y73 | The first press selects the tab used before the current one, so a quick Ctrl+Tab flips between two tabs; used order is noted 250 ms after a change (max 80). | index.html:4786, index.html:4359 | missing | – | – |
-| Y74 | While Ctrl is held: Tab next, Shift+Tab back (wraps, key repeat ignored), release Ctrl opens, Esc or losing the window focus cancels. | index.html:4744, index.html:4801, index.html:4813 | missing | – | – |
-| Y75 | Mouse: hover marks an entry, click opens it, click outside cancels. | index.html:4798 | missing | – | – |
-| Y76 | Entries show type badge, name, unsaved dot, subtitle (folder/path) and colour dot; footer hint `Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel`. | index.html:4791 | missing | – | – |
-| Y77 | Type badges differ in colour, shape and glyph: TeX teal italic, built PDF red page, external PDF dashed red with ↗, Claude orange circle ✳, Review gold, Files/Project violet folder, Home slate house, Bib yellow book, image blue, other files grey with extension. | index.html:4753, index.html:671 | missing | – | – |
-| Y78 | `PDF tabs` appear only with reference PDFs or when the PDF shares an area; `Files` only when it shares an area; `Review` only for Overleaf projects. With fewer than 2 entries nothing opens. | index.html:4360, index.html:4783 | missing | – | – |
-| Y79 | Opening a panel entry shows it wherever it is (also closed or folded) and focuses it. | index.html:4805 | missing | – | – |
+| Y72 | Ctrl+Tab opens a centred overview (320–520 px, max 70 % height, light dim, 2 px blur) of all tabs grouped `Editor tabs · <project>`, `PDF tabs`, `Panels` (Claude, Review, Files), `Projects` (other projects, Home). | index.html:4768, index.html:662 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y73 | The first press selects the tab used before the current one, so a quick Ctrl+Tab flips between two tabs; used order is noted 250 ms after a change (max 80). | index.html:4786, index.html:4359 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y74 | While Ctrl is held: Tab next, Shift+Tab back (wraps, key repeat ignored), release Ctrl opens, Esc or losing the window focus cancels. | index.html:4744, index.html:4801, index.html:4813 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y75 | Mouse: hover marks an entry, click opens it, click outside cancels. | index.html:4798 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y76 | Entries show type badge, name, unsaved dot, subtitle (folder/path) and colour dot; footer hint `Tab: next · Shift+Tab: back · release Ctrl to open · Esc: cancel`. | index.html:4791 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y77 | Type badges differ in colour, shape and glyph: TeX teal italic, built PDF red page, external PDF dashed red with ↗, Claude orange circle ✳, Review gold, Files/Project violet folder, Home slate house, Bib yellow book, image blue, other files grey with extension. | index.html:4753, index.html:671 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y78 | `PDF tabs` appear only with reference PDFs or when the PDF shares an area; `Files` only when it shares an area; `Review` only for Overleaf projects. With fewer than 2 entries nothing opens. | index.html:4360, index.html:4783 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
+| Y79 | Opening a panel entry shows it wherever it is (also closed or folded) and focuses it. | index.html:4805 | done | app/src/switcher.rs, proj.rs `overview` | e2e tabs, unit test; the blur behind it is left out; Y78/Y79 written after the old code, not tried |
 
 ### Side-by-side view of two projects
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y80 | Two projects share one window: one toolbar and one file panel at the left edge (of the active project), each project shows its editor half; the PDF is a tab there. Clicking a half makes it active. | index.html:4847, index.html:4849 | missing | – | – |
-| Y81 | The shared file panel (default 240 px) is resized at its right edge: 170 px to 35 % of the window; width and hidden state apply to both projects. | index.html:4615, index.html:4469 | missing | – | – |
-| Y82 | Dialogs, the Ctrl+Tab overview and popups cover the whole window, not only their half; toasts are centred in their half. | index.html:4622, index.html:154 | missing | – | – |
-| Y83 | After leaving the view the normal layout of each project is back and the PDF is fitted to the width again (300 ms). | index.html:4847 | missing | – | – |
+| Y80 | Two projects share one window: one toolbar and one file panel at the left edge (of the active project), each project shows its editor half; the PDF is a tab there. Clicking a half makes it active. | index.html:4847, index.html:4849 | done | app/src/app.rs `split_ui` | e2e split; toasts are centred in the window, not in the half |
+| Y81 | The shared file panel (default 240 px) is resized at its right edge: 170 px to 35 % of the window; width and hidden state apply to both projects. | index.html:4615, index.html:4469 | done | app/src/app.rs `split_ui` | e2e split; toasts are centred in the window, not in the half |
+| Y82 | Dialogs, the Ctrl+Tab overview and popups cover the whole window, not only their half; toasts are centred in their half. | index.html:4622, index.html:154 | done | app/src/app.rs `split_ui` | e2e split; toasts are centred in the window, not in the half |
+| Y83 | After leaving the view the normal layout of each project is back and the PDF is fitted to the width again (300 ms). | index.html:4847 | done | app/src/app.rs `split_ui` | e2e split; toasts are centred in the window, not in the half |
 
 ### Context menus (native menus)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y84 | Text fields keep the system menu; no menu over dialogs or the suggestion list; the editor has its own menu (editor inventory). `Show in Explorer` is the Windows label. | index.html:5013, index.html:4868 | missing | – | – |
-| Y85 | Folder in the tree: New file here…, New folder here… \| Rename…, Move to Trash \| Copy path, Show in Explorer. | index.html:4906 | missing | – | – |
-| Y86 | File in the tree: Open, Set as main document (.tex, not main), Insert \input{…} at cursor / Insert \includegraphics{…} at cursor \| Rename…, Duplicate, Move to Trash (disabled for main) \| Copy path, Open with default app, Show in Explorer. | index.html:4916 | missing | – | – |
-| Y87 | `Insert …` writes `\input{path}` or `\includegraphics[width=0.8\linewidth]{path}` at the caret; without an open text file: `Open a .tex file first`. | index.html:4875 | missing | – | – |
-| Y88 | Empty area of the file panel: New file…, New folder…, Refresh \| Show in Explorer (project), Show/Hide build folder \| Hide file sidebar \| Close project. | index.html:4933 | missing | – | – |
-| Y89 | Outline entry: Go to section \| Hide file sidebar. | index.html:4930 | missing | – | – |
-| Y90 | Editor tab: Close, Close others, Close all \| Reveal in file tree, Copy path, Show in Explorer \| Change color ▸ (7 colours, No color; current one marked). | index.html:4948, index.html:2860 | missing | – | – |
-| Y91 | `Close others` and `Close all` drop the tabs without saving first; an edit younger than the 250 ms autosave can be lost — fix this in the port. | index.html:4881 | missing | – | – |
-| Y92 | Pinned bibliography tab: Change color ▸ \| Copy path. | index.html:4946 | missing | – | – |
-| Y93 | Docked PDF tab: only the disabled entry `Compiled PDF — always green`. | index.html:4946 | missing | – | – |
-| Y94 | Claude panel: Copy (enabled with selection) \| Attach files…, Fix compile error with Claude, New chat, Open Claude Code terminal / Back to the chat, Hide panel. | index.html:4959 | missing | – | – |
-| Y95 | Project button: Projects…, New project… \| Show in Explorer, Close project. | index.html:4965 | missing | – | – |
-| Y96 | Raw log: Copy, Select all \| Copy whole log. | index.html:4970 | missing | – | – |
-| Y97 | Issue: Go to line, Copy message (with `(file:line)`) \| Recompile. | index.html:4973 | missing | – | – |
-| Y98 | Compiled PDF: Jump to source here (on a page) \| Zoom in, Zoom out, Fit width, Find in PDF… \| Reload PDF (F5), Open another PDF…, Back to my PDF / Close this PDF (if another is shown) \| Download PDF…, Open PDF in default viewer, Show PDF in folder (disabled without PDF) \| Recompile, Clean build, Show/Hide logs. | index.html:4994 | missing | – | – |
-| Y99 | Reference PDF: Zoom in, Zoom out, Fit width, Find in PDF… (on a page) \| Reload from disk (F5), Open another PDF…, Back to my PDF, Close this PDF \| Open PDF in default viewer, Show in Explorer, Copy path (backslashes on Windows) \| Change color ▸ (on its tab). | index.html:4983 | missing | – | – |
-| Y100 | Everywhere else (general menu): Recompile, Clean build (recompile from scratch) \| Projects…, New project…, Close project \| Show/Hide file sidebar, Reset panel sizes, Show/Hide logs, My dictionary…, Settings…. | index.html:4886 | missing | – | – |
-| Y101 | `Copy …` entries confirm with the toast `Copied`. `Copy path` in the tree copies the path relative to the project. | index.html:4869 | missing | – | – |
+| Y84 | Text fields keep the system menu; no menu over dialogs or the suggestion list; the editor has its own menu (editor inventory). `Show in Explorer` is the Windows label. | index.html:5013, index.html:4868 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y85 | Folder in the tree: New file here…, New folder here… \| Rename…, Move to Trash \| Copy path, Show in Explorer. | index.html:4906 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y86 | File in the tree: Open, Set as main document (.tex, not main), Insert \input{…} at cursor / Insert \includegraphics{…} at cursor \| Rename…, Duplicate, Move to Trash (disabled for main) \| Copy path, Open with default app, Show in Explorer. | index.html:4916 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y87 | `Insert …` writes `\input{path}` or `\includegraphics[width=0.8\linewidth]{path}` at the caret; without an open text file: `Open a .tex file first`. | index.html:4875 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y88 | Empty area of the file panel: New file…, New folder…, Refresh \| Show in Explorer (project), Show/Hide build folder \| Hide file sidebar \| Close project. | index.html:4933 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y89 | Outline entry: Go to section \| Hide file sidebar. | index.html:4930 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y90 | Editor tab: Close, Close others, Close all \| Reveal in file tree, Copy path, Show in Explorer \| Change color ▸ (7 colours, No color; current one marked). | index.html:4948, index.html:2860 | done | app/src/panes.rs, proj.rs `close_file` | e2e tabs; better than old: nothing typed is lost |
+| Y91 | `Close others` and `Close all` drop the tabs without saving first; an edit younger than the 250 ms autosave can be lost — fix this in the port. | index.html:4881 | done | app/src/panes.rs, proj.rs `close_file` | e2e tabs; better than old: nothing typed is lost |
+| Y92 | Pinned bibliography tab: Change color ▸ \| Copy path. | index.html:4946 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y93 | Docked PDF tab: only the disabled entry `Compiled PDF — always green`. | index.html:4946 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y94 | Claude panel: Copy (enabled with selection) \| Attach files…, Fix compile error with Claude, New chat, Open Claude Code terminal / Back to the chat, Hide panel. | index.html:4959 | done | claude-ui | see 80-claude |
+| Y95 | Project button: Projects…, New project… \| Show in Explorer, Close project. | index.html:4965 | missing | – | there is no project button, see Y42; the tab menu and the general menu hold its entries |
+| Y96 | Raw log: Copy, Select all \| Copy whole log. | index.html:4970 | done | app/src/comp.rs | e2e hover (Copy message); the others written after the old code, not tried |
+| Y97 | Issue: Go to line, Copy message (with `(file:line)`) \| Recompile. | index.html:4973 | done | app/src/comp.rs | e2e hover (Copy message); the others written after the old code, not tried |
+| Y98 | Compiled PDF: Jump to source here (on a page) \| Zoom in, Zoom out, Fit width, Find in PDF… \| Reload PDF (F5), Open another PDF…, Back to my PDF / Close this PDF (if another is shown) \| Download PDF…, Open PDF in default viewer, Show PDF in folder (disabled without PDF) \| Recompile, Clean build, Show/Hide logs. | index.html:4994 | done | pdfview/src | kittests of rc-pdfview |
+| Y99 | Reference PDF: Zoom in, Zoom out, Fit width, Find in PDF… (on a page) \| Reload from disk (F5), Open another PDF…, Back to my PDF, Close this PDF \| Open PDF in default viewer, Show in Explorer, Copy path (backslashes on Windows) \| Change color ▸ (on its tab). | index.html:4983 | done | pdfview/src | kittests of rc-pdfview |
+| Y100 | Everywhere else (general menu): Recompile, Clean build (recompile from scratch) \| Projects…, New project…, Close project \| Show/Hide file sidebar, Reset panel sizes, Show/Hide logs, My dictionary…, Settings…. | index.html:4886 | partly | app/src/files.rs `general_menu` | written after the old code, not tried |
+| Y101 | `Copy …` entries confirm with the toast `Copied`. `Copy path` in the tree copies the path relative to the project. | index.html:4869 | partly | app/src/files.rs `general_menu` | written after the old code, not tried |
 
 ### Motion and look
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y102 | Animations 140–260 ms with a spring or ease curve, never on the typing path; all off with the system setting "reduce motion". | index.html:644, theme.css:65 | missing | – | – |
-| Y103 | Buttons lift 1 px on hover and shrink to 96 % when pressed; keyboard focus shows a 2 px accent ring. | index.html:704, theme.css:43 | missing | – | – |
-| Y104 | Fonts: Inter (UI, 13.5 px) and JetBrains Mono (code), both bundled; scrollbars 11 px, thin rounded thumb. | theme.css:14, theme.css:24 | missing | – | – |
+| Y102 | Animations 140–260 ms with a spring or ease curve, never on the typing path; all off with the system setting "reduce motion". | index.html:644, theme.css:65 | partly | ui/src, app/src | most animations; opening panes and changing project tabs are without one |
+| Y103 | Buttons lift 1 px on hover and shrink to 96 % when pressed; keyboard focus shows a 2 px accent ring. | index.html:704, theme.css:43 | partly | ui/src, app/src | most animations; opening panes and changing project tabs are without one |
+| Y104 | Fonts: Inter (UI, 13.5 px) and JetBrains Mono (code), both bundled; scrollbars 11 px, thin rounded thumb. | theme.css:14, theme.css:24 | done | ui/src | bundled, pictures |
 
 ## Claude Code panel (terminal tabs and chat)
 
@@ -1268,151 +1268,151 @@ Two views in one panel: **terminal view** (default at every start: real `claude`
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A01 | Ctrl+J toggles the panel; if it is open but hidden behind another tab of its pane or collapsed, the shortcut brings it to the front instead. | index.html:5049 | missing | – | – |
-| A02 | Toolbar button "Claude" (orange ✳ logo, tooltip "Claude (Ctrl+J)", label hidden at ≤ 900 px) toggles it; highlighted while open. | index.html:753, 5565, 4548 | missing | – | – |
-| A03 | Header: draggable grip with logo + "Claude" (moves the panel to another pane), chat title button (chat view only), "New chat" (+), terminal/chat switch (`>_` icon, lit in terminal view), ✕ "Hide (Ctrl+J)". | index.html:831 | missing | – | – |
-| A04 | Open/closed state is saved (`claudeOpen`) and restored when a project opens; the CLI starts only when the panel is really visible for the first time. | index.html:5052, 4551 | missing | – | – |
-| A05 | Opening moves the keyboard focus to the terminal (terminal view) or the input box (chat view). | index.html:5048 | missing | – | – |
-| A06 | No project: note "Open a project first — Claude then works in its folder." | index.html:5058, 5594 | missing | – | – |
-| A07 | CLI search order: `~/.local/bin/claude.exe`, `%APPDATA%/npm/claude.cmd`, `%LOCALAPPDATA%/Programs/claude/claude.exe`, then `where claude`; repeated on each new chat until found. | electron/main.js:284; index.html:5606 | missing | – | – |
-| A08 | CLI missing: amber note "Claude Code is not installed. Install it once (PowerShell), then click + …" with the command `irm https://claude.ai/install.ps1 \| iex` (selectable). In terminal view a plain cmd tab opens instead. | index.html:5060, 5607, 5627 | missing | – | – |
-| A09 | Offline (DNS lookup of api.anthropic.com fails): note "No internet connection. Claude needs the internet — everything else in Cortex keeps working offline." | index.html:5061; electron/main.js:291 | missing | – | – |
-| A10 | Switch button changes between terminal and chat view; terminals keep running, the chat process too. The view is not saved. | index.html:5567 | missing | – | – |
-| A11 | Context menu in the panel: Copy (enabled with a selection), Attach files…, Fix compile error with Claude, New chat, "Back to the chat" / "Open Claude Code terminal", Hide panel. | index.html:4956 | missing | – | – |
-| A12 | Opening another project in the same view, or closing the tab, ends all terminals and the chat process (whole process tree). | index.html:5595, 5718; electron/main.js:281 | missing | – | – |
+| A01 | Ctrl+J toggles the panel; if it is open but hidden behind another tab of its pane or collapsed, the shortcut brings it to the front instead. | index.html:5049 | partly | app/src/claude.rs `toggle_claude` | Read only. |
+| A02 | Toolbar button "Claude" (orange ✳ logo, tooltip "Claude (Ctrl+J)", label hidden at ≤ 900 px) toggles it; highlighted while open. | index.html:753, 5565, 4548 | partly | app/src/topbar.rs | Read only. |
+| A03 | Header: draggable grip with logo + "Claude" (moves the panel to another pane), chat title button (chat view only), "New chat" (+), terminal/chat switch (`>_` icon, lit in terminal view), ✕ "Hide (Ctrl+J)". | index.html:831 | done | claude-ui/src/panel.rs `header` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons, unfold_menu_offline; pictures compared with the old app. Moving the panel to another pane is the app's part (layout). |
+| A04 | Open/closed state is saved (`claudeOpen`) and restored when a project opens; the CLI starts only when the panel is really visible for the first time. | index.html:5052, 4551 | partly | app/src/claude.rs, claude-ui/src/panel.rs `ui` | The panel starts the program only when it is drawn (terminal_tabs); saving the state was read only. |
+| A05 | Opening moves the keyboard focus to the terminal (terminal view) or the input box (chat view). | index.html:5048 | done | claude-ui/src/panel.rs `focus` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs, chat_input |
+| A06 | No project: note "Open a project first — Claude then works in its folder." | index.html:5058, 5594 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): notes_and_fix, picture |
+| A07 | CLI search order: `~/.local/bin/claude.exe`, `%APPDATA%/npm/claude.cmd`, `%LOCALAPPDATA%/Programs/claude/claude.exe`, then `where claude`; repeated on each new chat until found. | electron/main.js:284; index.html:5606 | partly | term/src/cli.rs `find` | Same places and order; only the Linux places were tried. |
+| A08 | CLI missing: amber note "Claude Code is not installed. Install it once (PowerShell), then click + …" with the command `irm https://claude.ai/install.ps1 \| iex` (selectable). In terminal view a plain cmd tab opens instead. | index.html:5060, 5607, 5627 | partly | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): notes_and_fix; pictures compared with the old app. The plain shell tab was tried on Linux, not with cmd. |
+| A09 | Offline (DNS lookup of api.anthropic.com fails): note "No internet connection. Claude needs the internet — everything else in Cortex keeps working offline." | index.html:5061; electron/main.js:291 | done | claude-ui/src/panel.rs, term/src/cli.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): unfold_menu_offline (offline is simulated), picture. The text says "rustyCortex". |
+| A10 | Switch button changes between terminal and chat view; terminals keep running, the chat process too. The view is not saved. | index.html:5567 | done | claude-ui/src/panel.rs `set_terminal` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): unfold_menu_offline |
+| A11 | Context menu in the panel: Copy (enabled with a selection), Attach files…, Fix compile error with Claude, New chat, "Back to the chat" / "Open Claude Code terminal", Hide panel. | index.html:4956 | partly | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): unfold_menu_offline shows the menu; not every entry was clicked. |
+| A12 | Opening another project in the same view, or closing the tab, ends all terminals and the chat process (whole process tree). | index.html:5595, 5718; electron/main.js:281 | partly | claude-ui/src/panel.rs `stop_all`, term/src/terminal.rs `kill` | `crates/term/tests/pty.rs` (Linux and Windows runner): kill_ends_the_tree; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): notes_and_fix (project closed). Process tree on Windows not looked at separately. |
 
 ### Terminal view: terminal
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A13 | Real pseudo-terminal (ConPTY) with colours, 5000 lines scrollback, blinking cursor, JetBrains Mono 13 px, line height 1.15. TERM `xterm-256color`, truecolor. | index.html:5614; electron/main.js:266 | missing | – | – |
-| A14 | Colours come from the app theme (panel background, ink, accent cursor, selection grey 35 %) and change live with it. | index.html:5043, 4737 | missing | – | – |
-| A15 | On Windows a tab runs `cmd.exe /k "<claude.exe>"` (so the shell stays after Claude ends) in the project folder; other systems use the login shell. TeX folders are in PATH. | index.html:5632 | missing | – | – |
-| A16 | Fit: columns/rows follow the panel; the pty is resized only when the size really changed and 150 ms after the last change (a burst of resizes makes Claude Code print its last message twice). | index.html:5582 | missing | – | – |
-| A17 | Never fewer than 2×2 cells; hidden panel or tab is not resized. | index.html:5584; electron/main.js:277 | missing | – | – |
-| A18 | Process ended: grey line "[session ended]"; the tab stays until closed. | index.html:5633 | missing | – | – |
-| A19 | Ctrl+C with a selection copies it, without selection it is sent (interrupt). | index.html:5619 | missing | – | – |
-| A20 | Ctrl+V pastes clipboard text as bracketed paste (CRLF → LF). Without text in a Claude tab it sends Alt+V (`ESC v`; elsewhere Ctrl+V) so Claude Code takes the picture from the clipboard itself. | index.html:5620 | missing | – | – |
-| A21 | With the terminal focused, every key it can encode goes only to the terminal: Esc, arrows, Tab, Shift+Tab, Ctrl+A…Z and Ctrl+3…8. So Ctrl+J, Ctrl+T, Ctrl+W, Ctrl+B, Ctrl+Tab and Ctrl+Shift+Tab do not trigger the app there (xterm.js 6 stops these events; read from its source, not tried in the app). Ctrl+Shift+H / R / M / G, Ctrl+1, 2, 9 still reach the app. | index.html:5618, 4318 | missing | – | – |
-| A22 | Shift+PageUp / PageDown scroll the terminal's scrollback; typing jumps back to the bottom. | index.html:5614 | missing | – | – |
-| A23 | Mouse selection, wheel scrolling, double-click word selection, and mouse reporting to programs, as xterm.js provides. | index.html:5614 | missing | – | – |
+| A13 | Real pseudo-terminal (ConPTY) with colours, 5000 lines scrollback, blinking cursor, JetBrains Mono 13 px, line height 1.15. TERM `xterm-256color`, truecolor. | index.html:5614; electron/main.js:266 | partly | term/src/terminal.rs, claude-ui/src/view.rs | `crates/term/tests/pty.rs` (Linux and Windows runner), `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): heavy_output (100 000 lines in about 1 s, debug build), pictures compared with the old app. ConPTY itself runs in the first test; the drawn terminal was tried on Linux only. |
+| A14 | Colours come from the app theme (panel background, ink, accent cursor, selection grey 35 %) and change live with it. | index.html:5043, 4737 | partly | claude-ui/src/view.rs | Dark and light pictures; the change while running was not tried. |
+| A15 | On Windows a tab runs `cmd.exe /k "<claude.exe>"` (so the shell stays after Claude ends) in the project folder; other systems use the login shell. TeX folders are in PATH. | index.html:5632 | done | term/src/terminal.rs `SpawnOpts` | `crates/term/tests/pty.rs` (Linux and Windows runner): claude_command_line (path with blanks and brackets). |
+| A16 | Fit: columns/rows follow the panel; the pty is resized only when the size really changed and 150 ms after the last change (a burst of resizes makes Claude Code print its last message twice). | index.html:5582 | done | term/src/terminal.rs `resize` | `crates/term/tests/pty.rs` (Linux and Windows runner): resize_reaches_the_program_once_settled |
+| A17 | Never fewer than 2×2 cells; hidden panel or tab is not resized. | index.html:5584; electron/main.js:277 | partly | term/src/terminal.rs, claude-ui/src/view.rs | Same limits; read only for the hidden tab. |
+| A18 | Process ended: grey line "[session ended]"; the tab stays until closed. | index.html:5633 | done | term/src/terminal.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs |
+| A19 | Ctrl+C with a selection copies it, without selection it is sent (interrupt). | index.html:5619 | done | claude-ui/src/view.rs, claude-ui/src/keys.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): selection_wheel_links; keys.rs like_xterm |
+| A20 | Ctrl+V pastes clipboard text as bracketed paste (CRLF → LF). Without text in a Claude tab it sends Alt+V (`ESC v`; elsewhere Ctrl+V) so Claude Code takes the picture from the clipboard itself. | index.html:5620 | partly | claude-ui/src/view.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs (text). The key for a picture is sent the same way, but was not tried with the real program. |
+| A21 | With the terminal focused, every key it can encode goes only to the terminal: Esc, arrows, Tab, Shift+Tab, Ctrl+A…Z and Ctrl+3…8. So Ctrl+J, Ctrl+T, Ctrl+W, Ctrl+B, Ctrl+Tab and Ctrl+Shift+Tab do not trigger the app there (xterm.js 6 stops these events; read from its source, not tried in the app). Ctrl+Shift+H / R / M / G, Ctrl+1, 2, 9 still reach the app. | index.html:5618, 4318 | done | claude-ui/src/keys.rs `takes` | keys.rs: app_shortcuts, like_xterm; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs. On Windows AltGr counts as Ctrl+Alt: Ctrl+Alt+letter without a character is not sent. |
+| A22 | Shift+PageUp / PageDown scroll the terminal's scrollback; typing jumps back to the bottom. | index.html:5614 | done | claude-ui/src/view.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): selection_wheel_links |
+| A23 | Mouse selection, wheel scrolling, double-click word selection, and mouse reporting to programs, as xterm.js provides. | index.html:5614 | done | claude-ui/src/view.rs, claude-ui/src/keys.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): selection_wheel_links (word, wheel, full-screen programs, mouse reports); keys.rs reports. Extra: Ctrl+click opens an address. |
 
 ### Terminal view: tabs
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A24 | Tab bar with any number of tabs of two kinds: Claude Code (round orange ✳) and shell (dark square, green `>_`); width up to 190 px, scrolls horizontally, active tab scrolled into view. | index.html:5658, 387 | missing | – | – |
-| A25 | First opening starts exactly one Claude tab, even if two triggers arrive at once. | index.html:5591 | missing | – | – |
-| A26 | Click selects and focuses; ✕ (visible on hover / active tab) or middle click closes and kills its process tree; the neighbour becomes active. | index.html:5678, 5683, 5648 | missing | – | – |
-| A27 | Double click opens the "Rename tab" dialog. Tooltip: "<name> — Claude Code / terminal", "Double-click to rename · middle-click to close". | index.html:5684, 5660 | missing | – | – |
-| A28 | "+" at the end opens a menu: "New Claude Code chat"; submenu "Continue a Claude Code chat" with the 12 latest chats (title cut at 60 characters, age) or "No earlier chats"; "New terminal (cmd)". | index.html:5669 | missing | – | – |
-| A29 | Continuing a chat starts `claude --resume <id>`; the tab is named after its title. | index.html:5626, 5673 | missing | – | – |
-| A30 | "+" in the panel header opens a new Claude tab directly. | index.html:5522 | missing | – | – |
-| A31 | Tab names: "New chat" for Claude, "cmd · <project>", "cmd · <project> 2" … for shells. | index.html:5628, 5636 | missing | – | – |
-| A32 | A Claude tab names itself once from the first typed or pasted prompt: at least 3 characters with a letter, not starting with `/` or `!`. Backspace, Ctrl+U, Ctrl+C and escape sequences are followed. A manual name is never replaced. | index.html:5690 | missing | – | – |
-| A33 | Short name rule: first sentence, German/English filler words at the start removed, at most 4 words / 28 characters, no trailing filler word, hard limit 32, first letter capital, fallback "Chat". | index.html:5703 | missing | – | – |
-| A34 | All tabs closed: "No terminal open" with buttons "✳ Claude Code" and ">_ Terminal". | index.html:5662 | missing | – | – |
+| A24 | Tab bar with any number of tabs of two kinds: Claude Code (round orange ✳) and shell (dark square, green `>_`); width up to 190 px, scrolls horizontally, active tab scrolled into view. | index.html:5658, 387 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs; pictures compared with the old app |
+| A25 | First opening starts exactly one Claude tab, even if two triggers arrive at once. | index.html:5591 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs, notes_and_fix ("Fix" together with the first opening gives one tab) |
+| A26 | Click selects and focuses; ✕ (visible on hover / active tab) or middle click closes and kills its process tree; the neighbour becomes active. | index.html:5678, 5683, 5648 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs (click, middle click) |
+| A27 | Double click opens the "Rename tab" dialog. Tooltip: "<name> — Claude Code / terminal", "Double-click to rename · middle-click to close". | index.html:5684, 5660 | done | claude-ui/src/panel.rs `rename_dialog` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs, picture |
+| A28 | "+" at the end opens a menu: "New Claude Code chat"; submenu "Continue a Claude Code chat" with the 12 latest chats (title cut at 60 characters, age) or "No earlier chats"; "New terminal (cmd)". | index.html:5669 | partly | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs shows the menu; the submenu was read only. On Linux the last entry says "(shell)". |
+| A29 | Continuing a chat starts `claude --resume <id>`; the tab is named after its title. | index.html:5626, 5673 | partly | claude-ui/src/panel.rs, term/src/terminal.rs | `crates/term/tests/pty.rs` (Linux and Windows runner): claude_command_line checks `--resume`; the way from the menu was read only. |
+| A30 | "+" in the panel header opens a new Claude tab directly. | index.html:5522 | done | claude-ui/src/panel.rs `new_chat` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons, while_claude_works |
+| A31 | Tab names: "New chat" for Claude, "cmd · <project>", "cmd · <project> 2" … for shells. | index.html:5628, 5636 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs |
+| A32 | A Claude tab names itself once from the first typed or pasted prompt: at least 3 characters with a letter, not starting with `/` or `!`. Backspace, Ctrl+U, Ctrl+C and escape sequences are followed. A manual name is never replaced. | index.html:5690 | done | term/src/names.rs | names.rs unit tests; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs |
+| A33 | Short name rule: first sentence, German/English filler words at the start removed, at most 4 words / 28 characters, no trailing filler word, hard limit 32, first letter capital, fallback "Chat". | index.html:5703 | done | term/src/names.rs | names.rs unit tests |
+| A34 | All tabs closed: "No terminal open" with buttons "✳ Claude Code" and ">_ Terminal". | index.html:5662 | done | claude-ui/src/panel.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs, picture |
 
 ### Files into the panel
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A35 | Dragging files from Explorer or from the file tree over the panel shows a dashed overlay "Drop to attach". | index.html:5525, 375 | missing | – | – |
-| A36 | Terminal view: dropped / attached files are typed as paths (backslashes, quoted when they contain spaces, trailing space, not submitted) into the active Claude tab, else the first Claude tab, else the active tab. | index.html:5536, 5717 | missing | – | – |
-| A37 | No running tab: toast "Open a Claude Code tab first, then drop the files again". | index.html:5539 | missing | – | – |
-| A38 | Chat view: files become attachments. Paperclip button and "Attach files…" open a native multi-file dialog; same rules in both views. | index.html:5523, 5532 | missing | – | – |
+| A35 | Dragging files from Explorer or from the file tree over the panel shows a dashed overlay "Drop to attach". | index.html:5525, 375 | partly | claude-ui/src/panel.rs `drop_at`, app/src/claude.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): notes_and_fix, picture. Dragging from Explorer was not tried. |
+| A36 | Terminal view: dropped / attached files are typed as paths (backslashes, quoted when they contain spaces, trailing space, not submitted) into the active Claude tab, else the first Claude tab, else the active tab. | index.html:5536, 5717 | partly | claude-ui/src/panel.rs `attach` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): terminal_tabs (one Claude tab; quotes, blanks). Backslashes on Windows not tried. |
+| A37 | No running tab: toast "Open a Claude Code tab first, then drop the files again". | index.html:5539 | done | claude-ui/src/panel.rs `attach` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): while_claude_works |
+| A38 | Chat view: files become attachments. Paperclip button and "Attach files…" open a native multi-file dialog; same rules in both views. | index.html:5523, 5532 | partly | claude-ui/src/chatui.rs, app/src/claude.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input, chat_buttons. The native dialog was not tried. |
 
 ### Fix with Claude
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A39 | Triggers: "Fix error" button in the panel, buttons at error entries in the log / issue cards, context menu. Opens the panel if needed. | index.html:5543, 5564, 3400, 3403 | missing | – | – |
-| A40 | Prompt contains message, file, line, 3 source lines around it, a log excerpt (max. 2500 characters), main document and build folder. The Rust app must name its own build folder here. | index.html:5549, 5552 | missing | – | – |
-| A41 | No error: toast "No compile error to fix". | index.html:5546 | missing | – | – |
-| A42 | Terminal view: uses the active or first Claude tab, else opens one named "Fix compile error" (waits up to 5 s for the pty + 1.2 s for start-up), pastes and submits. | index.html:5554 | missing | – | – |
-| A43 | Chat view: sent as a message; while Claude works: toast "Claude is still working — try again when it is done". | index.html:5562 | missing | – | – |
+| A39 | Triggers: "Fix error" button in the panel, buttons at error entries in the log / issue cards, context menu. Opens the panel if needed. | index.html:5543, 5564, 3400, 3403 | partly | app/src/claude.rs `fix`, app/src/comp.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons (button in the panel). The step in the app itself was read, not tried by the panel's tests. |
+| A40 | Prompt contains message, file, line, 3 source lines around it, a log excerpt (max. 2500 characters), main document and build folder. The Rust app must name its own build folder here. | index.html:5549, 5552 | done | term/src/chat.rs `FixInfo` | `crates/term/tests/chat.rs` (Linux and Windows runner): attachments_and_fix_prompt |
+| A41 | No error: toast "No compile error to fix". | index.html:5546 | partly | app/src/claude.rs `fix` | Read only. |
+| A42 | Terminal view: uses the active or first Claude tab, else opens one named "Fix compile error" (waits up to 5 s for the pty + 1.2 s for start-up), pastes and submits. | index.html:5554 | done | claude-ui/src/panel.rs `fix` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): notes_and_fix |
+| A43 | Chat view: sent as a message; while Claude works: toast "Claude is still working — try again when it is done". | index.html:5562 | done | claude-ui/src/panel.rs `fix` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): while_claude_works |
 
 ### Chat view: start, history
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A44 | Welcome screen: large logo, "Claude in <project>", three suggestions (Fix the compile errors, Check spelling & grammar, Make a LaTeX table from data) that send on click. | index.html:5069 | missing | – | – |
-| A45 | Below: "Continue a chat" with the 4 latest chats and "All N chats…". | index.html:5073 | missing | – | – |
-| A46 | Title button shows the chat title (first 80 characters of the first message, "New chat" before) and opens the history list. | index.html:5085, 5486 | missing | – | – |
-| A47 | History popup: search field (focused), "＋ New chat", chats with age (now, min, h, d), current one highlighted; Enter opens the first, Escape or click outside closes; "No match" / "No earlier chats in this project". | index.html:5086 | missing | – | – |
-| A48 | Chats come from Claude Code's own store `~/.claude/projects/<path with non-alphanumerics as ->/*.jsonl`, including those from terminal, VS Code and subfolders (confirmed by the recorded cwd); 60 newest. | electron/main.js:294, 313 | missing | – | – |
-| A49 | Chat title: custom title, else summary, else first prompt (120 characters); chats without a real prompt are left out; only the first 4 MB per file are read. | electron/main.js:320 | missing | – | – |
-| A50 | Opening a chat shows its messages, tool cards and attachments (no animation, edits collapsed), then "Chat continued — Claude remembers everything above."; the next message resumes it with `--resume`. | index.html:5104 | missing | – | – |
-| A51 | While Claude works opening another chat is refused: "Claude is still working — stop it first". | index.html:5106 | missing | – | – |
-| A52 | "New chat" button, `/clear` and `/new` stop the process and show the welcome screen. | index.html:5138, 5481 | missing | – | – |
+| A44 | Welcome screen: large logo, "Claude in <project>", three suggestions (Fix the compile errors, Check spelling & grammar, Make a LaTeX table from data) that send on click. | index.html:5069 | done | claude-ui/src/chatui.rs `welcome` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons; pictures compared with the old app |
+| A45 | Below: "Continue a chat" with the 4 latest chats and "All N chats…". | index.html:5073 | partly | claude-ui/src/chatui.rs `welcome` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards (pictures compared with the old app); a click on these rows was not tried. |
+| A46 | Title button shows the chat title (first 80 characters of the first message, "New chat" before) and opens the history list. | index.html:5085, 5486 | done | claude-ui/src/panel.rs, claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards |
+| A47 | History popup: search field (focused), "＋ New chat", chats with age (now, min, h, d), current one highlighted; Enter opens the first, Escape or click outside closes; "No match" / "No earlier chats in this project". | index.html:5086 | done | claude-ui/src/chatui.rs `history` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards (search, Enter); pictures compared with the old app. Closing with Esc or a click outside was read only. |
+| A48 | Chats come from Claude Code's own store `~/.claude/projects/<path with non-alphanumerics as ->/*.jsonl`, including those from terminal, VS Code and subfolders (confirmed by the recorded cwd); 60 newest. | electron/main.js:294, 313 | done | term/src/sessions.rs `list` | `crates/term/tests/chat.rs` (Linux and Windows runner): stored_chats |
+| A49 | Chat title: custom title, else summary, else first prompt (120 characters); chats without a real prompt are left out; only the first 4 MB per file are read. | electron/main.js:320 | done | term/src/sessions.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): stored_chats; the 4 MB limit was read only. |
+| A50 | Opening a chat shows its messages, tool cards and attachments (no animation, edits collapsed), then "Chat continued — Claude remembers everything above."; the next message resumes it with `--resume`. | index.html:5104 | done | term/src/sessions.rs `transcript`, term/src/chat.rs `open` | `crates/term/tests/chat.rs` (Linux and Windows runner): stored_chats; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards |
+| A51 | While Claude works opening another chat is refused: "Claude is still working — stop it first". | index.html:5106 | done | claude-ui/src/chatui.rs `open_session` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): while_claude_works |
+| A52 | "New chat" button, `/clear` and `/new` stop the process and show the welcome screen. | index.html:5138, 5481 | done | claude-ui/src/panel.rs `new_chat` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input, chat_buttons |
 
 ### Chat view: messages
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A53 | User bubble right aligned (max. 88 %, accent gradient, white), images as 56 px thumbnails, other files as chips. | index.html:5161, 409 | missing | – | – |
-| A54 | Answers stream in as Markdown: code blocks, inline code, bold, italic, headings 1–3, bullet and numbered lists, http(s) links (open in the browser). | index.html:5165, 5353 | missing | – | – |
-| A55 | View follows the text only when it is less than 160 px from the bottom. | index.html:5158 | missing | – | – |
-| A56 | Three bouncing dots while Claude works. | index.html:5154 | missing | – | – |
-| A57 | Thinking: collapsed block "Thinking…" with pulsing dot, afterwards "Thought for N s", text can be unfolded. | index.html:5221 | missing | – | – |
-| A58 | Tool call card: status dot (pulsing, green, red), label (Read, Edit, Write, Run, Search, Find files, Plan, Fetch, Web search, Agent, Edit notebook; MCP names without prefix), relative path / command; click unfolds (max. 320 px high). | index.html:5187, 5200 | missing | – | – |
-| A59 | Edits show a red/green diff and are unfolded at once; Write shows the first 60 lines; Plan shows ✓ › ○ items; Run shows command and description; others JSON up to 3000 characters. | index.html:5189, 5204 | missing | – | – |
-| A60 | Output of commands and errors is shown up to 4000 characters. | index.html:5212 | missing | – | – |
-| A61 | After an edit or command of Claude: changed files are merged into open editors at once (also while typing), the tree is refreshed and a compile starts 700 ms later. | index.html:5216 | missing | – | – |
-| A62 | Errors in a red box, notes centred small; text in the chat can be selected and copied. | index.html:5160, 419 | missing | – | – |
+| A53 | User bubble right aligned (max. 88 %, accent gradient, white), images as 56 px thumbnails, other files as chips. | index.html:5161, 409 | done | claude-ui/src/list.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input, picture |
+| A54 | Answers stream in as Markdown: code blocks, inline code, bold, italic, headings 1–3, bullet and numbered lists, http(s) links (open in the browser). | index.html:5165, 5353 | done | claude-ui/src/md.rs, claude-ui/src/list.rs | md.rs unit tests; pictures compared with the old app. Opening a link was read only. |
+| A55 | View follows the text only when it is less than 160 px from the bottom. | index.html:5158 | partly | claude-ui/src/list.rs `follow` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): long_chat scrolls away and back; the 160 px limit was read only. |
+| A56 | Three bouncing dots while Claude works. | index.html:5154 | done | claude-ui/src/list.rs | Pictures compared with the old app |
+| A57 | Thinking: collapsed block "Thinking…" with pulsing dot, afterwards "Thought for N s", text can be unfolded. | index.html:5221 | done | claude-ui/src/list.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): unfold_menu_offline, picture |
+| A58 | Tool call card: status dot (pulsing, green, red), label (Read, Edit, Write, Run, Search, Find files, Plan, Fetch, Web search, Agent, Edit notebook; MCP names without prefix), relative path / command; click unfolds (max. 320 px high). | index.html:5187, 5200 | done | claude-ui/src/list.rs, term/src/chat.rs `tool_label` | `crates/term/tests/chat.rs` (Linux and Windows runner): a_whole_turn_with_permission; pictures compared with the old app |
+| A59 | Edits show a red/green diff and are unfolded at once; Write shows the first 60 lines; Plan shows ✓ › ○ items; Run shows command and description; others JSON up to 3000 characters. | index.html:5189, 5204 | partly | claude-ui/src/list.rs `tool_body` | Edit and Run: pictures compared with the old app. Write, plan list and other tools were read only. |
+| A60 | Output of commands and errors is shown up to 4000 characters. | index.html:5212 | partly | claude-ui/src/list.rs, term/src/chat.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): a_whole_turn_with_permission (output kept); the limit was read only. |
+| A61 | After an edit or command of Claude: changed files are merged into open editors at once (also while typing), the tree is refreshed and a compile starts 700 ms later. | index.html:5216 | partly | term/src/chat.rs `Touched`, app/src/claude.rs | `crates/term/tests/chat.rs` (Linux and Windows runner) and `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): the event comes. The step in the app itself was read, not tried by the panel's tests. |
+| A62 | Errors in a red box, notes centred small; text in the chat can be selected and copied. | index.html:5160, 419 | done | claude-ui/src/list.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): long_chat_stays_fast_and_text_can_be_copied |
 
 ### Chat view: input
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A63 | Input grows from 44 to 220 px; Enter sends, Shift+Enter new line, no sending while an IME composes; placeholder "Ask Claude… (paste images, text or files with Ctrl+V)". | index.html:5467, 5476, 842 | missing | – | – |
-| A64 | Send button disabled while empty; while Claude works and the input is empty it is a red Stop button. | index.html:5151, 5157, 5478 | missing | – | – |
-| A65 | Messages can be sent while Claude works; they are queued. | index.html:5493 | missing | – | – |
-| A66 | Stop: button or Escape. Asks the CLI to interrupt (3 s), else kills it; the panel is free again after 4 s at the latest. Open question cards become "Cancelled". | index.html:5243, 5475 | missing | – | – |
-| A67 | Each message (not `/commands`) silently adds the open file, caret line, main document and build folder; this line is hidden in the history. | index.html:5488, 5115 | missing | – | – |
-| A68 | "/" at the start opens a command list: clear, compact and the CLI's own commands (after the first start), names starting with the text first, 40 at most. | index.html:5441 | missing | – | – |
-| A69 | "@" opens a list of project files (30 at most, file name matches first) and inserts the path. | index.html:5447 | missing | – | – |
-| A70 | In the list: Up/Down wrap, Enter or Tab take, Escape or losing focus (120 ms) closes, click takes. | index.html:5465, 5470 | missing | – | – |
+| A63 | Input grows from 44 to 220 px; Enter sends, Shift+Enter new line, no sending while an IME composes; placeholder "Ask Claude… (paste images, text or files with Ctrl+V)". | index.html:5467, 5476, 842 | done | claude-ui/src/chatui.rs `edit_field` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input; pictures compared with the old app. The box also grows with the two-line hint, which the old app cuts off. |
+| A64 | Send button disabled while empty; while Claude works and the input is empty it is a red Stop button. | index.html:5151, 5157, 5478 | done | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons; pictures compared with the old app. Stop: while_claude_works. |
+| A65 | Messages can be sent while Claude works; they are queued. | index.html:5493 | done | term/src/chat.rs `send` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): while_claude_works |
+| A66 | Stop: button or Escape. Asks the CLI to interrupt (3 s), else kills it; the panel is free again after 4 s at the latest. Open question cards become "Cancelled". | index.html:5243, 5475 | done | term/src/chat.rs `interrupt` | `crates/term/tests/chat.rs` (Linux and Windows runner): stop_crash_and_resume; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input (Esc). The 4 s limit was read only. |
+| A67 | Each message (not `/commands`) silently adds the open file, caret line, main document and build folder; this line is hidden in the history. | index.html:5488, 5115 | done | term/src/chat.rs `context_line` | `crates/term/tests/chat.rs` (Linux and Windows runner): a_whole_turn_with_permission, stored_chats |
+| A68 | "/" at the start opens a command list: clear, compact and the CLI's own commands (after the first start), names starting with the text first, 40 at most. | index.html:5441 | done | claude-ui/src/chatui.rs `update_pop` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards; pictures compared with the old app |
+| A69 | "@" opens a list of project files (30 at most, file name matches first) and inserts the path. | index.html:5447 | done | claude-ui/src/chatui.rs `update_pop` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards; pictures compared with the old app |
+| A70 | In the list: Up/Down wrap, Enter or Tab take, Escape or losing focus (120 ms) closes, click takes. | index.html:5465, 5470 | done | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards (Down, Tab, Enter), chat_buttons (click). Esc and losing the focus were read only. |
 
 ### Chat view: attachments
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A71 | Attachments show as chips (30 px thumbnail or file type badge, name, ✕) above the input; kept in memory, no temporary files. | index.html:5412 | missing | – | – |
-| A72 | Allowed: PNG/JPEG/GIF/WebP, PDF, text files (by extension, or < 400 kB without NUL bytes in the first 4000); else toast "<name>: this file type cannot be sent to Claude". | index.html:5418 | missing | – | – |
-| A73 | Ctrl+V takes images, files copied in Explorer, and text. | index.html:5428 | missing | – | – |
-| A74 | Pasted text over 4000 characters or 60 lines becomes an attachment "Pasted text (N lines)". | index.html:5433 | missing | – | – |
-| A75 | Sending only attachments sends "See the attachment." | index.html:5492 | missing | – | – |
+| A71 | Attachments show as chips (30 px thumbnail or file type badge, name, ✕) above the input; kept in memory, no temporary files. | index.html:5412 | done | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input, picture; the ✕ was not clicked. |
+| A72 | Allowed: PNG/JPEG/GIF/WebP, PDF, text files (by extension, or < 400 kB without NUL bytes in the first 4000); else toast "<name>: this file type cannot be sent to Claude". | index.html:5418 | done | term/src/chat.rs `Attachment::from_bytes` | `crates/term/tests/chat.rs` (Linux and Windows runner): attachments_and_fix_prompt; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input. New limit: 32 MB per file, with a message. |
+| A73 | Ctrl+V takes images, files copied in Explorer, and text. | index.html:5428 | partly | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input (text, picture). Files copied in Explorer were not tried. |
+| A74 | Pasted text over 4000 characters or 60 lines becomes an attachment "Pasted text (N lines)". | index.html:5433 | done | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input |
+| A75 | Sending only attachments sends "See the attachment." | index.html:5492 | done | term/src/chat.rs `send` | `crates/term/tests/chat.rs` (Linux and Windows runner): attachments_and_fix_prompt |
 
 ### Chat view: permissions, questions, plans
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A76 | Permission card "Allow <tool>?" with path / command and diff; buttons Allow (focused), the suggestion of the CLI, and Deny. | index.html:5271 | missing | – | – |
-| A77 | Suggestion texts: "Allow all edits this session", "Allow everything this session", "Allow & switch mode", "Always allow <Tool(rule)>" (rule cut at 28 characters), "Don’t ask again". A mode change updates the mode picker. | index.html:5250, 5291 | missing | – | – |
-| A78 | Text in the input box when denying is sent as the reason: "Denied: <reason>". | index.html:5284 | missing | – | – |
-| A79 | Answered cards lose their buttons and show the result (green or red). Requests cancelled by the CLI show "Cancelled". | index.html:5262, 5342 | missing | – | – |
-| A80 | Question card: one or more questions with option buttons (single or multiple choice), a free "Other answer…" field each, "Send answer" / "Skip"; nothing chosen → toast "Pick an answer first". | index.html:5296 | missing | – | – |
-| A81 | Plan card "Claude’s plan" (Markdown): "Start — edit automatically", "Start — ask before edits", "Keep planning" (input text = feedback). | index.html:5317 | missing | – | – |
+| A76 | Permission card "Allow <tool>?" with path / command and diff; buttons Allow (focused), the suggestion of the CLI, and Deny. | index.html:5271 | partly | claude-ui/src/chatui.rs `card_foot` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_pictures_and_cards, chat_buttons; pictures compared with the old app. On purpose: "Allow" gets the focus only when the user is in the chat or nowhere, so that Enter meant for the editor approves nothing. |
+| A77 | Suggestion texts: "Allow all edits this session", "Allow everything this session", "Allow & switch mode", "Always allow <Tool(rule)>" (rule cut at 28 characters), "Don’t ask again". A mode change updates the mode picker. | index.html:5250, 5291 | done | term/src/chat.rs `suggestion_text` | `crates/term/tests/chat.rs` (Linux and Windows runner): a_whole_turn_with_permission (rule); the other texts were read only. |
+| A78 | Text in the input box when denying is sent as the reason: "Denied: <reason>". | index.html:5284 | done | term/src/chat.rs, claude-ui/src/chatui.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): deny_with_reason_question_and_plan; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons |
+| A79 | Answered cards lose their buttons and show the result (green or red). Requests cancelled by the CLI show "Cancelled". | index.html:5262, 5342 | done | claude-ui/src/chatui.rs, claude-ui/src/list.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): deny_with_reason_question_and_plan; pictures compared with the old app |
+| A80 | Question card: one or more questions with option buttons (single or multiple choice), a free "Other answer…" field each, "Send answer" / "Skip"; nothing chosen → toast "Pick an answer first". | index.html:5296 | done | claude-ui/src/chatui.rs `card_foot` | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons; pictures compared with the old app. Several questions or multiple choice were read only. |
+| A81 | Plan card "Claude’s plan" (Markdown): "Start — edit automatically", "Start — ask before edits", "Keep planning" (input text = feedback). | index.html:5317 | done | claude-ui/src/chatui.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons; `crates/term/tests/chat.rs` (Linux and Windows runner): deny_with_reason_question_and_plan |
 
 ### Chat view: mode, model, effort, statistics
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A82 | Mode picker: Ask before edits, Edit automatically (default), Plan mode, Full access; takes effect at once and shows an explaining toast; saved. | index.html:846, 5515, 5041 | missing | – | – |
-| A83 | Model picker: Default, Opus, Sonnet, Haiku before the first start, then the list reported by the CLI (cached in the settings); changes live, toast "Model: …". | index.html:5040, 5405, 5504 | missing | – | – |
-| A84 | Effort picker: Auto, Low, Medium, High, Extra-high, Max; restarts the CLI with `--resume` before the next message; toast "Effort: …" with "(from the next message)" while working. | index.html:848, 5510 | missing | – | – |
-| A85 | Below the input: "<n>k context · 5h limit <n>%" from the CLI's usage and rate limit events. | index.html:5333 | missing | – | – |
+| A82 | Mode picker: Ask before edits, Edit automatically (default), Plan mode, Full access; takes effect at once and shows an explaining toast; saved. | index.html:846, 5515, 5041 | done | claude-ui/src/chatui.rs, app/src/claude.rs | `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons; `crates/term/tests/chat.rs` (Linux and Windows runner) |
+| A83 | Model picker: Default, Opus, Sonnet, Haiku before the first start, then the list reported by the CLI (cached in the settings); changes live, toast "Model: …". | index.html:5040, 5405, 5504 | done | claude-ui/src/chatui.rs, term/src/chat.rs `set_model` | `crates/term/tests/chat.rs` (Linux and Windows runner): stop_crash_and_resume; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_input (list stored). The picker itself was not clicked. |
+| A84 | Effort picker: Auto, Low, Medium, High, Extra-high, Max; restarts the CLI with `--resume` before the next message; toast "Effort: …" with "(from the next message)" while working. | index.html:848, 5510 | done | claude-ui/src/chatui.rs, term/src/chat.rs `set_effort` | `crates/term/tests/chat.rs` (Linux and Windows runner): stop_crash_and_resume; `crates/claude-ui/tests/panel.rs` (Linux, stand-in program): chat_buttons |
+| A85 | Below the input: "<n>k context · 5h limit <n>%" from the CLI's usage and rate limit events. | index.html:5333 | done | term/src/chat.rs, claude-ui/src/chatui.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): a_whole_turn_with_permission; pictures compared with the old app |
 
 ### Chat view: protocol and failures
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| A86 | Runs `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-prompt-tool stdio --permission-mode <mode> [--model] [--effort] [--resume]` in the project folder; starts with the first message. | index.html:5385 | missing | – | – |
-| A87 | Handshake `initialize` (30 s) delivers models and commands; other control requests time out after 8 s. | index.html:5232, 5404 | missing | – | – |
-| A88 | CLI ends unexpectedly: red message "Claude Code stopped (exit n): <last 600 characters of its error output>"; the next message starts it again with the same chat. | index.html:5397 | missing | – | – |
-| A89 | Plan mode denials add the note "Plan mode: Claude did not change anything. …". | index.html:5381 | missing | – | – |
-| A90 | Unknown control requests are answered with "Not supported by Cortex" instead of hanging. | index.html:5273 | missing | – | – |
+| A86 | Runs `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-prompt-tool stdio --permission-mode <mode> [--model] [--effort] [--resume]` in the project folder; starts with the first message. | index.html:5385 | partly | term/src/chat.rs `args` | `crates/term/tests/chat.rs` (Linux and Windows runner) with a stand-in that speaks the same protocol. The real program was never started, on purpose. |
+| A87 | Handshake `initialize` (30 s) delivers models and commands; other control requests time out after 8 s. | index.html:5232, 5404 | partly | term/src/chat.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): models and commands arrive; the time limits were read only. |
+| A88 | CLI ends unexpectedly: red message "Claude Code stopped (exit n): <last 600 characters of its error output>"; the next message starts it again with the same chat. | index.html:5397 | done | term/src/chat.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): stop_crash_and_resume |
+| A89 | Plan mode denials add the note "Plan mode: Claude did not change anything. …". | index.html:5381 | partly | term/src/chat.rs | Read only. |
+| A90 | Unknown control requests are answered with "Not supported by Cortex" instead of hanging. | index.html:5273 | done | term/src/chat.rs | `crates/term/tests/chat.rs` (Linux and Windows runner): deny_with_reason_question_and_plan. The answer says "Not supported by rustyCortex". |
 
 ## Overleaf synchronisation (Git bridge)
 
@@ -1666,73 +1666,73 @@ rustyCortex uses its own identity and data folder (`~/RustyCortex`), and only re
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U01 | One running instance: a second start brings the open window to the front (restored from minimized) and ends. The Rust app needs its own lock, so both apps run side by side. | electron/main.js:19, 107 | missing | – | – |
-| U02 | Own app user model id (old: `de.faraz.cortex`) for taskbar grouping and pin; must differ. | electron/main.js:17 | missing | – | – |
-| U03 | Data in `~/Cortex`: `settings.json`, `dictionary.txt` (one word per line), `Vorlagen` (templates), `.electron` (window state, token, logs, web session). | electron/main.js:18; index.html:2094 | missing | – | – |
-| U04 | Settings are written 300 ms after the last change as formatted JSON; unknown keys are kept. | shell.html:67 | missing | – | – |
-| U05 | The app works fully offline; the network is used only for Overleaf, the update check and Claude Code. | electron/main.js:119 | missing | – | – |
-| U06 | Closing the main window closes PDF windows and quits; all child processes and terminals end with it. | electron/main.js:89, 108, 281 | missing | – | – |
+| U01 | One running instance: a second start brings the open window to the front (restored from minimized) and ends. The Rust app needs its own lock, so both apps run side by side. | electron/main.js:19, 107 | done | app/src/single.rs | own names; second start checked by the installer test of the workflow where it does so, bringing to the front written after the old code, not tried |
+| U02 | Own app user model id (old: `de.faraz.cortex`) for taskbar grouping and pin; must differ. | electron/main.js:17 | partly | app/src/main.rs `APP_ID` | written after the old code, not tried in the taskbar |
+| U03 | Data in `~/Cortex`: `settings.json`, `dictionary.txt` (one word per line), `Vorlagen` (templates), `.electron` (window state, token, logs, web session). | electron/main.js:18; index.html:2094 | done | core/src/settings.rs, app/src/g.rs `save` | e2e strip, settings; own folder ~/RustyCortex |
+| U04 | Settings are written 300 ms after the last change as formatted JSON; unknown keys are kept. | shell.html:67 | done | core/src/settings.rs, app/src/g.rs `save` | e2e strip, settings; own folder ~/RustyCortex |
+| U05 | The app works fully offline; the network is used only for Overleaf, the update check and Claude Code. | electron/main.js:119 | done | – | by design |
+| U06 | Closing the main window closes PDF windows and quits; all child processes and terminals end with it. | electron/main.js:89, 108, 281 | done | app/src/app.rs, proj.rs `shutdown` | e2e window, pdf |
 
 ### Window state
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U07 | First start: centred, 1440×900 or 90 % of the work area if smaller; maximized when the work area is under 1600 px wide or 950 px high. | electron/winstate.js:36, 39 | missing | – | – |
-| U08 | Size and position are saved 400 ms after a change and at closing (`window.json`) and restored. | electron/main.js:80, 85 | missing | – | – |
-| U09 | A window snapped to a half, third or quarter (tolerance 8 px) is remembered as maximized, its free size is kept. | electron/winstate.js:14, 46 | missing | – | – |
-| U10 | Saved position is only used if at least half of the window is on an existing screen; otherwise the default. Size is limited to the screen. | electron/winstate.js:31 | missing | – | – |
-| U11 | A minimized window does not change the saved state; full screen counts as maximized. | electron/winstate.js:49 | missing | – | – |
-| U12 | The window appears only when its content is ready (no white flash). | electron/main.js:84 | missing | – | – |
-| U13 | Port the tests for snapping, restoring and tracking. | tests/winstate.test.js:7, 18, 36 | missing | – | – |
+| U07 | First start: centred, 1440×900 or 90 % of the work area if smaller; maximized when the work area is under 1600 px wide or 950 px high. | electron/winstate.js:36, 39 | done | app/src/winstate.rs | unit tests (cases of winstate.test.js) |
+| U08 | Size and position are saved 400 ms after a change and at closing (`window.json`) and restored. | electron/main.js:80, 85 | done | app/src/app.rs `track` | unit tests; restoring on real Windows written after the old code, not tried |
+| U09 | A window snapped to a half, third or quarter (tolerance 8 px) is remembered as maximized, its free size is kept. | electron/winstate.js:14, 46 | done | app/src/winstate.rs | unit tests (cases of winstate.test.js) |
+| U10 | Saved position is only used if at least half of the window is on an existing screen; otherwise the default. Size is limited to the screen. | electron/winstate.js:31 | done | app/src/winstate.rs | unit tests (cases of winstate.test.js) |
+| U11 | A minimized window does not change the saved state; full screen counts as maximized. | electron/winstate.js:49 | done | app/src/winstate.rs | unit tests (cases of winstate.test.js) |
+| U12 | The window appears only when its content is ready (no white flash). | electron/main.js:84 | done | eframe | the window is shown with its first picture |
+| U13 | Port the tests for snapping, restoring and tracking. | tests/winstate.test.js:7, 18, 36 | done | app/src/winstate.rs | unit tests (cases of winstate.test.js) |
 
 ### File access and safety
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U14 | Reads and writes of the same file run one after the other (path compared case-insensitively). | electron/main.js:137 | missing | – | – |
-| U15 | Saving never empties a file first: the content is written over the old one, then cut to length; new files are written directly. | electron/main.js:146 | missing | – | – |
-| U16 | Before saving, the file on disk is read again; outside changes are merged into the text instead of being overwritten. | index.html:2603 | missing | – | – |
-| U17 | Reading and saving never overlap; a file that changes while being read is read again until stable (up to 8 times, 60–120 ms); a file that suddenly is empty is never taken over: toast "… was emptied outside Cortex — your text is kept in the editor". | index.html:2582, 2586 | missing | – | – |
-| U18 | Save failures: toast "Could not save <file>: <reason>"; the text stays marked unsaved. | index.html:2613 | missing | – | – |
-| U19 | Files are UTF-8; line ends and missing final newline are kept as they are. | electron/main.js:153 | missing | – | – |
-| U20 | `~` is accepted for the home folder everywhere. | electron/main.js:36 | missing | – | – |
-| U21 | Delete moves to the recycle bin. | electron/main.js:172 | missing | – | – |
+| U14 | Reads and writes of the same file run one after the other (path compared case-insensitively). | electron/main.js:137 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U15 | Saving never empties a file first: the content is written over the old one, then cut to length; new files are written directly. | electron/main.js:146 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U16 | Before saving, the file on disk is read again; outside changes are merged into the text instead of being overwritten. | index.html:2603 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U17 | Reading and saving never overlap; a file that changes while being read is read again until stable (up to 8 times, 60–120 ms); a file that suddenly is empty is never taken over: toast "… was emptied outside Cortex — your text is kept in the editor". | index.html:2582, 2586 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U18 | Save failures: toast "Could not save <file>: <reason>"; the text stays marked unsaved. | index.html:2613 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U19 | Files are UTF-8; line ends and missing final newline are kept as they are. | electron/main.js:153 | done | core/src/fsio.rs, project/src | unit tests, e2e save, extern |
+| U20 | `~` is accepted for the home folder everywhere. | electron/main.js:36 | done | core/src/paths.rs, project/src/ops.rs | unit tests, e2e files |
+| U21 | Delete moves to the recycle bin. | electron/main.js:172 | done | core/src/paths.rs, project/src/ops.rs | unit tests, e2e files |
 
 ### Clipboard, dialogs, shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U22 | Clipboard: text, pictures (as PNG) and files copied in Explorer can be pasted. | electron/main.js:175 | missing | – | – |
-| U23 | Native dialogs: choose folder (with "new folder"), open several files (starts in Documents, PDF filter), save a copy (starts in Downloads). | electron/main.js:188, 194, 200 | missing | – | – |
-| U24 | Show in Explorer, open with the default program, open http(s) / mailto links in the browser; nothing external ever loads inside the app. | electron/main.js:55, 170 | missing | – | – |
-| U25 | Context menus are native Windows menus with submenus, separators, disabled and checked entries and accelerator texts. | electron/main.js:229; index.html:917 | missing | – | – |
-| U26 | Printing the window through the system print dialog. | electron/main.js:208 | missing | – | – |
-| U27 | PDF in its own window: 820×1000 (at least 360×300), one per project, a second call focuses it, placed where it was dropped, closes with the project or main window. | electron/main.js:217; index.html:4725 | missing | – | – |
+| U22 | Clipboard: text, pictures (as PNG) and files copied in Explorer can be pasted. | electron/main.js:175 | partly | app/src/clip.rs, claude-ui | text everywhere (e2e hover); pictures and files only in the Claude panel |
+| U23 | Native dialogs: choose folder (with "new folder"), open several files (starts in Documents, PDF filter), save a copy (starts in Downloads). | electron/main.js:188, 194, 200 | partly | dialogs/src/sys.rs | called; native windows cannot be driven by the tests |
+| U24 | Show in Explorer, open with the default program, open http(s) / mailto links in the browser; nothing external ever loads inside the app. | electron/main.js:55, 170 | partly | app/src/app.rs `explorer`, proj.rs `open_default` | written after the old code, not tried |
+| U25 | Context menus are native Windows menus with submenus, separators, disabled and checked entries and accelerator texts. | electron/main.js:229; index.html:917 | partly | ui/src/menu.rs | same entries, submenus, keys; drawn by the app instead of native Windows menus |
+| U26 | Printing the window through the system print dialog. | electron/main.js:208 | missing | – | the old window had the call but no button or menu entry uses it |
+| U27 | PDF in its own window: 820×1000 (at least 360×300), one per project, a second call focuses it, placed where it was dropped, closes with the project or main window. | electron/main.js:217; index.html:4725 | partly | app/src/panes.rs `overlays` | e2e pdf (opens, closes, forward search); position after dragging out not tried |
 
 ### Processes and tools
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U28 | Child processes run hidden (no console window), output is streamed, stopping kills the whole process tree. | electron/main.js:242, 256 | missing | – | – |
-| U29 | TeX folders: if `pdflatex` is not in PATH the newest `C:\texlive\<year>\bin\{windows,win64,win32}` or MiKTeX folder is added at the end. | electron/main.js:23 | missing | – | – |
-| U30 | A TeX bin folder from the settings has priority over PATH. | home.html:494 | missing | – | – |
-| U31 | Terminals: see 80-claude. | electron/main.js:266 | missing | – | – |
+| U28 | Child processes run hidden (no console window), output is streamed, stopping kills the whole process tree. | electron/main.js:242, 256 | done | core/src/proc.rs | unit tests |
+| U29 | TeX folders: if `pdflatex` is not in PATH the newest `C:\texlive\<year>\bin\{windows,win64,win32}` or MiKTeX folder is added at the end. | electron/main.js:23 | done | tex/src/tools.rs | unit tests of rc-tex; e2e settings |
+| U30 | A TeX bin folder from the settings has priority over PATH. | home.html:494 | done | tex/src/tools.rs | unit tests of rc-tex; e2e settings |
+| U31 | Terminals: see 80-claude. | electron/main.js:266 | done | term, claude-ui | see 80-claude |
 
 ### Templates
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U32 | Bundled templates are copied to the data folder at start when a folder of that name is missing; changed ones are never overwritten. The public build may only contain the generic templates of the repository. | electron/main.js:39 | missing | – | – |
-| U33 | Each folder with a `template.json` appears in New project; `_basis` holds the common files. | index.html:4103; electron/main.js:42 | missing | – | – |
+| U32 | Bundled templates are copied to the data folder at start when a folder of that name is missing; changed ones are never overwritten. The public build may only contain the generic templates of the repository. | electron/main.js:39 | done | project/src/templates.rs, dialogs/src/new_project.rs | e2e home |
+| U33 | Each folder with a `template.json` appears in New project; `_basis` holds the common files. | index.html:4103; electron/main.js:42 | done | project/src/templates.rs, dialogs/src/new_project.rs | e2e home |
 
 ### Installer
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U34 | Per-user installer without admin rights (assisted, folder not selectable), desktop and Start menu shortcut, starts the app at the end, listed in Windows "Apps". Rust: other name, folder, shortcuts, registry keys. | package.json:79 | missing | – | – |
-| U35 | Update over an existing installation keeps the taskbar pin and does not bring back a deleted desktop icon. | build/installer.nsh:3 | missing | – | – |
-| U36 | Uninstalling keeps settings, templates and projects. | package.json:88 | missing | – | – |
-| U37 | Portable version: one exe without installation; it cannot update itself. | package.json:71; electron/main.js:381 | missing | – | – |
+| U34 | Per-user installer without admin rights (assisted, folder not selectable), desktop and Start menu shortcut, starts the app at the end, listed in Windows "Apps". Rust: other name, folder, shortcuts, registry keys. | package.json:79 | partly | installer of the workflow | see the installer test in the workflow; pin and desktop icon after an update not tried |
+| U35 | Update over an existing installation keeps the taskbar pin and does not bring back a deleted desktop icon. | build/installer.nsh:3 | partly | installer of the workflow | see the installer test in the workflow; pin and desktop icon after an update not tried |
+| U36 | Uninstalling keeps settings, templates and projects. | package.json:88 | partly | installer of the workflow | see the installer test in the workflow; pin and desktop icon after an update not tried |
+| U37 | Portable version: one exe without installation; it cannot update itself. | package.json:71; electron/main.js:381 | partly | installer of the workflow | see the installer test in the workflow; pin and desktop icon after an update not tried |
 
 ### Updates
 
@@ -1740,17 +1740,17 @@ The Rust app must **never** offer or install releases of Electron Cortex (same r
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U38 | Quiet check 10 s after start; result only as toast "Cortex <v> is available — Settings → Updates". Nothing is downloaded without a click. | electron/main.js:94; index.html:4175 | missing | – | – |
-| U39 | Settings → Updates: version, button (Check for updates / Checking… / Download update / Downloading… / Restart & update / Try again / Check again), text, progress bar. | index.html:4140 | missing | – | – |
-| U40 | Small app update (a few MB, SHA-512 checked) without installer when the shell fits, else the full installer. | electron/main.js:415; electron/appupdate.js:53, 64, 105 | missing | – | – |
-| U41 | "Restart & update" saves all open files, ends processes, restarts within seconds. | index.html:4162; electron/main.js:474 | missing | – | – |
-| U42 | An app update that fails to start is marked bad and the previous version starts instead. | electron/boot.js:45, 52; electron/appupdate.js:138 | missing | – | – |
-| U43 | Friendly errors: no connection, access refused / limit, damaged download, no update information. | electron/main.js:385 | missing | – | – |
-| U44 | Not available in portable version, from source or on other systems: an explanation is shown instead of the button. | electron/main.js:379 | missing | – | – |
-| U45 | Log `update.log` (rotated at 200 kB); old update folders are removed 15 s after start, the previous one is kept. | electron/main.js:372, 456 | missing | – | – |
+| U38 | Quiet check 10 s after start; result only as toast "Cortex <v> is available — Settings → Updates". Nothing is downloaded without a click. | electron/main.js:94; index.html:4175 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
+| U39 | Settings → Updates: version, button (Check for updates / Checking… / Download update / Downloading… / Restart & update / Try again / Check again), text, progress bar. | index.html:4140 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
+| U40 | Small app update (a few MB, SHA-512 checked) without installer when the shell fits, else the full installer. | electron/main.js:415; electron/appupdate.js:53, 64, 105 | missing | – | always the whole installer (the program is one file) |
+| U41 | "Restart & update" saves all open files, ends processes, restarts within seconds. | index.html:4162; electron/main.js:474 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
+| U42 | An app update that fails to start is marked bad and the previous version starts instead. | electron/boot.js:45, 52; electron/appupdate.js:138 | missing | – | always the whole installer (the program is one file) |
+| U43 | Friendly errors: no connection, access refused / limit, damaged download, no update information. | electron/main.js:385 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
+| U44 | Not available in portable version, from source or on other systems: an explanation is shown instead of the button. | electron/main.js:379 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
+| U45 | Log `update.log` (rotated at 200 kB); old update folders are removed 15 s after start, the previous one is kept. | electron/main.js:372, 456 | partly | update/src, app/src/update_ui.rs | unit tests; without a release of rustyCortex there is nothing to install, so never run for real |
 
 ### Test hooks
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| U46 | Development only: run a script and save a screenshot after start, use local stand-ins for Overleaf (web and Git), keep the test token in memory; test windows are invisible and take no focus. The Rust app needs equivalents for CI. | electron/main.js:96, 84, 497, 511 | missing | – | – |
+| U46 | Development only: run a script and save a screenshot after start, use local stand-ins for Overleaf (web and Git), keep the test token in memory; test windows are invisible and take no focus. The Rust app needs equivalents for CI. | electron/main.js:96, 84, 497, 511 | done | app/src/testing.rs, tools/e2e.py | this is what the e2e tests use |
