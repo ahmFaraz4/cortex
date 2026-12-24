@@ -4,6 +4,12 @@ use rc_pdf::*;
 use std::{path::PathBuf, sync::Arc, time::{Duration, Instant}};
 
 fn data(n: &str) -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("testdata").join(n) }
+/// Newer versions of cargo put the test program elsewhere, so the library is not next to it.
+fn client() -> Client {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| if std::env::var_os("RUSTYCORTEX_PDFIUM").is_none() { unsafe { std::env::set_var("RUSTYCORTEX_PDFIUM", PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/debug").join(LIB_NAME)); } });
+    Client::new(Waker::none())
+}
 /// Waits for the first event that `f` accepts.
 fn wait<T>(c: &Client, mut f: impl FnMut(Event) -> Option<T>) -> T {
     let t = Instant::now();
@@ -18,7 +24,7 @@ fn lines_of(t: &PageText, s: &str) -> Vec<R> { t.lines.iter().filter(|l| t.text(
 
 #[test]
 fn text_order_umlauts_ligatures() {
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); assert_eq!(d.len(), 3); assert!((d.sizes()[0][0] - 595.28).abs() < 0.1);
+    let c = client(); let d = open(&c, "doc.pdf"); assert_eq!(d.len(), 3); assert!((d.sizes()[0][0] - 595.28).abs() < 0.1);
     let (t, _) = page(&c, &d, 0); let all = t.text(0..t.chars.len());
     assert!(all.contains("The office found an efficient flow of difficult figures. Größe, Übermaß and naïve café."), "{all}");
     assert!(all.find("Contents").unwrap() < all.find("The office").unwrap() && all.find("The office").unwrap() < all.find("representation").unwrap());
@@ -27,14 +33,14 @@ fn text_order_umlauts_ligatures() {
 #[test]
 fn coordinates_match_synctex() {
     // synctex view -i 12:1:doc.tex -o doc.pdf → Page:1 h:85.04 v:230.22 (baseline, big points from the top left)
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); let (t, _) = page(&c, &d, 0);
+    let c = client(); let d = open(&c, "doc.pdf"); let (t, _) = page(&c, &d, 0);
     let l = lines_of(&t, "The office")[0]; assert!((l.x0 - 85.04).abs() < 1.5, "{l:?}"); assert!(l.y0 < 230.2 - 5.0 && l.y1 > 230.2 && l.y1 < 230.2 + 5.0, "{l:?}");
     // …:11:… v:203.74 (section title; the first match is the table of contents)
     let l = lines_of(&t, "First section")[1]; assert!(l.y0 < 203.7 && l.y1 > 203.7, "{l:?}");
 }
 #[test]
 fn rotated_page_with_crop_box() {
-    let c = Client::new(Waker::none()); let d = open(&c, "rotated.pdf");
+    let c = client(); let d = open(&c, "rotated.pdf");
     // crop box 495 × 642, turned by 90°: 642 wide, 495 high
     assert_eq!(d.sizes()[0].map(|v| v.round()), [642.0, 495.0]);
     let (t, _) = page(&c, &d, 0);
@@ -49,7 +55,7 @@ fn rotated_page_with_crop_box() {
 }
 #[test]
 fn links() {
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); let (t, l) = page(&c, &d, 0);
+    let c = client(); let d = open(&c, "doc.pdf"); let (t, l) = page(&c, &d, 0);
     let web: Vec<_> = l.iter().filter(|l| l.to == Target::Url("https://example.org/a?b=1".into())).collect(); assert_eq!(web.len(), 1);
     let r = web[0].r; let y = (r.y0 + r.y1) / 2.0; assert_eq!(t.text(t.caret_at(r.x0 + 1.5, y).unwrap()..t.caret_at(r.x1 - 1.5, y).unwrap()), "the web page");
     // reference to the last section: page 3, near its top
@@ -58,7 +64,7 @@ fn links() {
 }
 #[test]
 fn search_ignores_case_accents_hyphens() {
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); let n = |q: &str| search(&c, &d, q, 0).iter().map(|h| h.1.len()).sum::<usize>();
+    let c = client(); let d = open(&c, "doc.pdf"); let n = |q: &str| search(&c, &d, q, 0).iter().map(|h| h.1.len()).sum::<usize>();
     assert_eq!((n("efficient flow"), n("GRÖßE"), n("große"), n("ubermaß"), n("cafe"), n("representation")), (1, 1, 1, 1, 1, 1));
     assert!(search(&c, &d, "extraordinarily complicated representation of misunderstandings", 0)[0].1[0].len() >= 3);
     // starts at the given page and wraps around
@@ -67,7 +73,7 @@ fn search_ignores_case_accents_hyphens() {
 }
 #[test]
 fn word_hint() {
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); let (t, _) = page(&c, &d, 0);
+    let c = client(); let d = open(&c, "doc.pdf"); let (t, _) = page(&c, &d, 0);
     let i = t.chars.windows(3).enumerate().filter(|(_, w)| w[0].c == 'd' && w[1].c == 'i' && matches!(w[2].c, 'f' | '\u{fb03}')).map(|x| x.0).next().unwrap();
     let r = t.chars[i + 1].r; let h = t.hint_at((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0).unwrap();
     assert_eq!((h.word.as_str(), h.before.join(" "), h.after.join(" ")), ("difficult", "an efficient flow of".into(), "figures Größe Übermaß and".into()));
@@ -75,7 +81,7 @@ fn word_hint() {
 }
 #[test]
 fn bad_files() {
-    let c = Client::new(Waker::none()); let b = std::fs::read(data("doc.pdf")).unwrap();
+    let c = client(); let b = std::fs::read(data("doc.pdf")).unwrap();
     assert!(matches!(open_src(&c, Source::Path(data("none.pdf")), true), Err(OpenError::Io(_))));
     assert_eq!(open_src(&c, Source::Bytes(Arc::new(b"hello".to_vec())), false).unwrap_err(), OpenError::Broken);
     assert_eq!(open_src(&c, Source::Bytes(Arc::new(vec![])), true).unwrap_err(), OpenError::Incomplete);
@@ -87,7 +93,7 @@ fn bad_files() {
 }
 #[test]
 fn tiles_join_without_seams_and_old_orders_are_skipped() {
-    let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); let id = d.id();
+    let c = client(); let d = open(&c, "doc.pdf"); let id = d.id();
     let get = |t: Tile| { c.render(vec![t], vec![]); wait(&c, |e| match e { Event::Tile(k, im) if k == t => Some(im), _ => None }) };
     let size = [1190, 1684]; let full = get(Tile { doc: id, page: 0, size, at: [0, 0], dim: size });
     let part = get(Tile { doc: id, page: 0, size, at: [200, 300], dim: [500, 400] });
@@ -99,6 +105,6 @@ fn tiles_join_without_seams_and_old_orders_are_skipped() {
 }
 #[test]
 fn many_clients_and_dropped_documents() {
-    let v: Vec<_> = (0..4).map(|_| std::thread::spawn(|| for _ in 0..5 { let c = Client::new(Waker::none()); let d = open(&c, "doc.pdf"); c.search(&d, "section", 0); page(&c, &d, 1); c.open(Source::Path(data("doc.pdf")), true); })).collect();
+    let v: Vec<_> = (0..4).map(|_| std::thread::spawn(|| for _ in 0..5 { let c = client(); let d = open(&c, "doc.pdf"); c.search(&d, "section", 0); page(&c, &d, 1); c.open(Source::Path(data("doc.pdf")), true); })).collect();
     for t in v { t.join().unwrap(); }
 }

@@ -81,10 +81,10 @@ fn select_and_copy() {
 #[test]
 fn reload_keeps_the_place() {
     let mut h = open(PANE); h.state_mut().v.view_mut().go_page(2); h.run_steps(3); settle(&mut h); let y = h.state().v.view().scroll_offset(); let a = shot(&mut h, "pdf-before-reload.png");
-    h.state_mut().v.show_pdf(bytes(&doc())); h.state_mut().acts.clear(); let t = Instant::now(); let mut n = 0;
+    h.state_mut().v.show_pdf(bytes(&doc())); h.state_mut().acts.clear(); let id = h.state().v.view().shown(); let t = Instant::now(); let mut n = 0; let mut after = 0;
     // every picture during the reload is the same: no white or grey frame
-    while t.elapsed() < Duration::from_millis(900) { h.step(); let b = h.render().unwrap(); n += 1; assert!(a == b, "flicker in frame {n}"); }
-    assert_eq!(h.state().v.view().scroll_offset(), y); assert!(!h.state().v.view().is_loading()); assert!(n > 5);
+    while after < 5 { h.step(); let b = h.render().unwrap(); n += 1; assert!(a == b, "flicker in frame {n}"); after += (h.state().v.view().shown() != id) as usize; assert!(t.elapsed() < Duration::from_secs(30)); }
+    assert_eq!(h.state().v.view().scroll_offset(), y); assert!(!h.state().v.view().is_loading()); println!("{n} frames compared");
     // half-written and broken files: the old pages stay
     let d = std::fs::read(doc()).unwrap(); for b in [d[..d.len() / 2].to_vec(), b"no pdf".to_vec(), vec![]] { h.state_mut().v.show_pdf(Source::Bytes(Arc::new(b))); settle(&mut h); assert!(h.state().v.view().error.is_some()); assert!(a == h.render().unwrap()); }
     // hidden: nothing is loaded; shown again: the newest build
