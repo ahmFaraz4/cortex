@@ -1,0 +1,3 @@
+# the scripts compare whole files, so the line ends must not depend on git's settings (Windows runner)
+*.json text eol=lf
+projects/** text=auto eol=lf
