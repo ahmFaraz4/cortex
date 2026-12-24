@@ -6,13 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       bench: {type: boolean, default: true, description: Run the comparison with Cortex}
+      quick: {type: boolean, default: false, description: One short run only (to try the benchmark itself)}
   push:
     branches: [rusty-cortex]
 permissions:
   contents: read
 # a running build is finished; of the pushes made meanwhile only the newest one is built
 concurrency:
-  group: rusty-${{ github.ref }}${{ contains(github.event.head_commit.message || '[bench]', '[bench]') && '-bench' || '' }}
+  group: rusty-${{ github.ref }}${{ contains(github.event.head_commit.message || '[bench]', '[bench') && '-bench' || '' }}
   cancel-in-progress: false
 env:
   CARGO_TERM_COLOR: never
@@ -158,7 +159,7 @@ jobs:
         with: {name: "${{ needs.build.outputs.standin == 'true' && 'standin-not-the-app' || 'rustyCortex-windows' }}", path: rusty/dist}
       - run: ./tools/setup-texlive.ps1
       - name: Compare
-        env: {MSG: '${{ github.event.head_commit.message }}'}
+        env: {MSG: "${{ inputs.quick && '[bench:quick]' || github.event.head_commit.message }}"}
         run: |
           pip install -q pillow; Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
           Expand-Archive (Get-ChildItem dist/*-portable.zip)[0].FullName dist/portable
