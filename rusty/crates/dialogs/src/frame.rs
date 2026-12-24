@@ -58,6 +58,8 @@ pub fn show(ctx: &Context, id: &str, width: f32, add: impl FnOnce(&mut Dlg) -> b
         let tr = if k < 1.0 { emath::TSTransform::from_translation(c + vec2(0.0, 8.0 * (1.0 - k).powi(2))) * emath::TSTransform::from_scaling(s) * emath::TSTransform::from_translation(-c) } else { Default::default() };
         ui.with_visual_transform(tr, |ui| Frame::new().fill(t.panel).stroke(Stroke::new(1.0, t.line2)).corner_radius(radius).shadow(t.shadow(t.sh3)).show(ui, |ui| {
             ui.set_width(w - 2.0); ui.spacing_mut().item_spacing = Vec2::ZERO;
+            // otherwise the content gets last frame's height and a list that has just loaded grows by 30 px per frame
+            ui.set_max_height((scr.height() * 0.9).round() - 2.0);
             let mut d = Dlg { ui, max_h: (scr.height() * 0.9).round() - 2.0, w: w - 2.0, key: id, fresh };
             add(&mut d)
         }).inner).inner
