@@ -88,3 +88,4 @@ impl Previews {
     /// Everything on the card is drawn (open the card only then, so that it does not jump).
     pub fn ready(&self, c: &Card, color: [u8; 4], px: f32) -> bool { let _ = (c, color, px); true }
 }
+pub(crate) fn target(_t: &str, _p: usize) -> Option<HoverTarget> { None }

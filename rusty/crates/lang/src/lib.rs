@@ -10,6 +10,8 @@
 //! Positions are `rc_text::Pos` (0-based line, byte column); ranges inside one line are byte ranges.
 mod complete;
 mod dict;
+#[cfg(test)]
+mod golden;
 pub mod grammar;
 mod hover;
 mod index;
