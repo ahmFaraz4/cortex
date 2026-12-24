@@ -34,7 +34,7 @@ const G = {words:{}, spell:[], auto:[], skip:[], complete:[], accept:[], hover:[
   while (!w.__ev) await sleep(20);
   const ev = s => w.__ev(s); await sleep(800);
   w.__G = {}; const E = ev, set = (t, pos, cur = 'main.tex') => { w.__G.t = t; w.__G.p = pos; w.__G.f = cur; E('st.cur = __G.f; st.bufs = {[__G.f]:{kind:"text", text:__G.t, saved:__G.t}}; ta.value = __G.t; ta.setSelectionRange(__G.p, __G.p)'); };
-  E('schedulePaint = () => {}; markCur = () => {}; renderTabs = () => {}; scheduleOutline = scheduleScan2 = () => {}; onInput = () => { st.bufs[st.cur].text = ta.value; }; acRender = () => {}');
+  E('paint = () => {}; markCur = () => {}; renderTabs = () => {}; onInput = () => { st.bufs[st.cur].text = ta.value; }; acRender = () => {}');
   E('Object.assign(S, {ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:"auto"})');
   // ---- words, empty project
   const D = f => fs.readFileSync(APP + '/dict/' + f, 'utf8').split('\n').filter(x => x.length >= 3);
@@ -56,7 +56,7 @@ const G = {words:{}, spell:[], auto:[], skip:[], complete:[], accept:[], hover:[
   for (const l of ['Das ist teh', 'Die STrahlung', 'Hier fuer', 'x\\fuer', '% fuer', '$fuer', '$a$ fuer', '\\(fuer', '\\(a\\) fuer', '\\label{fuer', '\\begin{itemze', '\\textbf{fuer', 'a-fuer', '3fuer', '/fuer', ' strahlung', 'Ergebniss', '\\cite[siehe]{fuer', '50\\% fuer', 'a \\$ fuer', '$$ fuer', 'nichts ', 'Wrot', 'ü fuer', '\\href{a}{fuer', '\\textcolor{red}{fuer', '\\[ x \\] fuer', '\\[ fuer']) {
     set('Vorher.\n' + l, 8 + l.length); E('lastAC = null; autocorrect()'); const L = E('lastAC'); G.auto.push({l, r:L ? {a:b8(l, L.start - 8), from:L.orig, text:E('ta.value').slice(8)} : null, skip:(w.__G.l = l, E('skipCtx(__G.l)'))}); }
   // ---- project
-  E('st.proj = {name:"x"}; st.dir = ' + JSON.stringify(P) + '; st.main = "main.tex"; st.cfg = {}; UD.clear()');
+  E('st.proj = {name:"x"}; st.dir = ' + JSON.stringify(P) + '; st.main = "main.tex"; st.cfg = {}; UD.clear(); st.bufs = {}; st.cur = null; window.pdfjsLib = {}');
   E('mathHtml = async (t, d) => "<m d=\\"" + (d ? 1 : 0) + "\\">" + esc(t) + "</m>"'); E('imgHtml0 = imgHtml');
   await E('refreshTree()'); await E('scanProject()'); await sleep(300);
   G.files = []; { const walk = l => l.forEach(n => n.dir ? walk(n.kids) : G.files.push(n.rel)); walk(E('st.tree')); }

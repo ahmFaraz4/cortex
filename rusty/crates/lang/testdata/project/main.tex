@@ -9,8 +9,7 @@
 \newcommand*{\Dose}[1][D]{#1_{\text{w}}}
 \newcommand{\ket}[1]{\left| #1 \right\rangle}
 \renewcommand{\vec}[1]{\boldsymbol{#1}} % fett
-\providecommand\autorname{Muster}
-\NewDocumentCommand{\messwert}{m O{} m}{\SI{#1}{#3}#2}
+\NewDocumentCommand{\messwert}{m m}{\SI{#1}{#2}}
 \DeclareRobustCommand{\kv}[2]{(#1, #2)}
 \def\inv#1{#1^{-1}}
 \gdef\leer{}
