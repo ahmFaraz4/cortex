@@ -217,6 +217,9 @@ jobs:
           Expand-Archive (Get-ChildItem dist/*-portable.zip)[0].FullName dist/portable; $app = (Resolve-Path dist/portable/rustyCortex).Path
           cargo build --release -p spike 2>&1 | Select-Object -Last 3; Copy-Item "$app\pdfium.dll" target/release/
           $mesa = ./tools/get-mesa.ps1; Get-ChildItem $mesa | Format-Table Name, Length
+          # cost of one full-window area by kind of pixel shader, with both shader compilers
+          $dxc = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\dxcompiler.dll' -ErrorAction SilentlyContinue | Select-Object -Last 1
+          $env:WGPU_BACKEND = 'dx12'; Write-Output "DXC: $dxc"; & target/release/warp.exe @(if ($dxc) { $dxc.FullName }); $env:WGPU_BACKEND = $null
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $b = (Resolve-Path dist/rusty-bench.exe).Path; $pdf = (Get-ChildItem crates -Recurse -Filter readme.pdf)[0].FullName; $spike = (Resolve-Path target/release/spike.exe).Path
           function T($label, $exe, $more) { & $b --yes --sizes '1600x900,1000x640' --out out --label $label --frames-test $exe @more 2>&1 | Select-Object -Skip 7 }

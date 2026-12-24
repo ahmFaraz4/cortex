@@ -1,5 +1,6 @@
 [package]
 name = "spike"
+default-run = "spike"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -15,3 +16,4 @@ ratex-parser = "0.1"
 ratex-layout = "0.1"
 ratex-render = { version = "0.1", features = ["embed-fonts"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+pollster = "0.4"
