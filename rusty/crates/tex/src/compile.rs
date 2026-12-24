@@ -326,6 +326,16 @@ impl Run<'_> {
             n += 1; let name = format!("cortex-bib-{n}.bib"); put(&p, &self.build.join(&name)); format!("{}{name}{}", &c[1], &c[3])
         });
         if n > 0 { let _ = std::fs::write(self.file(".bcf"), new.as_bytes()); }
+        if !bcf.is_empty() { return; }
+        // BibTeX does not search for `../x.bib` and splits names at spaces: the same trick in the .aux (the next pass rewrites it)
+        let p = self.file(".aux"); let Ok(aux) = std::fs::read(&p) else { return }; let Ok(aux) = String::from_utf8(aux) else { return };
+        let mut n = 0;
+        let new = re!(r"\\bibdata\{([^}]*)\}").replace_all(&aux, |c: &regex::Captures| format!("\\bibdata{{{}}}", c[1].split(',').map(|f| {
+            let f = f.trim().trim_matches('"'); let from = self.cwd.join(if f.ends_with(".bib") { f.to_string() } else { format!("{f}.bib") });
+            if f.is_ascii() && !f.contains(' ') && !clean(f).starts_with("..") || !from.is_file() { return f.to_string(); }
+            n += 1; put(&from, &self.build.join(format!("cortex-bib-{n}.bib"))); format!("cortex-bib-{n}")
+        }).collect::<Vec<_>>().join(",")));
+        if n > 0 { let _ = std::fs::write(p, new.as_bytes()); }
     }
     /// Deletes everything that was built. The folder belongs to rustyCortex alone, so nothing of the user can be in it.
     fn clean_build(&mut self) {
