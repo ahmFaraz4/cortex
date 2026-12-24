@@ -7,19 +7,19 @@ Built by `tools/parity.py` from `parity/*.md` (edit those). One row per function
 
 | Area | done | partly | missing | n/a | rows |
 |---|---:|---:|---:|---:|---:|
-| Shell, window frame, project tabs, home screen | 0 | 0 | 135 | 0 | 135 |
-| Editor | 0 | 0 | 152 | 0 | 152 |
-| Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar | 57 | 33 | 18 | 0 | 108 |
-| Files, buffers, saving, file tree | 0 | 0 | 92 | 0 | 92 |
-| Compile, log and issues | 0 | 0 | 59 | 0 | 59 |
-| PDF viewer, SyncTeX, reference PDFs, PDF window | 0 | 0 | 62 | 0 | 62 |
-| Projects, templates, import, dialogs, settings, updates UI | 0 | 0 | 97 | 0 | 97 |
+| Shell, window frame, project tabs, home screen | 1 | 42 | 92 | 0 | 135 |
+| Editor | 127 | 15 | 10 | 0 | 152 |
+| Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar | 82 | 22 | 4 | 0 | 108 |
+| Files, buffers, saving, file tree | 20 | 37 | 35 | 0 | 92 |
+| Compile, log and issues | 26 | 18 | 15 | 0 | 59 |
+| PDF viewer, SyncTeX, reference PDFs, PDF window | 41 | 20 | 1 | 0 | 62 |
+| Projects, templates, import, dialogs, settings, updates UI | 12 | 67 | 18 | 0 | 97 |
 | Layout, panes, tabs, top bar, shortcuts, context menus | 0 | 0 | 104 | 0 | 104 |
 | Claude Code panel (terminal tabs and chat) | 0 | 0 | 90 | 0 | 90 |
 | Overleaf synchronisation (Git bridge) | 0 | 0 | 62 | 0 | 62 |
 | Overleaf review: comments and tracked changes | 0 | 0 | 81 | 0 | 81 |
 | System: files, processes, window state, install, updates | 0 | 0 | 46 | 0 | 46 |
-| **All** | **57** | **33** | **998** | **0** | **1088** |
+| **All** | **309** | **221** | **558** | **0** | **1088** |
 
 ## Shell, window frame, project tabs, home screen
 
@@ -151,9 +151,9 @@ One window holds Home plus one editor per open project. In the old app the shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S87 | New project, Templates, Get from Overleaf and Settings open as an overlay above whatever is shown (Home or a project), without opening a tab. | shell.html:212; home.html:482 | missing | – | – |
+| S87 | New project, Templates, Get from Overleaf and Settings open as an overlay above whatever is shown (Home or a project), without opening a tab. | shell.html:212; home.html:482 | partly | dialogs/src/frame.rs, new_project.rs, settings.rs | dialogs exist; opening them over Home or a project and the new tab are the app's. The app does not use it yet. |
 | S88 | Closing the dialog returns the focus to Home's search field or to the editor; on Home the project list is refreshed. The view behind stays visible during the 240 ms exit animation. | shell.html:224 | missing | – | – |
-| S89 | Opening / creating a project inside such a dialog opens it as a real tab. | index.html:3879 | missing | – | – |
+| S89 | Opening / creating a project inside such a dialog opens it as a real tab. | index.html:3879 | partly | dialogs/src/frame.rs, new_project.rs, settings.rs | dialogs exist; opening them over Home or a project and the new tab are the app's. The app does not use it yet. |
 | S90 | Saving Settings applies theme, language chip, spelling and scan results to all open projects at once. | shell.html:323; index.html:4856 | missing | – | – |
 | S91 | A theme change applies to shell, Home, every project, terminals and PDF windows; "Match Windows" follows the system switch live. | shell.html:313, 351 | missing | – | – |
 
@@ -161,43 +161,43 @@ One window holds Home plus one editor per open project. In the old app the shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S92 | Two columns: left 260 px column (brand, actions, setup), right the project list; top toolbar 46 px with the tab strip. | home.html:14, 33 | missing | – | – |
-| S93 | Brand: 38 px logo, "Cortex", small line "LaTeX with live PDF · v<version>". | home.html:134, 551 | missing | – | – |
-| S94 | "New project / From a template" (primary, accent colour) opens the New project dialog. | home.html:136, 482 | missing | – | – |
-| S95 | "Open folder / Any folder with a .tex file" opens the native folder dialog, starting in the last used location (`lastLoc`, else the projects root), and opens the folder. | home.html:137, 488 | missing | – | – |
-| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | missing | – | – |
-| S97 | Setup list at the bottom: Templates, Settings, TeX state, update state. "Templates" opens the New project dialog. | home.html:140, 483; index.html:4858 | missing | – | – |
-| S98 | TeX check at start: runs `pdflatex --version` (with the configured TeX bin folder first in PATH, 15 s limit). Shows "Checking TeX…" with pulsing dot, then "TeX Live <year>" / "TeX Live found" / "MiKTeX found" (green dot) or "TeX not found" (red dot, tooltip with advice). Click opens Settings. | home.html:494 | missing | – | – |
-| S99 | Update row (hidden when updates are not supported): "Up to date", "Checking for updates…", "Update <v> available" (amber), "Downloading update n%", "Update ready, restart to install" (amber), "Update check failed" (red, tooltip = error); follows live; click opens Settings. | home.html:511 | missing | – | – |
-| S100 | Buttons press with scale .98; hover backgrounds; `prefers-reduced-motion` turns all transitions off. | home.html:42, 126 | missing | – | – |
+| S92 | Two columns: left 260 px column (brand, actions, setup), right the project list; top toolbar 46 px with the tab strip. | home.html:14, 33 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. The tab strip is the app's. The app does not use it yet. |
+| S93 | Brand: 38 px logo, "Cortex", small line "LaTeX with live PDF · v<version>". | home.html:134, 551 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. The tab strip is the app's. The app does not use it yet. |
+| S94 | "New project / From a template" (primary, accent colour) opens the New project dialog. | home.html:136, 482 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
+| S95 | "Open folder / Any folder with a .tex file" opens the native folder dialog, starting in the last used location (`lastLoc`, else the projects root), and opens the folder. | home.html:137, 488 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `open_search_filter` reports the click; the app shows the Windows dialog. The app does not use it yet. |
+| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
+| S97 | Setup list at the bottom: Templates, Settings, TeX state, update state. "Templates" opens the New project dialog. | home.html:140, 483; index.html:4858 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` (the click is reported). The app does not use it yet. |
+| S98 | TeX check at start: runs `pdflatex --version` (with the configured TeX bin folder first in PATH, 15 s limit). Shows "Checking TeX…" with pulsing dot, then "TeX Live <year>" / "TeX Live found" / "MiKTeX found" (green dot) or "TeX not found" (red dot, tooltip with advice). Click opens Settings. | home.html:494 | partly | dialogs/src/home.rs | screenshot with a found TeX Live; other states and Windows not tried. The app does not use it yet. |
+| S99 | Update row (hidden when updates are not supported): "Up to date", "Checking for updates…", "Update <v> available" (amber), "Downloading update n%", "Update ready, restart to install" (amber), "Update check failed" (red, tooltip = error); follows live; click opens Settings. | home.html:511 | partly | dialogs/src/home.rs, update/src/lib.rs | code only, the row was not looked at in all states. The app does not use it yet. |
+| S100 | Buttons press with scale .98; hover backgrounds; `prefers-reduced-motion` turns all transitions off. | home.html:42, 126 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at. The app does not use it yet. |
 
 ### Home: project list
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S101 | Heading "Recent projects"; list newest first, at most 30 entries, each with a drawn page thumbnail (40×48 px), name (bold), path in mono font with `~` for the home folder. | home.html:253, 276, 304 | missing | – | – |
-| S102 | Right side of a row: badge "Overleaf" (green, sync icon) or "Local" (grey) or "Folder not found" (amber, row at 60 % opacity), below it the last opened time. | home.html:269 | missing | – | – |
-| S103 | Time format: "Today, 14:05", "Yesterday, 14:05", within 7 days "Mon, 3 Dec", older "3 Dec", other years with year (en-GB, 24 h). | home.html:240 | missing | – | – |
-| S104 | Overleaf link is recognised from `.git/cortex-sync.json` → `projectId`. | home.html:225 | missing | – | – |
-| S105 | Hover or keyboard focus on a row: the meta text fades out to the left (10 px) and the icon buttons slide in one after another (35 ms apart, 25 ms on the way out). | home.html:80, 86 | missing | – | – |
-| S106 | The label of the icon under the mouse (or focused) appears above the icons inside the row (no floating tooltip); it vanishes when the row is left. | home.html:328 | missing | – | – |
-| S107 | Click or Enter / Space on a row opens the project; Tab moves through rows and their buttons. | home.html:314, 323 | missing | – | – |
-| S108 | Icon "Download PDF": native save dialog (starts in Downloads, name "<project>.pdf" with invalid characters replaced by `_`), copies the built PDF, toast "PDF saved: <name>". | home.html:289 | missing | – | – |
-| S109 | No built PDF: icon at 30 % opacity, label "No PDF built yet"; click shows that text as toast. | home.html:274, 318 | missing | – | – |
-| S110 | Built PDF lookup: main file from `.cortex.json` / `.galley.json`, else guessed; `<main dir>/build/<main>.pdf`; else the only PDF in `build/`. | home.html:206 | missing | – | – |
-| S111 | Main file guess: first 40 .tex files in the folder having `\documentclass` and `\begin{document}`; +25 points for usual names (main, thesis, bericht, report, paper, arbeit, …), +3 per `\input`/`\include{`; highest wins. | home.html:195 | missing | – | – |
-| S112 | Icon "Open local folder" opens the folder in Explorer. | home.html:293 | missing | – | – |
-| S113 | Icon "Open Overleaf project" opens `https://www.overleaf.com/project/<id>` in the browser; disabled look and label "Not linked to Overleaf" otherwise. | home.html:274, 294 | missing | – | – |
+| S101 | Heading "Recent projects"; list newest first, at most 30 entries, each with a drawn page thumbnail (40×48 px), name (bold), path in mono font with `~` for the home folder. | home.html:253, 276, 304 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
+| S102 | Right side of a row: badge "Overleaf" (green, sync icon) or "Local" (grey) or "Folder not found" (amber, row at 60 % opacity), below it the last opened time. | home.html:269 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
+| S103 | Time format: "Today, 14:05", "Yesterday, 14:05", within 7 days "Mon, 3 Dec", older "3 Dec", other years with year (en-GB, 24 h). | home.html:240 | partly | dialogs/src/home.rs | Linux: unit test `dates` in home.rs. The app does not use it yet. |
+| S104 | Overleaf link is recognised from `.git/cortex-sync.json` → `projectId`. | home.html:225 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `save_pdf`, `open_search_filter`. The app does not use it yet. |
+| S105 | Hover or keyboard focus on a row: the meta text fades out to the left (10 px) and the icon buttons slide in one after another (35 ms apart, 25 ms on the way out). | home.html:80, 86 | partly | dialogs/src/home.rs | end states in screenshots; the movement was not looked at. The app does not use it yet. |
+| S106 | The label of the icon under the mouse (or focused) appears above the icons inside the row (no floating tooltip); it vanishes when the row is left. | home.html:328 | partly | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, compared with the old app. The app does not use it yet. |
+| S107 | Click or Enter / Space on a row opens the project; Tab moves through rows and their buttons. | home.html:314, 323 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter` with the mouse; keyboard not tested. The app does not use it yet. |
+| S108 | Icon "Download PDF": native save dialog (starts in Downloads, name "<project>.pdf" with invalid characters replaced by `_`), copies the built PDF, toast "PDF saved: <name>". | home.html:289 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog. The app does not use it yet. |
+| S109 | No built PDF: icon at 30 % opacity, label "No PDF built yet"; click shows that text as toast. | home.html:274, 318 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
+| S110 | Built PDF lookup: main file from `.cortex.json` / `.galley.json`, else guessed; `<main dir>/build/<main>.pdf`; else the only PDF in `build/`. | home.html:206 | partly | project/src/home.rs `info` | unit tests in project/src/home.rs, only with a PDF of the old app in `build/`; the build folder is now outside the project |
+| S111 | Main file guess: first 40 .tex files in the folder having `\documentclass` and `\begin{document}`; +25 points for usual names (main, thesis, bericht, report, paper, arbeit, …), +3 per `\input`/`\include{`; highest wins. | home.html:195 | done | project/src/analyze.rs `find_main` | unit tests in project/src/analyze.rs. Uses the finer rules of D12–D14, like opening does |
+| S112 | Icon "Open local folder" opens the folder in Explorer. | home.html:293 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
+| S113 | Icon "Open Overleaf project" opens `https://www.overleaf.com/project/<id>` in the browser; disabled look and label "Not linked to Overleaf" otherwise. | home.html:274, 294 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `save_pdf` with a stand-in for the Windows dialog. The app does not use it yet. |
 | S114 | Icon "Copy project" opens the copy dialog. | home.html:295 | missing | – | – |
-| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | missing | – | – |
-| S116 | Row with a missing folder: click opens the relocate dialog; icons "Locate moved or renamed folder" and "Remove from list". | home.html:272, 319 | missing | – | – |
-| S117 | Filter chips All / Overleaf / Local; exactly one pressed. | home.html:153, 338 | missing | – | – |
-| S118 | Search field (Ctrl+F focuses and selects it) filters live by name or path, case-insensitive; combines with the chips. Focused automatically when Home appears unless a dialog is open. | home.html:255, 339, 531, 539 | missing | – | – |
-| S119 | Empty states: "No projects match.", "Nothing archived.", "No recent projects yet. Create a new project or open a folder." | home.html:265 | missing | – | – |
-| S120 | "Show archived" / "Back to recent projects" switches the list; heading "Archived projects"; rows show "Archived · <date>" and only "Restore to recent list". | home.html:262, 270, 340 | missing | – | – |
-| S121 | Click on an archived row does not open it: toast "Restore the project to open it again." | home.html:320 | missing | – | – |
-| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | missing | – | – |
-| S123 | Project facts are cached and re-read every time Home is shown or a dialog closes. | home.html:194, 538 | missing | – | – |
+| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S116 | Row with a missing folder: click opens the relocate dialog; icons "Locate moved or renamed folder" and "Remove from list". | home.html:272, 319 | partly | dialogs/src/home.rs | Linux: tests/home.rs `missing_folder` (click on the row); the icons are code only, no test. The app does not use it yet. |
+| S117 | Filter chips All / Overleaf / Local; exactly one pressed. | home.html:153, 338 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`; Ctrl+F not tested. The app does not use it yet. |
+| S118 | Search field (Ctrl+F focuses and selects it) filters live by name or path, case-insensitive; combines with the chips. Focused automatically when Home appears unless a dialog is open. | home.html:255, 339, 531, 539 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`; Ctrl+F not tested. The app does not use it yet. |
+| S119 | Empty states: "No projects match.", "Nothing archived.", "No recent projects yet. Create a new project or open a folder." | home.html:265 | partly | dialogs/src/home.rs | code only, no test. The app does not use it yet. |
+| S120 | "Show archived" / "Back to recent projects" switches the list; heading "Archived projects"; rows show "Archived · <date>" and only "Restore to recent list". | home.html:262, 270, 340 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S121 | Click on an archived row does not open it: toast "Restore the project to open it again." | home.html:320 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `archive_and_back`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S123 | Project facts are cached and re-read every time Home is shown or a dialog closes. | home.html:194, 538 | partly | dialogs/src/home.rs `shown` | code only; the app has to call `shown`. The app does not use it yet. |
 | S124 | Shortcuts on Home: Ctrl+Shift+N new project, Ctrl+O open folder, Ctrl+, Settings, Ctrl+F search, plus the shell shortcuts. | home.html:522 | missing | – | – |
 | S125 | Toast: dark pill at the bottom centre, 2.8 s, a new one replaces the old. | home.html:191 | missing | – | – |
 
@@ -205,21 +205,21 @@ One window holds Home plus one editor per open project. In the old app the shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | missing | – | – |
-| S127 | Enter copies, Escape / Cancel / click on the backdrop closes (not while copying). | home.html:361, 382 | missing | – | – |
-| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | missing | – | – |
-| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | missing | – | – |
-| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | missing | – | – |
+| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S127 | Enter copies, Escape / Cancel / click on the backdrop closes (not while copying). | home.html:361, 382 | partly | dialogs/src/home.rs, frame.rs | Linux: tests/home.rs `copy` (Enter, Cancel). The app does not use it yet. |
+| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `copy`; unit tests in project/src/home.rs. The app does not use it yet. |
 
 ### Home: moved or renamed folder
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S131 | Dialog "Project folder not found" with old path; buttons "Remove from list" (left), "Cancel", "Choose folder…" (focused). Escape and backdrop cancel. | home.html:432 | missing | – | – |
-| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | missing | – | – |
-| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | missing | – | – |
-| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | missing | – | – |
-| S135 | The folder exists again meanwhile: no dialog, the project just opens. Several missing folders are asked one after another. | home.html:390, 436 | missing | – | – |
+| S131 | Dialog "Project folder not found" with old path; buttons "Remove from list" (left), "Cancel", "Choose folder…" (focused). Escape and backdrop cancel. | home.html:432 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | partly | dialogs/src/home.rs, project/src/home.rs | Linux: tests/home.rs `missing_folder`; unit tests in project/src/home.rs. The app does not use it yet. |
+| S135 | The folder exists again meanwhile: no dialog, the project just opens. Several missing folders are asked one after another. | home.html:390, 436 | partly | dialogs/src/home.rs `relocate` | code only; several missing folders one after another is the app's. The app does not use it yet. |
 
 ## Editor
 
@@ -229,223 +229,223 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E01 | Text font: JetBrains Mono (fallback Consolas), size setting `edFont` 11–20 px in 0.5 steps, default 13.5; line height 1.6 × size; ligatures off; background = panel colour, or the scheme's own `edbg` (Dracula, Monokai, Solarized) | index.html:206 | missing | – | – |
-| E02 | Text padding: 12 px top, 60 px left (gutter), 20 px right, 40 % of the window height empty space below the last line | index.html:207 | missing | – | – |
-| E03 | Always soft-wraps at the pane width; breaks at spaces, and anywhere inside a word that does not fit; there is no horizontal scrolling and no wrap switch | index.html:207 | missing | – | – |
-| E04 | Wrapped rows hang at the indentation of the line's first row (leading whitespace in characters, tab = to next level, capped at 40) | index.html:212, 1176 | missing | – | – |
-| E05 | Line numbers: right-aligned in a 42 px column left of the text, 0.88 em, muted colour at 50 % opacity; one number per logical line, at its first row only | index.html:213 | missing | – | – |
-| E06 | Current line: background accent 7 % over the full width including the gutter and all wrapped rows; its number in accent colour at full opacity. "Current" is the line of the selection start, not of the caret end | index.html:214, 1279 | missing | – | – |
-| E07 | Line with a compile error: background error colour 11 % over full width, number bold in the error colour; wins over the current-line look | index.html:217, 1034 | missing | – | – |
-| E08 | Line with a compile warning or bad box: only the number in the warning colour, no background | index.html:219, 3388 | missing | – | – |
-| E09 | Error/warning marks are tied to the line number of the last compile; they do not move along when lines are inserted, until the next compile | index.html:1132, 3387 | missing | – | – |
-| E10 | Indentation guides: 1 px vertical lines (muted 24 %) at column 0 and every level up to the line's indentation, running through all wrapped rows | index.html:221, 1179 | missing | – | – |
-| E11 | Guides on blank lines take the smaller level of the nearest non-blank line above and below, so guides are not interrupted | index.html:1179 | missing | – | – |
-| E12 | Empty line keeps full line height (min 1.6 em) | index.html:212 | missing | – | – |
-| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | missing | – | – |
-| E14 | Footer position "Ln x, Col y": 1-based, taken from the selection start; updates on each caret move | index.html:1279 | missing | – | – |
-| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | missing | – | – |
-| E16 | Path in the footer shows "—" with no file open | index.html:2803 | missing | – | – |
-| E17 | Editor colour schemes for all tokens, separate dark/light: Cortex, Calm (soft), GitHub, Dracula, Monokai, Solarized, Nord, Minimal; missing tokens fall back: heading→section, option→math, special→command | uitheme.js:16, 38 | missing | – | – |
-| E18 | Changing scheme, theme or font size in Settings re-colours the editor live; Cancel restores | index.html:4267, 4260, 4261 | missing | – | – |
+| E01 | Text font: JetBrains Mono (fallback Consolas), size setting `edFont` 11–20 px in 0.5 steps, default 13.5; line height 1.6 × size; ligatures off; background = panel colour, or the scheme's own `edbg` (Dracula, Monokai, Solarized) | index.html:206 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E02 | Text padding: 12 px top, 60 px left (gutter), 20 px right, 40 % of the window height empty space below the last line | index.html:207 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E03 | Always soft-wraps at the pane width; breaks at spaces, and anywhere inside a word that does not fit; there is no horizontal scrolling and no wrap switch | index.html:207 | done | editor/src/wrap.rs | `like_chromium`: 1,500 breaks measured in the old app, 24 differ (2 %, very narrow widths) |
+| E04 | Wrapped rows hang at the indentation of the line's first row (leading whitespace in characters, tab = to next level, capped at 40) | index.html:212, 1176 | done | editor/src/wrap.rs | `like_chromium`: 1,500 breaks measured in the old app, 24 differ (2 %, very narrow widths) |
+| E05 | Line numbers: right-aligned in a 42 px column left of the text, 0.88 em, muted colour at 50 % opacity; one number per logical line, at its first row only | index.html:213 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E06 | Current line: background accent 7 % over the full width including the gutter and all wrapped rows; its number in accent colour at full opacity. "Current" is the line of the selection start, not of the caret end | index.html:214, 1279 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E07 | Line with a compile error: background error colour 11 % over full width, number bold in the error colour; wins over the current-line look | index.html:217, 1034 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E08 | Line with a compile warning or bad box: only the number in the warning colour, no background | index.html:219, 3388 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E09 | Error/warning marks are tied to the line number of the last compile; they do not move along when lines are inserted, until the next compile | index.html:1132, 3387 | done | editor/src/view.rs (`Issues`) | by construction: the marks are a map of line numbers which only the app replaces; not tested separately |
+| E10 | Indentation guides: 1 px vertical lines (muted 24 %) at column 0 and every level up to the line's indentation, running through all wrapped rows | index.html:221, 1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
+| E11 | Guides on blank lines take the smaller level of the nearest non-blank line above and below, so guides are not interrupted | index.html:1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
+| E12 | Empty line keeps full line height (min 1.6 em) | index.html:212 | done | editor/src/wrap.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E14 | Footer position "Ln x, Col y": 1-based, taken from the selection start; updates on each caret move | index.html:1279 | partly | editor/src/view.rs `status` | value ready; shown by the app, not checked here |
+| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | missing | app | part of the app crate |
+| E16 | Path in the footer shows "—" with no file open | index.html:2803 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E17 | Editor colour schemes for all tokens, separate dark/light: Cortex, Calm (soft), GitHub, Dracula, Monokai, Solarized, Nord, Minimal; missing tokens fall back: heading→section, option→math, special→command | uitheme.js:16, 38 | done | ui/src/theme, editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (three schemes give different pictures); only the scheme Cortex was compared with pictures of the old app |
+| E18 | Changing scheme, theme or font size in Settings re-colours the editor live; Cancel restores | index.html:4267, 4260, 4261 | partly | editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (size, scheme, theme, tab size act at once). Cancel in the dialog belongs to the app |
 
 ### Syntax colouring
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E19 | Plain prose keeps the normal ink colour; only LaTeX parts are coloured. Tokens: cmd, section cmd (bold), begin/end (600), env name, comment (italic), math, math delimiter (bold), brace, argument, heading text (bold), option, special char (600) | index.html:946, 256 | missing | – | – |
-| E20 | Comment: from an unescaped `%` to the end of the line, italic, also inside math | index.html:969 | missing | – | – |
-| E21 | Command `\letters@*` in command colour; one-character commands (`\%`, `\{`, `\,`) coloured as a command of two characters | index.html:975 | missing | – | – |
-| E22 | `\part … \subparagraph, \title, \frametitle, \framesubtitle` (also starred) bold in section colour; the following `{…}` text gets the bold heading colour, also around nested braces; optional `[…]` before it in option colour | index.html:951, 995 | missing | – | – |
-| E23 | `\begin{…}` / `\end{…}`: command and environment name in environment colour, braces in brace colour; a `[…]` directly after `\begin{x}` in option colour | index.html:978 | missing | – | – |
-| E24 | Commands naming things (`\label \ref \…cite… \input \include \includegraphics \usepackage \documentclass \url \href \bibliography … \si \SI \num \color \setlength \newcommand \geometry \setlist …`, full list `RAWARGS`): up to 4 following `[…]`/`{…}` groups on the same line; `{…}` content in argument colour, `[…]` in option colour, commands inside stay command-coloured | index.html:950, 986 | missing | – | – |
-| E25 | Optional `[…]` directly after any other command outside math (`\item[…]`) in option colour; not after `\left \right \big \Big \bigg \Bigg` | index.html:1001 | missing | – | – |
-| E26 | An unclosed `[` or `{` on the line is not treated as an option/argument group | index.html:958 | missing | – | – |
-| E27 | Line break `\\` in special colour, with option colour for a following `[2mm]` (outside math) | index.html:977 | missing | – | – |
-| E28 | `&`, `~`, `#` in special colour | index.html:1007 | missing | – | – |
-| E29 | Math: `$…$`, `$$…$$`, `\(…\)`, `\[…\]` delimiters bold math colour, content math colour, `^` and `_` bold math colour; commands inside math stay command-coloured | index.html:972, 1004, 1008 | missing | – | – |
-| E30 | Math state carries over line ends until closed (also for a single `$`), so an unclosed `$` recolours all following lines; `equation`/`align` environments are NOT coloured as math | index.html:1124, 1004 | missing | – | – |
-| E31 | A line starting with `key =` or `key=` (outside math) is code: its plain text gets the option colour and is not spell-checked | index.html:954 | missing | – | – |
-| E32 | The highlighter knows no verbatim: content of verbatim/lstlisting is coloured like normal LaTeX | index.html:952 | missing | – | – |
-| E33 | Colouring uses the same rules for every text file (.tex, .bib, .sty, .cls, .txt …); there is no separate mode | index.html:1130 | missing | – | – |
+| E19 | Plain prose keeps the normal ink colour; only LaTeX parts are coloured. Tokens: cmd, section cmd (bold), begin/end (600), env name, comment (italic), math, math delimiter (bold), brace, argument, heading text (bold), option, special char (600) | index.html:946, 256 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E20 | Comment: from an unescaped `%` to the end of the line, italic, also inside math | index.html:969 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E21 | Command `\letters@*` in command colour; one-character commands (`\%`, `\{`, `\,`) coloured as a command of two characters | index.html:975 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E22 | `\part … \subparagraph, \title, \frametitle, \framesubtitle` (also starred) bold in section colour; the following `{…}` text gets the bold heading colour, also around nested braces; optional `[…]` before it in option colour | index.html:951, 995 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E23 | `\begin{…}` / `\end{…}`: command and environment name in environment colour, braces in brace colour; a `[…]` directly after `\begin{x}` in option colour | index.html:978 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E24 | Commands naming things (`\label \ref \…cite… \input \include \includegraphics \usepackage \documentclass \url \href \bibliography … \si \SI \num \color \setlength \newcommand \geometry \setlist …`, full list `RAWARGS`): up to 4 following `[…]`/`{…}` groups on the same line; `{…}` content in argument colour, `[…]` in option colour, commands inside stay command-coloured | index.html:950, 986 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E25 | Optional `[…]` directly after any other command outside math (`\item[…]`) in option colour; not after `\left \right \big \Big \bigg \Bigg` | index.html:1001 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E26 | An unclosed `[` or `{` on the line is not treated as an option/argument group | index.html:958 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E27 | Line break `\\` in special colour, with option colour for a following `[2mm]` (outside math) | index.html:977 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E28 | `&`, `~`, `#` in special colour | index.html:1007 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E29 | Math: `$…$`, `$$…$$`, `\(…\)`, `\[…\]` delimiters bold math colour, content math colour, `^` and `_` bold math colour; commands inside math stay command-coloured | index.html:972, 1004, 1008 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E30 | Math state carries over line ends until closed (also for a single `$`), so an unclosed `$` recolours all following lines; `equation`/`align` environments are NOT coloured as math | index.html:1124, 1004 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E31 | A line starting with `key =` or `key=` (outside math) is code: its plain text gets the option colour and is not spell-checked | index.html:954 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E32 | The highlighter knows no verbatim: content of verbatim/lstlisting is coloured like normal LaTeX | index.html:952 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
+| E33 | Colouring uses the same rules for every text file (.tex, .bib, .sty, .cls, .txt …); there is no separate mode | index.html:1130 | done | text/src/highlight.rs | `cargo test -p rc-text` `same_as_old`: same colours as the old highlighter |
 
 ### Brackets
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E34 | Matching `{ } [ ] ( )` get one of 3 colours by nesting depth in turn (dark: #e3b341, #e48ae4, #62b6ff; light: #9a6700, #a3369a, #0b62c4), overriding the token colour; pairs may span lines | index.html:576, 1796 | missing | – | – |
-| E35 | A `{` or `}` without partner is red (dark #ff6b6b, light #cf222e) with a tinted background (22 % / 16 %); lone `(` `[` `)` `]` stay plain | index.html:579, 1815, 1823 | missing | – | – |
-| E36 | `[`/`(` never match across an enclosing `{`; braces opened inside a closed pair and never closed turn red | index.html:1813, 1816 | missing | – | – |
-| E37 | Skipped by bracket matching: escaped ones (`\{ \( \[`), comments, `\verb`/`\verb*` with any delimiter (same line), and the content of verbatim, Verbatim (also starred), lstlisting, minted, comment | index.html:1798, 1805 | missing | – | – |
-| E38 | Bracket at the caret (right after it, else right before it) and its partner get a blue background (dark rgba(98,182,255,.28), light rgba(9,105,218,.2)); only without a selection | index.html:583, 1855 | missing | – | – |
-| E39 | Setting "Color bracket pairs" (default on) switches off colours, red marks and partner marking together | index.html:1826, 4221 | missing | – | – |
+| E34 | Matching `{ } [ ] ( )` get one of 3 colours by nesting depth in turn (dark: #e3b341, #e48ae4, #62b6ff; light: #9a6700, #a3369a, #0b62c4), overriding the token colour; pairs may span lines | index.html:576, 1796 | done | text/src/brackets.rs, editor/src/view.rs | `cargo test -p rc-text` brackets `same_as_old`; `tests/ui.rs`: shots, picture compared with the old app |
+| E35 | A `{` or `}` without partner is red (dark #ff6b6b, light #cf222e) with a tinted background (22 % / 16 %); lone `(` `[` `)` `]` stay plain | index.html:579, 1815, 1823 | done | text/src/brackets.rs, editor/src/view.rs | `cargo test -p rc-text` brackets `same_as_old`; `tests/ui.rs`: shots, picture compared with the old app |
+| E36 | `[`/`(` never match across an enclosing `{`; braces opened inside a closed pair and never closed turn red | index.html:1813, 1816 | done | text/src/brackets.rs, editor/src/view.rs | `cargo test -p rc-text` brackets `same_as_old`; `tests/ui.rs`: shots, picture compared with the old app |
+| E37 | Skipped by bracket matching: escaped ones (`\{ \( \[`), comments, `\verb`/`\verb*` with any delimiter (same line), and the content of verbatim, Verbatim (also starred), lstlisting, minted, comment | index.html:1798, 1805 | done | text/src/brackets.rs, editor/src/view.rs | `cargo test -p rc-text` brackets `same_as_old`; `tests/ui.rs`: shots, picture compared with the old app |
+| E38 | Bracket at the caret (right after it, else right before it) and its partner get a blue background (dark rgba(98,182,255,.28), light rgba(9,105,218,.2)); only without a selection | index.html:583, 1855 | done | editor/src/view.rs | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
+| E39 | Setting "Color bracket pairs" (default on) switches off colours, red marks and partner marking together | index.html:1826, 4221 | done | editor/src/view.rs | switch read from the settings in every frame; not tested separately |
 
 ### Folding
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E40 | Foldable: `\begin{x}`…`\end{x}` with at least one line between them (≥ 2 lines apart); hides the inner lines, the `\end` line stays visible | index.html:1196 | missing | – | – |
-| E41 | Foldable: `\part, \chapter, \section … \subparagraph` at line start (also starred), up to the line before the next heading of the same or higher level or before `\end{document}`; trailing blank lines are not hidden | index.html:1210, 1207 | missing | – | – |
-| E42 | Commented-out begin/end/headings are ignored; an `\end` closes the nearest open `\begin` of the same name; a heading on the same line as an environment wins | index.html:1196, 1204 | missing | – | – |
-| E43 | Fold arrow (5 px chevron, 15 px left of the text, points down) appears at 85 % opacity with a 150 ms fade only while the mouse is within the left 60 px; cursor there is an arrow, not a text cursor | index.html:226, 228, 1489 | missing | – | – |
-| E44 | Folded line: arrow points right in accent colour and is always visible; a "⋯" chip (accent 18 % background, 4 px radius) follows the line's text | index.html:229, 231 | missing | – | – |
-| E45 | Click on the arrow (x 40–58 px in the gutter of a foldable line) folds/unfolds; click on the "⋯" chip unfolds; the click does not move the caret | index.html:1463 | missing | – | – |
-| E46 | Line numbers keep counting over hidden lines (after a fold the next number is the real one) | index.html:1042 | missing | – | – |
-| E47 | Folding while the caret or the selection's other end is inside the hidden part moves the caret to the end of the fold's first line | index.html:1256 | missing | – | – |
-| E48 | Whenever caret or selection end lands in a hidden line (arrow keys, find, go to line, SyncTeX, undo), the folds containing it open | index.html:1267 | missing | – | – |
-| E49 | Folds are kept per open file in memory (survive switching tabs, not closing the file or restarting); they move along when lines above are inserted/removed and are dropped when their first line is deleted together with others or stops being foldable; editing only the first line keeps the fold | index.html:1219 | missing | – | – |
-| E50 | Editor menu "Fold all" (every foldable place except `\begin{document}`; caret inside moves to the outer fold's line end) and "Unfold all" (enabled only if something is folded); both only listed when the file has foldable places. No keyboard shortcut | index.html:1260, 1693 | missing | – | – |
-| E51 | Vertical movement and page keys skip hidden lines; find counts matches inside folds | index.html:1395, 1913 | missing | – | – |
+| E40 | Foldable: `\begin{x}`…`\end{x}` with at least one line between them (≥ 2 lines apart); hides the inner lines, the `\end` line stays visible | index.html:1196 | done | text/src/fold.rs | `cargo test -p rc-text` fold `same_as_old` |
+| E41 | Foldable: `\part, \chapter, \section … \subparagraph` at line start (also starred), up to the line before the next heading of the same or higher level or before `\end{document}`; trailing blank lines are not hidden | index.html:1210, 1207 | done | text/src/fold.rs | `cargo test -p rc-text` fold `same_as_old` |
+| E42 | Commented-out begin/end/headings are ignored; an `\end` closes the nearest open `\begin` of the same name; a heading on the same line as an environment wins | index.html:1196, 1204 | done | text/src/fold.rs | `cargo test -p rc-text` fold `same_as_old` |
+| E43 | Fold arrow (5 px chevron, 15 px left of the text, points down) appears at 85 % opacity with a 150 ms fade only while the mouse is within the left 60 px; cursor there is an arrow, not a text cursor | index.html:226, 228, 1489 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: spelling_and_folded, pictures compared with the old app |
+| E44 | Folded line: arrow points right in accent colour and is always visible; a "⋯" chip (accent 18 % background, 4 px radius) follows the line's text | index.html:229, 231 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: spelling_and_folded, pictures compared with the old app |
+| E45 | Click on the arrow (x 40–58 px in the gutter of a foldable line) folds/unfolds; click on the "⋯" chip unfolds; the click does not move the caret | index.html:1463 | done | editor/src/mouse.rs | `tests/ui.rs`: folds_and_scroll (arrow); click on the chip not tested separately |
+| E46 | Line numbers keep counting over hidden lines (after a fold the next number is the real one) | index.html:1042 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: spelling_and_folded, pictures compared with the old app |
+| E47 | Folding while the caret or the selection's other end is inside the hidden part moves the caret to the end of the fold's first line | index.html:1256 | done | editor/src/model.rs, view.rs | `tests/ui.rs`: folds_and_scroll |
+| E48 | Whenever caret or selection end lands in a hidden line (arrow keys, find, go to line, SyncTeX, undo), the folds containing it open | index.html:1267 | done | editor/src/model.rs, view.rs | `tests/ui.rs`: folds_and_scroll |
+| E49 | Folds are kept per open file in memory (survive switching tabs, not closing the file or restarting); they move along when lines above are inserted/removed and are dropped when their first line is deleted together with others or stops being foldable; editing only the first line keeps the fold | index.html:1219 | partly | editor/src/model.rs | `tests/ui.rs`: folds_and_scroll, `edits_like_fresh`. Kept per view: survives a tab switch if the app keeps one view per open file |
+| E50 | Editor menu "Fold all" (every foldable place except `\begin{document}`; caret inside moves to the outer fold's line end) and "Unfold all" (enabled only if something is folded); both only listed when the file has foldable places. No keyboard shortcut | index.html:1260, 1693 | done | editor/src/model.rs `fold_all` | `tests/ui.rs`: spelling_and_folded; entries of the menu: app |
+| E51 | Vertical movement and page keys skip hidden lines; find counts matches inside folds | index.html:1395, 1913 | done | editor/src/model.rs, view.rs | `tests/ui.rs`: folds_and_scroll |
 
 ### Caret and selection
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E52 | Caret: 2 px wide bar in accent colour, height of the character box, blinks 0.53 s on / 0.53 s off without fading; solid restart at every caret move or keystroke | index.html:253, 255, 1384 | missing | – | – |
-| E53 | Caret is hidden while text is selected or while the editor does not have the keyboard focus; the selection stays visible without focus | index.html:1383, 1493 | missing | – | – |
-| E54 | Caret at a wrap position sits at the start of the next row, not at the end of the previous one | index.html:1307 | missing | – | – |
-| E55 | Selection: accent colour 32 %, one box per visual row in full line height without gaps, drawn behind the text; outer corners 5 px rounded, square where the row above/below continues it | index.html:248, 1342 | missing | – | – |
-| E56 | Selected line ends and empty lines inside a selection show no box | index.html:1353 | missing | – | – |
-| E57 | Whitespace inside the selection is shown: 3 px dots for spaces, "→" (0.85 em) for tabs, muted at 75 % opacity; at most 4000 marks; line ends not marked | index.html:251, 1320 | missing | – | – |
-| E58 | Keeping the caret in view: after typing or caret moves scrolls only as far as needed, 8 px margin at top and bottom | index.html:1387 | missing | – | – |
-| E59 | Go to line / jump to section / find hit / SyncTeX: focuses the editor, puts the line one third below the top edge | index.html:1501 | missing | – | – |
-| E60 | Go to line clamps line (1…last) and column (line length) | index.html:1502 | missing | – | – |
-| E61 | Editor scroll position, caret and selection are restored per file when switching tabs | index.html:2807 | missing | – | – |
-| E62 | IME and dead keys (´ ` ^ on the German layout) compose at the caret position (input element kept on the caret's row) | index.html:243, 1385 | missing | – | – |
+| E52 | Caret: 2 px wide bar in accent colour, height of the character box, blinks 0.53 s on / 0.53 s off without fading; solid restart at every caret move or keystroke | index.html:253, 255, 1384 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: shots, picture compared with the old app |
+| E53 | Caret is hidden while text is selected or while the editor does not have the keyboard focus; the selection stays visible without focus | index.html:1383, 1493 | done | editor/src/view.rs | window without focus not tested |
+| E54 | Caret at a wrap position sits at the start of the next row, not at the end of the previous one | index.html:1307 | done | editor/src/model.rs | `tests/ui.rs`: moving |
+| E55 | Selection: accent colour 32 %, one box per visual row in full line height without gaps, drawn behind the text; outer corners 5 px rounded, square where the row above/below continues it | index.html:248, 1342 | done | editor/src/draw.rs, view.rs | `tests/ui.rs`: shots (selection), picture compared with the old app. Only marks on screen are drawn, so the limit of 4000 is not needed |
+| E56 | Selected line ends and empty lines inside a selection show no box | index.html:1353 | done | editor/src/draw.rs, view.rs | `tests/ui.rs`: shots (selection), picture compared with the old app. Only marks on screen are drawn, so the limit of 4000 is not needed |
+| E57 | Whitespace inside the selection is shown: 3 px dots for spaces, "→" (0.85 em) for tabs, muted at 75 % opacity; at most 4000 marks; line ends not marked | index.html:251, 1320 | done | editor/src/draw.rs, view.rs | `tests/ui.rs`: shots (selection), picture compared with the old app. Only marks on screen are drawn, so the limit of 4000 is not needed |
+| E58 | Keeping the caret in view: after typing or caret moves scrolls only as far as needed, 8 px margin at top and bottom | index.html:1387 | done | editor/src/view.rs | `tests/ui.rs`: folds_and_scroll, moving |
+| E59 | Go to line / jump to section / find hit / SyncTeX: focuses the editor, puts the line one third below the top edge | index.html:1501 | done | editor/src/view.rs | `tests/ui.rs`: folds_and_scroll, moving |
+| E60 | Go to line clamps line (1…last) and column (line length) | index.html:1502 | done | editor/src/view.rs | `tests/ui.rs`: folds_and_scroll, moving |
+| E61 | Editor scroll position, caret and selection are restored per file when switching tabs | index.html:2807 | partly | editor/src/view.rs | position and selection live in view and buffer; keeping one per file is up to the app |
+| E62 | IME and dead keys (´ ` ^ on the German layout) compose at the caret position (input element kept on the caret's row) | index.html:243, 1385 | partly | editor/src/view.rs | `tests/ui.rs`: typing_and_keys with synthetic IME events; dead keys and an IME on a real Windows desktop not checked |
 
 ### Mouse
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E63 | Click: caret at the character edge nearest to the pointer in the row under it; above the text → start of file, below → end of file | index.html:1403 | missing | – | – |
-| E64 | Clicking (or moving vertically) into leading spaces snaps to the nearest indent level | index.html:1430 | missing | – | – |
-| E65 | Shift+click extends the selection from its anchor | index.html:1475 | missing | – | – |
-| E66 | Drag selects by character | index.html:1482 | missing | – | – |
-| E67 | Double-click selects a word (letters, digits, `_ @`, umlauts, é è à á ó ú ñ ç) including a leading `\` of a command; on another character selects that one character; dragging on extends by words | index.html:1454, 1473 | missing | – | – |
-| E68 | Triple-click selects the whole line including its line break; dragging on extends by lines | index.html:1474 | missing | – | – |
-| E69 | Click on a line number (left 58 px, no Shift) selects the whole line incl. line break; dragging extends by lines | index.html:1460, 1474 | missing | – | – |
-| E70 | When extending word/line selections backwards the originally selected word/line stays selected | index.html:1483 | missing | – | – |
-| E71 | Dragging above/below the visible area scrolls by the distance to the edge, at most 40 px per mouse movement (no scrolling while the mouse stands still) | index.html:1479 | missing | – | – |
-| E72 | Right-click outside the selection (or without one) moves the caret there first; inside a selection keeps it; then opens the editor menu | index.html:1468 | missing | – | – |
-| E73 | Selected text cannot be dragged; pressing on it starts a new selection | index.html:1475 | missing | – | – |
-| E74 | Middle-click starts Windows auto-scroll (browser) | index.html:1457 | missing | – | – |
-| E75 | Cursor is a text beam over the text | index.html:208 | missing | – | – |
-| E76 | Clicking into a place marked as changed from outside removes that mark (all places of the same change on that line) | index.html:2674 | missing | – | – |
+| E63 | Click: caret at the character edge nearest to the pointer in the row under it; above the text → start of file, below → end of file | index.html:1403 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E64 | Clicking (or moving vertically) into leading spaces snaps to the nearest indent level | index.html:1430 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E65 | Shift+click extends the selection from its anchor | index.html:1475 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E66 | Drag selects by character | index.html:1482 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E67 | Double-click selects a word (letters, digits, `_ @`, umlauts, é è à á ó ú ñ ç) including a leading `\` of a command; on another character selects that one character; dragging on extends by words | index.html:1454, 1473 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E68 | Triple-click selects the whole line including its line break; dragging on extends by lines | index.html:1474 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E69 | Click on a line number (left 58 px, no Shift) selects the whole line incl. line break; dragging extends by lines | index.html:1460, 1474 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects. Different: a click right of a wrapped row stays in that row |
+| E70 | When extending word/line selections backwards the originally selected word/line stays selected | index.html:1483 | done | editor/src/mouse.rs | not tested separately |
+| E71 | Dragging above/below the visible area scrolls by the distance to the edge, at most 40 px per mouse movement (no scrolling while the mouse stands still) | index.html:1479 | partly | editor/src/mouse.rs | different on purpose: scrolls evenly also while the mouse stands still outside; not tested |
+| E72 | Right-click outside the selection (or without one) moves the caret there first; inside a selection keeps it; then opens the editor menu | index.html:1468 | done | editor/src/mouse.rs | `tests/ui.rs`: mouse_selects; the menu itself: app |
+| E73 | Selected text cannot be dragged; pressing on it starts a new selection | index.html:1475 | done | editor/src/mouse.rs | not tested separately |
+| E74 | Middle-click starts Windows auto-scroll (browser) | index.html:1457 | done | editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan. Own scrolling, without the round sign of Windows |
+| E75 | Cursor is a text beam over the text | index.html:208 | done | editor/src/mouse.rs | not tested separately |
+| E76 | Clicking into a place marked as changed from outside removes that mark (all places of the same change on that line) | index.html:2674 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: marks with picture; clicking a mark away not tested separately |
 
 ### Moving with the keyboard
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E77 | ← / → one character; with a selection and no Shift they collapse to its start/end (browser) | index.html:1525 | missing | – | – |
-| E78 | ← / → inside leading spaces jump a whole level (to the previous / next multiple of the level, → at most to the end of the indentation); same with Shift, extending the selection | index.html:1571, 1572 | missing | – | – |
-| E79 | ↑ / ↓ move by visual rows and keep the original x position over short lines until another key or click; Shift extends | index.html:1436 | missing | – | – |
-| E80 | ↑ in the first row goes to the file start, ↓ in the last row to the file end | index.html:1443 | missing | – | – |
-| E81 | Page Up / Page Down move by pane height minus 2 rows (at least 1 row) and scroll along by the same amount; Shift extends | index.html:1439 | missing | – | – |
-| E82 | Home: start of the visual row; in the first row to the first non-blank character, pressed again to column 0; Shift extends | index.html:1446, 1450 | missing | – | – |
-| E83 | End: end of the visual row; pressed again on a wrapped line to the end of the whole line; Shift extends | index.html:1451 | missing | – | – |
-| E84 | Ctrl+←/→ word-wise, Ctrl+Home/End file start/end, Ctrl+↑/↓ paragraph-wise, each also with Shift (browser; exact word borders to be checked against the old app) | index.html:1542 | missing | – | – |
-| E85 | Ctrl+A selects the whole file when the editor has the focus, never the window | index.html:4373 | missing | – | – |
-| E86 | Ctrl+Tab / Ctrl+Shift+Tab never indent; they are left to the tab/project switcher | index.html:1527 | missing | – | – |
+| E77 | ← / → one character; with a selection and no Shift they collapse to its start/end (browser) | index.html:1525 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E78 | ← / → inside leading spaces jump a whole level (to the previous / next multiple of the level, → at most to the end of the indentation); same with Shift, extending the selection | index.html:1571, 1572 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E79 | ↑ / ↓ move by visual rows and keep the original x position over short lines until another key or click; Shift extends | index.html:1436 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E80 | ↑ in the first row goes to the file start, ↓ in the last row to the file end | index.html:1443 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E81 | Page Up / Page Down move by pane height minus 2 rows (at least 1 row) and scroll along by the same amount; Shift extends | index.html:1439 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E82 | Home: start of the visual row; in the first row to the first non-blank character, pressed again to column 0; Shift extends | index.html:1446, 1450 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E83 | End: end of the visual row; pressed again on a wrapped line to the end of the whole line; Shift extends | index.html:1451 | done | editor/src/view.rs, edit.rs | `tests/ui.rs`: moving; `same_as_old_handler` |
+| E84 | Ctrl+←/→ word-wise, Ctrl+Home/End file start/end, Ctrl+↑/↓ paragraph-wise, each also with Shift (browser; exact word borders to be checked against the old app) | index.html:1542 | done | editor/src/edit.rs, view.rs | `words_like_chromium`: 798 word jumps measured in the old app, 3 differ; `tests/ui.rs`: moving. Different: Ctrl+← at a line start goes to the end of the line above, Ctrl+→ out of a gap goes to the next word |
+| E85 | Ctrl+A selects the whole file when the editor has the focus, never the window | index.html:4373 | done | editor/src/view.rs | `tests/ui.rs`: typing_and_keys |
+| E86 | Ctrl+Tab / Ctrl+Shift+Tab never indent; they are left to the tab/project switcher | index.html:1527 | done | editor/src/view.rs | not tested separately; switching: app |
 
 ### Editing keys
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E87 | Tab without selection or with a selection inside one line: inserts one level of spaces (replaces the selection), never a tab character | index.html:1561 | missing | – | – |
-| E88 | Tab with a multi-line selection: indents every line from the first selected line on by one level, also blank ones and the line after a final line break; the result stays selected | index.html:1556 | missing | – | – |
-| E89 | Shift+Tab: removes up to one level of spaces or one tab from every line of the selection; without a selection from the caret's line; afterwards the text from line start to the old end is selected | index.html:1556 | missing | – | – |
-| E90 | Backspace inside leading spaces deletes back to the previous level; Delete there deletes up to the next level (at most to the end of the indentation); only without selection | index.html:1569, 1570 | missing | – | – |
-| E91 | `ii` + Tab (not after a letter or `\`): becomes `$\|$` with the caret inside | index.html:1528 | missing | – | – |
-| E92 | Enter: new line with the same leading whitespace | index.html:1592 | missing | – | – |
-| E93 | Enter after `\begin{x}` (with optional `[…]`, `{…}` behind it) at the caret: inserts an inner line one level deeper and `\end{x}` when the rest of the file has no surplus `\end{x}`; itemize/enumerate/description start with `\item `; not for `document` | index.html:1577, 1582 | missing | – | – |
-| E94 | Enter in a line starting with `\item text` starts the next line with `\item ` | index.html:1592 | missing | – | – |
-| E95 | Enter behind an empty `\item` deletes it with its indentation instead of adding a line | index.html:1591 | missing | – | – |
-| E96 | Shift+Enter / Alt+Enter: plain line break without indentation or list help (browser) | index.html:1574 | missing | – | – |
-| E97 | `(` and `[`: auto-close with the caret between, only before whitespace, end of file or one of `) ] } $ . , ; : ! ?` | index.html:1594, 1600 | missing | – | – |
-| E98 | `\(` and `\[` (not after `\\`) become `\( \| \)` / `\[ \| \]` with a space on each side | index.html:1599 | missing | – | – |
-| E99 | `{` always inserts `{}` with the caret between, also after `\` (giving `\{}`) | index.html:1610 | missing | – | – |
-| E100 | `(`, `[`, `$`, `{` with a selection wrap it; the caret then stands behind the closing character | index.html:1598, 1604, 1612 | missing | – | – |
-| E101 | Typing `)`, `]`, `}` in front of the same character steps over it, whether or not it was auto-inserted | index.html:1602, 1615 | missing | – | – |
-| E102 | `$` auto-closes to `$\|$` under the same condition as `(`; not after `\` | index.html:1607 | missing | – | – |
-| E103 | `$` in front of a `$` steps over it; in `$\|$` it makes `$$\|$$` | index.html:1605, 1606 | missing | – | – |
-| E104 | Backspace between an empty pair `()`, `[]`, `{}`, `$$` deletes both characters (not for `\$`) | index.html:1609, 1616 | missing | – | – |
-| E105 | AltGr characters on the German keyboard (`{ [ ] } \ @ ~ \|`) count as plain typing, never as Ctrl+Alt shortcuts, and auto-close as above | index.html:1596, 1610 | missing | – | – |
-| E106 | Ctrl+Shift+B wraps the selection in `\textbf{…}`; without selection the caret goes inside the braces | index.html:1617, 1622 | missing | – | – |
-| E107 | Ctrl+I: same with `\textit{…}` | index.html:1618 | missing | – | – |
-| E108 | Ctrl+T in the editor: same with `\text{…}` (outside the editor Ctrl+T opens Home) | index.html:1619 | missing | – | – |
-| E109 | Ctrl+/ toggles comments on all lines touched by the selection (a selection ending right after a line break does not include the next line): adds `% ` at column 0, or removes `%` and one space if every non-blank line is a comment; the lines stay selected. Recognised by the typed character, so Ctrl+Shift+7 on a German keyboard works | index.html:1620, 1626 | missing | – | – |
-| E110 | Ctrl+Space opens the suggestions, also for words of one letter | index.html:1540 | missing | – | – |
-| E111 | Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo; every automatic edit (auto-close, autocorrect, snippet, Replace all, menu insert) is an undoable edit of its own kind and undo restores the selection (browser) | index.html:1495, 1497 | missing | – | – |
-| E112 | Undo history belongs to the text now shown; it does not survive switching to another file or a merge of outside changes (browser, not deliberate) | index.html:2806, 2569 | missing | – | – |
-| E113 | Ctrl+X/C/V, Shift+Del, Ctrl+Ins, Shift+Ins, Ctrl+Backspace/Delete (word), Win+V etc. work as in a normal text box; cut/copy without selection do nothing; paste inserts plain text without re-indenting (browser) | index.html:786 | missing | – | – |
-| E114 | Browser spell check, auto-capitalisation and auto-completion are off in the editor | index.html:786 | missing | – | – |
-| E115 | Overwrite mode, multiple cursors, column selection, line move/duplicate shortcuts do not exist | index.html:1525 | missing | – | – |
+| E87 | Tab without selection or with a selection inside one line: inserts one level of spaces (replaces the selection), never a tab character | index.html:1561 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E88 | Tab with a multi-line selection: indents every line from the first selected line on by one level, also blank ones and the line after a final line break; the result stays selected | index.html:1556 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E89 | Shift+Tab: removes up to one level of spaces or one tab from every line of the selection; without a selection from the caret's line; afterwards the text from line start to the old end is selected | index.html:1556 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E90 | Backspace inside leading spaces deletes back to the previous level; Delete there deletes up to the next level (at most to the end of the indentation); only without selection | index.html:1569, 1570 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E91 | `ii` + Tab (not after a letter or `\`): becomes `$\|$` with the caret inside | index.html:1528 | done | editor/src/edit.rs | `same_as_old_handler` |
+| E92 | Enter: new line with the same leading whitespace | index.html:1592 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E93 | Enter after `\begin{x}` (with optional `[…]`, `{…}` behind it) at the caret: inserts an inner line one level deeper and `\end{x}` when the rest of the file has no surplus `\end{x}`; itemize/enumerate/description start with `\item `; not for `document` | index.html:1577, 1582 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E94 | Enter in a line starting with `\item text` starts the next line with `\item ` | index.html:1592 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E95 | Enter behind an empty `\item` deletes it with its indentation instead of adding a line | index.html:1591 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E96 | Shift+Enter / Alt+Enter: plain line break without indentation or list help (browser) | index.html:1574 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E97 | `(` and `[`: auto-close with the caret between, only before whitespace, end of file or one of `) ] } $ . , ; : ! ?` | index.html:1594, 1600 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E98 | `\(` and `\[` (not after `\\`) become `\( \| \)` / `\[ \| \]` with a space on each side | index.html:1599 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E99 | `{` always inserts `{}` with the caret between, also after `\` (giving `\{}`) | index.html:1610 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E100 | `(`, `[`, `$`, `{` with a selection wrap it; the caret then stands behind the closing character | index.html:1598, 1604, 1612 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E101 | Typing `)`, `]`, `}` in front of the same character steps over it, whether or not it was auto-inserted | index.html:1602, 1615 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E102 | `$` auto-closes to `$\|$` under the same condition as `(`; not after `\` | index.html:1607 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E103 | `$` in front of a `$` steps over it; in `$\|$` it makes `$$\|$$` | index.html:1605, 1606 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E104 | Backspace between an empty pair `()`, `[]`, `{}`, `$$` deletes both characters (not for `\$`) | index.html:1609, 1616 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E105 | AltGr characters on the German keyboard (`{ [ ] } \ @ ~ \|`) count as plain typing, never as Ctrl+Alt shortcuts, and auto-close as above | index.html:1596, 1610 | done | editor/src/view.rs | `tests/ui.rs`: typing_and_keys (text events without Ctrl+Alt); a German keyboard on Windows not checked |
+| E106 | Ctrl+Shift+B wraps the selection in `\textbf{…}`; without selection the caret goes inside the braces | index.html:1617, 1622 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E107 | Ctrl+I: same with `\textit{…}` | index.html:1618 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E108 | Ctrl+T in the editor: same with `\text{…}` (outside the editor Ctrl+T opens Home) | index.html:1619 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E109 | Ctrl+/ toggles comments on all lines touched by the selection (a selection ending right after a line break does not include the next line): adds `% ` at column 0, or removes `%` and one space if every non-blank line is a comment; the lines stay selected. Recognised by the typed character, so Ctrl+Shift+7 on a German keyboard works | index.html:1620, 1626 | done | editor/src/edit.rs | `same_as_old_handler`: about 5,700 random cases against the key handler of the old app, none differs |
+| E110 | Ctrl+Space opens the suggestions, also for words of one letter | index.html:1540 | done | editor/src/popup.rs | not tested separately |
+| E111 | Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo; every automatic edit (auto-close, autocorrect, snippet, Replace all, menu insert) is an undoable edit of its own kind and undo restores the selection (browser) | index.html:1495, 1497 | done | text/src/buffer, editor/src/view.rs | `tests/ui.rs`: typing_and_keys, autocorrect_and_hint, spelling_and_folded |
+| E112 | Undo history belongs to the text now shown; it does not survive switching to another file or a merge of outside changes (browser, not deliberate) | index.html:2806, 2569 | done | text/src/buffer | better than old: the history belongs to the file and survives switching files |
+| E113 | Ctrl+X/C/V, Shift+Del, Ctrl+Ins, Shift+Ins, Ctrl+Backspace/Delete (word), Win+V etc. work as in a normal text box; cut/copy without selection do nothing; paste inserts plain text without re-indenting (browser) | index.html:786 | partly | editor/src/view.rs | `tests/ui.rs`: typing_and_keys (cut, copy, paste as events). Win+V and the clipboard of a real desktop not checked |
+| E114 | Browser spell check, auto-capitalisation and auto-completion are off in the editor | index.html:786 | done | editor/src/view.rs | nothing of it exists |
+| E115 | Overwrite mode, multiple cursors, column selection, line move/duplicate shortcuts do not exist | index.html:1525 | done | editor/src/view.rs | nothing of it exists |
 
 ### After an edit
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | missing | – | – |
-| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | missing | – | – |
-| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | missing | – | – |
-| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | missing | – | – |
+| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | missing | app | part of the app crate |
+| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | missing | app | part of the app crate |
+| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | missing | app | part of the app crate |
+| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | missing | app | part of the app crate |
 
 ### Outline (file sidebar)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | missing | – | – |
-| E121 | Click on an entry jumps to its line | index.html:1891 | missing | – | – |
+| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | missing | app | part of the app crate |
+| E121 | Click on an entry jumps to its line | index.html:1891 | missing | app | part of the app crate |
 
 ### Find and replace
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E122 | Ctrl+F (or the toolbar magnifier, or the editor menu) opens the bar above the text and focuses "Find" with its text selected; a selection within one line is taken as search text | index.html:1894, 2875 | missing | – | – |
-| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | missing | – | – |
-| E124 | Search is plain text, case-insensitive, in the open file only; no regex, whole-word or case switches | index.html:1895 | missing | – | – |
-| E125 | All matches are marked behind the text: #ffd60a at 55 % opacity (light theme 50 %) with 3 px radius and a 1.5 px ring; the current one #ff9f0a at 95 % (light 70 %) with 14 px glow and a 0.35 s pop from 135 % | index.html:234, 237, 241, 1905 | missing | – | – |
-| E126 | Marks update 80 ms after edits; scrolling and folding keep them in place; the counter text itself changes only on typing in the field, next/previous and replace | index.html:1904, 1169, 1895 | missing | – | – |
-| E127 | Counter: "3 of 12" when a match is selected, otherwise "12 matches" / "1 match" / "No match"; empty for an empty field | index.html:1899 | missing | – | – |
-| E128 | No match: red border and 3 px red ring around the field | index.html:266 | missing | – | – |
-| E129 | Typing in the field only marks and counts; it does not jump to a match | index.html:1927 | missing | – | – |
-| E130 | Enter / ↓ button = next (from the selection end), Shift+Enter / ↑ button = previous (from the selection start); wraps around at both ends; the match is selected and shown one third below the top; the focus stays in the field | index.html:1921, 1928, 1930 | missing | – | – |
-| E131 | "Replace": if the selection equals the search text (ignoring case) it is replaced, then the next match is selected; otherwise only goes to the next match | index.html:1931 | missing | – | – |
-| E132 | "All" replaces every match (replacement taken literally) as one undoable edit; toast "Replaced all" (also with 0 matches) | index.html:1932 | missing | – | – |
-| E133 | Esc in either field or ✕ closes the bar, removes the marks and returns the focus to the editor | index.html:1933, 1929 | missing | – | – |
-| E134 | The bar stays open when another file is opened; marks then apply to that file | index.html:1169 | missing | – | – |
-| E135 | Bar look: slides down in 0.22 s, wraps on narrow panes, fields 190 × 30 px, accent focus ring | index.html:262, 264 | missing | – | – |
+| E122 | Ctrl+F (or the toolbar magnifier, or the editor menu) opens the bar above the text and focuses "Find" with its text selected; a selection within one line is taken as search text | index.html:1894, 2875 | partly | editor/src/find.rs `open` | `tests/ui.rs`: find_bar; shortcut, button and menu entry: app |
+| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | missing | app | part of the app crate |
+| E124 | Search is plain text, case-insensitive, in the open file only; no regex, whole-word or case switches | index.html:1895 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
+| E125 | All matches are marked behind the text: #ffd60a at 55 % opacity (light theme 50 %) with 3 px radius and a 1.5 px ring; the current one #ff9f0a at 95 % (light 70 %) with 14 px glow and a 0.35 s pop from 135 % | index.html:234, 237, 241, 1905 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
+| E126 | Marks update 80 ms after edits; scrolling and folding keep them in place; the counter text itself changes only on typing in the field, next/previous and replace | index.html:1904, 1169, 1895 | done | editor/src/find.rs | not tested separately |
+| E127 | Counter: "3 of 12" when a match is selected, otherwise "12 matches" / "1 match" / "No match"; empty for an empty field | index.html:1899 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
+| E128 | No match: red border and 3 px red ring around the field | index.html:266 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
+| E129 | Typing in the field only marks and counts; it does not jump to a match | index.html:1927 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
+| E130 | Enter / ↓ button = next (from the selection end), Shift+Enter / ↑ button = previous (from the selection start); wraps around at both ends; the match is selected and shown one third below the top; the focus stays in the field | index.html:1921, 1928, 1930 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
+| E131 | "Replace": if the selection equals the search text (ignoring case) it is replaced, then the next match is selected; otherwise only goes to the next match | index.html:1931 | done | editor/src/find.rs | the button was not tested separately |
+| E132 | "All" replaces every match (replacement taken literally) as one undoable edit; toast "Replaced all" (also with 0 matches) | index.html:1932 | done | editor/src/find.rs | `finds_and_steps`; toast text handed to the app |
+| E133 | Esc in either field or ✕ closes the bar, removes the marks and returns the focus to the editor | index.html:1933, 1929 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
+| E134 | The bar stays open when another file is opened; marks then apply to that file | index.html:1169 | done | editor/src/find.rs | one bar per pane, searches again when another file is shown; not tested separately |
+| E135 | Bar look: slides down in 0.22 s, wraps on narrow panes, fields 190 × 30 px, accent focus ring | index.html:262, 264 | partly | editor/src/find.rs | `tests/ui.rs`: find_bar, picture compared with the old app. Fades in instead of sliding down |
 
 ### Right-click menu
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E136 | Native menu, in this order: grammar suggestion, capitalisation, spelling (see language table), review entries, Cut / Copy / Paste / Select All, Format ▸, Insert ▸, Toggle comment, Fold all / Unfold all, "Check grammar & style (Claude)" Ctrl+Shift+G, "Show this line in the PDF" Ctrl+Shift+Y, "Find & replace…", "Recompile" | index.html:1656 | missing | – | – |
-| E137 | Format ▸ Bold, Italic, Emphasis, Monospace, Inline math `$…$`, Quotes `\enquote`, Footnote: wrap the selection or insert empty with the caret inside | index.html:1675 | missing | – | – |
-| E138 | Insert ▸ Figure, Table, Equation, Aligned equations, Bullet list, Numbered list: insert the environment template (same as autocomplete) at the line's indentation, on a new line if text stands before the caret, caret at the template's marked spot | index.html:1633, 1681 | missing | – | – |
-| E139 | Insert ▸ Section, Subsection, Citation `\cite{}`, Reference `\ref{}` (both open the suggestion list at once), Label, `\SI{}{}` with the caret in the first braces | index.html:1686, 1643 | missing | – | – |
-| E140 | Menu opens only for text files and closes the suggestion list | index.html:1657 | missing | – | – |
-| E141 | Mouse wheel and touchpad scroll the text with Chromium's smooth scrolling; the vertical scroll bar is the app's thin style (browser) | index.html:205 | missing | – | – |
-| E142 | Columns, selections and marks count UTF-16 units; a tab counts as one column but is drawn up to the next multiple of the level | index.html:1278, 206 | missing | – | – |
+| E136 | Native menu, in this order: grammar suggestion, capitalisation, spelling (see language table), review entries, Cut / Copy / Paste / Select All, Format ▸, Insert ▸, Toggle comment, Fold all / Unfold all, "Check grammar & style (Claude)" Ctrl+Shift+G, "Show this line in the PDF" Ctrl+Shift+Y, "Find & replace…", "Recompile" | index.html:1656 | partly | editor/src/view.rs `menu` | `tests/ui.rs`: spelling_and_folded, autocorrect_and_hint (contents); the menu itself: app |
+| E137 | Format ▸ Bold, Italic, Emphasis, Monospace, Inline math `$…$`, Quotes `\enquote`, Footnote: wrap the selection or insert empty with the caret inside | index.html:1675 | partly | editor/src/edit.rs `Cmd` | `tests/ui.rs`: menu_commands (all six environments, wrapping, list opens for a citation); menu entries: app |
+| E138 | Insert ▸ Figure, Table, Equation, Aligned equations, Bullet list, Numbered list: insert the environment template (same as autocomplete) at the line's indentation, on a new line if text stands before the caret, caret at the template's marked spot | index.html:1633, 1681 | partly | editor/src/edit.rs `Cmd` | `tests/ui.rs`: menu_commands (all six environments, wrapping, list opens for a citation); menu entries: app |
+| E139 | Insert ▸ Section, Subsection, Citation `\cite{}`, Reference `\ref{}` (both open the suggestion list at once), Label, `\SI{}{}` with the caret in the first braces | index.html:1686, 1643 | partly | editor/src/edit.rs `Cmd` | `tests/ui.rs`: menu_commands (all six environments, wrapping, list opens for a citation); menu entries: app |
+| E140 | Menu opens only for text files and closes the suggestion list | index.html:1657 | partly | editor/src/view.rs | a right press closes the list; the menu itself: app |
+| E141 | Mouse wheel and touchpad scroll the text with Chromium's smooth scrolling; the vertical scroll bar is the app's thin style (browser) | index.html:205 | done | editor/src/view.rs | `tests/ui.rs`: folds_and_scroll; the app must set `line_scroll_speed = 100` for the old distance per wheel notch |
+| E142 | Columns, selections and marks count UTF-16 units; a tab counts as one column but is drawn up to the next multiple of the level | index.html:1278, 206 | done | editor/src/model.rs, edit.rs | positions are bytes inside, the column shown counts like the old app; `columns_and_x` |
 
 ### Marks drawn by other features
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E143 | Text changed by Claude Code or another program: background terracotta (dark rgba(217,119,87,.36), light .26); where text was only deleted: 2 px dotted underline (dark #e58a6b, light #c2552f); until clicked | index.html:581, 2660 | missing | – | – |
-| E144 | Overleaf comments: yellow background, stronger for the selected one; added text: green background and 2 px green underline | index.html:588, 590 | missing | – | – |
-| E145 | Overleaf deletions: a red 2 px bar with a small triangle where the text was, and the removed text struck through in red after the end of that row (max 30 characters wide, 60 when selected); never part of the text | index.html:593, 597 | missing | – | – |
-| E146 | All these marks sit under or beside the text, never change line breaks, and follow edits, folding and scrolling | index.html:1069 | missing | – | – |
-| E147 | While an Overleaf sync runs the editor is read-only: typing, paste, cut, drop, undo do nothing; caret movement still works | index.html:5798 | missing | – | – |
+| E143 | Text changed by Claude Code or another program: background terracotta (dark rgba(217,119,87,.36), light .26); where text was only deleted: 2 px dotted underline (dark #e58a6b, light #c2552f); until clicked | index.html:581, 2660 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: marks with picture; clicking a mark away not tested separately |
+| E144 | Overleaf comments: yellow background, stronger for the selected one; added text: green background and 2 px green underline | index.html:588, 590 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: marks with picture; clicking a mark away not tested separately |
+| E145 | Overleaf deletions: a red 2 px bar with a small triangle where the text was, and the removed text struck through in red after the end of that row (max 30 characters wide, 60 when selected); never part of the text | index.html:593, 597 | done | editor/src/view.rs, draw.rs | `tests/ui.rs`: marks with picture; clicking a mark away not tested separately |
+| E146 | All these marks sit under or beside the text, never change line breaks, and follow edits, folding and scrolling | index.html:1069 | done | editor/src/view.rs | `tests/ui.rs`: marks; outside marks follow edits in text/src/marks.rs, the positions of review marks come from the app |
+| E147 | While an Overleaf sync runs the editor is read-only: typing, paste, cut, drop, undo do nothing; caret movement still works | index.html:5798 | partly | editor/src/view.rs `read_only` | `tests/ui.rs`: typing_and_keys; switched by the app |
 
 ### Performance behaviour to match
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E148 | A keystroke, scrolling and switching files cost the same in a 50-line and a 5000-line file: only the lines within about one screen above/below are laid out; reference test 2000 long lines builds ≤ 12 blocks of 64 lines | index.html:1014, tests/e2e-paint.js | missing | – | – |
-| E149 | Text on screen never jumps when lines above are laid out for the first time (tolerance 1.5 px while scrolling up) | index.html:1059, tests/e2e-paint.js | missing | – | – |
-| E150 | Incremental repaint gives exactly the same picture as a full repaint after random edits (400-step fuzz test: classes, hanging indent, guides, numbers, text; exactly one current line) | index.html:1130, tests/e2e-paint.js | missing | – | – |
-| E151 | Go to line 1/700/1500/300/1999/5 puts the caret inside the view, and the point at the caret maps back to the same text position | tests/e2e-paint.js | missing | – | – |
-| E152 | Pane resize or font change re-wraps and redraws caret, selection and marks at once | index.html:1494, 1088 | missing | – | – |
+| E148 | A keystroke, scrolling and switching files cost the same in a 50-line and a 5000-line file: only the lines within about one screen above/below are laid out; reference test 2000 long lines builds ≤ 12 blocks of 64 lines | index.html:1014, tests/e2e-paint.js | done | editor/src/model.rs | `tests/ui.rs`: timing: optimised build on the Linux container, with language service, 300 frames, 3 runs, editor code without GPU: 5,000 lines median 0.08–0.14 ms (typing and scrolling), 95 % below 0.4 ms, highest 8.1 ms; 50,000 lines median 0.10–0.24 ms |
+| E149 | Text on screen never jumps when lines above are laid out for the first time (tolerance 1.5 px while scrolling up) | index.html:1059, tests/e2e-paint.js | done | editor/src/model.rs | cannot happen: the rows of all lines are known, nothing is estimated |
+| E150 | Incremental repaint gives exactly the same picture as a full repaint after random edits (400-step fuzz test: classes, hanging indent, guides, numbers, text; exactly one current line) | index.html:1130, tests/e2e-paint.js | done | editor/src/model.rs | `edits_like_fresh`: 3,000 random edits give the same rows, math state, brackets and folds as a new view |
+| E151 | Go to line 1/700/1500/300/1999/5 puts the caret inside the view, and the point at the caret maps back to the same text position | tests/e2e-paint.js | done | editor/src/view.rs | `tests/ui.rs`: folds_and_scroll (six lines, 508-line file) |
+| E152 | Pane resize or font change re-wraps and redraws caret, selection and marks at once | index.html:1494, 1088 | done | editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan |
 
 ## Language: dictionary, spelling, autocorrect, suggestions, index, previews, grammar
 
@@ -469,13 +469,13 @@ Lists marked "copy verbatim" must be taken over entry by entry. Letters counted 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| L10 | Unknown words of ≥ 3 letters get a wavy underline in error colour (75 %, 3 px below the text). Setting "Underline unknown words", default on | index.html:1997, 572 | partly | lang/src/spell.rs `line` | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L11 | Not underlined: the word the caret is in or touches, ALL-CAPS words, words with a capital after a small letter (camelCase), words next to a digit or `_ : @ /` (before also `\` and `.`), commands, arguments of naming commands, options, comments, `$`/`\(`/`\[` math, `key=value` lines | index.html:2004 | partly | lang/src/spell.rs `line` | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L12 | Underlined although not prose: words inside `equation`/`align` and verbatim environments and in .bib/.sty files, because the highlighter treats them as text | index.html:952 | partly | lang/src/spell.rs `line` | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L13 | Known word with wrong capitals gets a wavy underline in warning colour: two capitals + small letters ("STrahlung" → "Strahlung"), or, in German with the setting "Capitalise German nouns", a word that exists only as a noun written small | index.html:2005, 2028 | partly | lang/src/spell.rs `line` | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L14 | Footer hint while the caret is in such a word (editor focused): "+ Add “word” to dictionary" for unknown, "Capitalisation → „Word“ (click to apply)" for wrong capitals; click does it (toast "“word” added to your dictionary") | index.html:1702, 1716 | partly | lang/src/service.rs `footer_hint` | `word_menu_and_footer_hint`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L15 | Right-click on an unknown word (≥ 3 letters, not in math/comments/arguments): up to 5 suggestions, or "No spelling suggestions" (disabled), and "Add “word” to dictionary"; choosing one replaces the word | index.html:1667 | partly | lang/src/service.rs `word_hint`, `suggestions` | `cargo test -p rc-lang`: golden `words` (1,715 words, old code); `word_menu_and_footer_hint`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L16 | Right-click on a word with wrong capitals: the corrected form and "Add “word” to dictionary" | index.html:1665 | partly | lang/src/service.rs `word_hint`, `suggestions` | `cargo test -p rc-lang`: golden `words` (1,715 words, old code); `word_menu_and_footer_hint`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
+| L10 | Unknown words of ≥ 3 letters get a wavy underline in error colour (75 %, 3 px below the text). Setting "Underline unknown words", default on | index.html:1997, 572 | done | lang/src/spell.rs `line`, editor/src/view.rs | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code); `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
+| L11 | Not underlined: the word the caret is in or touches, ALL-CAPS words, words with a capital after a small letter (camelCase), words next to a digit or `_ : @ /` (before also `\` and `.`), commands, arguments of naming commands, options, comments, `$`/`\(`/`\[` math, `key=value` lines | index.html:2004 | done | lang/src/spell.rs `line`, editor/src/view.rs | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code); `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
+| L12 | Underlined although not prose: words inside `equation`/`align` and verbatim environments and in .bib/.sty files, because the highlighter treats them as text | index.html:952 | done | lang/src/spell.rs `line`, editor/src/view.rs | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code); drawn by the same code as L10 (`spelling_and_folded`) |
+| L13 | Known word with wrong capitals gets a wavy underline in warning colour: two capitals + small letters ("STrahlung" → "Strahlung"), or, in German with the setting "Capitalise German nouns", a word that exists only as a noun written small | index.html:2005, 2028 | done | lang/src/spell.rs `line`, editor/src/view.rs | `cargo test -p rc-lang`: golden `spelling_of_lines` (112 lines, old code); drawn by the same code as L10 (`spelling_and_folded`) |
+| L14 | Footer hint while the caret is in such a word (editor focused): "+ Add “word” to dictionary" for unknown, "Capitalisation → „Word“ (click to apply)" for wrong capitals; click does it (toast "“word” added to your dictionary") | index.html:1702, 1716 | partly | lang/src/service.rs `footer_hint`, editor/src/view.rs `hint`, `apply_hint` | `word_menu_and_footer_hint`; `tests/ui.rs`: autocorrect_and_hint (text). Shown and clicked in the app: not checked here |
+| L15 | Right-click on an unknown word (≥ 3 letters, not in math/comments/arguments): up to 5 suggestions, or "No spelling suggestions" (disabled), and "Add “word” to dictionary"; choosing one replaces the word | index.html:1667 | partly | lang/src/service.rs `word_hint`, `suggestions`, editor/src/view.rs `menu`, `Cmd::ReplaceWord` | `cargo test -p rc-lang`: golden `words` (1,715 words, old code); `word_menu_and_footer_hint`; `tests/ui.rs`: spelling_and_folded (contents, replacing, undo). Menu itself: app |
+| L16 | Right-click on a word with wrong capitals: the corrected form and "Add “word” to dictionary" | index.html:1665 | partly | lang/src/service.rs `word_hint`, `suggestions`, editor/src/view.rs `menu`, `Cmd::ReplaceWord` | `cargo test -p rc-lang`: golden `words` (1,715 words, old code); `word_menu_and_footer_hint`; `tests/ui.rs`: spelling_and_folded (contents, replacing, undo). Menu itself: app |
 | L17 | Suggestions: all words one edit away (delete, swap, replace, insert), list words by frequency, then stems and project words used ≥ 2 times, shorter first; capital first letter kept, German nouns in their proper case | index.html:1651 | done | lang/src/spell.rs `suggestions` | `cargo test -p rc-lang`: golden `words` (1,715 words, old code) |
 
 ### Autocorrect
@@ -492,24 +492,24 @@ Lists marked "copy verbatim" must be taken over entry by entry. Letters counted 
 | L25 | Else, German words ≥ 8 letters: known compound by removing a doubled letter (best), swapping two letters, removing or doubling a letter, only if one candidate is clearly best: Ionisationskamer→Ionisationskammer (run) | index.html:2065 | done | lang/src/spell.rs `correction`, `autocorrect` | `cargo test -p rc-lang`: golden `autocorrect` (28 lines) and `words` (old code) |
 | L26 | Result keeps a capital first letter; nouns get the dictionary's case | index.html:2076 | done | lang/src/spell.rs `correction`, `autocorrect` | `cargo test -p rc-lang`: golden `autocorrect` (28 lines) and `words` (old code) |
 | L27 | Words in the user dictionary are never changed | index.html:1994, 2048 | done | lang/src/spell.rs `correction`, `autocorrect` | `cargo test -p rc-lang`: golden `autocorrect` (28 lines) and `words` (old code) |
-| L28 | Footer shows "teh → the  (⌫ undo)" in green for 4 s | index.html:2092 | missing | editor crate | the correction result (`Correction`) is ready, nothing visible in rc-lang |
-| L29 | Backspace as the very next key after the correcting character: restores the typed word, keeps the character, adds the word to the user dictionary, toast "“teh” restored and added to your dictionary". Any other key ends that chance | index.html:1546 | missing | editor crate | the correction result (`Correction`) is ready, nothing visible in rc-lang |
-| L30 | A correction does not open the suggestion list and is its own undoable edit | index.html:2090 | missing | editor crate | the correction result (`Correction`) is ready, nothing visible in rc-lang |
+| L28 | Footer shows "teh → the  (⌫ undo)" in green for 4 s | index.html:2092 | partly | editor/src/view.rs `AutoInfo` | `tests/ui.rs`: autocorrect_and_hint (text handed over, cleared after 4 s); shown by the app |
+| L29 | Backspace as the very next key after the correcting character: restores the typed word, keeps the character, adds the word to the user dictionary, toast "“teh” restored and added to your dictionary". Any other key ends that chance | index.html:1546 | done | editor/src/view.rs | `tests/ui.rs`: autocorrect_and_hint; the app stores the word on `AddWord` |
+| L30 | A correction does not open the suggestion list and is its own undoable edit | index.html:2090 | done | editor/src/view.rs | `tests/ui.rs`: autocorrect_and_hint, spelling_and_folded |
 
 ### Suggestion list: behaviour
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| L31 | Opens by itself while typing, after the repaint of the keystroke; closes when nothing fits, on click elsewhere, and 120 ms after the editor loses the focus. Settings: "LaTeX autocomplete" (all except words) and "Word suggestions while typing", both default on | index.html:2442, 2500 | partly | lang/src/complete.rs | `cargo test -p rc-lang`: golden `suggestions` (473 texts, old code) incl. both settings. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L32 | Look: monospace 12.5 px, 230–460 px wide, max 290 px high (scrolls), 12 px radius, shadow, 0.14 s pop; label left with the typed part bold in accent, description right in 11 px muted, selected row highlighted, hint line at the bottom | index.html:563 | missing | editor crate | not part of rc-lang |
-| L33 | Position: 4 px below the caret, 6 px to its left; above the line if there is no room below; kept 8 px inside the window; follows scrolling | index.html:2462, 2501 | missing | editor crate | not part of rc-lang |
+| L31 | Opens by itself while typing, after the repaint of the keystroke; closes when nothing fits, on click elsewhere, and 120 ms after the editor loses the focus. Settings: "LaTeX autocomplete" (all except words) and "Word suggestions while typing", both default on | index.html:2442, 2500 | done | lang/src/complete.rs, editor/src/popup.rs | `cargo test -p rc-lang`: golden `suggestions` (473 texts, old code) incl. both settings; `tests/ui.rs`: suggestions; closing after losing the focus not tested separately |
+| L32 | Look: monospace 12.5 px, 230–460 px wide, max 290 px high (scrolls), 12 px radius, shadow, 0.14 s pop; label left with the typed part bold in accent, description right in 11 px muted, selected row highlighted, hint line at the bottom | index.html:563 | done | editor/src/popup.rs | `tests/ui.rs`: suggestions with picture; place above the line and at the window edge not tested separately |
+| L33 | Position: 4 px below the caret, 6 px to its left; above the line if there is no room below; kept 8 px inside the window; follows scrolling | index.html:2462, 2501 | done | editor/src/popup.rs | `tests/ui.rs`: suggestions with picture; place above the line and at the window edge not tested separately |
 | L34 | ↓ / ↑ move the selection and wrap around; the selected row is scrolled into view | index.html:1533, 2466 | partly | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept` | `picked_entry_stays`, `selection_wraps`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
 | L35 | Tab accepts; Enter accepts except for words and for entries already typed out exactly (then a normal new line) | index.html:1535, 1536 | partly | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept` | `picked_entry_stays`, `selection_wraps`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L36 | Esc closes; ← → Home End PageUp PageDown and an un-accepted Enter close and then act normally; Shift+Tab un-indents | index.html:1537, 1538 | missing | editor crate | not part of rc-lang |
-| L37 | Click on an entry accepts it without the editor losing focus | index.html:2499 | missing | editor crate | not part of rc-lang |
-| L38 | Hint text "↵ or Tab accept · ↑↓ choose · Esc close"; for words "Tab accept · ↑↓ choose · Esc close" | index.html:2457 | partly | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept` | `picked_entry_stays`, `selection_wraps`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L39 | A refresh with the same typed text (compile finished, new citation numbers) keeps the selected entry and the scroll position | index.html:2447, 2459 | partly | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept` | `picked_entry_stays`, `selection_wraps`. Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L40 | Autocorrect, spelling fixes, grammar fixes and accepted entries do not reopen the list, except where noted below | index.html:1518, 2468 | missing | editor crate | not part of rc-lang |
+| L36 | Esc closes; ← → Home End PageUp PageDown and an un-accepted Enter close and then act normally; Shift+Tab un-indents | index.html:1537, 1538 | done | editor/src/popup.rs | `tests/ui.rs`: suggestions (Esc, click) |
+| L37 | Click on an entry accepts it without the editor losing focus | index.html:2499 | done | editor/src/popup.rs | `tests/ui.rs`: suggestions (Esc, click) |
+| L38 | Hint text "↵ or Tab accept · ↑↓ choose · Esc close"; for words "Tab accept · ↑↓ choose · Esc close" | index.html:2457 | done | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept`, editor/src/popup.rs | `picked_entry_stays`, `selection_wraps`; `tests/ui.rs`: suggestions |
+| L39 | A refresh with the same typed text (compile finished, new citation numbers) keeps the selected entry and the scroll position | index.html:2447, 2459 | done | lang/src/complete.rs `next`, `prev`, `enter_accepts`, `hint`, `kept`, editor/src/popup.rs | `picked_entry_stays`, `selection_wraps`; `tests/ui.rs`: suggestions |
+| L40 | Autocorrect, spelling fixes, grammar fixes and accepted entries do not reopen the list, except where noted below | index.html:1518, 2468 | done | editor/src/view.rs | `tests/ui.rs`: autocorrect_and_hint, spelling_and_folded |
 
 ### Suggestion list: contents
 
@@ -560,23 +560,23 @@ Lists marked "copy verbatim" must be taken over entry by entry. Letters counted 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| L76 | Card opens when the mouse rests 260 ms (no button pressed, suggestion list closed) on math, a reference/label, a citation or an image; one card at a time, unchanged while the mouse stays on the same target | index.html:6897, 6858 | missing | editor crate | not part of rc-lang; `Previews::ready` tells when a card can open |
-| L77 | Card: up to 560 px wide, up to 460 px or 70 % of the window high (scrolls), 12 px radius, text selectable, 0.14 s pop; 20 px below the pointer, above it if there is no room, 8 px from the window edges | index.html:720, 6852 | missing | editor crate | not part of rc-lang; `Previews::ready` tells when a card can open |
-| L78 | Closes on scrolling, on any key, when the mouse leaves editor and card, on a place without target; the mouse may move into the card | index.html:6851, 6901, 6899 | missing | editor crate | not part of rc-lang; `Previews::ready` tells when a card can open |
+| L76 | Card opens when the mouse rests 260 ms (no button pressed, suggestion list closed) on math, a reference/label, a citation or an image; one card at a time, unchanged while the mouse stays on the same target | index.html:6897, 6858 | done | editor/src/hover.rs, cards.rs | `tests/ui.rs`: hover_cards (after resting, closes on a key and on another line) with picture |
+| L77 | Card: up to 560 px wide, up to 460 px or 70 % of the window high (scrolls), 12 px radius, text selectable, 0.14 s pop; 20 px below the pointer, above it if there is no room, 8 px from the window edges | index.html:720, 6852 | done | editor/src/hover.rs, cards.rs | `tests/ui.rs`: hover_cards (after resting, closes on a key and on another line) with picture |
+| L78 | Closes on scrolling, on any key, when the mouse leaves editor and card, on a place without target; the mouse may move into the card | index.html:6851, 6901, 6899 | done | editor/src/hover.rs, cards.rs | `tests/ui.rs`: hover_cards (after resting, closes on a key and on another line) with picture |
 | L79 | No preview in comments | index.html:6835 | done | lang/src/hover.rs `target` | `cargo test -p rc-lang`: golden `hover_targets` (every position of 3 files, old code) |
 | L80 | Formula: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, equation, align, alignat, flalign, gather, multline, eqnarray, displaymath, math (also starred, over several lines) rendered as typeset math, offline, with the project's own macros; `\label`, `\nonumber`, `\notag` removed; errors in the formula never break the card | index.html:6649, 6640, 6635, 6623 | done | lang/src/hover.rs (RaTeX instead of KaTeX) | `cargo test -p rc-lang`: golden `hover_targets` (every position of 3 files, old code) for the source; `formulas`: 6 drawn formulas looked at. Drawing is not compared pixel by pixel with KaTeX; a command only one of the two knows looks different |
 | L81 | A single or double `$` formula ends at a blank line (not treated as math then); a formula with empty content shows nothing | index.html:6666, 6847 | done | lang/src/hover.rs `target` | `cargo test -p rc-lang`: golden `hover_targets` (every position of 3 files, old code) |
 | L82 | Hover on any `\…ref{…}`, `\label{…}` or `label=…` shows the label card; with several keys the one under the mouse | index.html:6833 | done | lang/src/hover.rs `target` | `cargo test -p rc-lang`: golden `hover_targets` (every position of 3 files, old code) |
-| L83 | Label card head: kind and number ("Figure 3"), key, "page n" from the last build's .aux; below "file · line n"; undefined: "This label is not defined in the project." | index.html:6744, 6747 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Better than old: numbers in `\include`d files are found too (`included_numbers_and_changed_pictures`). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L84 | Label in an equation: the rendered formula | index.html:6768 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L85 | Label in a figure/subfigure/wrapfigure/SCfigure: image and caption | index.html:6769 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L86 | Label in a table/wraptable/longtable: caption and the first 6 rows as a grid, rules removed | index.html:6773 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L87 | Label in lstlisting/minted/verbatim: caption and the first 14 lines with line numbers (`firstnumber`); `\lstinputlisting`: caption and 14 lines of the file from `firstline`/`linerange` | index.html:6788, 6749 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L88 | Label after a heading (within 500 characters): "Section 2.1" and its title; otherwise only head and place | index.html:6795 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L89 | Captions and titles: inline math rendered, bold/italic/monospace kept, references as key, citations as [key], other commands removed | index.html:6675 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L90 | Files with "backup" in their name are searched last for a label | index.html:6696 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L91 | Citation card: type, key, year; title; up to 4 authors as "First Last" + "et al."; journal/book/publisher, vol., pp.; DOI or URL; .bib file. Unknown key: "Not found in the .bib files of this project." | index.html:6799, 6819 | partly | lang/src/hover.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Logic only; the visible part belongs to the editor/app crates and is not checked here |
-| L92 | Image card (`\includegraphics`): picture up to 280 px high on white; first page of a PDF; file looked up relative to the main file, `\graphicspath`, project and current file, with .pdf .png .jpg .jpeg .eps tried; "Image not found: …", "no preview for .eps", "Could not show …" | index.html:6721 | partly | lang/src/hover.rs `Previews::image` | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code) for the lookup; `preview_worker` loads PNG and SVG. PDF pages need the loader set by the app. Logic only; the visible part belongs to the editor/app crates and is not checked here |
+| L83 | Label card head: kind and number ("Figure 3"), key, "page n" from the last build's .aux; below "file · line n"; undefined: "This label is not defined in the project." | index.html:6744, 6747 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code). Better than old: numbers in `\include`d files are found too (`included_numbers_and_changed_pictures`); `tests/ui.rs`: hover_cards with picture |
+| L84 | Label in an equation: the rendered formula | index.html:6768 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture |
+| L85 | Label in a figure/subfigure/wrapfigure/SCfigure: image and caption | index.html:6769 | partly | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture (PNG, missing file). PDF pictures need the loader the app sets, not checked here |
+| L86 | Label in a table/wraptable/longtable: caption and the first 6 rows as a grid, rules removed | index.html:6773 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture |
+| L87 | Label in lstlisting/minted/verbatim: caption and the first 14 lines with line numbers (`firstnumber`); `\lstinputlisting`: caption and 14 lines of the file from `firstline`/`linerange` | index.html:6788, 6749 | partly | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); drawn by the editor, not looked at in a picture |
+| L88 | Label after a heading (within 500 characters): "Section 2.1" and its title; otherwise only head and place | index.html:6795 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture |
+| L89 | Captions and titles: inline math rendered, bold/italic/monospace kept, references as key, citations as [key], other commands removed | index.html:6675 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture |
+| L90 | Files with "backup" in their name are searched last for a label | index.html:6696 | partly | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); drawn by the editor, not looked at in a picture |
+| L91 | Citation card: type, key, year; title; up to 4 authors as "First Last" + "et al."; journal/book/publisher, vol., pp.; DOI or URL; .bib file. Unknown key: "Not found in the .bib files of this project." | index.html:6799, 6819 | done | lang/src/hover.rs, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code); `tests/ui.rs`: card_kinds with picture |
+| L92 | Image card (`\includegraphics`): picture up to 280 px high on white; first page of a PDF; file looked up relative to the main file, `\graphicspath`, project and current file, with .pdf .png .jpg .jpeg .eps tried; "Image not found: …", "no preview for .eps", "Could not show …" | index.html:6721 | partly | lang/src/hover.rs `Previews::image`, editor/src/cards.rs | `cargo test -p rc-lang`: golden `hover_cards` (46 cards, old code) for the lookup; `preview_worker` loads PNG and SVG. PDF pages need the loader set by the app; `tests/ui.rs`: card_kinds with picture (PNG, missing file). PDF pictures need the loader the app sets, not checked here |
 | L93 | Image previews are cached until the app restarts (a changed image file keeps its old preview) | index.html:6720 | done | lang/src/hover.rs | Better than old: a changed file is loaded again when its card is built (`included_numbers_and_changed_pictures`) |
 | L94 | Overleaf comment or change under the mouse has priority: author, age, text (up to 4), "Show in Review panel" | index.html:6864, 6120 | missing | editor/review-ui crates | not part of rc-lang |
 | L95 | Compile error: resting 2 s on a red line (moves < 4 px still count as resting) shows "Error <message>" and the log excerpt, up to 4 errors, red bar at the left, above a card that is already open | index.html:6878, 6885, 6893 | missing | editor/review-ui crates | not part of rc-lang |
@@ -587,17 +587,17 @@ Lists marked "copy verbatim" must be taken over entry by entry. Letters counted 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| L98 | Started by "✓ Grammar" in the footer, Ctrl+Shift+G or the editor menu; checks only the open file, never by itself | index.html:1753, 1880, 4331 | missing | editor/app crates | `Checker::start`, `busy`, `GrItem::is_style` are ready |
+| L98 | Started by "✓ Grammar" in the footer, Ctrl+Shift+G or the editor menu; checks only the open file, never by itself | index.html:1753, 1880, 4331 | partly | editor/src/lib.rs `EditorCx::grammar` | the editor only draws and applies; starting it belongs to the app |
 | L99 | Messages: "Open a text file to check it", "The grammar check is still running", hint to install Claude Code if it is missing, "No text to check in …" | index.html:1753 | partly | lang/src/grammar.rs `start` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). "Open a text file" and the install hint: app crate |
 | L100 | Text between `\begin{document}` and `\end{document}` (or all) in parts of up to 6000 characters, cut at a blank line if one lies more than 1500 characters in; parts without real words are left out; 3 parts at a time | index.html:1734, 1762 | done | lang/src/grammar.rs | `cargo test -p rc-lang`: golden `grammar_parts_and_anchors` (6 texts, old code) |
 | L101 | Runs `claude -p --output-format json --model sonnet --tools "" --no-session-persistence --strict-mcp-config` in the project folder, prompt (copy verbatim) over stdin; answer is a JSON list of find/replace/why/kind | index.html:1724, 1741 | done | lang/src/grammar.rs | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one) |
 | L102 | While running the button says "Checking…" | index.html:1760 | missing | editor/app crates | `Checker::start`, `busy`, `GrItem::is_style` are ready |
-| L103 | Suggestions are underlined wavy: style green #2fb37a, everything else blue #3b8bff | index.html:574, 604 | missing | editor/app crates | `Checker::start`, `busy`, `GrItem::is_style` are ready |
+| L103 | Suggestions are underlined wavy: style green #2fb37a, everything else blue #3b8bff | index.html:574, 604 | done | editor/src/view.rs | `tests/ui.rs`: marks (style colour) with picture |
 | L104 | Result toast: "n suggestions — click an underlined word", "No mistakes found ✓", "(n parts could not be checked)", or "The grammar check failed — is Claude Code signed in?" | index.html:1778 | partly | lang/src/grammar.rs `message` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). Logic only; the visible part belongs to the editor/app crates and is not checked here |
 | L105 | Caret in an underlined place: footer "✎ why → „replacement“ (click to apply)"; has priority over the spelling hint | index.html:1705 | partly | lang/src/grammar.rs `footer`, `menu` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). Logic only; the visible part belongs to the editor/app crates and is not checked here |
 | L106 | Right-click there: "→ replacement" (or "(delete)"), the reason (disabled), "Ignore this suggestion" | index.html:1663 | partly | lang/src/grammar.rs `footer`, `menu` | `cargo test -p rc-lang`: `grammar.rs` tests with a stand-in for the Claude CLI (never against the real one). Logic only; the visible part belongs to the editor/app crates and is not checked here |
 | L107 | Suggestions follow edits: found again by their text up to 3000 characters away, otherwise dropped; kept per file while the project is open, not saved | index.html:1781 | partly | lang/src/grammar.rs `validate` | `cargo test -p rc-lang`: golden `grammar_parts_and_anchors` (3 texts, old code). Keeping the list per file: caller |
-| L108 | Applying checks the text again, replaces it as one undoable edit and removes the underline | index.html:1876 | missing | editor crate | not part of rc-lang |
+| L108 | Applying checks the text again, replaces it as one undoable edit and removes the underline | index.html:1876 | done | editor/src/view.rs `apply_grammar` | `tests/ui.rs`: marks |
 
 ## Files, buffers, saving, file tree
 
@@ -607,36 +607,36 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F01 | Every input updates the buffer text; `dirty` = text differs from `saved` (last text read from or written to disk). Undoing back to the saved text clears the dirty state. | index.html:2509 | missing | – | – |
+| F01 | Every input updates the buffer text; `dirty` = text differs from `saved` (last text read from or written to disk). Undoing back to the saved text clears the dirty state. | index.html:2509 | partly | project/src/docs.rs `Doc::dirty` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
 | F02 | Footer shows `Unsaved…` while the open text file is dirty, `Saved` otherwise, empty for images/PDF/binary or when no file is open. | index.html:2509, index.html:2604 | missing | – | – |
 | F03 | Autosave: 250 ms after the last keystroke all dirty buffers are saved (timer restarts on each keystroke). While an Overleaf sync runs, saving is postponed and retried every 250 ms. | index.html:2510 | missing | – | – |
 | F04 | After an autosave, auto-compile is scheduled if the Auto switch is on. | index.html:2510 | missing | – | – |
 | F05 | "Typing" means a keystroke within the last 350 ms (`TYPE_GAP`); expensive PDF work waits for such a gap, polled every 50 ms, at most 3000 ms. | index.html:2506, index.html:2508 | missing | – | – |
-| F06 | Saving writes every dirty text buffer of the project (not only the visible file), one after another, UTF-8. | index.html:2604 | missing | – | – |
-| F07 | Before each write the file is re-read; if the disk differs from `saved` it is merged first (three-way), then the merged text is written. Changes by others are never overwritten. | index.html:2604 | missing | – | – |
-| F08 | After the write `saved` = exactly the text that was written; if the user typed meanwhile the buffer stays dirty. | index.html:2604 | missing | – | – |
-| F09 | Write error: toast `Could not save <file>: <message>`; buffer stays dirty, other files are still saved. | index.html:2604 | missing | – | – |
-| F10 | Known weakness to fix in the port: closing a tab whose save failed (or was postponed by an Overleaf sync) drops the unsaved text. | index.html:2885 | missing | – | – |
-| F11 | All save and disk-check operations run through one serial queue (`diskLock`), so a read never overlaps a write; an error in one does not block the queue. | index.html:2583 | missing | – | – |
-| F12 | Explicit flush (switch file, compile, move, close, project switch, update, Overleaf sync, app close) cancels the 250 ms timer and saves immediately. | index.html:2603 | missing | – | – |
-| F13 | Line endings: a file is loaded as is; the text area normalises CRLF/CR to LF for editing. Change marks compare with LF-normalised texts. | index.html:2622 | missing | – | – |
+| F06 | Saving writes every dirty text buffer of the project (not only the visible file), one after another, UTF-8. | index.html:2604 | done | project/src/docs.rs `save_all` | `crates/project/tests/save.rs` (real files) |
+| F07 | Before each write the file is re-read; if the disk differs from `saved` it is merged first (three-way), then the merged text is written. Changes by others are never overwritten. | index.html:2604 | done | project/src/files.rs `save` | `crates/project/tests/save.rs` (real files): merging_while_typing |
+| F08 | After the write `saved` = exactly the text that was written; if the user typed meanwhile the buffer stays dirty. | index.html:2604 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): merging_while_typing |
+| F09 | Write error: toast `Could not save <file>: <message>`; buffer stays dirty, other files are still saved. | index.html:2604 | done | project/src/docs.rs `DocNote::SaveFailed` | `crates/project/tests/save.rs` (real files): failed_saves_keep_the_text_and_latin1_survives |
+| F10 | Known weakness to fix in the port: closing a tab whose save failed (or was postponed by an Overleaf sync) drops the unsaved text. | index.html:2885 | partly | project/src/docs.rs `close` | fixed in the logic: `close(rel, false)` refuses while text is unsaved; `crates/project/tests/save.rs` (real files). The question to the user is the app's |
+| F11 | All save and disk-check operations run through one serial queue (`diskLock`), so a read never overlaps a write; an error in one does not block the queue. | index.html:2583 | done | project/src/files.rs, core/src/fsio.rs | `crates/project/tests/save.rs` (real files): saving_never_empties_a_file. Better: also written through a temporary file, never truncated |
+| F12 | Explicit flush (switch file, compile, move, close, project switch, update, Overleaf sync, app close) cancels the 250 ms timer and saves immediately. | index.html:2603 | partly | project/src/docs.rs `save_all`, `settled` | the callers are the app's |
+| F13 | Line endings: a file is loaded as is; the text area normalises CRLF/CR to LF for editing. Change marks compare with LF-normalised texts. | index.html:2622 | done | project/src/files.rs `decode`, `encode` | `crates/project/tests/save.rs` (real files). Line endings, BOM and Latin-1 are kept on saving |
 
 ### External changes: detection and merge
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F14 | Reading for a check: if the text equals `saved`, done. Otherwise wait 60 ms and re-read, then every 120 ms (max 8 reads) until two consecutive reads are equal and non-empty (half-written files are not taken). | index.html:2586 | missing | – | – |
-| F15 | A file that suddenly is empty while `saved` was not is never taken over; one toast `<file> was emptied outside Cortex — your text is kept in the editor` (once until the file has content again). | index.html:2586 | missing | – | – |
-| F16 | If the buffer has no own edits, the disk text replaces it; if disk equals the base or the own text, nothing happens. | index.html:2540 | missing | – | – |
-| F17 | Own edits plus outside edits: line-based three-way merge (base = `saved`). Non-overlapping hunks of both sides are kept. | index.html:2540 | missing | – | – |
-| F18 | Both sides only inserted at the same place: both are kept, the outside lines first, then the own lines. | index.html:2553 | missing | – | – |
-| F19 | Both sides changed the same lines: the outside version wins, the own lines are copied to the clipboard (several places joined by `…` lines) and a toast says `<who> changed lines in <file> that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`. | index.html:2572 | missing | – | – |
-| F20 | When new text is put into the open file, caret, selection and scroll position are kept: positions before the common prefix stay, after the common suffix shift, in between are clamped. | index.html:2561 | missing | – | – |
+| F14 | Reading for a check: if the text equals `saved`, done. Otherwise wait 60 ms and re-read, then every 120 ms (max 8 reads) until two consecutive reads are equal and non-empty (half-written files are not taken). | index.html:2586 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): emptied_for_good_keeps_the_text, outside_changes_show_and_are_marked |
+| F15 | A file that suddenly is empty while `saved` was not is never taken over; one toast `<file> was emptied outside Cortex — your text is kept in the editor` (once until the file has content again). | index.html:2586 | done | project/src/docs.rs `DocNote::Emptied` | `crates/project/tests/save.rs` (real files): emptied_for_good_keeps_the_text |
+| F16 | If the buffer has no own edits, the disk text replaces it; if disk equals the base or the own text, nothing happens. | index.html:2540 | done | project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked |
+| F17 | Own edits plus outside edits: line-based three-way merge (base = `saved`). Non-overlapping hunks of both sides are kept. | index.html:2540 | done | project/src/docs.rs, rc-text `merge3` | `crates/project/tests/save.rs` (real files): merging_while_typing |
+| F18 | Both sides only inserted at the same place: both are kept, the outside lines first, then the own lines. | index.html:2553 | done | rc-text `merge3` | tests of rc-text |
+| F19 | Both sides changed the same lines: the outside version wins, the own lines are copied to the clipboard (several places joined by `…` lines) and a toast says `<who> changed lines in <file> that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`. | index.html:2572 | partly | project/src/docs.rs `DocNote::Lost` | `crates/project/tests/save.rs` (real files): merging_while_typing. Clipboard and toast: app |
+| F20 | When new text is put into the open file, caret, selection and scroll position are kept: positions before the common prefix stay, after the common suffix shift, in between are clamped. | index.html:2561 | partly | rc-text `set_text` | the text edit is minimal; caret and scroll: editor |
 | F21 | In Review mode (Overleaf) outside changes are recorded as suggestions too. | index.html:2572 | missing | – | – |
-| F22 | Polling every 1000 ms: open clean text files are checked by mtime only; the file is read only when the mtime is new. | index.html:2682, index.html:2704 | missing | – | – |
-| F23 | Every third poll (3 s) also the `.tex/.bib/…` project files that are not open are checked by mtime; a changed one is reported by toast and its old text is remembered. | index.html:2693 | missing | – | – |
-| F24 | Polling is skipped while: no project, window hidden, Overleaf sync, editor read-only, or typing (< 350 ms). It stops when the project changes during the check. | index.html:2682 | missing | – | – |
-| F25 | Window gets focus: all open text files are checked at once (unless an Overleaf sync runs). | index.html:4863 | missing | – | – |
+| F22 | Polling every 1000 ms: open clean text files are checked by mtime only; the file is read only when the mtime is new. | index.html:2682, index.html:2704 | done | project/src/files.rs | `crates/project/tests/save.rs` (real files): visible in less than 1.5 s and never written to the file |
+| F23 | Every third poll (3 s) also the `.tex/.bib/…` project files that are not open are checked by mtime; a changed one is reported by toast and its old text is remembered. | index.html:2693 | partly | project/src/docs.rs `set_project_texts` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
+| F24 | Polling is skipped while: no project, window hidden, Overleaf sync, editor read-only, or typing (< 350 ms). It stops when the project changes during the check. | index.html:2682 | partly | project/src/docs.rs `set_active` | the conditions are set by the app |
+| F25 | Window gets focus: all open text files are checked at once (unless an Overleaf sync runs). | index.html:4863 | partly | project/src/docs.rs `check_now` | called by the app |
 | F26 | Outside change found: project scan is scheduled (1200 ms) and, if Auto is on and Claude is not busy, an auto-compile. If merging left own edits, the merged text is saved. | index.html:2701, index.html:2594 | missing | – | – |
 | F27 | Author name in messages: `Claude` while the Claude chat is working, otherwise `Another program`. | index.html:2657 | missing | – | – |
 
@@ -644,21 +644,21 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F28 | Toast `<who> changed <file> (line N) — marked until you click there` (first changed line; no line number for files that are not open). | index.html:2657 | missing | – | – |
-| F29 | Changed words are marked with an orange background (rgba(217,119,87,.26) light / .36 dark). With equal line counts only the changed part of a line, extended to whole words (letters/digits), is marked. | index.html:2638, index.html:581 | missing | – | – |
-| F30 | Added lines or blocks with a different number of lines are marked as whole lines. | index.html:2638 | missing | – | – |
-| F31 | Deleted text: the line now at that place gets a 2 px dotted orange underline instead of a background. | index.html:2638, index.html:582 | missing | – | – |
-| F32 | A click into a line of a changed place removes all marks of that change group (also its other lines); a click elsewhere keeps them. | index.html:2674 | missing | – | – |
-| F33 | Marks move along with own typing before them; editing inside a marked place removes its mark. | index.html:2631, index.html:2625 | missing | – | – |
-| F34 | Marks belong to the file (buffer) and are kept when switching tabs; they are drawn only, never written into the file, the copied text or Overleaf. Own saves are never marked. | index.html:2621 | missing | – | – |
-| F35 | A file changed while it was not open shows its marks as soon as it is opened. | index.html:2659 | missing | – | – |
+| F28 | Toast `<who> changed <file> (line N) — marked until you click there` (first changed line; no line number for files that are not open). | index.html:2657 | partly | project/src/docs.rs `DocNote::toast` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
+| F29 | Changed words are marked with an orange background (rgba(217,119,87,.26) light / .36 dark). With equal line counts only the changed part of a line, extended to whole words (letters/digits), is marked. | index.html:2638, index.html:581 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F30 | Added lines or blocks with a different number of lines are marked as whole lines. | index.html:2638 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F31 | Deleted text: the line now at that place gets a 2 px dotted orange underline instead of a background. | index.html:2638, index.html:582 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F32 | A click into a line of a changed place removes all marks of that change group (also its other lines); a click elsewhere keeps them. | index.html:2674 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F33 | Marks move along with own typing before them; editing inside a marked place removes its mark. | index.html:2631, index.html:2625 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F34 | Marks belong to the file (buffer) and are kept when switching tabs; they are drawn only, never written into the file, the copied text or Overleaf. Own saves are never marked. | index.html:2621 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
+| F35 | A file changed while it was not open shows its marks as soon as it is opened. | index.html:2659 | partly | rc-text `Marks`, project/src/docs.rs | `crates/project/tests/save.rs` (real files): outside_changes_show_and_are_marked. Logic only; the visible part is the app's and not checked here. |
 
 ### File tree
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F36 | Tree order: folders first, then files, each sorted by name with natural number order; max depth 7 levels (depth 0–6). | index.html:2705 | missing | – | – |
-| F37 | Hidden in the tree: names starting with `.`; the top-level `build` folder unless "Show build folder" is on; LaTeX by-products (`aux log out toc lof lot fls fdb_latexmk synctex.gz synctex bbl blg bcf run.xml nav snm vrb xdv fmt`) outside `build`. | index.html:2705, index.html:873 | missing | – | – |
+| F36 | Tree order: folders first, then files, each sorted by name with natural number order; max depth 7 levels (depth 0–6). | index.html:2705 | done | project/src/tree.rs | unit tests in project/src/tree.rs |
+| F37 | Hidden in the tree: names starting with `.`; the top-level `build` folder unless "Show build folder" is on; LaTeX by-products (`aux log out toc lof lot fls fdb_latexmk synctex.gz synctex bbl blg bcf run.xml nav snm vrb xdv fmt`) outside `build`. | index.html:2705, index.html:873 | done | project/src/tree.rs | unit tests in project/src/tree.rs |
 | F38 | Row: 14 px indentation per level (+6 px), arrow for folders (rotates 90° when open), icon, name with ellipsis, min height 28 px, radius 9 px. | index.html:2727, index.html:158 | missing | – | – |
 | F39 | Icon colours: `.tex` #14b8a6, `.bib` #e0a30b, images (png jpg jpeg gif svg webp) #3b82f6 with an image icon, everything else grey. | index.html:170, index.html:2727 | missing | – | – |
 | F40 | The main document has the badge `MAIN` (accent colour). | index.html:2727 | missing | – | – |
@@ -668,7 +668,7 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 | F44 | Empty states: `Empty project`; without a project `Open or create a project`. | index.html:2727 | missing | – | – |
 | F45 | Click on a folder toggles it and makes it the target for new files/uploads; newly shown rows (max 30) fade in one after the other, 14 ms apart. | index.html:2738 | missing | – | – |
 | F46 | Click on a file opens it; its folder becomes the target for new files (root = project root). | index.html:2738 | missing | – | – |
-| F47 | Star: sets the main document, writes `main` to `.cortex.json`, toast `<file> is now the main document`, recompiles. | index.html:2743 | missing | – | – |
+| F47 | Star: sets the main document, writes `main` to `.cortex.json`, toast `<file> is now the main document`, recompiles. | index.html:2743 | partly | project/src/config.rs `Config::update` | unit tests in project/src/config.rs. Logic only; the visible part is the app's and not checked here. |
 | F48 | Expanded folders are kept while the project is open; on opening a project the main file's folder and top-level `sections`/`chapters` are expanded. | index.html:3903 | missing | – | – |
 | F49 | Scroll position of the tree and the outline is kept while the panel is hidden. | index.html:4646 | missing | – | – |
 | F50 | Hint box below the tree: `Drop files here · drag images into the editor` (dashed border). | index.html:772 | missing | – | – |
@@ -680,9 +680,9 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | F53 | Dragging a row inside the tree moves the file/folder: target is the folder row under the mouse, the folder of a file row, or the root for empty space. | index.html:3093 | missing | – | – |
-| F54 | Valid target gets a 2 px dashed accent outline (folder row or whole tree); dropping into the same folder, onto itself or into its own child is refused (no-drop cursor). | index.html:3097, index.html:161 | missing | – | – |
-| F55 | Files dropped from Explorer are copied into the folder row under the mouse, else into the current target folder; the folder row is outlined while hovering. | index.html:3118 | missing | – | – |
-| F56 | Dragging a file from the tree into the editor inserts at the drop position: images/pdf/eps open the figure dialog, `.tex` becomes `\input{path without .tex}`, other files their path (relative to the main file). | index.html:2897, index.html:2923 | missing | – | – |
+| F54 | Valid target gets a 2 px dashed accent outline (folder row or whole tree); dropping into the same folder, onto itself or into its own child is refused (no-drop cursor). | index.html:3097, index.html:161 | partly | project/src/ops.rs `drop_ok` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
+| F55 | Files dropped from Explorer are copied into the folder row under the mouse, else into the current target folder; the folder row is outlined while hovering. | index.html:3118 | partly | project/src/ops.rs `import_files` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
+| F56 | Dragging a file from the tree into the editor inserts at the drop position: images/pdf/eps open the figure dialog, `.tex` becomes `\input{path without .tex}`, other files their path (relative to the main file). | index.html:2897, index.html:2923 | partly | project/src/ops.rs `rel_to_main` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
 | F57 | Dragging also works from one project's tree into the other project's editor in side-by-side view (the path travels in the text). | index.html:2896 | missing | – | – |
 | F58 | A tree file can be dropped on the Claude panel (terminal: path is typed; chat: attached). | index.html:5527 | missing | – | – |
 
@@ -690,8 +690,8 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F59 | Text files: `tex bib sty cls txt md bst bbx cbx csv dat json tikz ltx dtx ins cfg def latexmkrc gitignore yml yaml py m lua` and files without extension; all others are image, pdf or binary. | index.html:2751, index.html:871 | missing | – | – |
-| F60 | Unreadable file: toast `Cannot open <file>: <message>`, no tab is opened. | index.html:2751 | missing | – | – |
+| F59 | Text files: `tex bib sty cls txt md bst bbx cbx csv dat json tikz ltx dtx ins cfg def latexmkrc gitignore yml yaml py m lua` and files without extension; all others are image, pdf or binary. | index.html:2751, index.html:871 | partly | project/src/files.rs `decode` | `crates/project/tests/save.rs` (real files). Logic only; the visible part is the app's and not checked here. |
+| F60 | Unreadable file: toast `Cannot open <file>: <message>`, no tab is opened. | index.html:2751 | partly | project/src/docs.rs `DocNote::OpenFailed` | not tested; the toast is the app's |
 | F61 | Opening a file saves dirty buffers first, stores caret, selection and scroll of the previous file, adds a tab at the end if new, and restores the target's caret, selection and scroll. | index.html:2791 | missing | – | – |
 | F62 | Opening gives the editor keyboard focus and marks the caret line; footer shows `<project> / <path>`. Tab contents fade in when the shown file changes. | index.html:2800 | missing | – | – |
 | F63 | Images (png jpg jpeg gif svg webp) are shown centred, scaled down to fit, white background, radius 10 px; no "Show in PDF" button. | index.html:2812, index.html:260 | missing | – | – |
@@ -713,32 +713,32 @@ Paths are relative to the project folder and use `/`. "Toast" = message at the b
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F72 | New file/folder dialog: subtitle `Inside “folder”` or `In the project root`; placeholders `chapters/new-section.tex` / `figures`. Sub-paths are allowed, missing folders are created, leading `/` removed. | index.html:2988 | missing | – | – |
-| F73 | New `.tex` files start with `% <path>` and an empty line, others are empty; the file is opened, its folders expanded. Existing file: toast `That file already exists`. | index.html:2988 | missing | – | – |
-| F74 | Rename dialog has the current name preselected; empty or unchanged name does nothing. | index.html:3007 | missing | – | – |
-| F75 | Move/rename: refused into itself (`A folder cannot be moved into itself`) or if the target exists (`“…” already exists – nothing was moved`); target folders are created. | index.html:3013 | missing | – | – |
-| F76 | Move/rename: dirty files are saved first; open tabs, the active file, expanded folders and the main document (`.cortex.json`) follow the new path. | index.html:3013 | missing | – | – |
-| F77 | References are updated after a move: `{old}` or `,old` → new in all project .tex files, with and without extension, folder prefixes, and the short form via `\graphicspath`. Toast `Updated N reference(s) to the moved file`. | index.html:3039 | missing | – | – |
-| F78 | References are not touched when the main file itself moved. | index.html:3030 | missing | – | – |
-| F79 | Delete asks `Move to Trash?` – `“<path>” (and everything inside it) will be moved to the Trash. You can restore it from there.`; uses the Windows Recycle Bin, closes affected tabs. | index.html:3061 | missing | – | – |
-| F80 | The main document cannot be deleted: toast `This is the main document — set another main file first.` A folder that contains it is not protected. | index.html:3061 | missing | – | – |
-| F81 | Upload button (multi-select) and Explorer drop copy files into the target folder, overwriting files with the same name; toast `N file(s) added to <folder>`. | index.html:3074 | missing | – | – |
-| F82 | Duplicate: creates `<name>-copy.ext`, then `-copy2`, `-copy3` …; toast `Created <path>`. | index.html:4870 | missing | – | – |
-| F83 | While an Overleaf sync runs, new/rename/move/delete/import are refused: `Overleaf sync is running – please wait`. | index.html:2988 | missing | – | – |
+| F72 | New file/folder dialog: subtitle `Inside “folder”` or `In the project root`; placeholders `chapters/new-section.tex` / `figures`. Sub-paths are allowed, missing folders are created, leading `/` removed. | index.html:2988 | partly | dialogs/src/ask.rs `Ask`, project/src/ops.rs `new_file`, `new_folder` | unit tests in project/src/ops.rs; the dialog with its rename text only. The app does not use it yet. |
+| F73 | New `.tex` files start with `% <path>` and an empty line, others are empty; the file is opened, its folders expanded. Existing file: toast `That file already exists`. | index.html:2988 | partly | project/src/ops.rs `new_file` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
+| F74 | Rename dialog has the current name preselected; empty or unchanged name does nothing. | index.html:3007 | partly | dialogs/src/ask.rs `Ask::rename` | Linux: tests/ask.rs `rename`; unchanged name not tested. The app does not use it yet. |
+| F75 | Move/rename: refused into itself (`A folder cannot be moved into itself`) or if the target exists (`“…” already exists – nothing was moved`); target folders are created. | index.html:3013 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs |
+| F76 | Move/rename: dirty files are saved first; open tabs, the active file, expanded folders and the main document (`.cortex.json`) follow the new path. | index.html:3013 | partly | project/src/ops.rs `move_path`, docs.rs `moved` | unit tests in project/src/ops.rs. Logic only; the visible part is the app's and not checked here. |
+| F77 | References are updated after a move: `{old}` or `,old` → new in all project .tex files, with and without extension, folder prefixes, and the short form via `\graphicspath`. Toast `Updated N reference(s) to the moved file`. | index.html:3039 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs. Old bug not copied: `\label`, `\ref`, `\cite` with the same name stay as they are |
+| F78 | References are not touched when the main file itself moved. | index.html:3030 | done | project/src/ops.rs `move_path` | unit tests in project/src/ops.rs |
+| F79 | Delete asks `Move to Trash?` – `“<path>” (and everything inside it) will be moved to the Trash. You can restore it from there.`; uses the Windows Recycle Bin, closes affected tabs. | index.html:3061 | partly | dialogs/src/ask.rs `Confirm`, project/src/ops.rs `delete` | Linux: tests/ask.rs `confirm`. Recycle Bin of Windows not tried. The app does not use it yet. |
+| F80 | The main document cannot be deleted: toast `This is the main document — set another main file first.` A folder that contains it is not protected. | index.html:3061 | done | project/src/ops.rs `can_delete` | unit tests in project/src/ops.rs: main_document_is_protected. Old bug not copied: a folder that contains it is protected too |
+| F81 | Upload button (multi-select) and Explorer drop copy files into the target folder, overwriting files with the same name; toast `N file(s) added to <folder>`. | index.html:3074 | partly | project/src/ops.rs `import_conflicts`, `import_files` | unit tests in project/src/ops.rs: import_never_overwrites. Old bug not copied: files with the same name are kept unless the user chooses to replace them. The question is the app's |
+| F82 | Duplicate: creates `<name>-copy.ext`, then `-copy2`, `-copy3` …; toast `Created <path>`. | index.html:4870 | done | project/src/ops.rs `duplicate` | unit tests in project/src/ops.rs |
+| F83 | While an Overleaf sync runs, new/rename/move/delete/import are refused: `Overleaf sync is running – please wait`. | index.html:2988 | partly | project/src/ops.rs `SYNC_RUNS` | text only; the app has to ask |
 
 ### Insert figure dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| F84 | Opens after dropping an image/pdf/eps; extra-wide dialog (940 px), left the fields, right a live preview. | index.html:2929 | missing | – | – |
-| F85 | Size: slider 10–100 % step 5 coupled with a number field 5–100; default 80, last used value remembered (`figW`). Written as `0.8\textwidth` without trailing zeros, 100 % as `\textwidth`. | index.html:2929, index.html:2958 | missing | – | – |
-| F86 | Label: checkbox (on), prefilled `fig:<file name in lower case, other characters → ->`; `fig:` is added if missing. | index.html:2932 | missing | – | – |
-| F87 | Caption: checkbox (on), prefilled `Caption belongs here...` selected and focused after 50 ms; line breaks become spaces. | index.html:2929 | missing | – | – |
-| F88 | Position: `Exactly here [H]`, `Best position [htbp]`, `Top of the page [t]`; default H if the `float` package is loaded (open files, main file or preamble.tex), else htbp. | index.html:2934 | missing | – | – |
-| F89 | Preview shows the image or page 1 of a PDF at the chosen width with the note `N % of the text width`; svg/eps: `No preview for this file type`. Below the fields the LaTeX code is shown live. | index.html:2929 | missing | – | – |
-| F90 | Path in `\includegraphics` is relative to the main file, shortened by the longest matching `\graphicspath` entry. | index.html:2913, index.html:2917 | missing | – | – |
-| F91 | Insert puts the figure block on its own lines with the current indentation, selects the caption text, toast `Figure inserted`; Cancel returns the caret to the drop position. | index.html:2977 | missing | – | – |
-| F92 | Generated block: `\begin{figure}[pos]`, `\centering`, `\includegraphics[width=…]{…}`, optional `\caption`, optional `\label`, `\end{figure}`; inner lines indented by 2 spaces. | index.html:2955 | missing | – | – |
+| F84 | Opens after dropping an image/pdf/eps; extra-wide dialog (940 px), left the fields, right a live preview. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure`, screenshots compared. Opening it after a drop is the app's. The app does not use it yet. |
+| F85 | Size: slider 10–100 % step 5 coupled with a number field 5–100; default 80, last used value remembered (`figW`). Written as `0.8\textwidth` without trailing zeros, 100 % as `\textwidth`. | index.html:2929, index.html:2958 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
+| F86 | Label: checkbox (on), prefilled `fig:<file name in lower case, other characters → ->`; `fig:` is added if missing. | index.html:2932 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
+| F87 | Caption: checkbox (on), prefilled `Caption belongs here...` selected and focused after 50 ms; line breaks become spaces. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
+| F88 | Position: `Exactly here [H]`, `Best position [htbp]`, `Top of the page [t]`; default H if the `float` package is loaded (open files, main file or preamble.tex), else htbp. | index.html:2934 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
+| F89 | Preview shows the image or page 1 of a PDF at the chosen width with the note `N % of the text width`; svg/eps: `No preview for this file type`. Below the fields the LaTeX code is shown live. | index.html:2929 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure`, `figure_pdf` (real PDFium): image, PDF and no preview. The app does not use it yet. |
+| F90 | Path in `\includegraphics` is relative to the main file, shortened by the longest matching `\graphicspath` entry. | index.html:2913, index.html:2917 | done | project/src/ops.rs `graphics_ref` | unit tests in project/src/ops.rs |
+| F91 | Insert puts the figure block on its own lines with the current indentation, selects the caption text, toast `Figure inserted`; Cancel returns the caret to the drop position. | index.html:2977 | partly | dialogs/src/figure.rs `place` | unit tests in figure.rs; caret, selection and toast are the app's. The app does not use it yet. |
+| F92 | Generated block: `\begin{figure}[pos]`, `\centering`, `\includegraphics[width=…]{…}`, optional `\caption`, optional `\label`, `\end{figure}`; inner lines indented by 2 spaces. | index.html:2955 | partly | dialogs/src/figure.rs | Linux: tests/projects.rs `figure` (block compared as text) and unit tests in figure.rs. Remembering the size is the app's. The app does not use it yet. |
 
 ## Compile, log and issues
 
@@ -756,186 +756,188 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C06 | Turning the Auto switch on compiles at once; its state is saved (default on). | index.html:4316 | missing | – | – |
 | C07 | Opening a project compiles automatically (after the Overleaf fetch if linked), also when Auto is off. | index.html:3914 | missing | – | – |
 | C08 | Also compiled: after "Set as main document", after saving Settings (project open), after outside changes (Auto on, Claude not busy). | index.html:2743, index.html:4275, index.html:2701 | missing | – | – |
-| C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | missing | – | – |
-| C10 | A pending request stops further passes of the running compile. | index.html:3301 | missing | – | – |
+| C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | done | tex/src/compile.rs `Compiler` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run (started by itself; with `set_typing` reported as `rerun`). |
+| C10 | A pending request stops further passes of the running compile. | index.html:3301 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run |
 | C11 | No compile while an Overleaf merge is unresolved: status `Overleaf: resolve conflicts first`. | index.html:3223 | missing | – | – |
-| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | missing | – | – |
+| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | partly | tex/src/compile.rs `Compiler::cancel` | Linux: tests/compile.rs `cancel_stops_an_endless_loop` (endless pdflatex ends within ms, nothing stays behind); Windows by CI. The call on a project switch is the app's |
 
 ### Engine and commands
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C13 | Compiler: per project (`engine` in `.cortex.json`), else the default setting: pdflatex, xelatex or lualatex. | index.html:937 | missing | – | – |
-| C14 | Compile flags: `-interaction=nonstopmode -file-line-error -synctex=1 -output-directory=build <main.tex>`. | index.html:3130 | missing | – | – |
-| C15 | The TeX bin folder from Settings is put in front of PATH for every external program. | index.html:898 | missing | – | – |
-| C16 | Output goes to `build/` next to the main document; project subfolders are mirrored inside it (needed for `\include`), created only when the folder structure changed. | index.html:3131, index.html:3126 | missing | – | – |
-| C17 | Mode `latexmk`: `latexmk -pdf\|-xelatex\|-lualatex -f -interaction=nonstopmode -file-line-error -synctex=1 -outdir=build`. | index.html:3241 | missing | – | – |
-| C18 | Timeouts (process is killed, run continues as failed): 180 s per pass/biber/bibtex/latexmk, 240 s for precompiling the preamble. | index.html:903, index.html:3165 | missing | – | – |
+| C13 | Compiler: per project (`engine` in `.cortex.json`), else the default setting: pdflatex, xelatex or lualatex. | index.html:937 | partly | tex/src/compile.rs `CompileRequest::with` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): other_engines (xelatex, lualatex).Settings side: app |
+| C14 | Compile flags: `-interaction=nonstopmode -file-line-error -synctex=1 -output-directory=build <main.tex>`. | index.html:3130 | done | tex/src/compile.rs `pass` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): all tests; the output folder is outside the project. |
+| C15 | The TeX bin folder from Settings is put in front of PATH for every external program. | index.html:898 | partly | tex/src/tools.rs `tex_command` | no test with a real second TeX folder |
+| C16 | Output goes to `build/` next to the main document; project subfolders are mirrored inside it (needed for `\include`), created only when the folder structure changed. | index.html:3131, index.html:3126 | done | tex/src/compile.rs `dirs` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): bibtex_includes_and_places (`\include` below a subfolder); project folder compared before and after. |
+| C17 | Mode `latexmk`: `latexmk -pdf\|-xelatex\|-lualatex -f -interaction=nonstopmode -file-line-error -synctex=1 -outdir=build`. | index.html:3241 | done | tex/src/compile.rs `latexmk` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): other_engines, pdfLaTeX only. |
+| C18 | Timeouts (process is killed, run continues as failed): 180 s per pass/biber/bibtex/latexmk, 240 s for precompiling the preamble. | index.html:903, index.html:3165 | partly | tex/src/compile.rs, core/src/proc.rs | limits are set, but the stop at the limit uses the same kill as C12, which is not confirmed |
 
 ### Fast mode (default)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C19 | Precompiled preamble (pdflatex only): the part before `\begin{document}` or `\endofdump` is dumped with `mylatexformat` into `build/cortex-fmt.fmt`; status `Precompiling preamble…`. | index.html:3160, index.html:3144 | missing | – | – |
-| C20 | The format is rebuilt when its key changes: preamble without comments, content of files it inputs, mtime of `.sty/.cls` in the project root, engine and main file. Key is kept in `build/.cortex-fmtkey`. | index.html:3157 | missing | – | – |
-| C21 | A format with errors (exit code, `! ` in its log, missing file) is deleted and never used; the same preamble is not tried again, compile runs normally with a note in the raw log. | index.html:3170 | missing | – | – |
-| C22 | `mylatexformat` not installed: note in the log and no further attempts until Settings are saved, a clean build or another project. | index.html:3173 | missing | – | – |
-| C23 | Format file rejected by TeX (other version): falls back to a plain pass in the same run. | index.html:3284 | missing | – | – |
-| C24 | Raw log note `Preamble precompiled in N.N s`. | index.html:3178 | missing | – | – |
-| C25 | Fast file lookup (pdflatex): the first pass uses `-recorder`; all TeX folders outside the project are remembered in `build/.cortex-kpse.json` (max 400) and later passes search only those (`TEXMFDBS={}`), which saves about 0.65 s per start on Windows. | index.html:3203, index.html:925 | missing | – | – |
-| C26 | If a file is missing in the fast lookup, the pass is repeated once with the full TeX database; a file missing there too is a real error and not retried again. | index.html:3272 | missing | – | – |
-| C27 | Fast lookup is skipped on Windows when the folder list is longer than 5000 characters. | index.html:929 | missing | – | – |
-| C28 | Self-healing: no PDF or fatal error → intermediate files (`aux toc lof lot lol out nav snm bcf run.xml fls`, plus `bbl` if the error is in it) are deleted and the pass is repeated once; skipped if the previous run also failed, unless the error is inside such a file. | index.html:3287, index.html:3185 | missing | – | – |
-| C29 | After the first pass the PDF is shown at once, further passes update it. | index.html:3298 | missing | – | – |
-| C30 | Up to 4 extra passes, only while hashes of `.aux .toc .lof .lot .out .nav .snm .bbl` change or the bibliography must run. | index.html:3301, index.html:3183 | missing | – | – |
-| C31 | Biber runs when a complete `.bcf` changed, `.bbl` is missing, the log asks to rerun Biber, or the contents of the project's `.bib` files changed. Status `Bibliography (biber)…`. | index.html:3306 | missing | – | – |
-| C32 | BibTeX runs when there is `\bibdata` in the `.aux` (no `.bcf`) and citations, style or `.bib` contents changed; run inside `build` with `BIBINPUTS=..`. Status `Bibliography (bibtex)…`. | index.html:3310 | missing | – | – |
-| C33 | Repeat passes show status `Updating references…`. | index.html:3316 | missing | – | – |
-| C34 | Clean build (button `Clean`, menus): moves `build` to the Recycle Bin (fallback: deletes its files), forgets format, bibliography state and file list, then compiles. | index.html:3235 | missing | – | – |
+| C19 | Precompiled preamble (pdflatex only): the part before `\begin{document}` or `\endofdump` is dumped with `mylatexformat` into `build/cortex-fmt.fmt`; status `Precompiling preamble…`. | index.html:3160, index.html:3144 | done | tex/src/compile.rs `build_format` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. |
+| C20 | The format is rebuilt when its key changes: preamble without comments, content of files it inputs, mtime of `.sty/.cls` in the project root, engine and main file. Key is kept in `build/.cortex-fmtkey`. | index.html:3157 | done | tex/src/compile.rs `format_key` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles (preamble edit). Better than before: contents instead of mtime, and every project file the preamble read. |
+| C21 | A format with errors (exit code, `! ` in its log, missing file) is deleted and never used; the same preamble is not tried again, compile runs normally with a note in the raw log. | index.html:3170 | done | tex/src/compile.rs `build_format` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): broken_preamble_and_errors. |
+| C22 | `mylatexformat` not installed: note in the log and no further attempts until Settings are saved, a clean build or another project. | index.html:3173 | partly | tex/src/compile.rs `build_format` | not tested: mylatexformat is installed here |
+| C23 | Format file rejected by TeX (other version): falls back to a plain pass in the same run. | index.html:3284 | partly | tex/src/compile.rs `fast` | not tested with a format of another TeX version |
+| C24 | Raw log note `Preamble precompiled in N.N s`. | index.html:3178 | done | tex/src/compile.rs `build_format` | by reading only |
+| C25 | Fast file lookup (pdflatex): the first pass uses `-recorder`; all TeX folders outside the project are remembered in `build/.cortex-kpse.json` (max 400) and later passes search only those (`TEXMFDBS={}`), which saves about 0.65 s per start on Windows. | index.html:3203, index.html:925 | done | tex/src/compile.rs `pass`, `learn` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. The gain on Windows is not measured here. |
+| C26 | If a file is missing in the fast lookup, the pass is repeated once with the full TeX database; a file missing there too is a real error and not retried again. | index.html:3272 | done | tex/src/compile.rs `pass` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): missing_files_use_the_full_database_once. |
+| C27 | Fast lookup is skipped on Windows when the folder list is longer than 5000 characters. | index.html:929 | done | tex/src/compile.rs `pass` | changed on purpose: limit 30000 characters (environment variable instead of command line). Not tried on Windows |
+| C28 | Self-healing: no PDF or fatal error → intermediate files (`aux toc lof lot lol out nav snm bcf run.xml fls`, plus `bbl` if the error is in it) are deleted and the pass is repeated once; skipped if the previous run also failed, unless the error is inside such a file. | index.html:3287, index.html:3185 | done | tex/src/compile.rs `fast`, `clean_aux` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): poisoned_toc_heals. |
+| C29 | After the first pass the PDF is shown at once, further passes update it. | index.html:3298 | partly | tex/src/compile.rs `show_pdf` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): PDF event after each pass. Logic only; the visible part is the app's and not checked here. |
+| C30 | Up to 4 extra passes, only while hashes of `.aux .toc .lof .lot .out .nav .snm .bbl` change or the bibliography must run. | index.html:3301, index.html:3183 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. |
+| C31 | Biber runs when a complete `.bcf` changed, `.bbl` is missing, the log asks to rerun Biber, or the contents of the project's `.bib` files changed. Status `Bibliography (biber)…`. | index.html:3306 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles, bibtex_includes_and_places (names with spaces and umlauts). New: remembered across restarts. |
+| C32 | BibTeX runs when there is `\bibdata` in the `.aux` (no `.bcf`) and citations, style or `.bib` contents changed; run inside `build` with `BIBINPUTS=..`. Status `Bibliography (bibtex)…`. | index.html:3310 | done | tex/src/compile.rs `fast`, `copy_bibs` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): bibtex_includes_and_places. |
+| C33 | Repeat passes show status `Updating references…`. | index.html:3316 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. |
+| C34 | Clean build (button `Clean`, menus): moves `build` to the Recycle Bin (fallback: deletes its files), forgets format, bibliography state and file list, then compiles. | index.html:3235 | partly | tex/src/compile.rs `clean_build` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles. Different: the private build folder is deleted, not put into the Recycle Bin. Button and menus: app. |
 
 ### Status display
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | C35 | States of the status pill: grey `Idle`/`Ready`, `run` accent dot pulsing (1 s) with glow, `ok` green, `warn` yellow, `err` red dot plus red tinted pill. The project tab gets the same state. | index.html:3121, index.html:57 | missing | – | – |
-| C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | missing | – | – |
-| C37 | The shown time excludes the wait for a typing pause before showing the PDF. | index.html:3327 | missing | – | – |
-| C38 | Boxes (over/underfull) are not counted as warnings in the status. | index.html:3330 | missing | – | – |
-| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | missing | – | – |
+| C36 | Texts: `Compiling…`, `Compiled in 1.2 s`, `Compiled · 1.2 s · N warning(s)`, `N error(s) · 1.2 s`, `No PDF — <first error>` or `No PDF produced`, `Compile failed`. | index.html:3342, index.html:3336, index.html:3346 | done | tex/src/compile.rs `run` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): texts for success, errors and no PDF. |
+| C37 | The shown time excludes the wait for a typing pause before showing the PDF. | index.html:3327 | done | tex/src/compile.rs `run` | by design: the compile thread never waits for a typing pause |
+| C38 | Boxes (over/underfull) are not counted as warnings in the status. | index.html:3330 | done | tex/src/compile.rs `warnings` | unit tests in tex/src/log.rs |
+| C39 | No PDF: the log panel opens by itself on the Issues tab and the full reason is the tooltip of the status. | index.html:3338 | partly | tex/src/compile.rs `Status::tip` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): broken_preamble_and_errors (tooltip text). Logic only; the visible part is the app's and not checked here. |
 | C40 | While compiling the Recompile button has a rotating neon ring (1.3 s), pulsing glow (1.6 s) and a spinning icon (0.9 s); static with reduced motion. | index.html:713, index.html:712 | missing | – | – |
 
 ### TeX check
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| C41 | On start and after a run without PDF (while no working TeX is known) the tools are checked silently: pdflatex, mylatexformat, biber, latexmk, synctex, 20 s each. | index.html:4292, index.html:3344 | missing | – | – |
-| C42 | If pdflatex is missing, a banner in the PDF pane says `No TeX installation found. Install MiKTeX or TeX Live (or set the TeX bin folder in Settings), then recompile.`; it disappears once found. | index.html:4304 | missing | – | – |
+| C41 | On start and after a run without PDF (while no working TeX is known) the tools are checked silently: pdflatex, mylatexformat, biber, latexmk, synctex, 20 s each. | index.html:4292, index.html:3344 | partly | tex/src/tools.rs `check_tools` | unit tests in tex/src/tools.rs. Logic only; the visible part is the app's and not checked here. |
+| C42 | If pdflatex is missing, a banner in the PDF pane says `No TeX installation found. Install MiKTeX or TeX Live (or set the TeX bin folder in Settings), then recompile.`; it disappears once found. | index.html:4304 | partly | tex/src/tools.rs `NO_TEX` | text only; the banner is the app's |
 
 ### Log and issues panel
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | C43 | Log panel slides up from the bottom of the PDF pane (46 % height, 8 px margin, radius 14 px); toggled by Logs button, Ctrl+L, menus; closed by ✕. | index.html:3408, index.html:331 | missing | – | – |
-| C44 | Tabs `Issues` and `Raw log`; raw log opens scrolled to the end and shows the last 300000 characters. | index.html:3410 | missing | – | – |
-| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | missing | – | – |
-| C46 | Logs button badge: number of errors (red), else number of warnings (yellow), else none. | index.html:3391 | missing | – | – |
-| C47 | Issue list sorted errors, warnings, boxes; each with a coloured tag, message, `file · line N`, and for errors the source context lines. Text can be selected. | index.html:3391, index.html:338 | missing | – | – |
-| C48 | Empty list: `No errors or warnings. Clean build.` | index.html:3396 | missing | – | – |
+| C44 | Tabs `Issues` and `Raw log`; raw log opens scrolled to the end and shows the last 300000 characters. | index.html:3410 | partly | tex/src/compile.rs `CompileResult::raw` | text only; the panel is the app's |
+| C45 | While compiling the open raw log is updated live (last 200000 characters). | index.html:3231 | partly | tex/src/compile.rs `live_log` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run; the panel is the app's |
+| C46 | Logs button badge: number of errors (red), else number of warnings (yellow), else none. | index.html:3391 | partly | tex/src/compile.rs `errors`, `warnings` | numbers only; the badge is the app's |
+| C47 | Issue list sorted errors, warnings, boxes; each with a coloured tag, message, `file · line N`, and for errors the source context lines. Text can be selected. | index.html:3391, index.html:338 | partly | tex/src/log.rs `sorted` | unit tests in tex/src/log.rs. Logic only; the visible part is the app's and not checked here. |
+| C48 | Empty list: `No errors or warnings. Clean build.` | index.html:3396 | partly | tex/src/log.rs `NO_ISSUES` | text only; the panel is the app's |
 | C49 | Click on an issue opens its file (main document if unknown) and jumps to the line. | index.html:3401 | missing | – | – |
 | C50 | Errors have a link `Fix with Claude →`; the panel header has `Fix with Claude` when there are errors. It sends message, file, line, 7 source lines and a log excerpt to Claude. | index.html:3391, index.html:5543 | missing | – | – |
-| C51 | Errors `file:line: message` (tex sty cls bib bbl ltx) with the `l.N` context found in the next 5 lines; duplicates (same file, line, message) are removed. | index.html:3362 | missing | – | – |
-| C52 | Errors `! message` without file: line taken from `l.N` in the next 12 lines; skipped if the same message was already found. | index.html:3372 | missing | – | – |
-| C53 | Warnings from LaTeX, packages (`name: ` prefix) and classes, continuation lines `(name) …` joined, line from `on input line N`. | index.html:3376 | missing | – | – |
-| C54 | Overfull/Underfull hbox/vbox lines become `Box` entries with their first line number. | index.html:3381 | missing | – | – |
-| C55 | If there is no log and the program was not found: error `The TeX program could not be started. Check Settings → TeX installation.` | index.html:3385 | missing | – | – |
-| C56 | Lines with errors/warnings are marked in the editor per file (line without file counts for the main document); errors win over warnings, boxes count as warnings. | index.html:3387, index.html:216 | missing | – | – |
-| C57 | Paths in logs are converted to project paths (backslashes, `./`, absolute paths inside the project, relative to the main file's folder). | index.html:3354 | missing | – | – |
-| C58 | After a run citation numbers for `\cite` suggestions are read from the build. | index.html:3343 | missing | – | – |
+| C51 | Errors `file:line: message` (tex sty cls bib bbl ltx) with the `l.N` context found in the next 5 lines; duplicates (same file, line, message) are removed. | index.html:3362 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs; `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): broken_preamble_and_errors. |
+| C52 | Errors `! message` without file: line taken from `l.N` in the next 12 lines; skipped if the same message was already found. | index.html:3372 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
+| C53 | Warnings from LaTeX, packages (`name: ` prefix) and classes, continuation lines `(name) …` joined, line from `on input line N`. | index.html:3376 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
+| C54 | Overfull/Underfull hbox/vbox lines become `Box` entries with their first line number. | index.html:3381 | done | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs |
+| C55 | If there is no log and the program was not found: error `The TeX program could not be started. Check Settings → TeX installation.` | index.html:3385 | partly | tex/src/log.rs `parse_log` | unit tests in tex/src/log.rs; not tried with a really missing program |
+| C56 | Lines with errors/warnings are marked in the editor per file (line without file counts for the main document); errors win over warnings, boxes count as warnings. | index.html:3387, index.html:216 | partly | tex/src/log.rs `line_marks` | unit tests in tex/src/log.rs. Logic only; the visible part is the app's and not checked here. |
+| C57 | Paths in logs are converted to project paths (backslashes, `./`, absolute paths inside the project, relative to the main file's folder). | index.html:3354 | done | tex/src/job.rs `rel_file` | unit tests in tex/src/job.rs (Windows paths as text only) |
+| C58 | After a run citation numbers for `\cite` suggestions are read from the build. | index.html:3343 | done | tex/src/job.rs `cite_numbers` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): sample_first_and_following_compiles, Biber only. |
 | C59 | Issues panel keeps its scroll position while hidden. | index.html:4646 | missing | – | – |
 
 ## PDF viewer, SyncTeX, reference PDFs, PDF window
+
+The kittest and crates/pdf tests named here also pass on the Windows runner (run 51600758779).
 
 ### Showing the compiled PDF
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | missing | – | – |
-| P02 | Before loading, wait for a typing pause of 350 ms (max 3000 ms) so loading never blocks a keystroke. | index.html:3443, index.html:2508 | missing | – | – |
-| P03 | Flicker-free reload: the new PDF is laid out in a hidden second layer at the same scroll position; the layers swap when the visible page is drawn (at most 1500 ms wait). | viewer.js:89, viewer.js:106 | missing | – | – |
-| P04 | Position after reload: identical scroll offset if the total height differs by less than 4 px, else the same fraction of the document; horizontal scroll kept; zoom kept. | viewer.js:103 | missing | – | – |
-| P05 | An active search is repeated after a reload. | viewer.js:114 | missing | – | – |
-| P06 | A PDF that arrives while the viewer is hidden (other tab, other pane) is kept (only the newest) and loaded when the viewer becomes visible. | viewer.js:92 | missing | – | – |
-| P07 | Scroll position is kept while the viewer is hidden and restored when shown. | viewer.js:45 | missing | – | – |
-| P08 | Loads are serialised; a broken PDF keeps the previous one visible. | viewer.js:88 | missing | – | – |
-| P09 | No PDF yet: icon with `The PDF appears here after the first compile.` and `Double-click the PDF to jump to the source line.`; opening a project shows a spinner with `Compiling…`; no project: `No project open.` | index.html:809, index.html:3427, index.html:3895 | missing | – | – |
+| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | partly | crates/pdfview/src/lib.rs | F5/`Reload PDF` force a load; no mtime comparison found, every finished compile loads the new bytes |
+| P02 | Before loading, wait for a typing pause of 350 ms (max 3000 ms) so loading never blocks a keystroke. | index.html:3443, index.html:2508 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: waits_while_typing; app sets `typing`, not run |
+| P03 | Flicker-free reload: the new PDF is laid out in a hidden second layer at the same scroll position; the layers swap when the visible page is drawn (at most 1500 ms wait). | viewer.js:89, viewer.js:106 | done | crates/pdfview/src/doc.rs, crates/pdfview/src/layer.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place compares every rendered frame of a reload pixel by pixel; the 1500 ms limit itself is not tested |
+| P04 | Position after reload: identical scroll offset if the total height differs by less than 4 px, else the same fraction of the document; horizontal scroll kept; zoom kept. | viewer.js:103 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place (same length); the rule for another length was only read against the old code |
+| P05 | An active search is repeated after a reload. | viewer.js:114 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
+| P06 | A PDF that arrives while the viewer is hidden (other tab, other pane) is kept (only the newest) and loaded when the viewer becomes visible. | viewer.js:92 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place (hidden view loads when shown) |
+| P07 | Scroll position is kept while the viewer is hidden and restored when shown. | viewer.js:45 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs (page after switching away and back) |
+| P08 | Loads are serialised; a broken PDF keeps the previous one visible. | viewer.js:88 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place (half, wrong and empty file) |
+| P09 | No PDF yet: icon with `The PDF appears here after the first compile.` and `Double-click the PDF to jump to the source line.`; opening a project shows a spinner with `Compiling…`; no project: `No project open.` | index.html:809, index.html:3427, index.html:3895 | done | crates/pdfview/src/lib.rs | picture pdf-empty.png, pdf-compiling.png; `No project open.` not photographed |
 
 ### View and zoom
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P10 | Continuous vertical pages, 14 px above, 30 px below, 16 px gap, centred, radius 3 px, soft shadow, background `--proof`. | index.html:317, index.html:318 | missing | – | – |
-| P11 | Default zoom is `Fit width`, applied again 120 ms after the pane was resized as long as the zoom was not changed by hand. | viewer.js:54, viewer.js:28 | missing | – | – |
-| P12 | Toolbar: zoom out, zoom in, zoom %, `Fit width`, page `n / total`, open another PDF, search, Logs with badge, own window, download, default viewer. | index.html:792 | missing | – | – |
-| P13 | Zoom buttons and menu change by factor 1.15; range 25 %–500 %. | index.html:3568, viewer.js:119 | missing | – | – |
-| P14 | Ctrl + mouse wheel zooms by 1.1 per notch towards the mouse position (the point under the cursor stays). | viewer.js:36, viewer.js:121 | missing | – | – |
-| P15 | Touchpad pinch zooms smoothly by exp(−Δ·0.01), collected once per frame, towards the fingers. | viewer.js:36 | missing | – | – |
-| P16 | Zoom label shows rounded percent; page label follows scrolling. | index.html:3420, index.html:3419 | missing | – | – |
-| P17 | Too narrow toolbar scrolls sideways, also with the mouse wheel, instead of squeezing buttons. | index.html:3572 | missing | – | – |
-| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | missing | – | – |
+| P10 | Continuous vertical pages, 14 px above, 30 px below, 16 px gap, centred, radius 3 px, soft shadow, background `--proof`. | index.html:317, index.html:318 | done | crates/pdfview/src/layer.rs | picture pdf-pane-dark.png beside the old one: same positions; above zoom levels drawn in tiles the paper corners are square |
+| P11 | Default zoom is `Fit width`, applied again 120 ms after the pane was resized as long as the zoom was not changed by hand. | viewer.js:54, viewer.js:28 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page |
+| P12 | Toolbar: zoom out, zoom in, zoom %, `Fit width`, page `n / total`, open another PDF, search, Logs with badge, own window, download, default viewer. | index.html:792 | done | crates/pdfview/src/lib.rs | picture pdf-pane-dark.png beside the old one, same order and places. New: a click on `n / total` opens a field for a page number |
+| P13 | Zoom buttons and menu change by factor 1.15; range 25 %–500 %. | index.html:3568, viewer.js:119 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules (both buttons); range read against the old code |
+| P14 | Ctrl + mouse wheel zooms by 1.1 per notch towards the mouse position (the point under the cursor stays). | viewer.js:36, viewer.js:121 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page (point under the mouse within 1 pt) |
+| P15 | Touchpad pinch zooms smoothly by exp(−Δ·0.01), collected once per frame, towards the fingers. | viewer.js:36 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window with artificial events; no real touchpad tried |
+| P16 | Zoom label shows rounded percent; page label follows scrolling. | index.html:3420, index.html:3419 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page, pictures |
+| P17 | Too narrow toolbar scrolls sideways, also with the mouse wheel, instead of squeezing buttons. | index.html:3572 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (wheel over the bar reaches the last button) |
+| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | partly | crates/pdfview/src/lib.rs | handle gives `PdfAction::Grip`, wired in the app, only read in the code, not run by this check |
 
 ### Text and links
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P19 | Text is selectable and can be copied (Ctrl+C); selection colour rgba(40,140,255,.42), printed text stays black (multiply). | index.html:322, index.html:321 | missing | – | – |
-| P20 | A PDF selection stays visible after clicking into the editor or another pane and is dropped by the next click into a PDF. | index.html:4636, index.html:4643 | missing | – | – |
-| P21 | Internal links (references, citations, table of contents) jump to their target; hovering shows a blue tint. | viewer.js:63, index.html:326 | missing | – | – |
-| P22 | Web and mail links open in the default browser/mail program, never in the app. | viewer.js:63, electron/main.js:55 | missing | – | – |
-| P23 | Annotations are displayed, not editable. | viewer.js:65 | missing | – | – |
+| P19 | Text is selectable and can be copied (Ctrl+C); selection colour rgba(40,140,255,.42), printed text stays black (multiply). | index.html:322, index.html:321 | done | crates/pdfview/src/doc.rs, crates/pdf/src/text.rs | kittest `crates/pdfview/tests/view.rs`: select_and_copy, picture pdf-selection.png (black text stays black) |
+| P20 | A PDF selection stays visible after clicking into the editor or another pane and is dropped by the next click into a PDF. | index.html:4636, index.html:4643 | partly | crates/pdfview/src/doc.rs | next click in a PDF drops it (select_and_copy), it stays when the search field takes the focus (smaller_rules). With the real editor: not tested |
+| P21 | Internal links (references, citations, table of contents) jump to their target; hovering shows a blue tint. | viewer.js:63, index.html:326 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: links, picture pdf-link.png. New: after 0.45 s a card shows the target if it is not on the screen |
+| P22 | Web and mail links open in the default browser/mail program, never in the app. | viewer.js:63, electron/main.js:55 | partly | crates/pdfview/src/doc.rs, crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: links (`OpenUrl`, only http, https, mailto); opening the browser: wired in the app, only read in the code, not run |
+| P23 | Annotations are displayed, not editable. | viewer.js:65 | partly | crates/pdf/src/worker.rs | drawn by PDFium (FPDF_ANNOT); no test file with annotations. Form fields are not drawn specially |
 
 ### Search in the PDF
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P24 | Search bar opens with the search button or Ctrl+F while the PDF pane was used last or the PDF tab is in front; button toggles it. | index.html:3588, index.html:4327 | missing | – | – |
-| P25 | A one-line selection in the PDF is taken over as search text; the field is focused and selected. | index.html:3588 | missing | – | – |
-| P26 | Search starts 120 ms after typing, ignores case and accents, highlights all hits (yellow), the current one orange. | index.html:3590, viewer.js:139, index.html:324 | missing | – | – |
-| P27 | Enter = next, Shift+Enter = previous (wraps around), arrow buttons likewise, Esc or ✕ closes and removes the marks. | index.html:3591, index.html:3589 | missing | – | – |
-| P28 | Counter `3 / 12`; `No match` with red field border; `…` while searching. | index.html:3426 | missing | – | – |
-| P29 | Switching the PDF tab closes the search. | index.html:3487 | missing | – | – |
+| P24 | Search bar opens with the search button or Ctrl+F while the PDF pane was used last or the PDF tab is in front; button toggles it. | index.html:3588, index.html:4327 | done | crates/app/src/proj.rs | real app on Linux, one-off script (xvfb): click into the PDF, Ctrl+F opens the bar; button in the own window: kittest menus_and_window. Button toggle not clicked |
+| P25 | A one-line selection in the PDF is taken over as search text; the field is focused and selected. | index.html:3588 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
+| P26 | Search starts 120 ms after typing, ignores case and accents, highlights all hits (yellow), the current one orange. | index.html:3590, viewer.js:139, index.html:324 | done | crates/pdfview/src/lib.rs, crates/pdf/src/text.rs | kittest `crates/pdfview/tests/view.rs`: search_counts_and_wraps, crates/pdf tests (case, accents), pictures pdf-search-*.png |
+| P27 | Enter = next, Shift+Enter = previous (wraps around), arrow buttons likewise, Esc or ✕ closes and removes the marks. | index.html:3591, index.html:3589 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: search_counts_and_wraps (keys); buttons not clicked in a test |
+| P28 | Counter `3 / 12`; `No match` with red field border; `…` while searching. | index.html:3426 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: search_counts_and_wraps; the red border not photographed |
+| P29 | Switching the PDF tab closes the search. | index.html:3487 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
 
 ### SyncTeX
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P30 | Double-click in the compiled PDF jumps to the source: `synctex edit -o page:x:y:pdf` (15 s limit), opens the file and centres the line at one third of the height. | index.html:3623, viewer.js:73 | missing | – | – |
-| P31 | Exact word: the clicked word plus 4 words before/after are searched in ±6 lines around the SyncTeX line (comment lines ignored, nearest and best context wins); the caret lands on the word, otherwise at the line start. | index.html:3603, viewer.js:10 | missing | – | – |
-| P32 | Messages: `SyncTeX found no source position here`; `Source: <file>` when the file is not in the project. | index.html:3627, index.html:3630 | missing | – | – |
-| P33 | Double-click does not leave a selection. | viewer.js:78 | missing | – | – |
-| P34 | Context menu `Jump to source here` uses the clicked position only (line, no exact word). | index.html:3596 | missing | – | – |
-| P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | missing | – | – |
-| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | missing | – | – |
-| P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | missing | – | – |
+| P30 | Double-click in the compiled PDF jumps to the source: `synctex edit -o page:x:y:pdf` (15 s limit), opens the file and centres the line at one third of the height. | index.html:3623, viewer.js:73 | done | crates/app/src/comp.rs, crates/app/src/proj.rs | real app on Linux, one-off script (xvfb): real double-click on a word in the PDF opened chapters/theory.tex, line 9; coordinates against synctex: crates/pdf tests |
+| P31 | Exact word: the clicked word plus 4 words before/after are searched in ±6 lines around the SyncTeX line (comment lines ignored, nearest and best context wins); the caret lands on the word, otherwise at the line start. | index.html:3603, viewer.js:10 | done | crates/pdf/src/text.rs, crates/app/src/proj.rs | real app on Linux, one-off script (xvfb): caret landed on the clicked word |
+| P32 | Messages: `SyncTeX found no source position here`; `Source: <file>` when the file is not in the project. | index.html:3627, index.html:3630 | partly | crates/app/src/proj.rs | wired in the app, only read in the code, not run |
+| P33 | Double-click does not leave a selection. | viewer.js:78 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
+| P34 | Context menu `Jump to source here` uses the clicked position only (line, no exact word). | index.html:3596 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (no word hint) |
+| P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | done | crates/app/src/comp.rs | real app on Linux, one-off script (xvfb): Ctrl+Shift+Y marked the right line; Ctrl+Shift+J and the footer button not tried |
+| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | partly | crates/pdfview/src/doc.rs | real app on Linux, one-off script (xvfb): scrolled and marked; back from a reference PDF: kittest reference_tabs. Own window and docked tab: wired in the app, only read in the code, not run |
+| P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | partly | crates/app/src/proj.rs | wired in the app, only read in the code, not run |
 
 ### Actions
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P38 | Download PDF: save dialog (starts in Downloads, name `<project>.pdf`), then toast `PDF saved: <name>`; without PDF `No PDF yet — compile first`. | index.html:3575, electron/main.js:200 | missing | – | – |
-| P39 | Open in default viewer opens the shown PDF (compiled or reference). | index.html:3573 | missing | – | – |
-| P40 | F5 reloads what has the focus: PDF in front (`PDF reloaded` / `Reloaded <name>` / `No PDF yet — compile first`), file tree (`File tree reloaded`), image or PDF in the editor, text file from disk (`Reloaded changes from disk` / `File is up to date`). Nothing in the Claude panel; key repeat ignored. | index.html:3535, index.html:3530 | missing | – | – |
-| P41 | If the viewer cannot start, a banner names the path of the PDF. | index.html:3439 | missing | – | – |
+| P38 | Download PDF: save dialog (starts in Downloads, name `<project>.pdf`), then toast `PDF saved: <name>`; without PDF `No PDF yet — compile first`. | index.html:3575, electron/main.js:200 | partly | crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P39 | Open in default viewer opens the shown PDF (compiled or reference). | index.html:3573 | partly | crates/app/src/comp.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window gives `OpenExternal`; wired in the app, only read in the code, not run |
+| P40 | F5 reloads what has the focus: PDF in front (`PDF reloaded` / `Reloaded <name>` / `No PDF yet — compile first`), file tree (`File tree reloaded`), image or PDF in the editor, text file from disk (`Reloaded changes from disk` / `File is up to date`). Nothing in the Claude panel; key repeat ignored. | index.html:3535, index.html:3530 | partly | crates/app/src/proj.rs | reloading the PDF: wired in the app, only read in the code, not run |
+| P41 | If the viewer cannot start, a banner names the path of the PDF. | index.html:3439 | partly | crates/pdfview/src/lib.rs | message in the pane with the path; not tested |
 
 ### Reference PDFs as tabs
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P42 | Other PDFs can be opened as tabs in the PDF pane: button (multi-select file dialog, starts in Documents), menu `Open another PDF…`, or dropping PDF files onto the pane (dashed outline while hovering). | index.html:3512, index.html:3561, electron/main.js:194 | missing | – | – |
-| P43 | Without a project: toast `Open a project first`. An already open file is only brought to the front. | index.html:3497 | missing | – | – |
-| P44 | The tab bar appears only when there is at least one reference PDF; first tab is always the project's own PDF (green dot), others show the name without `.pdf`, a square dot (grey or own colour), ✕ and the path as tooltip. | index.html:3457, index.html:307 | missing | – | – |
-| P45 | Click switches; ✕ or middle click closes (not the own PDF); closing the shown one returns to the own PDF. | index.html:3554, index.html:3555, index.html:3503 | missing | – | – |
-| P46 | A new build while another PDF is shown makes the green dot glow. | index.html:3450, index.html:310 | missing | – | – |
-| P47 | Download and own-window buttons are hidden while a reference PDF is shown. | index.html:3464 | missing | – | – |
-| P48 | Each tab has its own viewer with page, zoom and search; it is loaded only when first shown. | index.html:3469 | missing | – | – |
-| P49 | Reference PDFs, their order and page are remembered per project (saved on change and every 5 s) and restored, not loaded, on opening; the own PDF is shown first. Dropped files without a path are not remembered. | index.html:3509, index.html:3511, index.html:3556 | missing | – | – |
-| P50 | The shown reference PDF is checked every 2 s; when its file changed it is reloaded after 400 ms without message, page and zoom stay. | index.html:3546, index.html:3519 | missing | – | – |
-| P51 | Errors: `Could not read <name>` or `<name> could not be opened as a PDF`, the tab is closed. | index.html:3469 | missing | – | – |
-| P52 | No double-click jump in reference PDFs (no SyncTeX). | index.html:3469 | missing | – | – |
+| P42 | Other PDFs can be opened as tabs in the PDF pane: button (multi-select file dialog, starts in Documents), menu `Open another PDF…`, or dropping PDF files onto the pane (dashed outline while hovering). | index.html:3512, index.html:3561, electron/main.js:194 | partly | crates/app/src/comp.rs | `open_reference`: kittest reference_tabs; file dialog and dropping: wired in the app, only read in the code, not run |
+| P43 | Without a project: toast `Open a project first`. An already open file is only brought to the front. | index.html:3497 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs (no second tab); the toast without a project not tested |
+| P44 | The tab bar appears only when there is at least one reference PDF; first tab is always the project's own PDF (green dot), others show the name without `.pdf`, a square dot (grey or own colour), ✕ and the path as tooltip. | index.html:3457, index.html:307 | done | crates/pdfview/src/lib.rs | pictures pdf-forward-dark.png, pdf-reference.png beside the old ones |
+| P45 | Click switches; ✕ or middle click closes (not the own PDF); closing the shown one returns to the own PDF. | index.html:3554, index.html:3555, index.html:3503 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (click, middle click), smaller_rules (✕) |
+| P46 | A new build while another PDF is shown makes the green dot glow. | index.html:3450, index.html:310 | done | crates/pdfview/src/lib.rs | picture pdf-fresh.png |
+| P47 | Download and own-window buttons are hidden while a reference PDF is shown. | index.html:3464 | done | crates/pdfview/src/lib.rs | picture pdf-reference.png |
+| P48 | Each tab has its own viewer with page, zoom and search; it is loaded only when first shown. | index.html:3469 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs |
+| P49 | Reference PDFs, their order and page are remembered per project (saved on change and every 5 s) and restored, not loaded, on opening; the own PDF is shown first. Dropped files without a path are not remembered. | index.html:3509, index.html:3511, index.html:3556 | partly | crates/app/src/comp.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs (`references()` with page); saving and restoring: wired in the app, only read in the code, not run |
+| P50 | The shown reference PDF is checked every 2 s; when its file changed it is reloaded after 400 ms without message, page and zoom stay. | index.html:3546, index.html:3519 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs with a real file change |
+| P51 | Errors: `Could not read <name>` or `<name> could not be opened as a PDF`, the tab is closed. | index.html:3469 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs. New: `<name> is protected by a password` |
+| P52 | No double-click jump in reference PDFs (no SyncTeX). | index.html:3469 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules (double-click selects the word) |
 
 ### PDF in its own window
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | missing | – | – |
-| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | missing | – | – |
-| P55 | Its toolbar: name, zoom, `Fit width`, `Whole page`, page, search (Ctrl+F), `Recompile`, `Logs`, download, default viewer, `Back to main window`. | pdfwin.html:41 | missing | – | – |
-| P56 | `Whole page` fits a complete page (only in the own window). | pdfwin.html:43, viewer.js:137 | missing | – | – |
-| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | missing | – | – |
-| P58 | Search bar in the window works like in the pane (120 ms delay, Enter/Shift+Enter, Esc, counter). | pdfwin.html:79 | missing | – | – |
-| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | missing | – | – |
-| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | missing | – | – |
-| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | missing | – | – |
-| P62 | Loading state: spinner with `Loading…`. | pdfwin.html:53 | missing | – | – |
+| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | partly | crates/app/src/panes.rs | wired in the app, only read in the code, not run |
+| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | partly | crates/app/src/panes.rs, crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P55 | Its toolbar: name, zoom, `Fit width`, `Whole page`, page, search (Ctrl+F), `Recompile`, `Logs`, download, default viewer, `Back to main window`. | pdfwin.html:41 | done | crates/pdfview/src/lib.rs | picture pdf-window.png beside the old one |
+| P56 | `Whole page` fits a complete page (only in the own window). | pdfwin.html:43, viewer.js:137 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window |
+| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | partly | crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P58 | Search bar in the window works like in the pane (120 ms delay, Enter/Shift+Enter, Esc, counter). | pdfwin.html:79 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (Ctrl+F); same code as the pane |
+| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | partly | crates/app/src/comp.rs, crates/app/src/panes.rs | wired in the app, only read in the code, not run |
+| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | missing | – | not looked into; belongs to the app |
+| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | partly | crates/pdfview/src/lib.rs | colours are read from the theme in every frame; not tried in a second window |
+| P62 | Loading state: spinner with `Loading…`. | pdfwin.html:53 | done | crates/pdfview/src/lib.rs | written, not photographed |
 
 ## Projects, templates, import, dialogs, settings, updates UI
 
@@ -943,124 +945,124 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D01 | A project is any folder with a LaTeX document; nothing is copied. Main document from `.cortex.json` (or old `.galley.json`) if that file exists, else it is detected. | index.html:3760 | missing | – | – |
-| D02 | Folder missing: `Folder not found: <path>`; no document: `No LaTeX document (\documentclass) found in that folder`; nothing opens. | index.html:3878 | missing | – | – |
+| D01 | A project is any folder with a LaTeX document; nothing is copied. Main document from `.cortex.json` (or old `.galley.json`) if that file exists, else it is detected. | index.html:3760 | done | project/src/analyze.rs `find_main` | `crates/project/tests/template.rs` and unit tests in project/src/analyze.rs |
+| D02 | Folder missing: `Folder not found: <path>`; no document: `No LaTeX document (\documentclass) found in that folder`; nothing opens. | index.html:3878 | partly | project/src/home.rs `open_project` | unit tests in project/src/home.rs; the toast is the app's |
 | D03 | Already open in another tab: that tab is activated instead (never open twice). | index.html:3885 | missing | – | – |
 | D04 | Order on opening: load tree → restore tabs → scan → if linked to Overleaf fetch and merge with the editor read-only → compile → start the Claude panel if visible → conflict dialog if a merge is open. | index.html:3905, index.html:3878 | missing | – | – |
 | D05 | Window/tab title: `<project> — Cortex`; project button tooltip `<path> (Ctrl+O)`. | index.html:3897 | missing | – | – |
-| D06 | Recent list: newest first, max 30, compared without case on Windows; last project is reopened on start. | index.html:3730, index.html:7009 | missing | – | – |
+| D06 | Recent list: newest first, max 30, compared without case on Windows; last project is reopened on start. | index.html:3730, index.html:7009 | partly | project/src/home.rs `add_recent` | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 | D07 | Closing saves all files, closes the PDF window, stops Claude, clears everything and shows Home (the projects dialog without tabs). | index.html:3860 | missing | – | – |
 | D08 | Closing an Overleaf project with changes not yet uploaded asks `Close “<name>”?` with number of changes: `Cancel`, `Close without syncing`, `Sync & close` (closes only when the sync succeeded) or `Resolve now` for open conflicts. | index.html:4820 | missing | – | – |
 | D09 | Quitting asks the same for every project with unsent changes. | index.html:4816 | missing | – | – |
 | D10 | Reset on project change: running compile killed, buffers, issues, PDF, tabs, format state cleared. | index.html:3851 | missing | – | – |
-| D11 | Project config `.cortex.json` in the project: `main`, `engine`, `lang`, `template`, `imported`, `created`; other keys are preserved. | index.html:3723 | missing | – | – |
+| D11 | Project config `.cortex.json` in the project: `main`, `engine`, `lang`, `template`, `imported`, `created`; other keys are preserved. | index.html:3723 | done | project/src/config.rs | unit tests in project/src/config.rs |
 
 ### Finding the main document and compiler
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D12 | Searched: `.tex` files up to 2 folders deep, skipping dot folders and `build out output node_modules _minted* auxil aux`. | index.html:3737 | missing | – | – |
-| D13 | `% !TEX root = …` in any file points to the main document (relative path resolved). | index.html:3767 | missing | – | – |
-| D14 | Otherwise best score among files with `\documentclass`: +100 with `\begin{document}`, −60 standalone, +3 per input/include/bibliography, +25 for usual names (main, thesis, bericht, report, paper, arbeit, …), −4 per path level. | index.html:3756 | missing | – | – |
-| D15 | Compiler detection order: `% !TEX program`, VS Code LaTeX Workshop recipe, `.latexmkrc` ($pdf_mode 5/4 or name), Lua packages/`\directlua` → LuaLaTeX, fontspec/unicode-math/polyglossia/xeCJK/xltxtra → XeLaTeX, else pdfLaTeX. | index.html:3765 | missing | – | – |
-| D16 | Origin label: VS Code (`.vscode/settings.json`), Texpad (`.texpadtmp`), Overleaf (`latexmkrc`). | index.html:3779 | missing | – | – |
+| D12 | Searched: `.tex` files up to 2 folders deep, skipping dot folders and `build out output node_modules _minted* auxil aux`. | index.html:3737 | done | project/src/analyze.rs | unit tests in project/src/analyze.rs |
+| D13 | `% !TEX root = …` in any file points to the main document (relative path resolved). | index.html:3767 | done | project/src/analyze.rs | unit tests in project/src/analyze.rs |
+| D14 | Otherwise best score among files with `\documentclass`: +100 with `\begin{document}`, −60 standalone, +3 per input/include/bibliography, +25 for usual names (main, thesis, bericht, report, paper, arbeit, …), −4 per path level. | index.html:3756 | done | project/src/analyze.rs | unit tests in project/src/analyze.rs |
+| D15 | Compiler detection order: `% !TEX program`, VS Code LaTeX Workshop recipe, `.latexmkrc` ($pdf_mode 5/4 or name), Lua packages/`\directlua` → LuaLaTeX, fontspec/unicode-math/polyglossia/xeCJK/xltxtra → XeLaTeX, else pdfLaTeX. | index.html:3765 | done | project/src/analyze.rs | unit tests in project/src/analyze.rs |
+| D16 | Origin label: VS Code (`.vscode/settings.json`), Texpad (`.texpadtmp`), Overleaf (`latexmkrc`). | index.html:3779 | partly | project/src/analyze.rs | unit tests in project/src/analyze.rs. Logic only; the visible part is the app's and not checked here. |
 
 ### Projects dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D17 | Dialog `Projects` (780 px): search field (focused, filters name and path), list of recent projects plus all folders of the default location; columns name, parent folder, last opened date/time. | index.html:4012 | missing | – | – |
-| D18 | Row: click opens; `Show in folder`; `Remove from this list (files stay)`. Missing folders are faded with `folder missing`; click says `That folder no longer exists`. | index.html:4012 | missing | – | – |
-| D19 | Empty texts: `No match.` / `No projects yet. Create one, or open an existing LaTeX folder.` | index.html:4025 | missing | – | – |
-| D20 | Buttons: `Close project` and `Cancel` (when a project is open), `Import…`, `Open existing project…`, `+ New project`. | index.html:4021 | missing | – | – |
-| D21 | `Open existing project…` opens the native folder dialog, starting in the parent of the current project, else the last location, else Home. | index.html:4038, index.html:3959 | missing | – | – |
-| D22 | Own folder browser (only when no native dialog exists): quick places, breadcrumb, folder list, `.tex` files, `+ New folder` inline field. Not reachable in the Windows app. | index.html:3958 | missing | – | – |
+| D17 | Dialog `Projects` (780 px): search field (focused, filters name and path), list of recent projects plus all folders of the default location; columns name, parent folder, last opened date/time. | index.html:4012 | partly | dialogs/src/projects.rs, project/src/home.rs `project_list` | Linux: tests/projects.rs `projects`, screenshots compared with the old app. Search field about 36 instead of 42 px high. The app does not use it yet. |
+| D18 | Row: click opens; `Show in folder`; `Remove from this list (files stay)`. Missing folders are faded with `folder missing`; click says `That folder no longer exists`. | index.html:4012 | partly | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). The app does not use it yet. |
+| D19 | Empty texts: `No match.` / `No projects yet. Create one, or open an existing LaTeX folder.` | index.html:4025 | partly | dialogs/src/projects.rs | code only, no test. The app does not use it yet. |
+| D20 | Buttons: `Close project` and `Cancel` (when a project is open), `Import…`, `Open existing project…`, `+ New project`. | index.html:4021 | partly | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). The app does not use it yet. |
+| D21 | `Open existing project…` opens the native folder dialog, starting in the parent of the current project, else the last location, else Home. | index.html:4038, index.html:3959 | partly | dialogs/src/projects.rs, sys.rs (rfd) | Linux: tests/projects.rs `projects` with a stand-in for the Windows dialog; the real dialog and its start folder were not tried. The app does not use it yet. |
+| D22 | Own folder browser (only when no native dialog exists): quick places, breadcrumb, folder list, `.tex` files, `+ New folder` inline field. Not reachable in the Windows app. | index.html:3958 | missing | – | not built: it was never reachable in the Windows app |
 
 ### New project dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D23 | Fields: template (radio cards; `No template` plus every template folder), project name, location with `Browse…`, live line `Will be created at: <path>`. | index.html:4049 | missing | – | – |
-| D24 | Last used template and location are preselected (`lastTpl`, `lastLoc`, else default location). | index.html:4056 | missing | – | – |
-| D25 | Folder name: characters `\ / : * ? " < > \|` removed, spaces → `-`, leading dots and trailing dots/spaces removed; empty name uses the title, else `Give the project a name`. | index.html:4110 | missing | – | – |
-| D26 | Existing folder: `A folder with that name already exists there`; missing location: dialog `Create location?`. | index.html:4116, index.html:4114 | missing | – | – |
-| D27 | Template fields: Cover page — Header (large), Header (small), Info block (4 rows); Title — Type of document, Title, Subtitle; Author & supervision — Author, Line under the author, Supervisor label/name, Date label/date; Other — Place. Hidden for `No template`. | index.html:4042 | missing | – | – |
-| D28 | Fields are prefilled from the template's initial values, then from the values used last with that template; Title, Subtitle and Date are never remembered. | index.html:4048, index.html:4082 | missing | – | – |
-| D29 | Supervisor and Date have a checkbox: it follows the text (text → on, empty → off); ticked while empty writes a red `XXXXXXXXX` placeholder, unticked removes the line (field at 45 % opacity). | index.html:4077, index.html:4129 | missing | – | – |
-| D30 | Document language Deutsch/English; citation style IEEE, Numeric, Author–year, Alphabetic (only with template); both prefilled from the template. | index.html:4070 | missing | – | – |
-| D31 | Without template: `main.tex` with `\documentclass[11pt,a4paper]{article}` (plus ngerman babel for Deutsch), `.gitignore` with `build/`, `.cortex.json`. | index.html:4120 | missing | – | – |
-| D32 | While creating the button says `Creating…` and is disabled; afterwards the project opens and compiles. Errors: `Could not create project: …`. | index.html:4135 | missing | – | – |
-| D33 | No templates found: hint names the folder `~/Cortex/Vorlagen`. | index.html:4103 | missing | – | – |
+| D23 | Fields: template (radio cards; `No template` plus every template folder), project name, location with `Browse…`, live line `Will be created at: <path>`. | index.html:4049 | partly | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`, `small_window`, screenshots compared. The app does not use it yet. |
+| D24 | Last used template and location are preselected (`lastTpl`, `lastLoc`, else default location). | index.html:4056 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project` (location). The app does not use it yet. |
+| D25 | Folder name: characters `\ / : * ? " < > \|` removed, spaces → `-`, leading dots and trailing dots/spaces removed; empty name uses the title, else `Give the project a name`. | index.html:4110 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
+| D26 | Existing folder: `A folder with that name already exists there`; missing location: dialog `Create location?`. | index.html:4116, index.html:4114 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
+| D27 | Template fields: Cover page — Header (large), Header (small), Info block (4 rows); Title — Type of document, Title, Subtitle; Author & supervision — Author, Line under the author, Supervisor label/name, Date label/date; Other — Place. Hidden for `No template`. | index.html:4042 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
+| D28 | Fields are prefilled from the template's initial values, then from the values used last with that template; Title, Subtitle and Date are never remembered. | index.html:4048, index.html:4082 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
+| D29 | Supervisor and Date have a checkbox: it follows the text (text → on, empty → off); ticked while empty writes a red `XXXXXXXXX` placeholder, unticked removes the line (field at 45 % opacity). | index.html:4077, index.html:4129 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
+| D30 | Document language Deutsch/English; citation style IEEE, Numeric, Author–year, Alphabetic (only with template); both prefilled from the template. | index.html:4070 | partly | dialogs/src/new_project.rs, project/src/templates.rs | unit tests in project/src/templates.rs; Linux: tests/projects.rs `new_project` fills only one cover field; the rest seen in screenshots. The app does not use it yet. |
+| D31 | Without template: `main.tex` with `\documentclass[11pt,a4paper]{article}` (plus ngerman babel for Deutsch), `.gitignore` with `build/`, `.cortex.json`. | index.html:4120 | partly | dialogs/src/new_project.rs, project/src/templates.rs | Linux: tests/projects.rs `new_project`, `new_empty_project_exists_already`; unit tests in project/src/templates.rs. The app does not use it yet. |
+| D32 | While creating the button says `Creating…` and is disabled; afterwards the project opens and compiles. Errors: `Could not create project: …`. | index.html:4135 | partly | dialogs/src/new_project.rs | Linux: tests/projects.rs `new_project` (returns the new folder). `Creating…` and the error text not tested; opening and compiling is the app's. The app does not use it yet. |
+| D33 | No templates found: hint names the folder `~/Cortex/Vorlagen`. | index.html:4103 | partly | dialogs/src/new_project.rs | code only, no test; names `~/RustyCortex/Vorlagen`. The app does not use it yet. |
 
 ### Templates
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D34 | Templates live in `~/Cortex/Vorlagen/<name>/template.json`; folders starting with `_` or `.` are not listed; order `Cortex`, `Faraz`, then by label. | index.html:3684 | missing | – | – |
-| D35 | A project = files of the base folder (`_basis`) plus the template's own files on top (only those in `overrides` if given); `template.json`, `original/`, `.svg` are not copied. | index.html:3705 | missing | – | – |
-| D36 | Values: template settings, then initial values, then user input. Placeholders are replaced only in `.tex/.bib`, all else is copied byte for byte. | index.html:3705 | missing | – | – |
-| D37 | `<<KEY>>` is replaced by the value, `<<KEY\|default>>` by the default when empty; a line whose placeholders without default (except `*_LABEL`) are all empty is removed. | index.html:3672 | missing | – | – |
-| D38 | Values without a backslash are made LaTeX-safe (`& % $ # _ { } ~ ^`), with a backslash inserted as written; INFO lines are joined with ` \\ `; LANG, CITESTYLE, FONTSIZE are inserted raw. | index.html:3666, index.html:3665 | missing | – | – |
-| D39 | `.gitignore` with `build/` is added if the template has none; `.cortex.json` stores main, template, language, date. | index.html:3720 | missing | – | – |
+| D34 | Templates live in `~/Cortex/Vorlagen/<name>/template.json`; folders starting with `_` or `.` are not listed; order `Cortex`, `Faraz`, then by label. | index.html:3684 | done | project/src/templates.rs `load_templates` | unit tests in project/src/templates.rs. Folder is `~/RustyCortex/Vorlagen`; the user's own template keeps the second place through its label |
+| D35 | A project = files of the base folder (`_basis`) plus the template's own files on top (only those in `overrides` if given); `template.json`, `original/`, `.svg` are not copied. | index.html:3705 | done | project/src/templates.rs `create_project` | `crates/project/tests/template.rs`: compiles with pdfLaTeX without errors |
+| D36 | Values: template settings, then initial values, then user input. Placeholders are replaced only in `.tex/.bib`, all else is copied byte for byte. | index.html:3705 | done | project/src/templates.rs `render` | `crates/project/tests/template.rs`: same files as `render_template.py`; unit tests in project/src/templates.rs |
+| D37 | `<<KEY>>` is replaced by the value, `<<KEY\|default>>` by the default when empty; a line whose placeholders without default (except `*_LABEL`) are all empty is removed. | index.html:3672 | done | project/src/templates.rs `render` | `crates/project/tests/template.rs`: same files as `render_template.py`; unit tests in project/src/templates.rs |
+| D38 | Values without a backslash are made LaTeX-safe (`& % $ # _ { } ~ ^`), with a backslash inserted as written; INFO lines are joined with ` \\ `; LANG, CITESTYLE, FONTSIZE are inserted raw. | index.html:3666, index.html:3665 | done | project/src/templates.rs `render` | `crates/project/tests/template.rs`: same files as `render_template.py`; unit tests in project/src/templates.rs |
+| D39 | `.gitignore` with `build/` is added if the template has none; `.cortex.json` stores main, template, language, date. | index.html:3720 | done | project/src/templates.rs `create_project` | unit tests in project/src/templates.rs |
 
 ### Import
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | missing | – | – |
-| D41 | Zip: choose file, then target folder; unpacked into `<zip name>` (`-2`, `-3` … if it exists) with Windows `tar.exe` (120 s); a single top-level folder is used directly. Toasts `Unpacking…`, `Could not unpack the .zip: …`. | index.html:3809 | missing | – | – |
-| D42 | Review step: main document (list of all candidates), compiler (`Detected: … (reason)`), option to move old build files in the project root to the Recycle Bin (off), note on what is added. | index.html:3828 | missing | – | – |
-| D43 | `Import & open` writes main, engine, source and date to `.cortex.json`, adds `build/` to an existing `.gitignore`, opens and compiles; toast `Imported — compiling with <engine>`. | index.html:3840 | missing | – | – |
-| D44 | No document found: `No LaTeX document (\documentclass … \begin{document}) found in <path>`, back to the import dialog. | index.html:3830 | missing | – | – |
+| D40 | Dialog `Import project` with three cards: project folder (opened in place), Overleaf .zip, Overleaf project kept in sync (opens the clone dialog). | index.html:3797 | partly | dialogs/src/import.rs | Linux: tests/projects.rs `import_folder_and_zip`, screenshots compared. Drawn icons instead of emoji. The app does not use it yet. |
+| D41 | Zip: choose file, then target folder; unpacked into `<zip name>` (`-2`, `-3` … if it exists) with Windows `tar.exe` (120 s); a single top-level folder is used directly. Toasts `Unpacking…`, `Could not unpack the .zip: …`. | index.html:3809 | partly | dialogs/src/import.rs, project/src/import.rs `unpack_zip` | Linux: tests/projects.rs `import_folder_and_zip` with a small zip; unit tests in project/src/import.rs. Unpacked in Rust instead of `tar.exe`. The app does not use it yet. |
+| D42 | Review step: main document (list of all candidates), compiler (`Detected: … (reason)`), option to move old build files in the project root to the Recycle Bin (off), note on what is added. | index.html:3828 | partly | dialogs/src/import.rs, project/src/analyze.rs | Linux: tests/projects.rs `import_folder_and_zip`. Moving old build files to the Recycle Bin was not tried. The app does not use it yet. |
+| D43 | `Import & open` writes main, engine, source and date to `.cortex.json`, adds `build/` to an existing `.gitignore`, opens and compiles; toast `Imported — compiling with <engine>`. | index.html:3840 | partly | dialogs/src/import.rs, project/src/import.rs `finish_import` | Linux: tests/projects.rs `import_folder_and_zip`. No `build/` line in `.gitignore`: the build folder is outside the project, the text says so. Compiling is the app's. The app does not use it yet. |
+| D44 | No document found: `No LaTeX document (\documentclass … \begin{document}) found in <path>`, back to the import dialog. | index.html:3830 | partly | dialogs/src/import.rs, project/src/import.rs `no_document` | Linux: tests/projects.rs `import_folder_and_zip`. The app does not use it yet. |
 
 ### Dialog behaviour
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D45 | Two dialog layers: the second (questions, confirmations, dictionary) lies above the first. Backdrop 45 % dark with 6 px blur; width 560/780/940 px, max 90 % of the height, radius 20 px. | index.html:3932, index.html:523 | missing | – | – |
-| D46 | Opening: spring pop (0.26 s); closing: 0.2 s fade of a copy, the app is usable at once; none with reduced motion. | index.html:3925, index.html:652 | missing | – | – |
-| D47 | Click on the backdrop closes (first layer only if a project is open); Esc closes the first layer. In Settings both mean Cancel. | index.html:3938, index.html:3939, index.html:4321 | missing | – | – |
-| D48 | Esc with a second-layer dialog open: closes it only in input questions; other second-layer dialogs stay open (in the Home dialog host it closes). | index.html:4321, index.html:3941 | missing | – | – |
-| D49 | Text question: field focused and selected, Enter = OK, Esc = Cancel, empty = Cancel. | index.html:3941 | missing | – | – |
-| D50 | Confirmation: OK button has the focus (Enter confirms). | index.html:3950 | missing | – | – |
+| D45 | Two dialog layers: the second (questions, confirmations, dictionary) lies above the first. Backdrop 45 % dark with 6 px blur; width 560/780/940 px, max 90 % of the height, radius 20 px. | index.html:3932, index.html:523 | partly | dialogs/src/frame.rs | screenshots compared, dark and light. The backdrop is dark but not blurred. The app does not use it yet. |
+| D46 | Opening: spring pop (0.26 s); closing: 0.2 s fade of a copy, the app is usable at once; none with reduced motion. | index.html:3925, index.html:652 | partly | dialogs/src/frame.rs | code only, the movement was not looked at. The app does not use it yet. |
+| D47 | Click on the backdrop closes (first layer only if a project is open); Esc closes the first layer. In Settings both mean Cancel. | index.html:3938, index.html:3939, index.html:4321 | partly | dialogs/src/frame.rs | Linux: tests/ask.rs, tests/settings.rs, tests/projects.rs (Esc; backdrop only for the question). The app does not use it yet. |
+| D48 | Esc with a second-layer dialog open: closes it only in input questions; other second-layer dialogs stay open (in the Home dialog host it closes). | index.html:4321, index.html:3941 | partly | dialogs/src/frame.rs | Linux: tests/settings.rs `dictionary`. Differs: Esc closes every upper dialog, in a confirmation it means Cancel. The app does not use it yet. |
+| D49 | Text question: field focused and selected, Enter = OK, Esc = Cancel, empty = Cancel. | index.html:3941 | partly | dialogs/src/ask.rs `Ask` | Linux: tests/ask.rs `rename`. The app does not use it yet. |
+| D50 | Confirmation: OK button has the focus (Enter confirms). | index.html:3950 | partly | dialogs/src/ask.rs `Confirm` | Linux: tests/ask.rs `confirm` clicks the button; Enter not tested. The app does not use it yet. |
 | D51 | Toast: bottom centre, 2.4 s, one at a time (a new one replaces the old). | index.html:875, index.html:561 | missing | – | – |
 
 ### Settings dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D52 | Opened with Ctrl+, , the gear button or menus; 940 px wide with a vertical tab list: Appearance, Editor, Compiling, Overleaf, Updates, Projects; the last tab is remembered until the app closes. | index.html:4197, index.html:4180 | missing | – | – |
-| D53 | Appearance changes apply live to all project tabs; `Cancel`, Esc and backdrop restore mode, styles, scheme and font size. Everything else is applied with `Save`. | index.html:4199, index.html:4267 | missing | – | – |
-| D54 | `Save` stores everything, resets the format state, rescans and recompiles the open project; other tabs refresh what depends on settings. | index.html:4268 | missing | – | – |
+| D52 | Opened with Ctrl+, , the gear button or menus; 940 px wide with a vertical tab list: Appearance, Editor, Compiling, Overleaf, Updates, Projects; the last tab is remembered until the app closes. | index.html:4197, index.html:4180 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `pictures`, screenshots of all tabs compared. The shortcut and remembering the tab are the app's. The app does not use it yet. |
+| D53 | Appearance changes apply live to all project tabs; `Cancel`, Esc and backdrop restore mode, styles, scheme and font size. Everything else is applied with `Save`. | index.html:4199, index.html:4267 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`. The app does not use it yet. |
+| D54 | `Save` stores everything, resets the format state, rescans and recompiles the open project; other tabs refresh what depends on settings. | index.html:4268 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. Rescan and compile are the app's. The app does not use it yet. |
 | D55 | Settings are kept in `~/Cortex/settings.json` (JSON, one object shared by all tabs). | index.html:888 | missing | – | – |
-| D56 | Appearance · Mode `theme`: Dark, Light, Match Windows; default `dark`. With Match Windows the look follows the system live. | index.html:4203, uitheme.js:46 | missing | – | – |
-| D57 | Appearance · Dark style `uiDark`: slate (default), jade, ember, rose, graphite, as cards with preview, name and description. | uitheme.js:4, index.html:4200 | missing | – | – |
-| D58 | Appearance · Light style `uiLight`: stone (default), mist, linen, daylight. | uitheme.js:9 | missing | – | – |
-| D59 | Clicking a dark style while the mode is Light switches the mode to Dark and the other way round; not with Match Windows. | index.html:4256 | missing | – | – |
+| D56 | Appearance · Mode `theme`: Dark, Light, Match Windows; default `dark`. With Match Windows the look follows the system live. | index.html:4203, uitheme.js:46 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
+| D57 | Appearance · Dark style `uiDark`: slate (default), jade, ember, rose, graphite, as cards with preview, name and description. | uitheme.js:4, index.html:4200 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
+| D58 | Appearance · Light style `uiLight`: stone (default), mist, linen, daylight. | uitheme.js:9 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
+| D59 | Clicking a dark style while the mode is Light switches the mode to Dark and the other way round; not with Match Windows. | index.html:4256 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. Following the system live is the app's. The app does not use it yet. |
 | D60 | Style colours (background, panel, ink, accent, error, warning, ok, shadows …) are defined per style. | theme.css:68, theme.css:105 | missing | – | – |
-| D61 | Appearance · Editor colour scheme `edScheme`: cortex (default), calm, github, dracula, monokai, solarized, nord, mono, each with dark and light colours; dracula, monokai, solarized (dark) and solarized (light) bring their own editor background. | uitheme.js:15, index.html:4207 | missing | – | – |
-| D62 | Appearance · Editor font size `edFont`: 11–20 px, step 0.5, default 13.5; line height 1.6. | index.html:4208 | missing | – | – |
-| D63 | Appearance: live preview of LaTeX source in the chosen scheme. | index.html:4210 | missing | – | – |
-| D64 | Editor · LaTeX autocomplete `ac`: default on. | index.html:4216 | missing | – | – |
-| D65 | Editor · Word suggestions while typing `words`: default on. | index.html:4217 | missing | – | – |
-| D66 | Editor · Autocorrect `autocorrect`: default on; also toggled by the language chip in the footer. | index.html:4218 | missing | – | – |
-| D67 | Editor · Capitalise German nouns `nouns`: default on. | index.html:4219 | missing | – | – |
-| D68 | Editor · Underline unknown words `spell`: default on. | index.html:4220 | missing | – | – |
-| D69 | Editor · Color bracket pairs `brackets`: default on. | index.html:4221 | missing | – | – |
-| D70 | Editor · Dictionary language `dictLang`: auto (from document, default), de, en. | index.html:4223 | missing | – | – |
-| D71 | Editor · `My dictionary… (N)` opens the dictionary dialog. | index.html:4224 | missing | – | – |
-| D72 | Editor · Indent width `tabSize`: 4 (default) or 2 spaces. | index.html:4225 | missing | – | – |
-| D73 | Compiling · Compile mode `mode`: fast (default) or latexmk. | index.html:4229 | missing | – | – |
-| D74 | Compiling · Default compiler `engine`: pdflatex (default), xelatex, lualatex. | index.html:4230 | missing | – | – |
-| D75 | Compiling · Compiler for the open project: `Same as default` (default) or one of the three; stored in `.cortex.json`, only shown with a project. | index.html:4231 | missing | – | – |
-| D76 | Compiling · Auto-compile delay `delay`: 200–3000 ms, step 100, default 400. | index.html:4232 | missing | – | – |
-| D77 | Compiling · TeX bin folder `texbin`: default empty; placeholder `C:\texlive\2026\bin\windows`. | index.html:4233 | missing | – | – |
-| D78 | Compiling · Show build folder in file tree `showBuild`: default off. | index.html:4235 | missing | – | – |
-| D79 | Overleaf · Git token: status text, `Enter token…`, `Remove`; stored encrypted with the Windows account. | index.html:4237 | missing | – | – |
-| D80 | Overleaf · Show Overleaf comments and changes in the editor `olShow`: default on. | index.html:4238, index.html:6008 | missing | – | – |
-| D81 | Overleaf · account: `Sign in…` / `Sign out` with status. | index.html:4240 | missing | – | – |
-| D82 | Projects · Default location for new projects `root`: default `~/Cortex/Projects`; empty input returns to the default. | index.html:4244 | missing | – | – |
-| D83 | Projects · TeX installation: `Check installation` lists ✓/✗ with version for pdflatex, mylatexformat, biber, latexmk, synctex. It takes over the TeX bin folder at once, even without Save. | index.html:4263, index.html:4292 | missing | – | – |
+| D61 | Appearance · Editor colour scheme `edScheme`: cortex (default), calm, github, dracula, monokai, solarized, nord, mono, each with dark and light colours; dracula, monokai, solarized (dark) and solarized (light) bring their own editor background. | uitheme.js:15, index.html:4207 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
+| D62 | Appearance · Editor font size `edFont`: 11–20 px, step 0.5, default 13.5; line height 1.6. | index.html:4208 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
+| D63 | Appearance: live preview of LaTeX source in the chosen scheme. | index.html:4210 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
+| D64 | Editor · LaTeX autocomplete `ac`: default on. | index.html:4216 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D65 | Editor · Word suggestions while typing `words`: default on. | index.html:4217 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D66 | Editor · Autocorrect `autocorrect`: default on; also toggled by the language chip in the footer. | index.html:4218 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D67 | Editor · Capitalise German nouns `nouns`: default on. | index.html:4219 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D68 | Editor · Underline unknown words `spell`: default on. | index.html:4220 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D69 | Editor · Color bracket pairs `brackets`: default on. | index.html:4221 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D70 | Editor · Dictionary language `dictLang`: auto (from document, default), de, en. | index.html:4223 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D71 | Editor · `My dictionary… (N)` opens the dictionary dialog. | index.html:4224 | partly | dialogs/src/settings.rs, dictionary.rs | Linux: tests/settings.rs `pictures`. The app does not use it yet. |
+| D72 | Editor · Indent width `tabSize`: 4 (default) or 2 spaces. | index.html:4225 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs (`save_takes_the_form`: Autocorrect and brackets), others seen in screenshots only. Checkboxes stand one per row. The app does not use it yet. |
+| D73 | Compiling · Compile mode `mode`: fast (default) or latexmk. | index.html:4229 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
+| D74 | Compiling · Default compiler `engine`: pdflatex (default), xelatex, lualatex. | index.html:4230 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`. Writing `.cortex.json` is the app's. The app does not use it yet. |
+| D75 | Compiling · Compiler for the open project: `Same as default` (default) or one of the three; stored in `.cortex.json`, only shown with a project. | index.html:4231 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `choices_in_lists`. Writing `.cortex.json` is the app's. The app does not use it yet. |
+| D76 | Compiling · Auto-compile delay `delay`: 200–3000 ms, step 100, default 400. | index.html:4232 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. The app does not use it yet. |
+| D77 | Compiling · TeX bin folder `texbin`: default empty; placeholder `C:\texlive\2026\bin\windows`. | index.html:4233 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested. The app does not use it yet. |
+| D78 | Compiling · Show build folder in file tree `showBuild`: default off. | index.html:4235 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `save_takes_the_form`. The app does not use it yet. |
+| D79 | Overleaf · Git token: status text, `Enter token…`, `Remove`; stored encrypted with the Windows account. | index.html:4237 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. The app does not use it yet. |
+| D80 | Overleaf · Show Overleaf comments and changes in the editor `olShow`: default on. | index.html:4238, index.html:6008 | partly | dialogs/src/settings.rs | screenshot only. The app does not use it yet. |
+| D81 | Overleaf · account: `Sign in…` / `Sign out` with status. | index.html:4240 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. The app does not use it yet. |
+| D82 | Projects · Default location for new projects `root`: default `~/Cortex/Projects`; empty input returns to the default. | index.html:4244 | partly | dialogs/src/settings.rs | screenshot only; default is `~/RustyCortex/Projects`. The app does not use it yet. |
+| D83 | Projects · TeX installation: `Check installation` lists ✓/✗ with version for pdflatex, mylatexformat, biber, latexmk, synctex. It takes over the TeX bin folder at once, even without Save. | index.html:4263, index.html:4292 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools` (check runs and reports); not tried on Windows. The app does not use it yet. |
 | D84 | Settings without a control: `auto` (on, top bar), `fastFiles` (on), `figW` (80), `splitSide` ({hidden:false, w:240}), `layouts`, `edTabs`, `pdfRefs`, `tabColors`, `tplValues`, `lastTpl`, `lastLoc`, `recent`, `last`, `claudeOpen`, `cpMode` (acceptEdits), `cpModel`, `cpEffort`, `olMode`, `tabs`, `activeTab`, `splitW`, `cfgVer`. | index.html:883, index.html:4469, index.html:3261 | missing | – | – |
 | D85 | Missing settings get their default on start; invalid settings file is ignored. | index.html:6967 | missing | – | – |
 | D86 | Old data is migrated once: `~/Galley` → `~/Cortex` including paths, old default delay 600 → 400 ms. | index.html:6962, index.html:6970 | missing | – | – |
@@ -1069,19 +1071,19 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D87 | Shows the current version, one button and a status text; not available in non-Windows/portable builds (reason shown, button disabled). | index.html:4152, index.html:4140 | missing | – | – |
-| D88 | Button states: `Check for updates` / `Checking…` / `Check again` (`✓ Cortex is up to date.`) / `Download update` (`Version X is available (N MB).` or `(full installer)`) / `Downloading…` with percent and 4 px bar / `Restart & update` / `Try again` with red error text. | index.html:4146 | missing | – | – |
-| D89 | Check runs 10 s after start by itself; download only on click; restart only on click. | electron/main.js:94, index.html:4152 | missing | – | – |
-| D90 | Toasts when Settings are not open: `Cortex X is available — Settings → Updates` and `Cortex X is ready — restart in Settings → Updates`, once per window. | index.html:4168 | missing | – | – |
-| D91 | Before the restart the files of all project tabs are saved. | index.html:4162 | missing | – | – |
+| D87 | Shows the current version, one button and a status text; not available in non-Windows/portable builds (reason shown, button disabled). | index.html:4152, index.html:4140 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer. The app does not use it yet. |
+| D88 | Button states: `Check for updates` / `Checking…` / `Check again` (`✓ Cortex is up to date.`) / `Download update` (`Version X is available (N MB).` or `(full installer)`) / `Downloading…` with percent and 4 px bar / `Restart & update` / `Try again` with red error text. | index.html:4146 | partly | update/src/lib.rs, dialogs/src/settings.rs | Linux: update/src/lib.rs unit tests with a made-up server, no network; tests/settings.rs `overleaf_updates_tools`. Only own releases (`rusty-v…` with checksum) count, there are none yet; always the full installer. The app does not use it yet. |
+| D89 | Check runs 10 s after start by itself; download only on click; restart only on click. | electron/main.js:94, index.html:4152 | partly | update/src/lib.rs `quiet_check`, `install` | Linux: update/src/lib.rs unit tests with a made-up server, no network; the installer start through `install` was never run on Windows; the 10 s wait is the app's. The app does not use it yet. |
+| D90 | Toasts when Settings are not open: `Cortex X is available — Settings → Updates` and `Cortex X is ready — restart in Settings → Updates`, once per window. | index.html:4168 | partly | update/src/lib.rs `poll` | Linux: update/src/lib.rs unit tests with a made-up server, no network; showing the toast is the app's. The app does not use it yet. |
+| D91 | Before the restart the files of all project tabs are saved. | index.html:4162 | partly | dialogs/src/settings.rs `SettingsEvent::InstallUpdate` | only reported; saving all files is the app's and not built yet |
 
 ### My dictionary dialog
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D92 | Add field (Enter or `Add`; several words separated by space, comma or semicolon), search field, words as chips with ✕ to remove, sorted; `No words yet.` when empty. Changes are saved immediately. | index.html:4278 | missing | – | – |
+| D92 | Add field (Enter or `Add`; several words separated by space, comma or semicolon), search field, words as chips with ✕ to remove, sorted; `No words yet.` when empty. Changes are saved immediately. | index.html:4278 | partly | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. The app does not use it yet. |
 | D93 | Words are stored in lower case, one per line, in `~/Cortex/dictionary.txt`; never underlined or autocorrected and offered as suggestions. | index.html:2094, index.html:2095 | missing | – | – |
-| D94 | `Done` closes and updates the counter in Settings. Also reachable from the general context menu. | index.html:4289 | missing | – | – |
+| D94 | `Done` closes and updates the counter in Settings. Also reachable from the general context menu. | index.html:4289 | partly | dialogs/src/dictionary.rs | Linux: tests/settings.rs `dictionary`, screenshots compared; search and empty text not tested. The app does not use it yet. |
 
 ### Start
 

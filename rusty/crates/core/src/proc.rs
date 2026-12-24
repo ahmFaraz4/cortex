@@ -13,7 +13,9 @@ pub fn kill_tree(pid: u32) {
     #[cfg(windows)]
     { let _ = quiet(Command::new("taskkill")).args(["/pid", &pid.to_string(), "/T", "/F"]).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
     #[cfg(not(windows))]
-    { let _ = Command::new("kill").args(["-9", &format!("-{pid}")]).stderr(Stdio::null()).status(); }
+    // The system call, not the program `kill`: some versions read `-9 -<pid>` as an option and hit other processes. Every child
+    // started here leads its own group (`quiet`); 0 and 1 would mean our own group and everybody.
+    { if let Ok(p) = i32::try_from(pid) && p > 1 { unsafe { libc::killpg(p, libc::SIGKILL); } } }
 }
 /// Hides the console window on Windows; own process group elsewhere (for `kill_tree`).
 pub fn quiet(mut c: Command) -> Command {
@@ -97,9 +99,10 @@ mod tests {
     fn runs_and_streams() { let mut n = 0; let o = Cmd::new("sh").args(["-c", "echo a; echo b >&2; exit 3"]).run_with(&Killer::default(), |_| n += 1); assert_eq!(o.code, 3); assert!(o.out.contains('a') && o.err == "b\n" && n > 0); }
     #[test]
     fn timeout_and_kill() {
-        assert_eq!(Cmd::new("sleep").arg("5").timeout(Duration::from_millis(200)).run().code, -2);
+        let t = Instant::now(); assert_eq!(Cmd::new("sleep").arg("5").timeout(Duration::from_millis(200)).run().code, -2); assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
         let k = Killer::default(); let k2 = k.clone(); std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(100)); k2.kill() });
-        assert_eq!(Cmd::new("sh").args(["-c", "sleep 5"]).run_with(&k, |_| {}).code, -3);
+        // the child of the shell has to end too: it keeps the output open, so the run would last its full 5 s
+        let t = Instant::now(); assert_eq!(Cmd::new("sh").args(["-c", "sleep 5; true"]).run_with(&k, |_| {}).code, -3); assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
     }
     #[test]
     fn missing_program() { assert_eq!(Cmd::new("no-such-program-x").run().code, -1); }

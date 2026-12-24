@@ -17,7 +17,7 @@ Note for rustyCortex: the output folder `build` is fixed in the commands below; 
 | C09 | Only one run at a time: a request during a run is remembered and starts one more run 30 ms after the current one; if Auto is on and the user is typing, the normal delay is used. The remembered run is never a clean build. | index.html:3225, index.html:3351 | done | tex/src/compile.rs `Compiler` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run (started by itself; with `set_typing` reported as `rerun`). |
 | C10 | A pending request stops further passes of the running compile. | index.html:3301 | done | tex/src/compile.rs `fast` | `crates/tex/tests/compile.rs` (real TeX, on Linux and on the Windows runner): requests_during_a_run |
 | C11 | No compile while an Overleaf merge is unresolved: status `Overleaf: resolve conflicts first`. | index.html:3223 | missing | – | – |
-| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | partly | tex/src/compile.rs `Compiler::cancel` | NOT confirmed: on Linux an endless pdflatex went on for 110 s after `cancel()`, cause not found (suspect `rc_core::proc::kill_tree`); test cancel_stops_an_endless_loop is `#[ignore]`d. Windows uses `taskkill` and was not tried |
+| C12 | Opening another project kills the running TeX process and discards its results. | index.html:3853, index.html:3228 | partly | tex/src/compile.rs `Compiler::cancel` | Linux: tests/compile.rs `cancel_stops_an_endless_loop` (endless pdflatex ends within ms, nothing stays behind); Windows by CI. The call on a project switch is the app's |
 
 ### Engine and commands
 

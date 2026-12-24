@@ -159,10 +159,8 @@ fn other_engines() {
     assert_eq!(state(&d), before);
 }
 
-/// Not run yet since it hung on Linux: `cancel()` there runs `kill -9 -<pid>` (rc_core::proc) and TeX went on. Needs a look at
-/// `kill_tree` first, else an endless pdflatex stays behind. On Windows `taskkill` is used.
+/// An endless TeX loop has to end at once, without a pdflatex staying behind.
 #[test]
-#[ignore = "cancel() did not stop TeX on Linux, see rc_core::proc::kill_tree"]
 fn cancel_stops_an_endless_loop() {
     if !has("pdflatex") { return; }
     let d = project("endlos", &[("main.tex", "\\documentclass{article}\n\\begin{document}\n\\def\\x{\\x}\\x\n\\end{document}\n")]); let mut c = compiler();
