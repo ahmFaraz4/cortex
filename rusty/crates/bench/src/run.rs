@@ -128,11 +128,12 @@ impl S<'_> {
     /// picture (≥ 99 % of the pixels), the first change, and the usual time between two looks.
     fn settle(&mut self, a: Area, t0: f64, base: Option<Vec<u32>>, quiet: f64, max: f64) -> R<(f64, Option<f64>, f64)> {
         let mut seen: Vec<(f64, Vec<u32>)> = vec![]; let mut first = None; let mut gaps = vec![]; let mut last = now(); let mut change = now();
-        let mut cur = base.unwrap_or_else(|| self.scr.take(a)); seen.push((now(), cur.clone()));
+        let acted = base.is_some(); let mut cur = base.unwrap_or_else(|| self.scr.take(a)); seen.push((now(), cur.clone()));
         loop {
             let n = now(); gaps.push(n - last); last = n;
             if let Some((t, p)) = self.scr.next(a) && t >= t0 && p != cur { if first.is_none() && find::changed(&p, &cur) > 2 { first = Some(t - t0); } cur = p; seen.push((t, cur.clone())); change = t; if seen.len() > 1500 { return Err("the picture never comes to rest".into()); } }
-            if n - change > quiet || n - t0 > max { break; }
+            // after an action (there is a picture from before it) a slow app gets the full time to show anything at all
+            if n - change > quiet && !(acted && first.is_none()) || n - t0 > max { break; }
             if self.child.try_wait().is_ok_and(|x| x.is_some()) { self.alive()?; }
         }
         let fin = cur; let limit = fin.len() / 100; let mut at = t0;
@@ -229,7 +230,7 @@ impl S<'_> {
         }
         let ms: Vec<f64> = self.out.samples.iter().filter(|s| s.phase == phase).map(|s| s.ms).collect();
         self.val(&format!("{phase}: median ms (this run)"), crate::stats::median(&ms)); if lost > 0 { self.note(format!("{phase}: {lost} keys not seen within 3 s")); }
-        if compile.is_some() { self.val("compiles while typing", ends as f64); } else { self.val(&format!("{phase}: CPU ms per key"), (self.cpu() - c0) / (typed + n) as f64); }
+        if compile.is_some() { self.val("compiles that ended while typing", ends as f64); let (a, b) = self.out.samples.iter().filter(|s| s.phase == phase).fold((0, 0), |x, s| (x.0 + (s.state == "tex") as i32, x.1 + 1)); self.val("keys typed while TeX ran %", a as f64 / b.max(1) as f64 * 100.0); } else { self.val(&format!("{phase}: CPU ms per key"), (self.cpu() - c0) / (typed + n) as f64); }
         Ok(())
     }
     fn gauss(&mut self) -> f64 { (0..12).map(|_| self.rng.f()).sum::<f64>() - 6.0 }
@@ -255,7 +256,7 @@ impl S<'_> {
         Ok(())
     }
     fn push2(&mut self, name: &str, size: &str, i: usize, first: Option<f64>, end: f64, gap: f64) {
-        let Some(f) = first else { return self.note(format!("{name} {i}: nothing changed")) };
+        let Some(f) = first else { return self.note(format!("{name} {i}: no change on the screen within the time limit (not counted)")) };
         for (p, ms) in [("first change", f), ("finished", end.max(f))] { self.out.samples.push(Sample { app: self.c.app.clone(), session: self.c.session, phase: format!("{name} {size}: {p}"), seq: i, ms, gap, state: "".into() }); }
     }
     fn quit(&mut self) {
