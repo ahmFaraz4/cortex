@@ -91,10 +91,10 @@ fn suggestions() {
         if new != was { let k = new.iter().zip(&was).position(|(a, b)| a != b).unwrap_or(new.len().min(was.len())); d.eq(format!("items {t}, first difference at {k}"), new.get(k..(k + 3).min(new.len())), was.get(k..(k + 3).min(was.len()))); } else { d.0 += 1; }
     }
     for a in arr(&G["accept"]) {
-        let t = st(&a["t"]); let (l, p) = doc(t); let Some(c) = last.get(t) else { continue };
+        let t = st(&a["t"]); let (l, p) = doc(t); let c = &last[t];
         let r = c.accept(us(&a["k"]), Doc { lines: &l, caret: p }, 4); d.eq(format!("accept {} of {t}", a["k"]), r.map(|r| (apply(&l, &r), r.reopen)), Some((st(&a["text"]).into(), a["reopen"].as_bool().unwrap())));
     }
-    d.done(1800);
+    d.done(1900);
 }
 #[test]
 fn picked_entry_stays() {
