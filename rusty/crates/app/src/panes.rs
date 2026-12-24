@@ -14,8 +14,7 @@ const COLORS: [(&str, &str); 7] = [("Blue", "#4f8cff"), ("Orange", "#f0883e"), (
 pub struct PaneState { /// time of the last change of the shown file
     pub shown_at: f64, /// scroll the tab row to the active tab
     pub to_tab: bool, /// the folded file panel is shown while the mouse is at the left edge
-    pub peek: bool, peek_off: Option<f64>, tab_x: f32, gut: Option<Gutter> }
-fn visible(p: Pane, pdf: bool) -> bool { match p { Pane::Side | Pane::Ed => true, Pane::Pv => pdf, _ => false } }
+    pub peek: bool, peek_off: Option<f64>, tab_x: f32, gut: Option<Gutter>, hint: Option<(String, rc_editor::Hint)> }
 /// Where the mouse is, also while files of another program are dragged over the window (then egui is not told).
 pub fn os_mouse(ctx: &Context) -> Option<Pos2> {
     #[cfg(windows)]
@@ -39,7 +38,7 @@ impl Proj {
         let mut u = ui.new_child(UiBuilder::new().id_salt(("proj", self.id)).max_rect(r)); let u = &mut u; u.set_clip_rect(r.intersect(u.clip_rect())); let t = th(u.ctx()); u.painter().rect_filled(r, 0.0, t.bg); let ctx = u.ctx().clone(); let id = self.id; let half = self.half.is_some();
         // files from another program over the window
         let (hov, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>())); let ext = if hov || !dropped.is_empty() { os_mouse(&ctx).filter(|_| self.dlg.is_none()) } else { None }; g.hover_files = ext; if hov { ctx.request_repaint_after_secs(0.05); } if dropped.is_empty() { g.hover_dir = None; }
-        let pdf = !self.pdf_win && !self.docked(); let vis = |p: Pane| visible(p, pdf); let s = layout::solve(&self.lay, &vis, r, half); let mut panes = s.panes.clone(); let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten()).filter(|_| ctx.layer_id_at(ctx.input(|i| i.pointer.interact_pos().unwrap_or_default())).is_none_or(|l| l == u.layer_id()));
+        let pdf = !self.pdf_win && !self.docked(); let vis = self.visible(); let s = layout::solve(&self.lay, &vis, r, half); let mut panes = s.panes.clone(); let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten()).filter(|_| ctx.layer_id_at(ctx.input(|i| i.pointer.interact_pos().unwrap_or_default())).is_none_or(|l| l == u.layer_id()));
         for x in &s.strips { self.strip_ui(u, x, &vis, g); } for x in &s.gutters { self.gutter(u, x, g); }
         for (p, x) in &s.panes { self.pane(u, *p, *x, ext, g); if press.is_some_and(|m| x.contains(m)) && self.last != *p { self.set_last(*p, g); ctx.request_repaint(); } }
         if pdf && let Some(x) = s.rect(Pane::Pv) { self.log_ui(u, x, g); } else if let Some(x) = s.rect(Pane::Ed) { self.log_ui(u, x, g); }
@@ -48,11 +47,13 @@ impl Proj {
         if !half { self.peek(u, r, ext, g); if self.ui.peek { panes.retain(|x| x.0 != Pane::Side); } }
         self.drag(u, r, &panes, g);
         let mine = match ext { Some(p) => r.contains(p) || half && g.active == Some(id) && p.x < crate::app::split_side(&g.s, ctx.content_rect().width()), None => !half || g.active == Some(id) };
-        if !dropped.is_empty() && mine { let on_pdf = ext.is_some_and(|m| s.rect(Pane::Pv).is_some_and(|x| x.contains(m)) || self.pdf_tab && s.rect(Pane::Ed).is_some_and(|x| x.contains(m))); let d = g.hover_dir.take(); self.dropped(dropped, on_pdf, d, g); }
+        let to_claude = |m: Pos2| s.rect(Pane::Cl).is_some_and(|x| x.contains(m));
+        if !dropped.is_empty() && ext.is_some_and(to_claude) { self.claude.p.attach(dropped.iter().map(|p| rc_core::paths::norm(p)).collect()); }
+        else if !dropped.is_empty() && mine { let on_pdf = ext.is_some_and(|m| s.rect(Pane::Pv).is_some_and(|x| x.contains(m)) || self.pdf_tab && s.rect(Pane::Ed).is_some_and(|x| x.contains(m))); let d = g.hover_dir.take(); self.dropped(dropped, on_pdf, d, g); }
     }
     fn pane(&mut self, ui: &mut Ui, p: Pane, r: Rect, ext: Option<Pos2>, g: &mut G) {
         let mut u = ui.new_child(UiBuilder::new().id_salt(p.key()).max_rect(r)); u.set_clip_rect(r.intersect(u.clip_rect()));
-        match p { Pane::Side => self.side_ui(&mut u, r, g), Pane::Ed => self.editor_pane(&mut u, r, ext, g), Pane::Pv => self.pdf_pane(&mut u, r, ext, g), _ => {} }
+        match p { Pane::Side => self.side_ui(&mut u, r, g), Pane::Ed => self.editor_pane(&mut u, r, ext, g), Pane::Pv => self.pdf_pane(&mut u, r, ext, g), Pane::Cl => self.claude_pane(&mut u, r, ext, g), _ => {} }
     }
     fn pdf_pane(&mut self, ui: &mut Ui, r: Rect, ext: Option<Pos2>, g: &mut G) {
         g.name(|| "pv".into(), r); let path = self.job().pdf(); let path = path.to_string_lossy();
@@ -69,7 +70,7 @@ impl Proj {
         let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
         match i.map(|i| &mut self.tabs[i].kind) {
             Some(Kind::Text(v)) => { let rel = cur.as_deref().unwrap(); if let Some(d) = self.docs.get_mut(rel) {
-                let was = (d.buf.sel, v.scroll_top()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: &[], grammar: None, find: Some(&mut self.find), read_only: false };
+                let was = (d.buf.sel, v.scroll_top()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: &[], grammar: self.gr.get_mut(rel), find: Some(&mut self.find), read_only: false };
                 acts = v.ui(u, &mut d.buf, cx); if (d.buf.sel, v.scroll_top()) != was { self.moved(g); }
             } }
             Some(Kind::Image(x)) => match x { None => { u.put(Rect::from_center_size(b.center(), Vec2::splat(30.0)), |u: &mut Ui| spinner(u, 24.0)); } Some(Err(e)) => { u.painter().text(b.center(), Align2::CENTER_CENTER, format!("This picture can't be shown: {e}"), font(13.5), t.mut_()); }
@@ -83,7 +84,8 @@ impl Proj {
     }
     pub fn edit_menu(&mut self, g: &G) -> Vec<MenuItem<Act>> {
         let Some(rel) = self.cur.clone() else { return vec![] }; let (Some(crate::proj::Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return vec![] };
-        let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); let i = v.menu(&mut d.buf, &cx); let ed = |l: &str, c: Cmd| MenuItem::new(l, Act::Ed(c)); let wrap = |l: &str, a: &str, b: &str| ed(l, Cmd::Wrap(a.into(), b.into())); let env = |l: &str, n: &str| ed(l, Cmd::InsertEnv(n.into())); let ins = |l: &str, t: &str, m: bool| ed(l, Cmd::Insert(t.into(), m)); let add = |w: &str| MenuItem::new(format!("Add “{w}” to dictionary"), Act::AddWord(w.into())); let mut m = vec![];
+        let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let i = v.menu(&mut d.buf, &cx); let ed = |l: &str, c: Cmd| MenuItem::new(l, Act::Ed(c)); let wrap = |l: &str, a: &str, b: &str| ed(l, Cmd::Wrap(a.into(), b.into())); let env = |l: &str, n: &str| ed(l, Cmd::InsertEnv(n.into())); let ins = |l: &str, t: &str, m: bool| ed(l, Cmd::Insert(t.into(), m)); let add = |w: &str| MenuItem::new(format!("Add “{w}” to dictionary"), Act::AddWord(w.into())); let mut m = vec![];
+        if let Some((i, a, b)) = i.grammar { m.extend([MenuItem::new(a, Act::HintClick(rc_editor::Hint::Grammar(i))), MenuItem::new(b, Act::Esc).enabled(false), MenuItem::new("Ignore this suggestion", Act::GrIgnore(i)), MenuItem::Sep]); }
         if let Some((r, w, fix)) = i.case { m.extend([ed(&fix, Cmd::ReplaceWord(r, fix.clone())), add(&w), MenuItem::Sep]); }
         if let Some((r, w, l)) = i.unknown { for x in &l { m.push(ed(x, Cmd::ReplaceWord(r.clone(), x.clone()))); } if l.is_empty() { m.push(MenuItem::new("No spelling suggestions", Act::Esc).enabled(false)); } m.extend([add(&w), MenuItem::Sep]); }
         m.extend([ed("Cut", Cmd::Cut).accel("Ctrl+X").enabled(i.selection), ed("Copy", Cmd::Copy).accel("Ctrl+C").enabled(i.selection), MenuItem::new("Paste", Act::Paste).accel("Ctrl+V"), ed("Select all", Cmd::SelectAll).accel("Ctrl+A"), MenuItem::Sep,
@@ -91,7 +93,7 @@ impl Proj {
             MenuItem::sub("Insert", vec![env("Figure", "figure"), env("Table", "table"), env("Equation", "equation"), env("Aligned equations", "align"), env("Bullet list", "itemize"), env("Numbered list", "enumerate"), MenuItem::Sep, ins("Section", "\\section{#}", false), ins("Subsection", "\\subsection{#}", false), ins("Citation  \\cite{}", "\\cite{#}", true), ins("Reference  \\ref{}", "\\ref{#}", true), ins("Label  \\label{}", "\\label{#}", false), ins("Value with unit  \\SI{}{}", "\\SI{#}{}", false)]),
             ed("Toggle comment", Cmd::ToggleComment)]);
         if i.foldable { m.extend([ed("Fold all", Cmd::FoldAll), ed("Unfold all", Cmd::UnfoldAll).enabled(i.folded)]); }
-        m.extend([MenuItem::Sep, MenuItem::new("Show this line in the PDF", Act::Forward).accel("Ctrl+Shift+Y"), MenuItem::new("Find & replace…", Act::Find), MenuItem::new("Recompile", Act::Compile)]); m
+        m.extend([MenuItem::Sep, MenuItem::new("Check grammar & style (Claude)", Act::Grammar).accel("Ctrl+Shift+G"), MenuItem::new("Show this line in the PDF", Act::Forward).accel("Ctrl+Shift+Y"), MenuItem::new("Find & replace…", Act::Find), MenuItem::new("Recompile", Act::Compile)]); m
     }
     fn color_menu(&self, g: &G, key: String) -> MenuItem<Act> { let cur = g.s.tab_colors.get(&self.dir).and_then(|m| m.get(&key)).cloned().unwrap_or_default(); let mut l: Vec<_> = COLORS.iter().map(|(n, c)| MenuItem::new(*n, Act::Color(key.clone(), c.to_string())).checked(cur == *c)).collect(); l.push(MenuItem::Sep); l.push(MenuItem::new("No color", Act::Color(key, String::new())).checked(cur.is_empty())); MenuItem::sub("Change color", l) }
     fn tabs_row(&mut self, ui: &mut Ui, r: Rect, g: &mut G) {
@@ -131,11 +133,16 @@ impl Proj {
         let path = self.cur.as_ref().map_or("—".into(), |c| format!("{} / {c}", self.name)); let mut hint = None; let cur = self.cur.clone();
         if let Some(rel) = &cur && let (Some(crate::proj::Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == *rel), self.docs.get_mut(rel)) {
             let q = lnk(u, "Show in PDF →", "Jump to this line in the PDF (Ctrl+Shift+Y)"); g.name(|| "fwdBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Forward); } let (l, c) = v.status(&d.buf); txt(u, &format!("Ln {l}, Col {c}")); txt(u, if d.dirty() { "Unsaved…" } else { "Saved" });
-            let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); hint = v.hint(&mut d.buf, &cx);
+            let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(rel); hint = v.hint(&mut d.buf, &cx);
+            // a press on the hint takes the focus from the editor; the hint must stay until the click is complete
+            if u.input(|i| i.pointer.any_down() || i.pointer.any_released()) { hint = self.ui.hint.clone(); } else { self.ui.hint = hint.clone(); }
         }
-        let (c, tip) = self.lang.chip(); let q = lnk(u, &c, tip); g.name(|| "langBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Autocorrect); }
-        if !self.info.is_empty() { u.add(Label::new(RichText::new(&self.info).font(font(11.5)).color(t.ok)).extend().selectable(false)); }
-        if let Some((s, h)) = hint { let q = lnk(u, &s, ""); g.name(|| "spellHint".into(), q.rect); if q.clicked() { g.act(id, Act::HintClick(h)); } }
+        // in a narrow pane the hint for the word at the caret is worth more than the two buttons
+        let wide = |u: &Ui, s: &str| u.painter().layout_no_wrap(s.into(), font(11.5), t.acc).size().x + 28.0; let keep = hint.as_ref().map_or(0.0, |h| wide(u, &h.0).min(220.0));
+        let (c, tip) = self.lang.chip(); if wide(u, &c) + keep < u.available_width() { let q = lnk(u, &c, tip); g.name(|| "langBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Autocorrect); } }
+        if matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(_))) { let s = if self.checker.busy() { "Checking…" } else { "✓ Grammar" }; if wide(u, s) + keep < u.available_width() { let q = lnk(u, s, "Check spelling, grammar and style of this file with Claude (Ctrl+Shift+G)"); g.name(|| "grBtn".into(), q.rect); if q.clicked() { g.act(id, Act::Grammar); } } }
+        if !self.info.is_empty() && wide(u, &self.info) + keep < u.available_width() { u.add(Label::new(RichText::new(&self.info).font(font(11.5)).color(t.ok)).extend().selectable(false)); }
+        if let Some((s, h)) = hint { let w = u.available_width() - 20.0; if w > 40.0 { let gl = elided(u.painter(), &s, font(11.5), t.acc, w); let (r, q) = u.allocate_exact_size(gl.size() + vec2(14.0, 6.0), Sense::click()); if q.hovered() { u.painter().rect_filled(r, 7.0, t.hov); u.ctx().set_cursor_icon(CursorIcon::PointingHand); } u.painter().galley(r.center() - gl.size() / 2.0, gl, t.acc); g.name(|| "spellHint".into(), r); if q.clicked() { g.act(id, Act::HintClick(h)); } } }
         let w = u.available_width(); let gl = elided(u.painter(), &path, font(11.5), t.mut_(), w); u.painter().galley(pos2(r.left() + 12.0, r.center().y - gl.size().y / 2.0), gl, t.mut_());
     }
 
@@ -143,7 +150,7 @@ impl Proj {
     fn strip_ui(&mut self, ui: &mut Ui, s: &layout::Strip, vis: &dyn Fn(Pane) -> bool, g: &mut G) {
         let t = th(ui.ctx()); let p = ui.painter().with_clip_rect(s.rect); p.rect_filled(s.rect, 0.0, t.side); p.hline(s.rect.x_range(), s.rect.bottom() - 0.5, Stroke::new(1.0, t.line)); let mut x = s.rect.left() + 8.0; let id = self.id;
         for k in s.tabs.iter().filter(|k| vis(**k)) { let gl = p.layout_no_wrap(k.title().into(), font_w(12.0, 600), t.ink); let w = gl.size().x + 22.0 + 20.0; let r = Rect::from_min_size(pos2(x, s.rect.top() + 6.0), vec2(w, 26.0)); x += w + 3.0; let q = ui.interact(r.intersect(s.rect), Id::unique(("pill", id, k.key())), Sense::click_and_drag()); g.name(|| format!("pill:{}", k.key()), r); let on = *k == s.on;
-            if on { p.rect(r, 13.0, t.raise, Stroke::new(1.0, t.line), StrokeKind::Inside); } else if q.hovered() { p.rect_filled(r, 13.0, t.field); } icon_at(&p, Rect::from_center_size(pos2(r.left() + 18.0, r.center().y), Vec2::splat(14.0)), if *k == Pane::Side { icons::FOLDER } else { FILE }, if on { t.acc } else { t.mut_() }); p.galley_with_override_text_color(pos2(r.left() + 31.0, r.center().y - gl.size().y / 2.0), gl, if on || q.hovered() { t.ink } else { t.mut_() });
+            if on { p.rect(r, 13.0, t.raise, Stroke::new(1.0, t.line), StrokeKind::Inside); } else if q.hovered() { p.rect_filled(r, 13.0, t.field); } let ir = Rect::from_center_size(pos2(r.left() + 18.0, r.center().y), Vec2::splat(14.0)); if *k == Pane::Cl { rc_claude_ui::logo(&p, ir, 4.5); } else { icon_at(&p, ir, if *k == Pane::Side { icons::FOLDER } else { FILE }, if on { t.acc } else { t.mut_() }); } p.galley_with_override_text_color(pos2(r.left() + 31.0, r.center().y - gl.size().y / 2.0), gl, if on || q.hovered() { t.ink } else { t.mut_() });
             if q.clicked() { g.act(id, Act::Front(*k)); } else if q.drag_started() { g.drag = Some(Drag::Pane(id, *k)); } if q.hovered() { ui.ctx().set_cursor_icon(CursorIcon::Grab); } q.on_hover_text("Drag onto the edge of a panel to place it there"); }
     }
     fn gutter(&mut self, ui: &mut Ui, x: &Gutter, g: &mut G) {
@@ -155,7 +162,7 @@ impl Proj {
     fn peek(&mut self, ui: &mut Ui, r: Rect, ext: Option<Pos2>, g: &mut G) {
         if !self.lay.side_hidden { self.ui.peek = false; return; } let ctx = ui.ctx().clone(); let w = self.lay.side_px().unwrap_or(260.0); let m = ctx.input(|i| i.pointer.latest_pos()).filter(|_| g.focus || ext.is_some()); let edge = m.is_some_and(|p| p.x < r.left() + 6.0 && r.y_range().contains(p.y)); if edge { self.ui.peek = true; self.ui.peek_off = None; }
         let a = ctx.animate_bool_with_time_and_easing(Id::unique(("peek", self.id)), self.ui.peek, if g.calm { 0.0 } else { 0.22 }, emath::easing::cubic_out); if a <= 0.0 { return; }
-        let x = Rect::from_min_size(pos2(r.left() - (1.0 - a) * (w + 4.0), r.top()), vec2(w, r.height())); let t = th(&ctx); let id = self.id; let pdf = !self.pdf_win && !self.docked(); let vis = |p: Pane| visible(p, pdf); let s = layout::solve_side(&self.lay, &vis, x);
+        let x = Rect::from_min_size(pos2(r.left() - (1.0 - a) * (w + 4.0), r.top()), vec2(w, r.height())); let t = th(&ctx); let id = self.id; let vis = self.visible(); let s = layout::solve_side(&self.lay, &vis, x);
         Area::new(Id::unique(("peekarea", id))).order(Order::Middle).fixed_pos(x.min).constrain(false).show(&ctx, |u| { u.set_clip_rect(r); u.allocate_rect(x, Sense::click()); u.painter().add(Shadow { offset: [8, 0], blur: 24, spread: 0, color: Color32::from_black_alpha((90.0 * a) as u8) }.as_shape(x, 0)); for k in &s.strips { self.strip_ui(u, k, &vis, g); } for (p, q) in &s.panes { self.pane(u, *p, *q, ext, g); } u.painter().vline(x.right(), x.y_range(), Stroke::new(1.0, t.line)); });
         let inside = m.is_some_and(|p| x.expand2(vec2(1.0, 0.0)).contains(p)); let hold = g.menu.is_some() || self.dlg.is_some() || g.drag.is_some(); if inside || hold { self.ui.peek_off = None; } else if self.ui.peek && self.ui.peek_off.is_none() { self.ui.peek_off = Some(g.now + 0.6); } if due(&mut self.ui.peek_off, g) { self.ui.peek = false; ctx.request_repaint(); }
     }
@@ -166,7 +173,7 @@ impl Proj {
         match d {
             Drag::File { proj, rel, dir } => {
                 if proj != id { return; } ghost(&layer, m, util::base_name(&rel), &t); let ed = panes.iter().find(|x| x.0 == Pane::Ed).map(|x| x.1); let over = !dir && !self.pdf_tab && ed.is_some_and(|x| x.contains(m)) && self.editing().is_some();
-                if over { let x = ed.unwrap(); dashed(&layer, Rect::from_min_max(x.min + vec2(4.0, 45.0), x.max - vec2(4.0, 32.0)), 10.0, Stroke::new(2.0, t.acc)); } if up { g.drag = None; ctx.request_repaint(); if over { self.drop_at(&ctx, m); self.act(Act::DropFile(rel), g); } }
+                if over { let x = ed.unwrap(); dashed(&layer, Rect::from_min_max(x.min + vec2(4.0, 45.0), x.max - vec2(4.0, 32.0)), 10.0, Stroke::new(2.0, t.acc)); } if up { g.drag = None; ctx.request_repaint(); if over { self.drop_at(&ctx, m); self.act(Act::DropFile(rel), g); } else if panes.iter().any(|x| x.0 == Pane::Cl && x.1.contains(m)) { g.act(id, Act::Attach(vec![rel])); } }
             }
             Drag::Pane(k, p) => {
                 if k != id { return; } ghost(&layer, m, p.title(), &t); let own = self.lay.group(p).is_some_and(|x| x.len() > 1); let grp: Vec<Pane> = self.lay.group(p).map(|x| x.to_vec()).unwrap_or_default(); let mut hit = None;
@@ -193,7 +200,7 @@ impl Proj {
                 if !l.is_empty() { acts.lock().extend(l); ui.ctx().request_repaint_of(ViewportId::ROOT); }
             });
         }
-        self.dialog(ctx, g);
+        self.claude_poll(ctx, g); self.dialog(ctx, g);
     }
 }
 fn tab_bg(p: &Painter, r: Rect, c: Color32) { p.rect_filled(r, CornerRadius { nw: 10, ne: 10, sw: 0, se: 0 }, c); }

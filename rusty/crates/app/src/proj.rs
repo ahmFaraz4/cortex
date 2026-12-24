@@ -24,8 +24,10 @@ pub enum Op { Move(String, String), Trash(String), Duplicate(String), Import(Vec
 pub enum Msg {
     Tree(Vec<Node>, Option<Vec<String>>), Image(String, Result<ColorImage, String>), New(Result<String, String>, bool), Moved(Result<ops::Moved, String>), Trashed(Result<String, String>), Copied(Result<String, String>),
     Conflict(Vec<PathBuf>, String, Vec<String>), Imported(ops::Imported, String), Main(Result<Config, String>, String), Engine(Result<Config, String>),
-    Source(Option<rc_tex::synctex::SourcePos>, Option<rc_pdfview::WordHint>), Place(Option<rc_tex::synctex::PdfPos>), Pick(Vec<String>), Upload(Vec<PathBuf>), Toast(String), Tex(bool), Paste(String),
+    Source(Option<rc_tex::synctex::SourcePos>, Option<rc_pdfview::WordHint>), Place(Option<rc_tex::synctex::PdfPos>), Pick(Vec<String>), Upload(Vec<PathBuf>), Toast(String), Tex(bool), Paste(String), Env(String, std::ffi::OsString), Cli(Option<PathBuf>), Attach(Vec<String>), Fix(Box<rc_claude_ui::FixInfo>),
 }
+/// All files of the tree, relative, without the build folder.
+pub fn all_files(l: &[Node], f: &mut Vec<String>) { for n in l { if n.dir { if n.rel != "build" { all_files(&n.kids, f); } } else { f.push(n.rel.clone()); } } }
 pub struct Outline { pub level: usize, pub text: String, pub line: usize }
 
 pub struct Proj {
@@ -33,10 +35,10 @@ pub struct Proj {
     pub docs: Docs, pub tabs: Vec<Tab>, pub cur: Option<String>, pub lang: rc_lang::Lang, pub previews: rc_lang::Previews, pub jobs: Jobs<Msg>,
     pub tree: Vec<Node>, pub side: Side, pub outline: Vec<Outline>, outline_at: Option<f64>, pub bib: Option<String>,
     pub typed_at: f64, save_at: Option<f64>, scan_at: Option<f64>, calm_at: Option<f64>, tabs_at: Option<f64>, tabs_ready: bool,
-    pub comp: Comp, pub pdf: Arc<Mutex<PdfView>>, pub pdf_acts: Arc<Mutex<Vec<rc_pdfview::PdfAction>>>, pub pdf_tab: bool, pub pdf_win: bool, pub win_pos: Option<egui::Pos2>,
+    pub comp: Comp, pub claude: crate::claude::Claude, pub pdf: Arc<Mutex<PdfView>>, pub pdf_acts: Arc<Mutex<Vec<rc_pdfview::PdfAction>>>, pub pdf_tab: bool, pub pdf_win: bool, pub win_pos: Option<egui::Pos2>,
     /// the pane in use, and the tabs used before (keys as in the Ctrl+Tab list)
     pub last: Pane, pub mru: Vec<String>, mru_at: Option<f64>, pub half: Option<bool>, pub lay: Layout, lay_at: Option<f64>, pub ui: crate::panes::PaneState,
-    pub find: rc_editor::FindBar, /// what autocorrect did last, for the footer
+    pub gr: std::collections::HashMap<String, Vec<rc_lang::grammar::GrItem>>, pub checker: rc_lang::grammar::Checker, pub find: rc_editor::FindBar, /// what autocorrect did last, for the footer
     pub info: String, pub dlg: Option<Dlg>, ops: Vec<Op>, closing: Vec<String>, bye: bool, closed: bool, pub texbin: String,
 }
 impl Proj {
@@ -48,8 +50,8 @@ impl Proj {
         let want: Vec<String> = g.s.ed_tabs.get(&o.path).and_then(|t| t["open"].as_array()).into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
         let (dir, show) = (paths::expand(&o.path), g.s.show_build); jobs.spawn(move || { let have = want.into_iter().filter(|r| dir.join(r).is_file()).collect(); Msg::Tree(rc_project::read_tree(&dir, show), Some(have)) });
         Proj { id, name: o.name, main: o.main, cfg: o.config, dot: Dot::Idle, status: "Ready".into(), status_tip: String::new(), docs, tabs: vec![], cur: None, previews, lang, jobs, tree: vec![], side: Side::default(), outline: vec![], outline_at: None, bib: None,
-            typed_at: -1e9, save_at: None, scan_at: None, calm_at: None, tabs_at: None, tabs_ready: false, comp: Comp::new(w), pdf: Arc::new(Mutex::new(pdf)), pdf_acts: Default::default(), pdf_tab: lay.dock, pdf_win: false, win_pos: None,
-            last: Pane::Ed, mru: vec![], mru_at: None, half: None, lay, lay_at: None, ui: Default::default(), find: Default::default(), info: String::new(), dlg: None, ops: vec![], closing: vec![], bye: false, closed: false, texbin: g.s.texbin.clone(), dir: o.path }
+            typed_at: -1e9, save_at: None, scan_at: None, calm_at: None, tabs_at: None, tabs_ready: false, comp: Comp::new(w.clone()), claude: crate::claude::Claude::new(w, g.s.claude_open), pdf: Arc::new(Mutex::new(pdf)), pdf_acts: Default::default(), pdf_tab: lay.dock, pdf_win: false, win_pos: None,
+            last: Pane::Ed, mru: vec![], mru_at: None, half: None, lay, lay_at: None, ui: Default::default(), gr: Default::default(), checker: rc_lang::grammar::Checker::new(g.waker.clone()), find: Default::default(), info: String::new(), dlg: None, ops: vec![], closing: vec![], bye: false, closed: false, texbin: g.s.texbin.clone(), dir: o.path }
     }
     pub fn path(&self, rel: &str) -> PathBuf { paths::expand(&self.dir).join(rel) }
     pub fn tab(&self, rel: &str) -> Option<&Tab> { self.tabs.iter().find(|t| t.rel == rel) }
@@ -114,23 +116,24 @@ impl Proj {
     pub fn flush(&mut self) { self.docs.save_all(); }
     pub fn settled(&self) -> bool { self.docs.settled() }
     pub fn keep_unsaved(&mut self) { for (r, d) in self.docs.iter().filter(|x| x.1.dirty()) { crash::keep(&self.dir, &paths::norm(&self.path(r)), &d.buf.snapshot().text()); } }
-    pub fn shutdown(&mut self, g: &mut G) { self.remember_tabs(g); self.comp.c.cancel(); }
+    pub fn shutdown(&mut self, g: &mut G) { self.remember_tabs(g); self.comp.c.cancel(); self.claude.p.stop_all(); self.checker.cancel(); }
     pub fn focused(&mut self) { self.docs.check_now(); }
     pub fn start_close(&mut self, g: &mut G) { self.docs.save_all(); self.bye = true; g.ctx.request_repaint(); }
     pub fn closed(&self) -> bool { self.closed }
     fn notes(&mut self, g: &mut G) {
         for n in self.docs.poll() {
-            if let Some(t) = n.toast("Another program") { let quiet = matches!(&n, DocNote::OpenFailed { rel, .. } if self.tab(rel).is_some_and(|t| t.quiet)); if !quiet { g.toast(t); } }
+            if let Some(t) = n.toast(if self.claude.p.is_busy() { "Claude" } else { "Another program" }) { let quiet = matches!(&n, DocNote::OpenFailed { rel, .. } if self.tab(rel).is_some_and(|t| t.quiet)); if !quiet { g.toast(t); } }
             match n {
                 DocNote::Opened { rel } => { if let Some(t) = self.tabs.iter_mut().find(|t| t.rel == rel) { t.quiet = false; } self.arrive(&rel, g); } DocNote::OpenFailed { rel, .. } => self.drop_tab(&rel, g),
                 DocNote::Saved { rel } => if self.docs.get(&rel).is_some_and(|d| !d.dirty()) { crash::saved(&paths::norm(&self.path(&rel))); },
-                DocNote::Outside { .. } => { self.scan_at = Some(g.now + 1.2); self.outline_at = Some(g.now); if g.s.auto { self.compile_soon(g); } } DocNote::Lost { lines, .. } => crate::clip::set_text(lines), _ => {}
+                DocNote::Outside { .. } => { self.scan_at = Some(g.now + 1.2); self.outline_at = Some(g.now); if g.s.auto && !self.claude.p.is_busy() { self.compile_soon(g); } } DocNote::Lost { lines, .. } => crate::clip::set_text(lines), _ => {}
             }
         }
     }
 
     // ---- every frame, also in the background ----
     pub fn poll(&mut self, g: &mut G) {
+        if let Some(r) = self.checker.poll() { g.toast(r.message()); self.gr.insert(r.file, r.items); }
         self.notes(g); for m in self.jobs.poll() { self.message(m, g); } self.comp_poll(g); let acts = std::mem::take(&mut *self.pdf_acts.lock()); if !acts.is_empty() { self.pdf_do(acts, g); }
         if due(&mut self.save_at, g) { self.docs.save_all(); if g.s.auto { self.compile_soon(g); } }
         if due(&mut self.calm_at, g) { self.docs.set_active(true); self.comp.c.set_typing(false); }
@@ -164,13 +167,13 @@ impl Proj {
             Msg::Source(p, hint) => match p { None => g.toast(rc_tex::synctex::NO_SOURCE), Some(p) if !p.exists => g.toast(format!("Source: {}", p.file)), Some(p) => { self.goto(&p.file.clone(), Goto { line: p.line.max(1) as usize - 1, col: 0, hint }, g); if self.pdf_win { g.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus); } } },
             Msg::Place(p) => match p { None => g.toast(rc_tex::synctex::NO_PDF), Some(p) => { if !self.pdf_win { if self.docked() { self.pdf_tab = true; } else { self.front(Pane::Pv, g); } } self.pdf.lock().show_position(p.page, p.y); if self.pdf_win { g.ctx.request_repaint_of(self.win_id()); } } },
             Msg::Pick(l) => { { let mut p = self.pdf.lock(); for x in &l { p.open_reference(x); } } if !l.is_empty() { self.front(Pane::Pv, g); if self.docked() { self.pdf_tab = true; } } }
-            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => self.comp.no_tex = !ok, Msg::Paste(t) => self.act(Act::Ed(rc_editor::Cmd::Paste(t)), g),
+            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => self.comp.no_tex = !ok, Msg::Cli(p) => self.check_grammar(p, g), Msg::Env(b, p) => self.claude.env = Some((b, p)), Msg::Attach(l) => if !l.is_empty() { self.claude.p.attach(l); }, Msg::Fix(f) => self.send_fix(*f, g), Msg::Paste(t) => self.act(Act::Ed(rc_editor::Cmd::Paste(t)), g),
         }
     }
     pub fn refresh(&mut self, g: &G) { let (d, s) = (paths::expand(&self.dir), g.s.show_build); self.jobs.spawn(move || Msg::Tree(rc_project::read_tree(&d, s), None)); }
     pub fn job(&self) -> rc_tex::Job { rc_tex::Job::new(paths::expand(&self.dir), &self.main) }
     pub fn scan(&self) {
-        let mut files = vec![]; fn walk(l: &[Node], f: &mut Vec<String>) { for n in l { if n.dir { if n.rel != "build" { walk(&n.kids, f); } } else { f.push(n.rel.clone()); } } } walk(&self.tree, &mut files);
+        let mut files = vec![]; all_files(&self.tree, &mut files);
         self.lang.scan(rc_lang::ScanInput { project: rc_lang::Project { dir: paths::expand(&self.dir), main: self.main.clone(), build: self.job().build_dir(), lang: self.cfg.lang().map(Into::into) }, files, open: self.docs.iter().map(|(r, d)| (r.clone(), d.buf.snapshot())).collect() });
     }
     /// The bibliography the main file loads, else the first .bib of the project.
@@ -219,6 +222,7 @@ impl Proj {
         if self.docked() { let mut e = Entry::new("ed:__pdf", "PDF", "PDF of this project", &grp, "pdf", Act::PdfTab(true)); e.color = Some(t.ok); l.push(e); }
         for x in &self.tabs { let d = util::dir_of(&x.rel); let ext = util::ext_of(&x.rel); let mut e = Entry::new(format!("ed:{}", x.rel), util::base_name(&x.rel), if d.is_empty() { &self.name } else { d }, &grp, if ext.is_empty() { "txt" } else { &ext }, Act::Open(x.rel.clone())); e.dirty = self.docs.get(&x.rel).is_some_and(|d| d.dirty()); e.color = self.color(g, &format!("f:{}", x.rel)); l.push(e); }
         let refs = self.pdf.lock().tabs(&self.name); if refs.len() > 1 || self.pdf_tabbed() { for (i, r) in refs.iter().enumerate() { let mut e = Entry::new(format!("pv:{}", r.id), &*r.label, if i == 0 { "PDF built from your LaTeX".into() } else { paths::tilde(&r.path) }, "PDF tabs", if i == 0 { "pdf" } else { "pdfx" }, Act::PdfRef(r.id)); e.color = Some(if i == 0 { t.ok } else { self.color(g, &r.color_key).unwrap_or(t.mut_()) }); e.square = i > 0; l.push(e); } }
+        l.push(Entry::new("cl:cl", "Claude", if self.claude.open { "Claude Code" } else { "Open the Claude panel" }, "Panels", "cl", Act::Claude(Some(true))));
         if self.lay.group(Pane::Side).is_some() { l.push(Entry::new("side:side", "Files", "File tree and outline", "Panels", "files", Act::Front(Pane::Side))); }
         for x in g.tabs.iter().filter(|x| x.id != self.id) { l.push(Entry::new(format!("proj:{}", x.id), &*x.name, paths::tilde(&x.dir), "Projects", "proj", Act::Activate(x.id))); } l.push(Entry::new("proj:home", "Home", "Recent projects, new project, Overleaf", "Projects", "home", Act::Home));
         Switcher::tabs(self.id, l, &self.cur_key(), &self.mru, back)
@@ -238,7 +242,8 @@ impl Proj {
     // ---- actions ----
     pub fn shortcut(&self, k: Key, shift: bool) -> Option<Act> {
         Some(match (k, shift) {
-            (Key::S | Key::Enter, _) => Act::Compile, (Key::L, _) => Act::Logs, (Key::B, false) => Act::ToggleSide, (Key::Y | Key::J, true) => Act::Forward,
+            (Key::G, true) => Act::Grammar,
+            (Key::S | Key::Enter, _) => Act::Compile, (Key::L, _) => Act::Logs, (Key::J, false) => Act::Claude(None), (Key::B, false) => Act::ToggleSide, (Key::Y | Key::J, true) => Act::Forward,
             (Key::F, false) if self.last == Pane::Pv || self.pdf_tab => Act::PdfFind, (Key::F, _) if self.pdf_tab => Act::PdfFind, (Key::F, _) => Act::Find, _ => return None,
         })
     }
@@ -250,6 +255,7 @@ impl Proj {
         match a {
             Act::Compile => self.compile(false, g), Act::Clean => self.compile(true, g), Act::Auto => { g.s.auto = !g.s.auto; g.save(); if g.s.auto { self.compile(false, g); } }
             Act::ToggleSide => { let v = self.side_shown(g); self.fold(v, g); } Act::ResetLayout => { g.s.layouts.remove(&self.lay_key()); self.lay = Layout::default(); self.lay_at = None; self.pdf_tab = false; g.save(); g.toast("Panels reset to their normal size and position"); }
+            Act::Claude(on) => self.toggle_claude(on, g), Act::Fix(i) => self.fix(i, g), Act::Attach(l) => self.claude.p.attach(l), Act::Front(Pane::Cl) => self.toggle_claude(Some(true), g),
             Act::Front(p) => { self.front(p, g); self.set_last(p, g); if p != Pane::Ed { g.ctx.memory_mut(|m| if let Some(f) = m.focused() { m.surrender_focus(f); }); } }
             Act::Drop(p, t, z) => { if t == Pane::Ed && z == crate::layout::Zone::Tab { if p == Pane::Pv { self.lay.dock = true; self.pdf_tab = true; self.save_lay(g); } return; } if p == Pane::Pv && self.docked() { self.lay.dock = false; self.pdf_tab = false; } self.lay.drop_pane(p, t, z); self.save_lay(g); }
             Act::Undock => { self.lay.dock = false; self.pdf_tab = false; self.save_lay(g); self.focus(g); } Act::PdfTab(on) => { self.pdf_tab = on; if !on { self.focus(g); } self.set_last(Pane::Ed, g); }
@@ -275,7 +281,10 @@ impl Proj {
             Act::Reload => self.reload(g), Act::Autocorrect => { g.s.autocorrect = !g.s.autocorrect; g.save(); self.lang.set_options(&g.s); g.toast(format!("Autocorrect {}", if g.s.autocorrect { "on" } else { "off" })); }
             Act::Paste => self.jobs.spawn_with(|s| if let Some(t) = crate::clip::get_text() { s.send(Msg::Paste(t)); }),
             Act::Find => if self.editing().is_some() && let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) { self.find.open(&d.buf); },
-            Act::HintClick(h) => { let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
+            Act::HintClick(h) => { let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
+            Act::Grammar => { if self.editing().is_none() { return g.toast("Open a text file to check it"); } if self.checker.busy() { return g.toast("The grammar check is still running"); }
+                self.jobs.spawn(|| Msg::Cli(if crate::testing::script().is_some() { std::env::var_os("RUSTYCORTEX_FAKE_CLAUDE").map(Into::into) } else { rc_term::cli::find() })); }
+            Act::GrIgnore(i) => if let Some(l) = self.cur.as_ref().and_then(|c| self.gr.get_mut(c)) && i < l.len() { l.remove(i); },
             Act::RawAll => self.select_raw(&g.ctx), Act::AddWord(w) => { self.lang.add_user_word(&w); g.act(0, Act::Words(vec![w.clone()])); g.toast(format!("“{w}” added to your dictionary")); }
             Act::Ed(c) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() { v.focus(); let tab = g.s.tab_size as usize; if v.run(&g.ctx.clone(), b, tab, c) { self.changed(&rel, g); } } }
             _ => {}
@@ -285,13 +294,18 @@ impl Proj {
     /// F5: what has the focus.
     fn reload(&mut self, g: &mut G) { if self.last == Pane::Pv || self.pdf_tab { self.pdf.lock().reload_current(); } else if let Some(Tab { kind: Kind::Pdf(v), .. }) = self.cur.clone().and_then(|c| self.tabs.iter_mut().find(|t| t.rel == c)) { v.reload_current(); } else { self.docs.check_now(); self.refresh(g); } }
 
+    fn check_grammar(&mut self, claude: Option<PathBuf>, g: &mut G) {
+        let Some(p) = claude else { return g.toast("The grammar check uses Claude Code. Install it first: irm https://claude.ai/install.ps1 | iex") }; let (Some(rel), dir) = (self.cur.clone(), paths::expand(&self.dir)) else { return };
+        let Some((_, b)) = self.editing() else { return }; let t = b.text().to_string(); if let Err(e) = self.checker.start(&p, &dir, &rel, &t) { g.toast(e); }
+    }
+
     // ---- tests ----
     pub fn idle(&self) -> bool { self.tabs_ready && self.settled() && !self.docs.any_dirty() && self.save_at.is_none() && self.comp.idle() && self.ops.is_empty() && self.closing.is_empty() && self.tabs.iter().all(|t| !matches!(t.kind, Kind::Image(None)) && t.restore.is_none() && t.goto.is_none()) }
     pub fn state(&self) -> Value {
         let d = self.cur.as_ref().and_then(|c| self.docs.get(c)); let (pdf, l) = (self.pdf.lock(), &self.comp);
         json!({"name": self.name, "main": self.main, "cur": self.cur, "open": self.tabs.iter().map(|t| &t.rel).collect::<Vec<_>>(), "dirty": self.docs.any_dirty(), "text": d.map(|d| d.buf.snapshot().text()), "line": d.map(|d| d.buf.sel.head.line + 1), "col": d.map(|d| d.buf.sel.head.col + 1), "selected": d.map(|d| d.buf.selected()), "marks": d.map(|d| d.marks.all().len()),
             "scroll": self.cur_tab().and_then(|t| if let Kind::Text(v) = &t.kind { Some(v.scroll_top()) } else { None }), "status": self.status, "tip": self.status_tip, "dot": format!("{:?}", self.dot), "issues": l.issues.len(), "log": l.log, "runs": l.runs, "side": !self.lay.side_hidden, "peek": self.ui.peek, "layout": self.lay.json(), "dock": self.docked(), "pdf_tab": self.pdf_tab, "pdf_win": self.pdf_win, "pdf": pdf.has_pdf(), "pdf_tabs": pdf.tabs("").len(),
-            "last": self.last.key(), "outline": self.outline.iter().map(|o| &o.text).collect::<Vec<_>>(), "rows": self.side.rows.iter().map(|r| &r.rel).collect::<Vec<_>>(), "dialog": self.dlg.is_some(), "bib": self.bib, "sel": self.side.sel})
+            "last": self.last.key(), "claude": self.claude.open, "claude_shown": self.shown(Pane::Cl), "claude_tabs": self.claude.p.tab_names().into_iter().map(|t| t.0).collect::<Vec<_>>(), "outline": self.outline.iter().map(|o| &o.text).collect::<Vec<_>>(), "rows": self.side.rows.iter().map(|r| &r.rel).collect::<Vec<_>>(), "dialog": self.dlg.is_some(), "bib": self.bib, "grammar": self.cur.as_ref().and_then(|c| self.gr.get(c)).map(|l| l.len()), "sel": self.side.sel})
     }
     pub fn command(&mut self, k: &str, v: &Value, g: &mut G) -> Result<bool, String> {
         let s = v.as_str().unwrap_or("");

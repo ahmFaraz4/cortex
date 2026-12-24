@@ -23,6 +23,12 @@ pub fn ui(ui: &mut Ui, r: Rect, p: &mut Proj, g: &mut G, strip: &mut Strip) {
     let q = icon_btn_sized(v, icons::GEAR, false, "Settings", 17.0, 5.0); g.name(|| "setBtn".into(), q.rect); if q.clicked() { g.act(0, Act::Settings(None)); }
     let q = icon_btn_sized(v, icons::LAYOUT, false, "Reset panel sizes and positions", 17.0, 5.0); g.name(|| "layBtn".into(), q.rect); if q.clicked() { g.act(id, Act::ResetLayout); }
     sep(v);
+    {                                                            // Claude
+        let t = th(v.ctx()); let on = p.claude.open; let wx = if lbl { text_w(v, "Claude", 13.5) + 18.0 + 7.0 + 26.0 } else { 34.0 }; let (r, q) = v.allocate_exact_size(vec2(wx, 32.0), Sense::click()); g.name(|| "claudeBtn".into(), r);
+        if on { v.painter().rect_filled(r, 9.0, t.sel); } else if q.hovered() { v.painter().rect_filled(r, 9.0, t.hov); }
+        let l = Rect::from_min_size(pos2(if lbl { r.left() + 13.0 } else { r.center().x - 9.0 }, r.center().y - 9.0), Vec2::splat(18.0)); rc_claude_ui::logo(v.painter(), l, 6.0);
+        if lbl { v.painter().text(pos2(l.right() + 7.0, r.center().y), Align2::LEFT_CENTER, "Claude", font_w(13.5, 500), if on { t.acc } else { t.ink }); } if q.on_hover_text("Claude (Ctrl+J)").clicked() { g.act(id, Act::Claude(None)); }
+    }
     status(v, p, g, w);
     v.scope(|v| {                                                // Recompile | Clean
         let (hh, t) = (34.0, th(v.ctx())); let running = p.dot == Dot::Run; let wc = if lbl { 118.0 } else { 36.0 }; let wx = text_w(v, "Clean", 13.5) + if w <= 1100.0 { 20.0 } else { 26.0 };

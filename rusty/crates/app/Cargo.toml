@@ -17,6 +17,8 @@ rc-pdfview = { workspace = true }
 rc-editor = { workspace = true }
 rc-dialogs = { workspace = true }
 rc-update = { workspace = true }
+rc-term = { workspace = true }
+rc-claude-ui = { workspace = true }
 egui = { workspace = true }
 eframe = { workspace = true }
 serde = { workspace = true }

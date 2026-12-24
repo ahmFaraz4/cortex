@@ -29,6 +29,7 @@ def main():
         env = {**os.environ, 'RUSTYCORTEX_TEST': str(f), 'RUSTYCORTEX_TEST_DIR': tmp.as_posix(), 'RUSTYCORTEX_HOME': str(home), 'RUSTYCORTEX_SHOTS': str(pathlib.Path(a.shots).absolute() / f.stem), 'RUSTYCORTEX_TEST_SLOW': str(a.slow), 'RUST_BACKTRACE': '1', **js.get('env', {})}
         env['RUSTYCORTEX_SIZE'] = a.size or js.get('size', '1440x900'); cmd = [str(pathlib.Path(a.exe).absolute())]
         if not win and not os.environ.get('DISPLAY'): cmd = ['xvfb-run', '-a', '-s', '-screen 0 1600x1000x24'] + cmd
+        if not win: env['RUSTYCORTEX_FAKE_CLAUDE'] = str(E2E / 'fake-claude.sh')   # never the real program
         t0 = time.time(); runs = js.get('runs', 1); out = ''; code = 0
         for i in range(runs):                              # several starts with the same data, e.g. to test what is restored
             if runs > 1: env['RUSTYCORTEX_TEST_RUN'] = str(i + 1)

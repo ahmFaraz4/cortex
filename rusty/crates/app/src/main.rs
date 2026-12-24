@@ -1,6 +1,7 @@
 //! rustyCortex: the application (window, project tabs, panes, saving, compiling). See ARCHITECTURE.md.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
+mod claude;
 mod clip;
 mod comp;
 mod crash;

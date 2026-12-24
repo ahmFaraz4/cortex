@@ -108,6 +108,7 @@ impl App {
         if let Some(s) = &self.sw { match k { Key::Escape => { self.end_switch(false); return true; } Key::Tab => { let (p, sh) = (s.projects, m.shift); if !repeat { self.g.act(0, if p { Act::CycleProjects } else { Act::CycleTabs(sh) }); } return true; } _ => {} } }
         if k == Key::F5 && !m.alt && !self.g.home && !dlg { if !repeat { self.g.act(0, Act::Reload); } return true; }
         if !m.command || m.alt { return false; }
+        if !self.g.home && !dlg && self.g.active.and_then(|a| self.at(a)).is_some_and(|i| self.projs[i].claude.p.takes_key(m, k)) { return false; }   // the terminal in use keeps this key
         let a = match (k, m.shift) {
             (Key::Tab, false) => { if !repeat && !self.g.home && !dlg { self.g.act(0, Act::CycleTabs(false)); } return true; } (Key::Tab, true) => { if !repeat { self.g.act(0, Act::CycleProjects); } return true; }
             (Key::H, _) => Act::Home, (Key::T, false) if !self.editor_focus() => Act::Home, (Key::W, false) => Act::CloseActive,
@@ -189,7 +190,7 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
         self.frames += 1; self.g.now = ctx.input(|i| i.time); self.g.focus = ctx.input(|i| i.focused);
         if self.g.focus && !self.was_focused { for p in &mut self.projs { p.focused(); } } self.was_focused = self.g.focus;
-        self.theme(ctx); self.poll(ctx);
+        self.g.modal = self.dialog_open(); self.theme(ctx); self.poll(ctx);
         if let Some(mut t) = self.test.take() { t.step(ctx, self); if t.failed.is_some() { self.failed.store(true, Ordering::Relaxed); } self.test = Some(t); }
         if self.quit { self.quit = false; self.start_close(); }
         self.acts(); self.sync_tabs(); self.g.tick(); self.track(ctx); self.closing(ctx);

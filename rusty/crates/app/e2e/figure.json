@@ -3,6 +3,6 @@
  {"click": "row:figures"}, {"wait": 500}, {"drag": {"from": "row:figures/setup.png", "to": [600, 500]}}, {"wait_for": {"/p/dialog": true}}, {"wait": 800}, {"shot": "figure"}, {"type": "The setup"}, {"text": "\\caption{The setup}"}, {"click": "text:Insert figure"},
  {"wait_for": {"/p/dialog": false, "/toast": "Figure inserted"}}, {"wait_for": {"/p/text": {"has": "\\caption{The setup}"}}}, {"wait": 300}, {"shot": "inserted"}, {"type": "Photo"}, {"wait_for": {"/p/text": {"has": "\\caption{Photo}"}, "/p/dirty": false}}, {"file": {"path": "pendulum/chapters/theory.tex", "has": "\\label{fig:setup}"}},
  {"file": {"path": "home/RustyCortex/settings.json", "has": "\"figW\": 80"}},
- {"note": "undo takes the whole figure back"}, {"key": "Ctrl+Z", "count": 2}, {"wait_for": {"/p/text": {"not": "begin{figure}"}}},
+ {"note": "undo takes the whole figure back"}, {"key": "Ctrl+Z", "count": 3}, {"wait_for": {"/p/text": {"not": "begin{figure}"}}},
  {"drag": {"from": "row:figures/setup.png", "to": [600, 500]}}, {"wait_for": {"/p/dialog": true}}, {"wait": 300}, {"key": "Escape"}, {"wait_for": {"/p/dialog": false, "/p/dirty": false}}, {"assert": {"/p/text": {"not": "begin{figure}"}}}
 ]}

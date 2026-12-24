@@ -1,0 +1,12 @@
+{"os": "linux", "projects": ["pendulum"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60}, {"assert": {"/p/claude": false}},
+ {"key": "Ctrl+J"}, {"wait_for": {"/p/claude_shown": true}}, {"wait": 1200}, {"shot": "panel"}, {"text": "Welcome back"},
+ {"note": "typed text goes to the terminal, not to the editor"},
+ {"type": "hello there\n"}, {"wait": 500}, {"text": "got:hello there"}, {"assert": {"/p/dirty": false, "/p/text": {"not": "hello"}}},
+ {"note": "a click in the editor takes the keys back"},
+ {"click": "code"}, {"key": "Ctrl+Home"}, {"type": "% q\n"}, {"wait_for": {"/p/text": {"starts": "% q"}}}, {"key": "Ctrl+J"}, {"wait_for": {"/p/claude": false}}, {"file": {"path": "home/RustyCortex/settings.json", "not": "\"claudeOpen\":true"}},
+ {"note": "Fix with Claude from the log"},
+ {"goto": {"file": "chapters/theory.tex", "line": 2, "col": 999}}, {"type": " \\undefinedthing x"}, {"key": "Ctrl+S"}, {"wait_for": {"/p/dot": "Err"}, "timeout": 40}, {"key": "Ctrl+L"}, {"wait": 500}, {"shot": "log"}, {"click": "fix:0"}, {"wait_for": {"/p/claude_shown": true}}, {"wait": 2500}, {"text": "got:The main document is main.tex"}, {"shot": "fix"},
+ {"note": "grammar check"},
+ {"open_file": "main.tex"}, {"wait_idle": true}, {"click": "tab:main.tex"}, {"key": "Ctrl+Shift+G"}, {"wait_for": {"/p/grammar": 1}}, {"text": "1 suggestion"}, {"goto": {"line": 32, "col": 32}}, {"wait": 400}, {"shot": "grammar"}, {"text": "Test reason"}, {"click": "spellHint"}, {"wait_for": {"/p/grammar": 0, "/p/text": {"has": "decays in an exponential way"}}}
+]}
