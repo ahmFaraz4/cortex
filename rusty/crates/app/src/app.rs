@@ -1,0 +1,234 @@
+//! The window: project tabs, side-by-side view, Home, keyboard, closing.
+use crate::{crash, g::*, home::Home, proj::Proj, single, strip::Strip, switcher::{Entry, Switcher}, testing::{self, Test}, titlebar::{self, TitleBar}, winstate};
+use egui::*;
+use rc_core::{paths, settings::Recent, Settings};
+use rc_ui::{MenuItem, Theme};
+use serde_json::{json, Value};
+use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
+
+/// Results of worker threads that concern the window.
+enum Msg { Folder(Option<String>), Exists(String, bool), Gone(Vec<String>), Lost(Vec<crash::Lost>) }
+pub struct App {
+    pub g: G, projs: Vec<Proj>, home: Home, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
+    look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, opening: Vec<String>, lost: Vec<crash::Lost>,
+    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool,
+}
+const HOME_ID: u64 = 0;
+
+fn first_settings() -> Settings {
+    if let Some(s) = Settings::load() { return s; }
+    // first start: a copy of the Electron app's settings, dictionary and own templates. Its folder is only read.
+    let old = paths::old_data(); let mut s = std::fs::read_to_string(old.join("settings.json")).ok().and_then(|t| Settings::parse(&t)).unwrap_or_default();
+    if paths::norm(&paths::expand(&s.root)).to_lowercase().starts_with(&paths::norm(&old).to_lowercase()) { s.root = Settings::default().root; }
+    s.last = String::new(); s.tabs.clear(); let _ = std::fs::create_dir_all(paths::data()); let d = paths::data().join("dictionary.txt"); if !d.exists() && old.join("dictionary.txt").exists() { let _ = std::fs::copy(old.join("dictionary.txt"), d); }
+    let _ = s.save(); s
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext, open: Option<String>, test: Option<std::path::PathBuf>, failed: Arc<AtomicBool>) -> Result<App, String> {
+        let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; });
+        let mut g = G::new(ctx, first_settings(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
+        let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
+        if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let mut home = Home::default(); home.focus();
+        let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
+        let a = App { g, projs: vec![], home, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false };
+        a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
+    }
+    fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
+    fn at(&self, id: u64) -> Option<usize> { self.projs.iter().position(|p| p.id == id) }
+    fn used(&mut self, id: u64) { self.used.retain(|x| *x != id); self.used.insert(0, id); }
+    fn remember(&mut self) { self.g.s.tabs = self.projs.iter().map(|p| json!(p.dir)).collect(); self.g.s.active_tab = json!(self.g.active.and_then(|a| self.at(a)).unwrap_or(0)); self.g.save(); }
+    fn sync_tabs(&mut self) { self.g.tabs = self.projs.iter().map(|p| TabInfo { id: p.id, name: p.name.clone(), dir: p.dir.clone(), dot: p.dot }).collect(); }
+
+    fn activate(&mut self, id: u64) {
+        if self.at(id).is_none() { return; } self.used(id);
+        if self.g.split.is_some_and(|(a, b)| a != id && b != id) { self.set_split(None); }
+        self.g.active = Some(id); self.g.sel = vec![id]; self.g.home = false; self.remember(); let i = self.at(id).unwrap(); self.projs[i].focus(&mut self.g);
+    }
+    fn show_home(&mut self) { self.used(HOME_ID); self.g.home = true; self.home.focus(); self.check_gone(); }
+    fn set_split(&mut self, pair: Option<(u64, u64)>) {
+        self.g.split = pair; for p in &mut self.projs { let half = pair.and_then(|(a, b)| if p.id == a { Some(false) } else if p.id == b { Some(true) } else { None }); p.set_split(half, &mut self.g); }
+        if let Some((a, b)) = pair { self.g.active = Some(a); self.g.sel = vec![a, b]; self.g.home = false; self.used(a); }
+    }
+    fn open_project(&mut self, p: &str) {
+        let dir = paths::norm(&paths::expand(p)); if let Some(t) = self.projs.iter().find(|t| paths::same(&t.dir, &dir)) { let id = t.id; return self.activate(id); }
+        if self.opening.contains(&dir) { return; } self.opening.push(dir.clone()); self.jobs.spawn(move || { let ok = std::path::Path::new(&dir).is_dir(); Msg::Exists(dir, ok) });
+    }
+    fn new_tab(&mut self, dir: &str) {
+        self.nid += 1; let id = self.nid; let p = Proj::new(id, dir, &mut self.g); let name = p.name.clone(); self.projs.push(p);
+        self.g.s.recent.retain(|r| !paths::same(&r.path, dir)); self.g.s.recent.insert(0, Recent { path: dir.into(), name, t: rc_core::util::now_ms() }); self.g.s.recent.truncate(60); self.g.s.last = dir.into(); self.activate(id);
+    }
+    /// Asks first where text could be lost; otherwise saves in the background and closes when all is on the disk.
+    fn close_tab(&mut self, id: u64) { if let Some(i) = self.at(id) { self.projs[i].start_close(&mut self.g); } }
+    fn drop_tab(&mut self, id: u64) {
+        let Some(i) = self.at(id) else { return }; if self.g.split.is_some_and(|(a, b)| a == id || b == id) { self.set_split(None); }
+        self.projs.remove(i); self.g.sel.retain(|x| *x != id); self.used.retain(|x| *x != id);
+        if self.projs.is_empty() { self.g.active = None; self.show_home(); self.remember(); return; }
+        if self.g.active == Some(id) { let nx = self.projs[i.min(self.projs.len() - 1)].id; if self.g.home { self.g.active = Some(nx); self.g.sel = vec![nx]; self.remember(); } else { self.activate(nx); } } else { self.remember(); }
+    }
+    fn tab_menu(&mut self, id: Option<u64>, ctrl: bool) {
+        let mut m = vec![];
+        if let Some(id) = id {
+            if !self.g.sel.contains(&id) { if ctrl { self.g.sel.push(id); } else { self.g.sel = vec![id]; } }
+            let picked: Vec<(u64, String)> = self.projs.iter().filter(|p| self.g.sel.contains(&p.id)).map(|p| (p.id, p.name.clone())).collect();
+            if picked.len() >= 2 { m.push(MenuItem::new(format!("Show side by side: {}  |  {}", picked[0].1, picked[1].1), Act::Split(picked[0].0, picked[1].0))); }
+            if self.g.split.is_some() { m.push(MenuItem::new("Back to single view", Act::SplitOff)); }
+            if picked.len() < 2 && self.g.split.is_none() && self.projs.len() >= 2 { m.push(MenuItem::sub("Side by side with…", self.projs.iter().filter(|p| p.id != id).map(|p| MenuItem::new(p.name.clone(), Act::Split(id, p.id))).collect())); }
+            if !m.is_empty() { m.push(MenuItem::Sep); }
+        }
+        m.push(MenuItem::new("Home", Act::Home));
+        if let Some(id) = id { m.push(MenuItem::Sep); m.push(MenuItem::new("Close tab", Act::CloseTab(id))); if self.projs.len() > 1 { m.push(MenuItem::new("Close other tabs", Act::CloseOthers(id))); } }
+        self.g.popup(0, m);
+    }
+    fn do_act(&mut self, id: u64, a: Act) {
+        match a {
+            Act::Home => self.show_home(), Act::Activate(i) => self.activate(i), Act::Focus(i) => if self.g.split.is_some() && !self.g.home && self.g.active != Some(i) { self.g.active = Some(i); self.g.sel = vec![i]; self.used(i); },
+            Act::CloseTab(i) => self.close_tab(i), Act::CloseOthers(k) => for i in self.projs.iter().map(|p| p.id).filter(|i| *i != k).collect::<Vec<_>>() { self.close_tab(i); },
+            Act::CloseProject => self.close_tab(id), Act::CloseActive => if !self.g.home && let Some(i) = self.g.active { self.close_tab(i); },
+            Act::Split(a, b) => self.set_split(Some((a, b))), Act::SplitOff => { let a = self.g.active; self.set_split(None); if let Some(a) = a { self.activate(a); } }
+            Act::MoveTab(a, b) => { if let Some(i) = self.at(a) { let p = self.projs.remove(i); let j = self.at(b).unwrap_or(self.projs.len()); self.projs.insert(j, p); self.remember(); } }
+            Act::Select(i, ctrl, _) if ctrl => { if self.g.sel.contains(&i) { self.g.sel.retain(|x| *x != i); } else { self.g.sel.push(i); } if self.g.sel.is_empty() { self.g.sel.extend(self.g.active); } }
+            Act::Select(i, ..) => { let (a, b) = (self.g.active.and_then(|a| self.at(a)).unwrap_or(0), self.at(i).unwrap_or(0)); self.g.sel = self.projs[a.min(b)..=a.max(b)].iter().map(|p| p.id).collect(); }
+            Act::TabMenu(i, c) => self.tab_menu(i, c),
+            Act::NthTab(n) => { let i = if n == 9 { self.projs.len().wrapping_sub(1) } else { n - 1 }; if let Some(p) = self.projs.get(i) { let i = p.id; self.activate(i); } }
+            Act::OpenProject(p) => self.open_project(&p), Act::Forget(p) => { self.g.s.recent.retain(|r| r.path != p); self.g.save(); }
+            Act::OpenFolder => if !self.folder_open { self.folder_open = true; let start = [self.g.s.last_loc.clone(), self.g.s.root.clone()].into_iter().filter(|s| !s.is_empty()).map(|s| paths::expand(&s)).find(|p| p.is_dir()); let mut d = rfd::FileDialog::new().set_title("Open project folder"); if let Some(s) = start { d = d.set_directory(s); } self.jobs.spawn(move || Msg::Folder(d.pick_folder().map(|p| paths::norm(&p)))); },
+            Act::Explorer(p) if id == 0 => explorer(paths::expand(&p)),
+            Act::CycleProjects => {
+                if let Some(s) = &mut self.sw && s.projects { s.step(false); return; } if self.projs.is_empty() { return; }
+                let cur = if self.g.home { HOME_ID } else { self.g.active.unwrap_or(HOME_ID) }; let mut l = vec![cur]; for i in self.used.iter().copied().chain(self.projs.iter().map(|p| p.id)).chain([HOME_ID]) { if !l.contains(&i) && (i == HOME_ID || self.at(i).is_some()) { l.push(i); } }
+                let e = l.into_iter().map(|i| match self.at(i) { Some(k) => { let p = &self.projs[k]; let mut e = Entry::new(i.to_string(), &*p.name, &*p.dir, "", "", Act::Activate(i)); e.dot = p.dot; e } None => Entry::new("home", "Home", "Recent projects, new project, Overleaf", "", "", Act::Home) }).collect(); self.sw = Some(Switcher::projects(e));
+            }
+            Act::CycleTabs(back) => { if let Some(s) = &mut self.sw && !s.projects { s.step(back); return; } if self.g.home { return; } self.sync_tabs(); if let Some(i) = self.g.active.and_then(|a| self.at(a)) { self.sw = self.projs[i].overview(&self.g, back); } }
+            a => { let id = if id == 0 { self.g.active.unwrap_or(0) } else { id }; if let Some(i) = self.at(id) { self.projs[i].act(a, &mut self.g); } }
+        }
+    }
+    fn acts(&mut self) -> bool { let mut any = false; for _ in 0..8 { let l = std::mem::take(&mut self.g.acts); if l.is_empty() { break; } any = true; for (id, a) in l { self.do_act(id, a); } } any }
+
+    /// Shortcuts that work everywhere. Handled keys are taken out of the input, so no widget sees them.
+    fn shortcut(&mut self, k: Key, m: Modifiers, repeat: bool) -> bool {
+        let dlg = self.dialog_open(); let edits = self.g.ctx.memory(|m| m.focused()).is_some();
+        if let Some(s) = &self.sw { match k { Key::Escape => { self.end_switch(false); return true; } Key::Tab => { let (p, sh) = (s.projects, m.shift); if !repeat { self.g.act(0, if p { Act::CycleProjects } else { Act::CycleTabs(sh) }); } return true; } _ => {} } }
+        if !m.command || m.alt { return false; }
+        let a = match (k, m.shift) {
+            (Key::Tab, false) => { if !repeat && !self.g.home && !dlg { self.g.act(0, Act::CycleTabs(false)); } return true; } (Key::Tab, true) => { if !repeat { self.g.act(0, Act::CycleProjects); } return true; }
+            (Key::H, _) => Act::Home, (Key::T, false) if !self.editor_focus() => Act::Home, (Key::W, false) => Act::CloseActive,
+            (k, false) if let Some(n) = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9].iter().position(|x| *x == k) => Act::NthTab(n + 1),
+            (Key::O, _) if self.g.home => Act::OpenFolder,
+            _ => { if self.g.home || dlg { return false; } let _ = edits; let Some(i) = self.g.active.and_then(|a| self.at(a)) else { return false }; let Some(a) = self.projs[i].shortcut(k, m.shift) else { return false }; if repeat { return true; } a }
+        };
+        if dlg { self.cancel_dialogs(); if a == Act::CloseActive { return true; } }
+        self.g.act(0, a); true
+    }
+    fn editor_focus(&self) -> bool { !self.g.home && self.g.active.and_then(|a| self.at(a)).is_some_and(|i| self.projs[i].editor_focus(&self.g.ctx)) }
+    fn dialog_open(&self) -> bool { self.projs.iter().any(|p| p.dialog_open()) }
+    fn cancel_dialogs(&mut self) { for p in &mut self.projs { p.cancel_dialogs(); } }
+    fn end_switch(&mut self, ok: bool) { if let Some(s) = self.sw.take() { Switcher::closed(&self.g.ctx); if ok { let (i, a) = s.chosen(); let same = !self.g.home && matches!(&a, Act::Activate(i) if Some(*i) == self.g.active) || self.g.home && a == Act::Home; if !same { self.g.act(i, a); } } self.g.ctx.request_repaint(); } }
+
+    fn poll(&mut self, ctx: &Context) {
+        for m in self.from.try_iter().collect::<Vec<_>>() { ctx.send_viewport_cmd(ViewportCommand::Minimized(false)); ctx.send_viewport_cmd(ViewportCommand::Focus); if !m.is_empty() { self.g.act(0, Act::OpenProject(m)); } }
+        for m in self.jobs.poll() { match m {
+            Msg::Folder(p) => { self.folder_open = false; if let Some(p) = p { self.g.s.last_loc = p.rsplit_once('/').map_or(p.clone(), |x| x.0.into()); self.g.save(); self.g.act(0, Act::OpenProject(p)); } }
+            Msg::Exists(p, ok) => { self.opening.retain(|x| *x != p); if ok { self.new_tab(&p); } else { if !self.g.home { self.show_home(); } self.g.toast(format!("Folder not found: {p}")); self.check_gone(); } }
+            Msg::Gone(l) => self.home.gone = l, Msg::Lost(l) => self.lost = l,
+        } }
+        for p in &mut self.projs { p.poll(&mut self.g); }
+        for id in self.projs.iter().filter(|p| p.closed()).map(|p| p.id).collect::<Vec<_>>() { self.drop_tab(id); }
+        for (id, why) in self.projs.iter_mut().filter_map(|p| p.refused().map(|w| (p.id, w))).collect::<Vec<_>>() { self.drop_tab(id); self.g.s.recent.retain(|r| paths::norm(r.path.as_ref()) != why.1); self.show_home(); self.g.toast(why.0); }
+    }
+    /// Window position: noted 400 ms after a change.
+    fn track(&mut self, ctx: &Context) {
+        let (r, max, min) = ctx.input(|i| { let v = i.viewport(); (v.outer_rect.or(v.inner_rect), v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false), v.minimized.unwrap_or(false)) });
+        if self.win_seen != (r, max) { self.win_seen = (r, max); self.win_at = Some(self.g.now + 0.4); }
+        let Some(t) = self.win_at else { return }; if self.g.now < t { ctx.request_repaint_after_secs((t - self.g.now) as f32 + 0.005); return; } self.win_at = None;
+        if let Some(r) = r { let b = winstate::b(r.left() as f64, r.top() as f64, r.width() as f64, r.height() as f64); let (areas, s) = winstate::work_areas(); let mid = r.center(); let wa = areas.iter().map(|a| winstate::b(a.x / s, a.y / s, a.w / s, a.h / s)).find(|a| mid.x as f64 >= a.x && (mid.x as f64) < a.x + a.w && mid.y as f64 >= a.y && (mid.y as f64) < a.y + a.h);
+            let old = self.win.clone(); self.win.update(b, max, min, wa); if self.win != old { let j = self.win.json().to_string(); std::thread::spawn(move || { let _ = std::fs::create_dir_all(paths::state()); let _ = rc_core::fsio::write(&winstate::file(), j.as_bytes()); }); } }
+    }
+    /// Closing: every text is saved first; never a dialog when the installer or Windows asks. After 12 s at most, what could
+    /// not be saved goes to the recovery folder.
+    fn closing(&mut self, ctx: &Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.close_ok { ctx.send_viewport_cmd(ViewportCommand::CancelClose); self.start_close(); }
+        let Some(t) = self.closing else { return };
+        for p in &mut self.projs { p.flush(); }
+        if self.projs.iter().all(|p| p.settled()) || self.g.now - t > 12.0 { for p in &mut self.projs { p.keep_unsaved(); p.shutdown(&mut self.g); } self.close_ok = true; self.closing = None; ctx.send_viewport_cmd(ViewportCommand::Close); } else { ctx.request_repaint_after_secs(0.03); }
+    }
+    fn start_close(&mut self) { if self.closing.is_none() { self.closing = Some(self.g.now); self.g.ctx.request_repaint(); } }
+    fn theme(&mut self, ctx: &Context) { let dark = ctx.system_theme().is_none_or(|t| t == egui::Theme::Dark); let t = Theme::from_settings(&self.g.s, dark); if self.look.0 != Some(t) { self.look = (Some(t), dark); rc_ui::set_theme(ctx, t); } }
+
+    fn lost_ui(&mut self, ctx: &Context) {
+        if self.lost.is_empty() || self.dialog_open() { return; } let mut res = None;
+        rc_ui::modal(ctx, "lost", 560.0, |ui| {
+            rc_ui::overlay::dlg_title(ui, "Unsaved text was recovered"); rc_ui::muted(ui, "rustyCortex did not end normally last time. These texts were not saved:", 13.0);
+            for l in &self.lost { ui.label(RichText::new(paths::tilde(&l.path)).font(rc_ui::mono(12.0))); }
+            ui.add_space(6.0); rc_ui::muted(ui, "“Save beside the files” writes each text next to its file as “….recovered.…”; the files themselves stay as they are.", 12.0); ui.add_space(8.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| { let q = rc_ui::Btn::primary("Save beside the files").show(ui); self.g.name(|| "lostSave".into(), q.rect); if q.clicked() { res = Some(true); } if rc_ui::Btn::new("Discard").show(ui).clicked() { res = Some(false); } });
+        });
+        if let Some(save) = res { let l = std::mem::take(&mut self.lost); rc_ui::overlay::modal_closed(ctx, "lost"); if save { self.g.toast(format!("{} recovered file(s) saved", l.len())); }
+            std::thread::spawn(move || for l in l { if save { let p = std::path::PathBuf::from(&l.path); let (s, e) = (p.file_stem().unwrap_or_default().to_string_lossy().into_owned(), p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default()); let mut to = p.with_file_name(format!("{s}.recovered{e}")); let mut n = 2; while to.exists() { to = p.with_file_name(format!("{s}.recovered{n}{e}")); n += 1; } if rc_core::fsio::write(&to, l.text.as_bytes()).is_err() { continue; } } let _ = std::fs::remove_file(&l.file); }); }
+    }
+}
+/// Shows a file (selected) or folder in the file manager.
+pub fn explorer(p: std::path::PathBuf) { std::thread::spawn(move || {
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; let s = p.to_string_lossy().replace('/', "\\"); let _ = std::process::Command::new("explorer").raw_arg(if p.is_dir() { format!("\"{s}\"") } else { format!("/select,\"{s}\"") }).spawn(); }
+    #[cfg(not(windows))]
+    { let d = if p.is_dir() { p } else { p.parent().map(Into::into).unwrap_or(p) }; let _ = std::process::Command::new("xdg-open").arg(d).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn(); }
+}); }
+
+impl eframe::App for App {
+    fn raw_input_hook(&mut self, ctx: &Context, raw: &mut RawInput) {
+        if let Some(t) = &mut self.test { t.input(raw); }
+        if raw.viewport_id != ViewportId::ROOT { return; }
+        // window edges: the press belongs to resizing, not to the widget below
+        let v = raw.viewport().clone(); let free = !v.maximized.unwrap_or(false) && !v.fullscreen.unwrap_or(false); let r = ctx.content_rect();
+        if free && self.test.is_none() { raw.events.retain(|e| match e { Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, .. } if let Some(d) = titlebar::edge(*pos, r) => { ctx.send_viewport_cmd(ViewportCommand::BeginResize(d)); false } _ => true }); }
+        let ev = std::mem::take(&mut raw.events); raw.events = ev.into_iter().filter(|e| match e { Event::Key { key, pressed: true, modifiers, repeat, .. } => !self.shortcut(*key, *modifiers, *repeat), _ => true }).collect();
+        let mut c = self.ctrl; for e in &raw.events { if let Event::ModifiersChanged(m) = e { c = m.command; } } if self.ctrl && !c { self.end_switch(true); } self.ctrl = c; if raw.events.iter().any(|e| matches!(e, Event::WindowFocused(false))) { self.end_switch(false); }
+    }
+    fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.frames += 1; self.g.now = ctx.input(|i| i.time); self.g.focus = ctx.input(|i| i.focused);
+        if self.g.focus && !self.was_focused { for p in &mut self.projs { p.focused(); } } self.was_focused = self.g.focus;
+        self.theme(ctx); self.poll(ctx);
+        if let Some(mut t) = self.test.take() { t.step(ctx, self); if t.failed.is_some() { self.failed.store(true, Ordering::Relaxed); } self.test = Some(t); }
+        if self.quit { self.quit = false; self.start_close(); }
+        self.acts(); self.sync_tabs(); self.g.tick(); self.track(ctx); self.closing(ctx);
+        let name = self.g.active.filter(|_| !self.g.home).and_then(|a| self.at(a)).map(|i| self.projs[i].name.clone()); let t = name.map_or(rc_core::APP.to_string(), |n| format!("{n} — {}", rc_core::APP)); if t != self.shown_title { ctx.send_viewport_cmd(ViewportCommand::Title(t.clone())); self.shown_title = t; }
+    }
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone(); let r = ctx.content_rect(); if let Some(n) = &mut self.g.names { n.clear(); } self.g.narrow = r.width();
+        if self.g.home || self.projs.is_empty() { self.home.ui(ui, r, &mut self.g, &mut self.strip); }
+        else if let Some((a, b)) = self.g.split && let (Some(a), Some(b)) = (self.at(a), self.at(b)) { self.split_ui(ui, r, a, b); }
+        else if let Some(i) = self.g.active.and_then(|a| self.at(a)) { self.projs[i].ui(ui, r, &mut self.g, &mut self.strip); }
+        for p in &mut self.projs { p.overlays(&ctx, &mut self.g); }
+        self.lost_ui(&ctx);
+        if let Some((id, mut m)) = self.g.menu.take() { match m.show(&ctx) { None => { if let Some(n) = &mut self.g.names { n.push(("menu".into(), Rect::NOTHING)); } self.g.menu.get_or_insert((id, m)); } Some(rc_ui::menu::MenuResult::Chosen(a)) => self.g.act(id, a), Some(_) => ctx.request_repaint() } }
+        if let Some(mut s) = self.sw.take() { let e = s.ui(&ctx, &mut self.g); self.sw = Some(s); if let Some(ok) = e { self.end_switch(ok); } }
+        self.g.toast.ui(&ctx);
+        let t = self.shown_title.clone(); if self.title.ui(&ctx, &t, frame.winit_window()) { self.start_close(); }
+        let v = ctx.input(|i| (i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false), i.pointer.latest_pos())); if !v.0 && let Some(d) = v.1.and_then(|p| titlebar::edge(p, r)) { ctx.set_cursor_icon(titlebar::edge_cursor(d)); }
+        if self.acts() { self.sync_tabs(); ctx.request_repaint(); }
+    }
+    fn clear_color(&self, _: &Visuals) -> [f32; 4] { self.look.0.map_or([0.07, 0.07, 0.08, 1.0], |t| Rgba::from(t.bg).to_array()) }
+    fn on_exit(&mut self) { for p in &mut self.projs { p.keep_unsaved(); } self.g.finish(); }
+}
+impl App {
+    fn split_ui(&mut self, _ui: &mut Ui, _r: Rect, _a: usize, _b: usize) {}
+}
+impl testing::Host for App {
+    fn state(&mut self) -> Value {
+        let act = self.g.active.and_then(|a| self.at(a)); let p = act.map(|i| self.projs[i].state()).unwrap_or(Value::Null);
+        json!({"home": self.g.home, "tabs": self.projs.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), "active": act.map(|i| self.projs[i].name.clone()), "split": self.g.split.is_some(), "toast": self.g.toast.text(), "toasts": self.g.toast_log, "title": self.shown_title, "titlebar": self.title.slide.on, "menu": self.g.menu.is_some(), "switcher": self.sw.as_ref().map(|s| s.list[s.i].label.clone()), "switcher_list": self.sw.as_ref().map(|s| s.list.iter().map(|e| format!("{}/{}", e.group, e.label)).collect::<Vec<_>>()), "frames": self.frames, "p": p, "theme": self.look.0.map(|t| t.name), "lost": self.lost.len(), "gone": self.home.gone.len(), "sel": self.g.sel.len()})
+    }
+    fn place(&self, n: &str) -> Option<Rect> { self.g.names.as_ref()?.iter().rev().find(|x| x.0 == n).map(|x| x.1) }
+    fn idle(&mut self) -> bool { self.opening.is_empty() && self.projs.iter().all(|p| p.idle()) && !self.folder_open }
+    fn command(&mut self, k: &str, v: &Value) -> Result<bool, String> {
+        match k {
+            "open" => self.g.act(0, Act::OpenProject(v.as_str().unwrap_or("").into())),
+            "settings" => { let mut j = serde_json::to_value(&self.g.s).map_err(|e| e.to_string())?; for (k, x) in v.as_object().into_iter().flatten() { j[k] = x.clone(); } self.g.s = Settings::parse(&j.to_string()).ok_or("bad settings")?; self.g.save(); }
+            "panic" => panic!("test"),
+            _ => { let Some(i) = self.g.active.and_then(|a| self.at(a)) else { return Err(format!("unknown step {k}")) }; return self.projs[i].command(k, v, &mut self.g); }
+        }
+        Ok(true)
+    }
+    fn quit(&mut self) { self.quit = true; }
+}

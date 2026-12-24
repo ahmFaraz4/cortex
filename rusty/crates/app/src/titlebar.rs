@@ -16,7 +16,7 @@ impl Slide {
     pub fn off(&mut self) { self.on = false; self.hide_at = None; }
 }
 #[derive(Default)]
-pub struct TitleBar { pub slide: Slide, icon: Option<TextureHandle> }
+pub struct TitleBar { pub slide: Slide }
 /// Which window edge is under `p`.
 pub fn edge(p: Pos2, r: Rect) -> Option<viewport::ResizeDirection> {
     use viewport::ResizeDirection::*;
@@ -36,7 +36,7 @@ impl TitleBar {
         let a = ctx.animate_bool_with_time_and_easing(Id::unique("tbar"), self.slide.on, 0.22, emath::easing::cubic_out);
         if a <= 0.0 { return false; }
         let t = th(ctx); let r = ctx.content_rect(); let r = Rect::from_min_size(pos2(r.left(), r.top() - H * (1.0 - a)), vec2(r.width(), H));
-        let icon = self.icon.get_or_insert_with(|| ctx.load_texture("appicon", crate::app_icon_image(), TextureOptions::LINEAR)).id();
+        let icon = crate::app_icon(ctx).id();
         let mut close = false;
         Area::new(Id::unique("tbar-a")).order(Order::Debug).fixed_pos(r.min).constrain(false).show(ctx, |ui| {
             let p = ui.painter().clone();
