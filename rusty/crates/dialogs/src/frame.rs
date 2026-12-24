@@ -82,15 +82,17 @@ pub fn run<T>(ctx: &Context, id: &str, width: f32, add: impl FnOnce(&mut Dlg) ->
 }
 
 /// A button of the footer.
-pub struct B<'a> { text: &'a str, kind: Kind, enabled: bool, left: bool, tip: &'a str, focus: bool }
+pub struct B<'a> { text: &'a str, kind: Kind, enabled: bool, left: bool, tip: &'a str, focus: bool, h: f32 }
 impl<'a> B<'a> {
-    pub fn new(text: &'a str) -> Self { B { text, kind: Kind::Normal, enabled: true, left: false, tip: "", focus: false } }
+    pub fn new(text: &'a str) -> Self { B { text, kind: Kind::Normal, enabled: true, left: false, tip: "", focus: false, h: 31.5 } }
     pub fn pri(text: &'a str) -> Self { B { kind: Kind::Primary, ..B::new(text) } }
     pub fn ghost(text: &'a str) -> Self { B { kind: Kind::Ghost, ..B::new(text) } }
     /// at the left edge
     pub fn left(mut self) -> Self { self.left = true; self }
     pub fn enabled(mut self, e: bool) -> Self { self.enabled = e; self }
     pub fn tip(mut self, t: &'a str) -> Self { self.tip = t; self }
+    /// as high as a text field
+    pub fn tall(mut self) -> Self { self.h = 36.0; self }
     /// takes the keyboard focus when the dialog opens (Enter presses it)
     pub fn focus(mut self) -> Self { self.focus = true; self }
 }
@@ -127,7 +129,7 @@ pub fn buttons(ui: &mut Ui, btns: &[B], w: f32, fresh: bool) -> Option<usize> {
         ui.spacing_mut().item_spacing = Vec2::ZERO; let mut right = false;
         for (i, b) in btns.iter().enumerate() {
             if !b.left && !right { right = true; ui.add_space(gap); }
-            let mut r = Btn::new(b.text).kind(b.kind).enabled(b.enabled).height(31.5).min_width(ws[i]).show(ui);
+            let mut r = Btn::new(b.text).kind(b.kind).enabled(b.enabled).height(b.h).min_width(ws[i]).show(ui);
             r.widget_info(|| WidgetInfo::labeled(Role::Button, b.enabled, b.text));
             if !b.tip.is_empty() { r = r.on_hover_text(b.tip); }
             if b.focus && fresh { r.request_focus(); }
@@ -156,6 +158,8 @@ pub fn h3(ui: &mut Ui, s: &str, top: f32) {
 fn name_id() -> Id { Id::unique("rc-dlg-label") }
 /// `.fld > label`
 pub fn label(ui: &mut Ui, s: &str) { let n = s.to_string(); ui.data_mut(|d| d.insert_temp(name_id(), n)); let c = th(ui.ctx()).mut_(); para(ui, s, font_w(12.0, 600), c, 17.4); ui.add_space(5.0); }
+/// `.fld` with a checkbox before its label.
+pub fn check_label(ui: &mut Ui, on: &mut bool, s: &str) -> Response { let n = s.to_string(); ui.data_mut(|d| d.insert_temp(name_id(), n)); let c = th(ui.ctx()).mut_(); ui.add_space(8.0); let r = check_f(ui, on, s, "", font_w(12.0, 600), c); ui.add_space(8.0); r }
 /// `.fld`: label and element, 12 px below.
 pub fn fld<R>(ui: &mut Ui, l: &str, add: impl FnOnce(&mut Ui) -> R) -> R { label(ui, l); let r = add(ui); ui.add_space(12.0); r }
 /// `.grid2`: two equal columns, 14 px apart.

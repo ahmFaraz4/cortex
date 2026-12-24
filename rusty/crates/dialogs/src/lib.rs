@@ -6,14 +6,22 @@
 //! * Native file dialogs go through [`Sys`], which tests replace.
 pub mod ask;
 pub mod dictionary;
+pub mod figure;
 pub mod frame;
 pub mod home;
+pub mod import;
+pub mod new_project;
+pub mod projects;
 pub mod settings;
 pub mod sys;
 
 pub use ask::{Ask, Confirm};
 pub use dictionary::DictDlg;
+pub use figure::{Figure, FigureDlg, FigureDone};
 pub use frame::{ghosts, waker, DlgResult};
 pub use home::{Home, HomeAction, HomeCx, TexState};
+pub use import::{ImportDlg, Imported};
+pub use new_project::NewProjectDlg;
+pub use projects::{Projects, ProjectsDlg};
 pub use settings::{Account, SettingsCx, SettingsDlg, SettingsEvent, SettingsSaved, Tab};
 pub use sys::{Pick, Sys};

@@ -8,12 +8,13 @@ publish.workspace = true
 rc-core = { workspace = true }
 rc-ui = { workspace = true }
 rc-project = { workspace = true }
+rc-pdf = { workspace = true }
 rc-tex = { workspace = true }
 rc-lang = { workspace = true }
 rc-update = { workspace = true }
 egui = { workspace = true }
 serde_json = { workspace = true }
-image = { workspace = true }
+image = { workspace = true, features = ["bmp"] }
 jiff = "1"
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 
