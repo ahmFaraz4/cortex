@@ -102,7 +102,7 @@ enum Ctl { Init, Interrupt, Model(String), Mode, }
 enum Msg { Line(Value), Closed(i32, String), Failed(String) }
 struct Proc { tx: Option<mpsc::Sender<String>>, pid: Arc<AtomicU32>, dead: Arc<AtomicBool>, r#gen: u64 }
 impl Proc { fn write(&self, v: &Value) { if let Some(t) = &self.tx { let _ = t.send(format!("{v}\n")); } }
-    fn kill(&self) { if !self.dead.swap(true, SeqCst) { let p = self.pid.load(SeqCst); if p != 0 { std::thread::spawn(move || rc_core::proc::kill_tree(p)); } } } }
+    fn kill(&self) { if !self.dead.swap(true, SeqCst) { let p = self.pid.load(SeqCst); if p != 0 { crate::terminal::kill_tree(p); } } } }
 impl Drop for Proc { fn drop(&mut self) { self.kill(); } }
 
 /// See the module text.
@@ -171,7 +171,7 @@ impl Chat {
         std::thread::spawn(move || {
             let mut c = c.command(); c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
             let mut ch = match c.spawn() { Ok(c) => c, Err(e) => { out.send((g, Msg::Failed(e.to_string()))); return } };
-            pid2.store(ch.id(), SeqCst); if dead2.load(SeqCst) { rc_core::proc::kill_tree(ch.id()); }
+            pid2.store(ch.id(), SeqCst); if dead2.load(SeqCst) { crate::terminal::kill_tree(ch.id()); }
             let (mut si, so, mut se) = (ch.stdin.take().unwrap(), ch.stdout.take().unwrap(), ch.stderr.take().unwrap());
             std::thread::spawn(move || while let Ok(l) = rx.recv() { if si.write_all(l.as_bytes()).and_then(|_| si.flush()).is_err() { break } });
             let err = Arc::new(parking_lot::Mutex::new(Vec::<u8>::new())); let e2 = err.clone();

@@ -168,8 +168,8 @@ fn finish(term: &FairMutex<Term<Proxy>>, s: &Shared, code: i32) {
     feed_now(term, b"\r\n\x1b[90m[session ended]\x1b[0m\r\n"); s.touch(); s.event(TermEvent::Exit(code));
 }
 /// Ends a process tree without waiting for it (also from a program that is about to quit).
-fn kill_tree(pid: u32) {
-    let c = if cfg!(windows) { let mut c = std::process::Command::new("taskkill"); c.args(["/pid", &pid.to_string(), "/T", "/F"]); c } else { let mut c = std::process::Command::new("kill"); c.args(["-9", &format!("-{pid}")]); c };
+pub(crate) fn kill_tree(pid: u32) {
+    let c = if cfg!(windows) { let mut c = std::process::Command::new("taskkill"); c.args(["/pid", &pid.to_string(), "/T", "/F"]); c } else { let mut c = std::process::Command::new("kill"); c.args(["-9", "--", &format!("-{pid}")]); c };
     let mut c = rc_core::proc::quiet(c); c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     if let Ok(mut ch) = c.spawn() { std::thread::spawn(move || { let _ = ch.wait(); }); }
 }
