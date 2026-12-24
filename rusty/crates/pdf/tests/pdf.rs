@@ -72,19 +72,18 @@ fn word_hint() {
     let r = t.chars[i + 1].r; let h = t.hint_at((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0).unwrap();
     assert_eq!((h.word.as_str(), h.before.join(" "), h.after.join(" ")), ("difficult", "an efficient flow of".into(), "figures Größe Übermaß and".into()));
     assert!(t.hint_at(20.0, 20.0).is_none());
-    let src = std::fs::read_to_string(data("doc.tex")).unwrap(); let (l, col) = locate_hint(&src, 13, &h).unwrap(); assert!(src.lines().nth(l - 1).unwrap()[col..].starts_with("difficult"));
 }
 #[test]
 fn bad_files() {
     let c = Client::new(Waker::none()); let b = std::fs::read(data("doc.pdf")).unwrap();
     assert!(matches!(open_src(&c, Source::Path(data("none.pdf")), true), Err(OpenError::Io(_))));
-    assert_eq!(open_src(&c, Source::Bytes(b"hello".as_slice().into()), false).unwrap_err(), OpenError::Broken);
-    assert_eq!(open_src(&c, Source::Bytes([].into()), true).unwrap_err(), OpenError::Incomplete);
-    assert_eq!(open_src(&c, Source::Bytes(b[..b.len() / 2].into()), true).unwrap_err(), OpenError::Incomplete);
+    assert_eq!(open_src(&c, Source::Bytes(Arc::new(b"hello".to_vec())), false).unwrap_err(), OpenError::Broken);
+    assert_eq!(open_src(&c, Source::Bytes(Arc::new(vec![])), true).unwrap_err(), OpenError::Incomplete);
+    assert_eq!(open_src(&c, Source::Bytes(Arc::new(b[..b.len() / 2].to_vec())), true).unwrap_err(), OpenError::Incomplete);
     assert_eq!(open_src(&c, Source::Path(data("encrypted.pdf")), true).unwrap_err(), OpenError::Encrypted);
     // damaged in the middle: opening may fail or work, nothing crashes
     let mut x = b.clone(); for i in (2000..x.len() - 100).step_by(97) { x[i] ^= 0x5a; }
-    if let Ok(d) = open_src(&c, Source::Bytes(x.into()), true) { for p in 0..d.len() { page(&c, &d, p); c.render(vec![Tile { doc: d.id(), page: p as u32, size: [300, 400], at: [0, 0], dim: [300, 400] }], vec![]); wait(&c, |e| matches!(e, Event::Tile(..)).then_some(())); } }
+    if let Ok(d) = open_src(&c, Source::Bytes(Arc::new(x)), true) { for p in 0..d.len() { page(&c, &d, p); c.render(vec![Tile { doc: d.id(), page: p as u32, size: [300, 400], at: [0, 0], dim: [300, 400] }], vec![]); wait(&c, |e| matches!(e, Event::Tile(..)).then_some(())); } }
 }
 #[test]
 fn tiles_join_without_seams_and_old_orders_are_skipped() {

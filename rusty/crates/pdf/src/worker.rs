@@ -7,7 +7,8 @@ use rc_core::Waker;
 use std::{collections::{HashMap, VecDeque}, ops::Range, path::PathBuf, sync::{atomic::{AtomicU64, Ordering}, mpsc, Arc, LazyLock}, time::{Instant, SystemTime}};
 
 #[derive(Clone, Debug)]
-pub enum Source { Path(PathBuf), Bytes(Arc<[u8]>) }
+pub enum Source { Path(PathBuf), /// e.g. `rc_tex::PdfReady::data`
+    Bytes(Arc<Vec<u8>>) }
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenError { /// the file could not be read
     Io(String), /// not a PDF or damaged
@@ -59,7 +60,7 @@ pub enum Event {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Prio { Now, Page, Search }
-enum Job { Open { token: u64, bytes: Arc<[u8]>, mtime: Option<SystemTime>, strict: bool }, Close(u64), Page { doc: u64, page: usize }, Search(Search), Once { page: usize, width: u32, bytes: Arc<[u8]>, tx: mpsc::Sender<Result<Image, OpenError>> } }
+enum Job { Open { token: u64, bytes: Arc<Vec<u8>>, mtime: Option<SystemTime>, strict: bool }, Close(u64), Page { doc: u64, page: usize }, Search(Search), Once { page: usize, width: u32, bytes: Arc<Vec<u8>>, tx: mpsc::Sender<Result<Image, OpenError>> } }
 struct Search { doc: u64, token: u64, q: Vec<char>, start: usize, done: usize }
 #[derive(Default)]
 struct Queue { jobs: VecDeque<(Prio, u64, Job)>, wanted: HashMap<u64, Wanted>, out: HashMap<u64, (mpsc::Sender<Event>, Waker)>, /// token of the running search per client
@@ -124,7 +125,7 @@ pub fn render_page(src: Source, page: usize, width: u32) -> Result<Image, OpenEr
 
 enum Work { Job(u64, Job), Render(u64, u64, Tile) }
 struct Worker { api: Option<Api>, docs: HashMap<u64, Open>, s: Arc<Shared> }
-struct Open { h: Ptr, sizes: Vec<[f32; 2]>, pages: VecDeque<(usize, Ptr)>, texts: HashMap<usize, Arc<PageText>>, folded: HashMap<usize, Arc<Folded>>, _bytes: Arc<[u8]> }
+struct Open { h: Ptr, sizes: Vec<[f32; 2]>, pages: VecDeque<(usize, Ptr)>, texts: HashMap<usize, Arc<PageText>>, folded: HashMap<usize, Arc<Folded>>, _bytes: Arc<Vec<u8>> }
 /// Parsed pages kept per document (drawing another tile of the same page is much faster then).
 const PAGES: usize = 6;
 /// Page texts kept for searching again.
@@ -178,7 +179,7 @@ impl Worker {
                 self.docs.get_mut(&d.id()).unwrap().render(self.api.as_ref().unwrap(), &Tile { doc: d.id(), page: page as u32, size, at: [0, 0], dim: size }, || false).ok_or(OpenError::Broken) });
             let _ = tx.send(r); }
     } }
-    fn open(&mut self, bytes: Arc<[u8]>, strict: bool) -> Result<Doc, OpenError> {
+    fn open(&mut self, bytes: Arc<Vec<u8>>, strict: bool) -> Result<Doc, OpenError> {
         if self.api.is_none() { self.api = Some(ffi::load().map_err(OpenError::Library)?); }
         let api = self.api.as_ref().unwrap();
         let has = |hay: &[u8], n: &[u8]| hay.windows(n.len()).any(|w| w == n);

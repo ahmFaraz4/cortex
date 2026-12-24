@@ -20,7 +20,7 @@ pub struct Line { pub range: Range<usize>, pub r: R }
 pub struct PageText { pub chars: Vec<Ch>, pub lines: Vec<Line> }
 
 /// The word under the mouse and up to 4 words before and after it: SyncTeX only knows the line, the editor uses this
-/// to put the caret on the exact word (see [`locate_hint`]).
+/// to put the caret on the exact word (`rc_tex::locate_hint`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WordHint { pub word: String, pub before: Vec<String>, pub after: Vec<String> }
 
@@ -100,34 +100,6 @@ impl PageText {
     }
 }
 
-/// Finds the clicked word in the source around the SyncTeX `line` (1-based): `locateHint()` of index.html.
-/// Returns (line 1-based, byte column).
-pub fn locate_hint(text: &str, line: usize, hint: &WordHint) -> Option<(usize, usize)> {
-    if hint.word.is_empty() { return None; }
-    // only the lines around are needed; `split` is lazy, so a long file costs nothing after them
-    let from = line.saturating_sub(9).max(1);
-    let lines: Vec<&str> = text.split('\n').skip(from - 1).take(line + 9 - from + 1).collect();
-    let get = |n: usize| if n < from { None } else { lines.get(n - from).copied() };
-    let w = hint.word.strip_suffix('-').unwrap_or(&hint.word);
-    let mut best: Option<(f32, usize, usize)> = None;
-    for d in 0..=6usize { for ln in if d == 0 { vec![line] } else { vec![line.wrapping_sub(d), line + d] } {
-        if ln == 0 || ln > line + 6 { continue; }
-        let Some(src) = get(ln) else { continue }; if src.trim_start().starts_with('%') { continue; }
-        for (at, _) in src.match_indices(w) {
-            if src[..at].chars().next_back().is_some_and(is_word) { continue; }
-            let ctx = |a: usize, b: usize| (a..b).filter_map(get).collect::<Vec<_>>().join(" ");
-            let pre = words(&format!("{} {}", ctx(ln.saturating_sub(2).max(1), ln), &src[..at])); let pre = &pre[pre.len().saturating_sub(6)..];
-            let post: Vec<String> = words(&format!("{} {}", &src[at + w.len()..], ctx(ln + 1, ln + 3))).into_iter().take(6).collect();
-            let mut score = -(d as f32) * 0.6 + if src[at..].starts_with(&hint.word) { 0.5 } else { 0.0 };
-            let nb = hint.before.len();
-            for (i, b) in hint.before.iter().enumerate() { if pre.contains(b) { score += 1.0 + if (pre.len() + i).checked_sub(nb).and_then(|k| pre.get(k)) == Some(b) { 1.0 } else { 0.0 }; } }
-            for (i, a) in hint.after.iter().enumerate() { if post.contains(a) { score += 1.0 + if post.get(i) == Some(a) { 1.0 } else { 0.0 }; } }
-            if best.is_none_or(|b| score > b.0) { best = Some((score, ln, at)); }
-        }
-    } }
-    best.map(|b| (b.1, b.2))
-}
-
 /// Text folded for searching: lower case, no accents, ligatures written out, words broken by a hyphen joined, every
 /// white space one blank. `map[i]` is the index of the original character.
 pub(crate) struct Folded { pub text: Vec<char>, pub map: Vec<u32> }
@@ -165,17 +137,5 @@ mod tests {
         assert_eq!(find_all(&f("aaaa"), &q("aa")).len(), 2);
         assert_eq!(find_all(&f("two\nwords"), &q("two words")), vec![0..9]);
         assert_eq!(find_all(&f("ﬁeld"), &q("fi")), vec![0..1]);
-    }
-    #[test]
-    fn hint_finds_the_word() {
-        let src = "% period period\nThe period from the table\ndescribes the data. The period\nis long and the period grows.";
-        let h = |w: &str, b: &[&str], a: &[&str]| WordHint { word: w.into(), before: b.iter().map(|s| s.to_string()).collect(), after: a.iter().map(|s| s.to_string()).collect() };
-        assert_eq!(locate_hint(src, 2, &h("period", &["The"], &["from", "the"])), Some((2, 4)));
-        assert_eq!(locate_hint(src, 2, &h("period", &["long", "and", "the"], &["grows"])), Some((4, 16)));
-        assert_eq!(locate_hint(src, 3, &h("data", &[], &[])), Some((3, 14)));
-        assert_eq!(locate_hint(src, 3, &h("eriod", &[], &[])), None);
-        assert_eq!(locate_hint("a\nüber größe", 2, &h("größe", &["über"], &[])), Some((2, 6)));
-        assert_eq!(locate_hint("", 1, &h("x", &[], &[])), None);
-        assert_eq!(locate_hint("x", 900, &h("x", &[], &[])), None);
     }
 }

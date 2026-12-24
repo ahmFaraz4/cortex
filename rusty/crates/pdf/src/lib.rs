@@ -13,5 +13,5 @@ mod text;
 mod worker;
 
 pub use ffi::LIB_NAME;
-pub use text::{locate_hint, Ch, Line, PageText, WordHint, R};
+pub use text::{Ch, Line, PageText, WordHint, R};
 pub use worker::{render_page, Client, Doc, Event, Image, Link, OpenError, Opened, Source, Target, Tile};
