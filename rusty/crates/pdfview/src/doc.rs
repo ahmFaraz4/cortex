@@ -62,14 +62,16 @@ pub struct DocView {
     zoom: Zoom, scroll: Vec2, page: usize, view: Rect, /// size of the pane when it was last fitted, and in the last frame
     pane: Vec2, seen: Vec2, resized: Option<f64>, zoomed: f64,
     anim: Option<(Vec2, Vec2, f64)>, sel: Option<(Caret, Caret)>, dragging: bool, mark: Option<(usize, f32, f64)>, after: Option<Goto>,
-    pub find: Find, uploads: VecDeque<(Tile, Image)>, sent: (Vec<Tile>, Vec<Tile>), watch: Option<Watch>, watching: bool, mtime: Option<SystemTime>, tick: u64,
+    pub find: Find, uploads: VecDeque<(Tile, Image)>, sent: (Vec<Tile>, Vec<Tile>), watch: Option<Watch>, watching: bool, /// first scroll position
+    pub(crate) start: f32, /// link under the mouse since when; card with the target: its page, card and place of the page
+    hover: Option<(R, f64)>, peek: Option<(usize, Rect, Rect)>, mtime: Option<SystemTime>, tick: u64,
 }
 impl DocView {
     pub fn new(ctx: &Context) -> DocView {
         let vp = Arc::new(Mutex::new(ctx.viewport_id())); let (c, v) = (ctx.clone(), vp.clone());
         let waker = Waker::new(move || { let id = *v.lock(); c.request_repaint_of(id); });
         DocView { client: Client::new(waker.clone()), waker, vp, cur: None, next: None, want: None, loading: None, src: None, error: None, zoom: Zoom::Width, scroll: Vec2::ZERO, page: 0, view: Rect::ZERO, pane: Vec2::ZERO, seen: Vec2::ZERO, resized: None, zoomed: 0.0,
-            anim: None, sel: None, dragging: false, mark: None, after: None, find: Find::default(), uploads: VecDeque::new(), sent: Default::default(), watch: None, watching: false, mtime: None, tick: 0 }
+            anim: None, sel: None, dragging: false, mark: None, after: None, find: Find::default(), uploads: VecDeque::new(), sent: Default::default(), watch: None, watching: false, start: 9.0, hover: None, peek: None, mtime: None, tick: 0 }
     }
     /// Shows a PDF, or a newer build of the one shown: position and zoom stay, the old pages stay visible until the new
     /// ones are drawn. While the view is hidden (its `ui` is not called) only the newest order is kept. Never blocks.
@@ -81,6 +83,10 @@ impl DocView {
     fn start_watch(&mut self) { if self.watching && self.watch.is_none() && let Some(Source::Path(p)) = &self.src && self.mtime.is_some() { self.watch = Some(Watch::new(p.clone(), self.mtime, self.waker.clone())); } }
     pub(crate) fn wake(&self) { self.waker.wake(); }
     pub fn has_doc(&self) -> bool { self.cur.is_some() }
+    /// Everything visible is drawn at full sharpness.
+    pub fn sharp(&self) -> bool { self.cur.as_ref().is_some_and(|l| l.wanted(self.view, self.scroll).0.iter().all(|t| l.tex.contains_key(t))) }
+    /// Number of the document shown; changes when a new build is swapped in.
+    pub fn shown(&self) -> u64 { self.cur.as_ref().map_or(0, |l| l.doc.id() as u64) }
     pub fn is_loading(&self) -> bool { self.want.is_some() || self.loading.is_some() }
     pub fn pages(&self) -> usize { self.cur.as_ref().map_or(0, |l| l.doc.len()) }
     /// Page shown (1-based).
@@ -155,7 +161,7 @@ impl DocView {
         for e in self.client.poll() { match e {
             Ev::Opened(o) if Some(o.token) == self.loading => { self.loading = None; match o.result {
                 Ok(d) => { self.error = None; self.mtime = o.mtime.or(self.mtime); self.start_watch(); let l = Layer::new(d);
-                    if self.cur.is_none() { self.cur = Some(l); self.scroll = vec2(0.0, 9.0); self.page = 0; out.push(DocAction::Loaded); if !self.find.query.is_empty() { let q = self.find.query.clone(); self.search(&q, true); } } else { self.next = Some((l, now)); } }
+                    if self.cur.is_none() { self.cur = Some(l); self.scroll = vec2(0.0, self.start); self.page = 0; out.push(DocAction::Loaded); if !self.find.query.is_empty() { let q = self.find.query.clone(); self.search(&q, true); } } else { self.next = Some((l, now)); } }
                 Err(e) => { self.error = Some(e.clone()); if o.mtime.is_some() && self.watch.is_none() { self.mtime = o.mtime; self.start_watch(); } out.push(DocAction::Failed(e)); }
             } }
             Ev::Opened(_) => {}
@@ -235,7 +241,8 @@ impl DocView {
         let up: Vec<Tile> = self.uploads.iter().map(|u| u.0).collect();
         if let Some((n, _)) = &self.next { v.extend(n.wanted(self.view, self.next_scroll()).0.into_iter().filter(|t| !n.tex.contains_key(t))); }
         let l = self.cur.as_mut().unwrap(); let (x, y) = l.wanted(self.view, self.scroll);
-        let (lo, hi) = (x.clone(), y.clone());
+        let mut hi = y.clone(); let lo = x.clone();
+        if let Some((i, c, r)) = self.peek { let f = |d: f32| (d * l.ppp).max(0.0) as u32; let t = l.tiles(i, [f(c.left() - r.left()), f(c.top() - r.top()), f(c.right() - r.left()), f(c.bottom() - r.top())]); v.extend(t.iter().filter(|t| !l.tex.contains_key(*t) && !x.contains(*t))); hi.extend(t); }
         v.extend(x.into_iter().filter(|t| !l.tex.contains_key(t))); if self.next.is_none() { a.extend(y.into_iter().filter(|t| !l.tex.contains_key(t))); }
         v.retain(|t| !up.contains(t)); a.retain(|t| !up.contains(t));
         if (&v, &a) != (&self.sent.0, &self.sent.1) { self.client.render(v.clone(), a.clone()); self.sent = (v, a); }
@@ -321,7 +328,25 @@ impl DocView {
                     pc.rect_filled(m, 0, alpha(t.acc, 0.22 * o)); pc.rect_filled(Rect::from_min_size(m.min, vec2(4.0, 26.0)), 0, alpha(t.acc, o));
                     if a < 0.6 { ctx.request_repaint_after(Duration::from_secs_f64((0.6 - a) * 1.9)); } else { ctx.request_repaint(); } } }
         }
-        if let Some((_, (_, Target::Url(u)))) = link { resp.clone().on_hover_text(u); }
+        self.peek = None;
+        match link {
+            Some((_, (_, Target::Url(u)))) => { resp.clone().on_hover_text(u); }
+            // an internal link shows its target after a moment, if it is not on the screen anyway
+            Some((i, (k, Target::Page { page, y }))) if !ctx.input(|i| i.pointer.any_down()) => {
+                let since = match self.hover { Some((r, t)) if r == k => t, _ => { self.hover = Some((k, now)); now } };
+                let (at, src) = (l.rect(page, view, scroll), l.to_screen(l.rect(i, view, scroll), k)); let y = y.unwrap_or(0.0) * l.k(); let seen = (at.top() + y + 20.0 > view.top()) && (at.top() + y + 60.0 < view.bottom());
+                if !seen && now - since < 0.45 { ctx.request_repaint_after(Duration::from_secs_f64(0.46 - (now - since))); }
+                else if !seen {
+                    let size = vec2(at.width().min(view.width() - 24.0), 150.0f32.min(view.height() / 3.0)); let below = src.bottom() + 8.0 + size.y < view.bottom();
+                    let card = Rect::from_min_size(pos2(view.center().x - size.x / 2.0, if below { src.bottom() + 8.0 } else { src.top() - 8.0 - size.y }), size);
+                    let place = Rect::from_min_size(pos2(card.center().x - at.width() / 2.0, card.top() + 12.0 - y), at.size());
+                    let p = ctx.layer_painter(LayerId::new(Order::Tooltip, resp.id.with("peek"))); p.add(t.shadow((6, 24, Color32::from_black_alpha(90))).as_shape(card, CornerRadius::same(8))); p.rect_filled(card, 8, Color32::WHITE);
+                    l.paint(&p.with_clip_rect(card.shrink(2.0)), page, place, card, tick); p.rect_stroke(card, 8, Stroke::new(1.0, t.line), StrokeKind::Outside);
+                    self.peek = Some((page, card, place)); ctx.request_repaint_after(Duration::from_millis(250));
+                }
+            }
+            _ => self.hover = None,
+        }
     }
     fn scrollbars(&mut self, ui: &Ui, rect: Rect, bars: [bool; 2], id: Id) {
         let l = self.cur.as_ref().unwrap(); let (size, max) = (l.size, l.max_scroll(self.view.size())); let t = th(ui.ctx());

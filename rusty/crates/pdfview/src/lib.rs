@@ -157,7 +157,7 @@ impl PdfView {
         if cx.mode == Mode::Pane && !self.refs.is_empty() { self.tab_bar(ui, cx); }
         if self.search { self.search_bar(ui); }
         if let Some(t) = self.typed { if now - t >= 0.12 { self.typed = None; let q = self.query.clone(); self.view_mut().search(&q, false); } else { ui.ctx().request_repaint_after(Duration::from_secs_f64(0.125 - (now - t))); } }
-        let area = ui.available_rect_before_wrap(); let front = self.front();
+        let area = ui.available_rect_before_wrap(); let front = self.front(); self.main.start = if cx.mode == Mode::Pane { 9.0 } else { 1.0 };
         // a reference PDF is loaded when it is first shown
         let ctx = self.ctx.clone();
         let (view, sync) = match self.refs.iter_mut().find(|r| r.id == front) {

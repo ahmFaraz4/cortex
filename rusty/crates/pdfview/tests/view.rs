@@ -114,10 +114,10 @@ fn links() {
     let mut h = open(vec2(900.0, 854.0)); let v = h.state().v.view(); let (k, sc) = (v.scale() * 96.0 / 72.0, v.scroll_offset()); let left = (889.0 - 595.276 * k) / 2.0;
     // found with the mouse, where the cursor becomes a hand: the table of contents is above the first heading, the web link below
     let mut hands = vec![]; for y in (80..330).step_by(4) { for x in (90..500).step_by(12) { let p = pos2(left - sc.x + x as f32 * k, 54.0 - sc.y + y as f32 * k); if p.y > 850.0 { continue; } h.hover_at(p); h.step(); if h.output().platform_output.cursor_icon == CursorIcon::PointingHand { hands.push(p); } } }
-    assert!(hands.len() > 5); let inner = hands[0]; let mut web = false;
+    assert!(hands.len() > 5); let inner = *hands.iter().find(|p| p.y > hands[0].y + 60.0).unwrap(); /* 3 Last section */ let mut web = false;
     for p in hands { if web { break; } h.state_mut().v.view_mut().go_page(1); h.run_steps(2); h.key_press(Key::Home); h.run_steps(30); let p = p + vec2(0.0, sc.y); click(&mut h, p, PointerButton::Primary, 1); h.run_steps(30); web = h.state().acts.iter().any(|a| matches!(a, PdfAction::OpenUrl(u) if u == "https://example.org/a?b=1")); }
     assert!(web); h.key_press(Key::Home); h.run_steps(30); let inner = inner + vec2(0.0, sc.y);
-    let y = h.state().v.view().scroll_offset().y; click(&mut h, inner, PointerButton::Primary, 1); h.run_steps(3); assert_ne!(h.state().v.view().scroll_offset().y, y);
+    let y = h.state().v.view().scroll_offset().y; h.hover_at(inner); h.step(); let a = shot(&mut h, "pdf-link.png"); settle(&mut h); let b = shot(&mut h, "pdf-link.png"); assert!(a != b, "no card with the target"); click(&mut h, inner, PointerButton::Primary, 1); h.run_steps(3); assert_ne!(h.state().v.view().scroll_offset().y, y);
 }
 
 #[test]
@@ -133,4 +133,22 @@ fn reference_tabs() {
     std::fs::remove_file(&p).unwrap(); h.state_mut().v.reload_current(); settle(&mut h); assert!(h.state().v.view().has_doc()); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Toast(t) if t == "Could not read Paper one.PDF")));
     // a file that is no PDF: message, tab closed again
     let q = tmp("bad.pdf"); std::fs::write(&q, "text").unwrap(); h.state_mut().v.open_reference(&q.to_string_lossy()); settle(&mut h); assert_eq!(h.state().v.references().len(), 1); assert_eq!(h.state().v.current(), 0); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Toast(t) if t == "bad.pdf could not be opened as a PDF")));
+}
+
+/// Times with a long document: `RC_PDF_BIG=<100 pages.pdf> cargo test -p rc-pdfview timing -- --ignored --nocapture`
+#[test] #[ignore = "needs a long PDF in RC_PDF_BIG"]
+fn timing() {
+    let p = PathBuf::from(std::env::var_os("RC_PDF_BIG").expect("RC_PDF_BIG")); let mut open = vec![]; let mut re = vec![]; let mut slow = [vec![], vec![], vec![]];
+    for round in 0..7 {
+        let q = p.clone(); let mut h = harness(PANE, "slate", |c| PdfView::new(c)); h.state_mut().v.show_pdf(Source::Path(q.clone())); h.state_mut().slow = 0.0;
+        let step = |h: &mut H| { h.step(); std::thread::sleep(Duration::from_millis(1)); };
+        let t = Instant::now(); while !h.state().v.view().sharp() { step(&mut h); assert!(t.elapsed().as_secs() < 20); } open.push(t.elapsed().as_secs_f64() * 1e3); slow[0].push(h.state().slow);
+        h.state_mut().slow = 0.0; h.hover_at(pos2(250.0, 500.0)); let mut late = 0; let mut n = 0; let t = Instant::now(); let end = h.state().v.view().pages();
+        // 60 frames per second, about 11 pages per second; the first 3 rounds only
+        while round < 3 && h.state().v.view().page() < end - 1 && t.elapsed().as_secs() < 60 { h.event(Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -120.0), phase: TouchPhase::Move, source: MouseWheelSource::Unknown, modifiers: Modifiers::NONE }); h.step(); n += 1; late += !h.state().v.view().sharp() as usize; std::thread::sleep(Duration::from_micros(16_667 * n).saturating_sub(t.elapsed())); }
+        if round < 3 { println!("scroll: {n} frames, {} ms, {late} with a page not drawn yet", t.elapsed().as_millis()); slow[1].push(h.state().slow); }
+        settle(&mut h); h.state_mut().slow = 0.0; h.state_mut().acts.clear(); let id = h.state().v.view().shown(); h.state_mut().v.show_pdf(Source::Path(q)); let t = Instant::now(); while h.state().v.view().shown() == id { step(&mut h); } re.push(t.elapsed().as_secs_f64() * 1e3); slow[2].push(h.state().slow);
+    }
+    let f = |v: &mut Vec<f64>| { v.sort_by(f64::total_cmp); format!("median {:.1} ms (min {:.1}, max {:.1}, n {})", v[v.len() / 2], v[0], v[v.len() - 1], v.len()) };
+    println!("open and first page: {}\nreload until swapped: {}", f(&mut open), f(&mut re)); for (n, v) in ["open", "scroll", "reload"].iter().zip(&mut slow) { println!("longest ui() while {n}: {}", f(v)); }
 }
