@@ -4855,6 +4855,7 @@ dependencies = [
  "eframe",
  "egui",
  "image",
+ "log",
  "parking_lot",
  "rc-claude-ui",
  "rc-core",
