@@ -3631,6 +3631,7 @@ dependencies = [
  "rc-core",
  "rc-term",
  "rc-ui",
+ "serde_json",
 ]
 
 [[package]]
