@@ -34,8 +34,8 @@ impl Proj {
         for o in ops { self.op(o); }
         if open { self.dlg = Some(d); } else { self.focus(g); ctx.request_repaint(); }
     }
-    fn insert_figure(&mut self, lines: &[String], g: &mut G) {
-        let Some(rel) = self.cur.clone() else { return }; let Some((v, b)) = self.editing() else { return };
+    pub fn insert_figure(&mut self, lines: &[String], g: &mut G) {
+        let Some(rel) = self.cur.clone() else { return }; let Some((v, b)) = self.writing(g) else { return };
         let at = b.sel.head; let l = b.line(at.line); let (s, cap) = figure::place(&l[..at.col], &l[at.col..], lines); let o = b.offset(at);
         b.sel = rc_text::Sel::caret(at); b.break_undo(); b.insert(&s); b.break_undo();
         if let Some(c) = cap { b.sel = rc_text::Sel { anchor: b.pos(o + c.start), head: b.pos(o + c.end) }; } v.focus(); self.changed(&rel, g); g.toast("Figure inserted");

@@ -18,8 +18,8 @@ repository for Overleaf's Git service (`"overleaf"`).
 | `settings` | added to `settings.json` |
 | `needs`, `os` | skipped when a program is missing or the system is another one (`windows`, `linux`) |
 | `runs`, `exit` | several starts with the same data; `steps1`, `steps2` … instead of `steps`; expected exit codes |
-| `overleaf` | `{"project", "later": {file: text or [from, to]}, "token"}`: linked to a local stand-in, with later changes of a colleague |
-| `after` | checked when the program has ended: `{"path" or "remote", "has", "not"}` |
+| `overleaf` | `{"project", "later": {file: text or [from, to]}, "token"}`: linked to a local stand-in, with later changes of a colleague; `slow`: a push takes that many seconds |
+| `after` | checked when the program has ended: `{"path" or "remote", "has", "not"}`; `{"synced": project}`: same commit on both sides, no lock, no open merge |
 
 ## Steps
 
@@ -35,6 +35,7 @@ repository for Overleaf's Git service (`"overleaf"`).
 | `file`, `exists`, `missing`, `write`, `replace` | files in the working folder |
 | `shot` | picture |
 | `gaps` | `true`: a frame without events after each batch. The state `/stale` then lists the pictures that were out of date after typing (`quiet.json`) |
+| `act`, `close` | commands without a click, see `Proj::command`; closes like the installer does |
 | `hold_saves` | nothing is saved any more, for the recovery after `panic` |
 
 Every step may have a `timeout` in seconds (default 20) and a `note`. The names of all targets are the `g.name(…)` calls in `src/`.

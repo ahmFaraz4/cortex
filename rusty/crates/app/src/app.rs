@@ -7,10 +7,13 @@ use serde_json::{json, Value};
 use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
 
 /// Results of worker threads that concern the window.
-enum Msg { Folder(Option<String>), Opened(String, Result<rc_project::home::Opened, String>), Gone(Vec<String>), Lost(Vec<crash::Lost>) }
+enum Msg { Folder(Option<String>), Opened(String, Result<rc_project::home::Opened, String>), Gone(Vec<String>), Lost(Vec<crash::Lost>), /// git holds no lock and no merge is open in the projects that still sync
+    Rest(bool) }
 pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, dlgs: Dialogs, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
     look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, /// projects that are asked before the window closes
+    /// closing waits for an Overleaf sync; `rest`: what git left on the disk when that took too long
+    finishing: bool, rest: Rest,
     ask: Vec<u64>, opening: Vec<String>, lost: Vec<crash::Lost>,
     test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, trace: bool, frames: u64, folder_open: bool, /// project shown now and since when, for the fade
     front: (Option<u64>, f64), /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
@@ -19,6 +22,20 @@ pub struct App {
     quiet: bool, stale: Option<testing::StaleRef>,
 }
 const HOME_ID: u64 = 0;
+#[derive(Clone, Copy, PartialEq)]
+enum Rest { Unknown, Asked, Yes }
+/// The installer waits 20 s for the window. After this time the app leaves as soon as git is only on the network, which does
+/// no harm: a fetch or push that is cut off, or ends by itself, leaves no half merge.
+const SYNC_LIMIT: f64 = 12.0;
+fn at_rest(dir: &std::path::Path) -> bool { !["index.lock", "HEAD.lock", "MERGE_HEAD"].iter().any(|f| dir.join(".git").join(f).exists()) }
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn git_at_rest() {
+        let d = std::env::temp_dir().join(format!("rc-rest-{}", std::process::id())); std::fs::create_dir_all(d.join(".git")).unwrap(); assert!(super::at_rest(&d));
+        for f in ["index.lock", "MERGE_HEAD"] { let p = d.join(".git").join(f); std::fs::write(&p, "").unwrap(); assert!(!super::at_rest(&d), "{f}"); std::fs::remove_file(p).unwrap(); } std::fs::remove_dir_all(&d).unwrap();
+    }
+}
 
 impl App {
     pub fn new(cc: &eframe::CreationContext, open: Option<String>, test: Option<std::path::PathBuf>, failed: Arc<AtomicBool>) -> Result<App, String> {
@@ -27,7 +44,7 @@ impl App {
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
         if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let sys = settings_ui::sys(test.is_some()); g.sv = crate::ol::services(&sys, test.is_some()); let home = Home::new(&g, sys.clone()); let dlgs = Dialogs::new(&g, sys);
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
-        let mut a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, trace: std::env::var_os("RUSTYCORTEX_TRACE").is_some(), frames: 0, folder_open: false, front: (None, 0.0), down: Default::default(), typing: Default::default(), before: None, quiet: false, stale: None }; a.stale = a.test.as_ref().map(|t| t.stale.clone());
+        let mut a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, finishing: false, rest: Rest::Unknown, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, trace: std::env::var_os("RUSTYCORTEX_TRACE").is_some(), frames: 0, folder_open: false, front: (None, 0.0), down: Default::default(), typing: Default::default(), before: None, quiet: false, stale: None }; a.stale = a.test.as_ref().map(|t| t.stale.clone());
         a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
     }
     fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
@@ -125,7 +142,7 @@ impl App {
         self.g.act(0, a); true
     }
     fn editor_focus(&self) -> bool { !self.g.home && self.g.active.and_then(|a| self.at(a)).is_some_and(|i| self.projs[i].editor_focus(&self.g.ctx)) }
-    fn dialog_open(&self) -> bool { self.dlgs.open() || self.home.dialog_open() || self.projs.iter().any(|p| p.dialog_open()) }
+    fn dialog_open(&self) -> bool { self.finishing || self.dlgs.open() || self.home.dialog_open() || self.projs.iter().any(|p| p.dialog_open()) }
     fn cancel_dialogs(&mut self) { self.dlgs.cancel(&mut self.g); self.home.cancel(); for p in &mut self.projs { p.cancel_dialogs(); } }
     fn end_switch(&mut self, ok: bool) { if let Some(s) = self.sw.take() { Switcher::closed(&self.g.ctx); if ok { let (i, a) = s.chosen(); let same = !self.g.home && matches!(&a, Act::Activate(i) if Some(*i) == self.g.active) || self.g.home && a == Act::Home; if !same { self.g.act(i, a); } } self.g.ctx.request_repaint(); } }
 
@@ -134,7 +151,7 @@ impl App {
         for m in self.jobs.poll() { match m {
             Msg::Folder(p) => { self.folder_open = false; if let Some(p) = p { self.g.s.last_loc = p.rsplit_once('/').map_or(p.clone(), |x| x.0.into()); self.g.save(); self.g.act(0, Act::OpenProject(p)); } }
             Msg::Opened(p, r) => { self.opening.retain(|x| *x != p); match r { Ok(o) => self.new_tab(o), Err(e) => { if !self.g.home { self.show_home(); } if e.starts_with("Folder not found") { self.home.relocate(&p); } else { self.g.toast(e); } self.check_gone(); } } }
-            Msg::Gone(l) => self.home.gone = l, Msg::Lost(l) => self.lost = l,
+            Msg::Gone(l) => self.home.gone = l, Msg::Lost(l) => self.lost = l, Msg::Rest(ok) => self.rest = if ok { Rest::Yes } else { Rest::Unknown },
         } }
         let act = self.g.active; for p in &mut self.projs { self.g.hold = self.before.is_some() && act == Some(p.id); p.poll(&mut self.g); self.g.hold = false; }
         for id in self.projs.iter().filter(|p| p.closed()).map(|p| p.id).collect::<Vec<_>>() { self.drop_tab(id); }
@@ -152,22 +169,32 @@ impl App {
     fn closing(&mut self, ctx: &Context) {
         if ctx.input(|i| i.viewport().close_requested()) && !self.close_ok { ctx.send_viewport_cmd(ViewportCommand::CancelClose); self.dlgs.update.installing = false; self.start_close(); }
         let Some(t) = self.closing else { return };
-        for p in &mut self.projs { p.flush(); }
+        // never leave in the middle of a merge or push: git may still be writing
+        let dirs: Vec<_> = self.projs.iter().filter(|p| p.ol.working()).map(|p| paths::expand(&p.dir)).collect();
+        if !dirs.is_empty() && self.rest != Rest::Yes {
+            self.finishing = true; if self.g.now - t > SYNC_LIMIT && self.rest == Rest::Unknown { self.rest = Rest::Asked; self.jobs.spawn(move || Msg::Rest(dirs.iter().all(|d| at_rest(d)))); }
+            return ctx.request_repaint_after_secs(0.05);
+        }
+        if std::mem::take(&mut self.finishing) { rc_ui::overlay::modal_closed(ctx, "finishing"); self.closing = Some(self.g.now); return ctx.request_repaint(); }   // the time for saving starts now
+        for p in self.projs.iter_mut().filter(|p| !p.ol.working()) { p.flush(); }
         if self.dlgs.update.installing {
             let ok = self.projs.iter().all(|p| p.settled()); let r = match step(ok, if ok { self.projs.iter().map(|p| p.unsaved()).sum() } else { 0 }, self.g.now - t) { Step::Wait => return ctx.request_repaint_after_secs(0.03), Step::Stop => Err("Not every file could be saved — the update was not installed".into()), Step::Install => self.dlgs.update.up.install() };
-            self.dlgs.update.installing = false; if let Err(e) = r { self.closing = None; return self.g.toast(e); }
+            self.dlgs.update.installing = false; if let Err(e) = r { self.closing = None; self.rest = Rest::Unknown; return self.g.toast(e); }
         }
         if self.projs.iter().all(|p| p.settled()) || self.g.now - t > 12.0 { for p in &mut self.projs { p.keep_unsaved(); p.shutdown(&mut self.g); } self.close_ok = true; self.closing = None; ctx.send_viewport_cmd(ViewportCommand::Close); } else { ctx.request_repaint_after_secs(0.03); }
     }
     /// The ✕ of our own title bar: projects with changes that are not on Overleaf ask first, one after the other. (The installer,
     /// Windows and Alt+F4 close without a question: everything is saved on the disk and goes to Overleaf the next time.)
-    fn ask_close(&mut self) { self.ask = self.projs.iter().filter(|p| p.ol.linked()).map(|p| p.id).collect(); if self.ask.is_empty() { self.start_close(); } }
+    fn ask_close(&mut self) { self.ask = self.projs.iter().filter(|p| p.ol.linked()).map(|p| p.id).collect(); if self.projs.iter().any(|p| p.ol.working()) { self.g.toast("Finishing the Overleaf sync…"); } if self.ask.is_empty() { self.start_close(); } }
     fn asking(&mut self) {
         while let Some(&id) = self.ask.first() { let Some(i) = self.at(id) else { self.ask.remove(0); continue }; let o = &mut self.projs[i].ol; match o.may.take() { None => return o.ask(), Some(false) => return self.ask.clear(), Some(true) => { self.ask.remove(0); if self.ask.is_empty() { self.start_close(); } } } }
     }
     fn start_close(&mut self) { if self.closing.is_none() { self.closing = Some(self.g.now); self.g.ctx.request_repaint(); } }
     fn theme(&mut self, ctx: &Context) { let dark = ctx.system_theme().is_none_or(|t| t == egui::Theme::Dark); let t = Theme::from_settings(&self.g.s, dark); if self.look.0 != Some(t) { self.look = (Some(t), dark); rc_ui::set_theme(ctx, t); } }
 
+    fn finishing_ui(&self, ctx: &Context) {
+        if self.finishing { rc_ui::modal(ctx, "finishing", 340.0, |ui| { ui.horizontal(|ui| { rc_ui::spinner(ui, 18.0); ui.add_space(6.0); ui.label(RichText::new("Finishing the Overleaf sync…").font(rc_ui::font(13.5))); }); }); }
+    }
     fn lost_ui(&mut self, ctx: &Context) {
         if self.lost.is_empty() || self.dialog_open() { return; } let mut res = None;
         rc_ui::modal(ctx, "lost", 560.0, |ui| {
@@ -223,7 +250,7 @@ impl eframe::App for App {
         for p in &mut self.projs { p.overlays(&ctx, &mut self.g); }
         if self.dlgs.ui(&ctx, &mut self.g, &self.projs) { if self.g.home { self.home.focus(); } else if let Some(i) = self.g.active.and_then(|a| self.at(a)) { self.projs[i].focus(&mut self.g); } }
         rc_dialogs::ghosts(&ctx);
-        self.lost_ui(&ctx);
+        self.lost_ui(&ctx); self.finishing_ui(&ctx);
         if let Some((id, mut m)) = self.g.menu.take() { match m.show(&ctx) { None => { if let Some(n) = &mut self.g.names { n.push(("menu".into(), Rect::NOTHING)); } self.g.menu.get_or_insert((id, m)); } Some(rc_ui::menu::MenuResult::Chosen(a)) => self.g.act(id, a), Some(_) => ctx.request_repaint() } }
         if let Some(mut s) = self.sw.take() { let e = s.ui(&ctx, &mut self.g); self.sw = Some(s); if let Some(ok) = e { self.end_switch(ok); } }
         self.g.toast.ui(&ctx);
@@ -268,7 +295,7 @@ fn divider(ui: &mut Ui, id: &str, r: Rect, g: &mut G) -> Option<f32> {
 impl testing::Host for App {
     fn state(&mut self) -> Value {
         let act = self.g.active.and_then(|a| self.at(a)); let p = act.map(|i| self.projs[i].state()).unwrap_or(Value::Null);
-        json!({"stale": self.stale.as_ref().map(|s| s.lock().found.clone()), "compared": self.stale.as_ref().map(|s| s.lock().checked), "home": self.g.home, "dlg": self.dlgs.name(), "home_dlg": self.home.dialog_open(), "tabs": self.projs.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), "active": act.map(|i| self.projs[i].name.clone()), "split": self.g.split.is_some(), "splits": self.g.split.map(|(a, b)| [a, b].map(|x| self.at(x).map(|i| self.projs[i].name.clone()))), "split_side": self.g.s.split_side, "split_w": self.g.s.split_w, "toast": self.g.toast.text(), "toasts": self.g.toast_log, "title": self.shown_title, "titlebar": self.title.slide.on, "menu": self.g.menu.is_some(), "switcher": self.sw.as_ref().map(|s| s.list[s.i].label.clone()), "switcher_list": self.sw.as_ref().map(|s| s.list.iter().map(|e| format!("{}/{}", e.group, e.label)).collect::<Vec<_>>()), "frames": self.frames, "p": p, "theme": self.look.0.map(|t| t.name), "lost": self.lost.len(), "gone": self.home.gone.len(), "sel": self.g.sel.len()})
+        json!({"stale": self.stale.as_ref().map(|s| s.lock().found.clone()), "compared": self.stale.as_ref().map(|s| s.lock().checked), "home": self.g.home, "dlg": self.dlgs.name(), "home_dlg": self.home.dialog_open(), "tabs": self.projs.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), "active": act.map(|i| self.projs[i].name.clone()), "split": self.g.split.is_some(), "splits": self.g.split.map(|(a, b)| [a, b].map(|x| self.at(x).map(|i| self.projs[i].name.clone()))), "split_side": self.g.s.split_side, "split_w": self.g.s.split_w, "toast": self.g.toast.text(), "toasts": self.g.toast_log, "finishing": self.finishing, "title": self.shown_title, "titlebar": self.title.slide.on, "menu": self.g.menu.is_some(), "switcher": self.sw.as_ref().map(|s| s.list[s.i].label.clone()), "switcher_list": self.sw.as_ref().map(|s| s.list.iter().map(|e| format!("{}/{}", e.group, e.label)).collect::<Vec<_>>()), "frames": self.frames, "p": p, "theme": self.look.0.map(|t| t.name), "lost": self.lost.len(), "gone": self.home.gone.len(), "sel": self.g.sel.len()})
     }
     fn place(&self, n: &str) -> Option<Rect> { self.g.names.as_ref()?.iter().rev().find(|x| x.0 == n).map(|x| x.1) }
     fn idle(&mut self) -> bool { self.opening.is_empty() && self.projs.iter().all(|p| p.idle()) && !self.folder_open && !self.dlgs.busy() && !self.home.loading() }
@@ -277,7 +304,7 @@ impl testing::Host for App {
             "open" => self.g.act(0, Act::OpenProject(v.as_str().unwrap_or("").into())),
             "settings" => { let mut j = serde_json::to_value(&self.g.s).map_err(|e| e.to_string())?; for (k, x) in v.as_object().into_iter().flatten() { j[k] = x.clone(); } self.g.s = Settings::parse(&j.to_string()).ok_or("bad settings")?; self.g.save(); }
             "update_ready" => self.dlgs.update.up.set_status(rc_update::Status { state: rc_update::State::Ready, version: "9.9.9".into(), ..Default::default() }),
-            "hold_saves" => self.g.hold_saves = true, "panic" => panic!("test"),
+            "hold_saves" => self.g.hold_saves = true, "close" => self.start_close(), "panic" => panic!("test"),
             _ => { let Some(i) = self.g.active.and_then(|a| self.at(a)) else { return Err(format!("unknown step {k}")) }; return self.projs[i].command(k, v, &mut self.g); }
         }
         Ok(true)

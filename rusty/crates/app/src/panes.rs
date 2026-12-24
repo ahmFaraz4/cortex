@@ -79,7 +79,7 @@ impl Proj {
         let dark = t.dark; let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
         match i.map(|i| &mut self.tabs[i].kind) {
             Some(Kind::Text(v)) => { let rel = cur.as_deref().unwrap(); if let Some(d) = self.docs.get_mut(rel) {
-                let was = (d.buf.sel, v.scroll_top()); let ro = self.ol.o.as_ref().is_some_and(|o| o.read_only()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: self.ol.o.as_mut().map_or(&[], |o| o.marks(rel, dark)), grammar: self.gr.get_mut(rel), find: Some(&mut self.find), read_only: ro };
+                let was = (d.buf.sel, v.scroll_top()); let ro = self.ol.read_only(); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: self.ol.o.as_mut().map_or(&[], |o| o.marks(rel, dark)), grammar: self.gr.get_mut(rel), find: Some(&mut self.find), read_only: ro };
                 acts = v.ui(u, &mut d.buf, cx); if (d.buf.sel, v.scroll_top()) != was { self.moved(g); }
             } }
             Some(Kind::Image(x)) => match x { None => { u.put(Rect::from_center_size(b.center(), Vec2::splat(30.0)), |u: &mut Ui| spinner(u, 24.0)); } Some(Err(e)) => { u.painter().text(b.center(), Align2::CENTER_CENTER, format!("This picture can't be shown: {e}"), font(13.5), t.mut_()); }

@@ -1,0 +1,11 @@
+{"needs": ["git"], "projects": ["pendulum"], "overleaf": {"project": "pendulum", "slow": 6}, "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60}, {"wait": 500},
+ {"note": "Check again asks for TeX again, also the second time"},
+ {"act": "no_tex"}, {"wait_for": {"/p/no_tex": true}}, {"click": "texAgain"}, {"wait_for": {"/p/no_tex": false}}, {"act": "no_tex"}, {"wait_for": {"/p/no_tex": true}}, {"click": "texAgain"}, {"wait_for": {"/p/no_tex": false}},
+ {"note": "while a sync runs no command changes the text, not even from a menu"},
+ {"click": "code"}, {"key": "Ctrl+Home"}, {"type": "% mine\n"}, {"wait_for": {"/p/dirty": false}}, {"wait": 400}, {"click": "text:Overleaf"}, {"wait_for": {"/p/syncing": true}, "timeout": 30},
+ {"act": "select_all"}, {"act": "comment"}, {"act": "cut"}, {"act": "undo"}, {"act": "insert"}, {"act": "figure"}, {"wait_for": {"/toast": "Overleaf sync is running – please wait"}},
+ {"assert": {"/p/syncing": true, "/p/dirty": false, "/p/text": {"starts": "% mine\n\\documentclass"}}},
+ {"note": "closing waits for it"},
+ {"close": true}, {"text": "Finishing the Overleaf sync…"}, {"assert": {"/finishing": true, "/p/syncing": true}}, {"shot": "finishing"}, {"wait_closed": true}
+], "after": [{"remote": "main.tex", "has": "% mine\n\\documentclass"}, {"path": "pendulum/main.tex", "has": "% mine\n\\documentclass", "not": "% \\documentclass"}, {"synced": "pendulum"}]}

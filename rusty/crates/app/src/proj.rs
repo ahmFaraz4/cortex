@@ -60,6 +60,8 @@ impl Proj {
     pub fn cur_tab(&self) -> Option<&Tab> { self.tab(self.cur.as_deref()?) }
     fn view(&mut self, rel: &str) -> Option<&mut EditorView> { match &mut self.tabs.iter_mut().find(|t| t.rel == rel)?.kind { Kind::Text(v) => Some(v), _ => None } }
     /// The open text file and its view.
+    /// Like `editing`, for commands that change the text: refused while Overleaf changes the files. Every such command goes through here.
+    pub fn writing(&mut self, g: &mut G) -> Option<(&mut EditorView, &mut Buffer)> { if self.ol.read_only() { g.toast(ops::SYNC_RUNS); return None; } self.editing() }
     pub fn editing(&mut self) -> Option<(&mut EditorView, &mut Buffer)> { let rel = self.cur.clone()?; let v = match &mut self.tabs.iter_mut().find(|t| t.rel == rel)?.kind { Kind::Text(v) => v, _ => return None }; Some((v, &mut self.docs.get_mut(&rel)?.buf)) }
     /// The keyboard belongs to the text of the current tab.
     pub fn in_editor(&self, ctx: &egui::Context) -> bool { matches!(self.cur_tab().map(|t| &t.kind), Some(Kind::Text(v)) if ctx.memory(|m| m.has_focus(v.id()))) && !(self.pdf_tab && self.docked()) }
@@ -131,7 +133,7 @@ impl Proj {
     pub fn keep_unsaved(&mut self) { for (r, d) in self.docs.iter().filter(|x| x.1.dirty()) { crash::keep(&self.dir, &paths::norm(&self.path(r)), &d.buf.snapshot().text()); } }
     pub fn shutdown(&mut self, g: &mut G) { self.remember_tabs(g); self.comp.c.cancel(); self.claude.p.stop_all(); self.checker.cancel(); }
     pub fn focused(&mut self) { self.docs.check_now(); }
-    pub fn start_close(&mut self, g: &mut G) { if self.ol.linked() { self.leaving = true; self.ol.ask(); return g.ctx.request_repaint(); } self.leave(g); }
+    pub fn start_close(&mut self, g: &mut G) { if self.ol.linked() { if self.ol.working() { g.toast("Finishing the Overleaf sync…"); } self.leaving = true; self.ol.ask(); return g.ctx.request_repaint(); } self.leave(g); }
     fn leave(&mut self, g: &mut G) { self.docs.save_all(); self.bye = true; g.ctx.request_repaint(); }
     pub fn closed(&self) -> bool { self.closed }
     fn notes(&mut self, g: &mut G) {
@@ -178,12 +180,12 @@ impl Proj {
             Msg::Copied(Ok(rel)) => { g.toast(format!("Created {rel}")); self.refresh(g); }
             Msg::Conflict(l, dir, names) => if names.is_empty() { self.op(Op::Import(l, dir, Some(ops::Existing::KeepBoth))); } else { self.dlg = Some(Dlg::exists(l, dir, &names)); },
             Msg::Imported(i, dir) => { for e in &i.errors { g.toast(e.clone()); } if i.errors.is_empty() && !i.added.is_empty() { g.toast(i.toast(&dir)); } if !dir.is_empty() { self.side.open.insert(dir); } self.refresh(g); }
-            Msg::Main(r, rel) => match r { Ok(c) => { self.cfg = c; self.main = rel.clone(); self.find_bib(); g.toast(format!("{rel} is now the main document")); self.scan(); self.compile(false, g); } Err(e) => g.toast(e) },
+            Msg::Main(r, rel) => match r { Ok(c) => { self.cfg = with_detected(c, &self.cfg); self.main = rel.clone(); self.find_bib(); g.toast(format!("{rel} is now the main document")); self.scan(); self.compile(false, g); } Err(e) => g.toast(e) },
             Msg::Engine(r) => { match r { Ok(c) => self.cfg = c, Err(e) => g.toast(format!("The compiler could not be stored: {e}")) } self.scan(); self.compile(false, g); }
             Msg::Source(p, hint) => match p { None => g.toast(rc_tex::synctex::NO_SOURCE), Some(p) if !p.exists => g.toast(format!("Source: {}", p.file)), Some(p) => { self.goto(&p.file.clone(), Goto { line: p.line.max(1) as usize - 1, col: 0, hint }, g); if self.pdf_win { g.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus); } } },
             Msg::Place(p) => match p { None => g.toast(rc_tex::synctex::NO_PDF), Some(p) => { if !self.pdf_win { if self.docked() { self.pdf_tab = true; } else { self.front(Pane::Pv, g); } } self.pdf.lock().show_position(p.page, p.y); if self.pdf_win { g.ctx.request_repaint_of(self.win_id()); } } },
             Msg::Pick(l) => { { let mut p = self.pdf.lock(); for x in &l { p.open_reference(x); } } if !l.is_empty() { self.front(Pane::Pv, g); if self.docked() { self.pdf_tab = true; } } }
-            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => self.comp.no_tex = !ok, Msg::Cli(p) => self.check_grammar(p, g), Msg::Env(b, p) => self.claude.env = Some((b, p)), Msg::Attach(l) => if !l.is_empty() { self.claude.p.attach(l); }, Msg::Fix(f) => self.send_fix(*f, g), Msg::Paste(t) => self.act(Act::Ed(rc_editor::Cmd::Paste(t)), g),
+            Msg::Upload(l) => { let d = self.side.sel.clone(); self.import(l, d); } Msg::Toast(t) => g.toast(t), Msg::Tex(ok) => { self.comp.no_tex = !ok; self.comp.checking = false; } Msg::Cli(p) => self.check_grammar(p, g), Msg::Env(b, p) => self.claude.env = Some((b, p)), Msg::Attach(l) => if !l.is_empty() { self.claude.p.attach(l); }, Msg::Fix(f) => self.send_fix(*f, g), Msg::Paste(t) => self.act(Act::Ed(rc_editor::Cmd::Paste(t)), g),
         }
     }
     pub fn refresh(&mut self, g: &G) { let (d, s) = (paths::expand(&self.dir), g.s.show_build); self.jobs.spawn(move || Msg::Tree(rc_project::read_tree(&d, s), None)); }
@@ -227,7 +229,7 @@ impl Proj {
     }
     pub fn import(&mut self, l: Vec<PathBuf>, dir: String) { if !l.is_empty() { self.op(Op::Import(l, dir, None)); } }
     pub fn rel_to_main(&self, rel: &str) -> String { ops::rel_to_main(rel, util::dir_of(&self.main)) }
-    pub fn insert_text(&mut self, t: &str, g: &mut G) { let Some(rel) = self.cur.clone() else { return }; let Some((v, b)) = self.editing() else { return }; b.insert(t); v.focus(); self.changed(&rel, g); g.ctx.request_repaint(); }
+    pub fn insert_text(&mut self, t: &str, g: &mut G) { let Some(rel) = self.cur.clone() else { return }; let Some((v, b)) = self.writing(g) else { return }; b.insert(t); v.focus(); self.changed(&rel, g); g.ctx.request_repaint(); }
 
     // ---- panes in use, Ctrl+Tab ----
     pub fn set_last(&mut self, p: Pane, g: &G) { self.last = p; self.mru_at = Some(g.now + 0.25); }
@@ -301,12 +303,12 @@ impl Proj {
             Act::Reload => self.reload(g), Act::Autocorrect => { g.s.autocorrect = !g.s.autocorrect; g.save(); self.lang.set_options(&g.s); g.toast(format!("Autocorrect {}", if g.s.autocorrect { "on" } else { "off" })); }
             Act::Paste => self.jobs.spawn_with(|s| if let Some(t) = crate::clip::get_text() { s.send(Msg::Paste(t)); }),
             Act::Find => if self.editing().is_some() && let Some(d) = self.cur.as_ref().and_then(|c| self.docs.get(c)) { self.find.open(&d.buf); },
-            Act::HintClick(h) => { let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
+            Act::HintClick(h) => { if self.writing(g).is_none() { return; } let Some(rel) = self.cur.clone() else { return }; let (Some(Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return }; let mut cx = rc_editor::EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let l = v.apply_hint(&g.ctx.clone(), &mut d.buf, &mut cx, h); self.edited(l, &rel, g); }
             Act::Grammar => { if self.editing().is_none() { return g.toast("Open a text file to check it"); } if self.checker.busy() { return g.toast("The grammar check is still running"); }
                 self.jobs.spawn(|| Msg::Cli(if crate::testing::script().is_some() { std::env::var_os("RUSTYCORTEX_FAKE_CLAUDE").map(Into::into) } else { rc_term::cli::find() })); }
             Act::GrIgnore(i) => if let Some(l) = self.cur.as_ref().and_then(|c| self.gr.get_mut(c)) && i < l.len() { l.remove(i); },
             Act::RawAll => self.select_raw(&g.ctx), Act::AddWord(w) => { self.lang.add_user_word(&w); g.act(0, Act::Words(vec![w.clone()])); g.toast(format!("“{w}” added to your dictionary")); }
-            Act::Ed(c) => { let Some(rel) = self.cur.clone() else { return }; if let Some((v, b)) = self.editing() { v.focus(); let tab = g.s.tab_size as usize; if v.run(&g.ctx.clone(), b, tab, c) { self.changed(&rel, g); } } }
+            Act::Ed(c) => { use rc_editor::Cmd::*; let Some(rel) = self.cur.clone() else { return }; let reads = matches!(c, Copy | SelectAll | FoldAll | UnfoldAll); if let Some((v, b)) = if reads { self.editing() } else { self.writing(g) } { v.focus(); let tab = g.s.tab_size as usize; if v.run(&g.ctx.clone(), b, tab, c) { self.changed(&rel, g); } } }
             _ => {}
         }
         g.ctx.request_repaint();
@@ -325,13 +327,13 @@ impl Proj {
         let d = self.cur.as_ref().and_then(|c| self.docs.get(c)); let (pdf, l) = (self.pdf.lock(), &self.comp);
         json!({"name": self.name, "main": self.main, "cur": self.cur, "open": self.tabs.iter().map(|t| &t.rel).collect::<Vec<_>>(), "dirty": self.docs.any_dirty(), "text": d.map(|d| d.buf.snapshot().text()), "line": d.map(|d| d.buf.sel.head.line + 1), "col": d.map(|d| d.buf.sel.head.col + 1), "selected": d.map(|d| d.buf.selected()), "marks": d.map(|d| d.marks.all().len()),
             "scroll": self.cur_tab().and_then(|t| if let Kind::Text(v) = &t.kind { Some(v.scroll_top()) } else { None }), "status": self.status, "tip": self.status_tip, "dot": format!("{:?}", self.dot), "issues": l.issues.len(), "log": l.log, "runs": l.runs, "side": !self.lay.side_hidden, "peek": self.ui.peek, "layout": self.lay.json(), "dock": self.docked(), "pdf_tab": self.pdf_tab, "pdf_win": self.pdf_win, "pdf": pdf.has_pdf(), "pdf_tabs": pdf.tabs("").len(),
-            "last": self.last.key(), "claude": self.claude.open, "review": self.shown(Pane::Rv), "linked": self.ol.linked(), "syncing": self.ol.busy(), "ol_dialog": self.ol.dialog(), "claude_shown": self.shown(Pane::Cl), "claude_tabs": self.claude.p.tab_names().into_iter().map(|t| t.0).collect::<Vec<_>>(), "outline": self.outline.iter().map(|o| &o.text).collect::<Vec<_>>(), "rows": self.side.rows.iter().map(|r| &r.rel).collect::<Vec<_>>(), "dialog": self.dlg.is_some(), "bib": self.bib, "grammar": self.cur.as_ref().and_then(|c| self.gr.get(c)).map(|l| l.len()), "sel": self.side.sel})
+            "last": self.last.key(), "claude": self.claude.open, "review": self.shown(Pane::Rv), "linked": self.ol.linked(), "syncing": self.ol.busy(), "no_tex": self.comp.no_tex, "ol_dialog": self.ol.dialog(), "claude_shown": self.shown(Pane::Cl), "claude_tabs": self.claude.p.tab_names().into_iter().map(|t| t.0).collect::<Vec<_>>(), "outline": self.outline.iter().map(|o| &o.text).collect::<Vec<_>>(), "rows": self.side.rows.iter().map(|r| &r.rel).collect::<Vec<_>>(), "dialog": self.dlg.is_some(), "bib": self.bib, "grammar": self.cur.as_ref().and_then(|c| self.gr.get(c)).map(|l| l.len()), "sel": self.side.sel})
     }
     pub fn command(&mut self, k: &str, v: &Value, g: &mut G) -> Result<bool, String> {
         let s = v.as_str().unwrap_or("");
         match k {
             "open_file" => self.open(s, g), "goto" => { let r = v["file"].as_str().map(String::from).or(self.cur.clone()).ok_or("no file")?; self.goto(&r, Goto { line: v["line"].as_u64().unwrap_or(1).max(1) as usize - 1, col: v["col"].as_u64().unwrap_or(1).max(1) as usize - 1, hint: None }, g); }
-            "act" => match s { "popout" => self.act(Act::PopOut, g), "popin" => self.pdf_do(vec![rc_pdfview::PdfAction::BackToMain], g), "undock" => self.act(Act::Undock, g), _ => return Err(format!("unknown act {s}")) },
+            "act" => match s { "popout" => self.act(Act::PopOut, g), "popin" => self.pdf_do(vec![rc_pdfview::PdfAction::BackToMain], g), "undock" => self.act(Act::Undock, g), "cut" => self.act(Act::Ed(rc_editor::Cmd::Cut), g), "comment" => self.act(Act::Ed(rc_editor::Cmd::ToggleComment), g), "undo" => self.act(Act::Ed(rc_editor::Cmd::Undo), g), "select_all" => self.act(Act::Ed(rc_editor::Cmd::SelectAll), g), "insert" => self.act(Act::InsertPath("figures/setup.png".into()), g), "figure" => self.insert_figure(&["figure".into()], g), "no_tex" => self.message(Msg::Tex(false), g), _ => return Err(format!("unknown act {s}")) },
             "reference" => { let p = paths::norm(&self.path(s)); self.message(Msg::Pick(vec![p]), g); }
             "wait_compiled" => return Ok(self.comp.runs > 0 && self.comp.idle() && self.dot != Dot::Run && self.settled()), "import" => self.act(Act::Import(vec![PathBuf::from(s)], None), g),
             "sync" => { let f = |k: &str| v[k].as_f64().unwrap_or(0.0) as f32; self.inverse(v["page"].as_u64().unwrap_or(1) as u32, f("x"), f("y"), None); }
@@ -340,6 +342,8 @@ impl Proj {
         Ok(true)
     }
 }
+/// `.cortex.json` as it was just written; what was only detected and never stored (compiler, language) stays.
+fn with_detected(mut new: Config, old: &Config) -> Config { for (k, v) in &old.0 { if !new.0.contains_key(k) { new.0.insert(k.clone(), v.clone()); } } new }
 pub fn open_default(p: PathBuf, jobs: &Jobs<Msg>) {
     jobs.spawn_with(move |s| {
         #[cfg(windows)]
@@ -363,6 +367,12 @@ fn from_utf16(b: &Buffer, mut n: usize) -> Pos {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn another_main_document_keeps_the_detected_compiler() {
+        let c = |s: &str| Config(serde_json::from_str(s).unwrap());
+        let n = with_detected(c(r#"{"main":"b.tex"}"#), &c(r#"{"main":"a.tex","engine":"xelatex","lang":"de"}"#)); assert_eq!((n.main().as_deref(), n.engine(), n.lang()), (Some("b.tex"), Some("xelatex"), Some("de")));
+        assert_eq!(with_detected(c(r#"{"engine":"lualatex"}"#), &c(r#"{"engine":"xelatex"}"#)).engine(), Some("lualatex"));
+    }
     #[test]
     fn offsets_like_javascript() { let b = Buffer::new("aä😀b\nx"); for (n, p) in [(0, (0, 0)), (2, (0, 3)), (4, (0, 7)), (5, (0, 8)), (6, (1, 0)), (7, (1, 1)), (99, (1, 1))] { assert_eq!(from_utf16(&b, n), Pos::new(p.0, p.1), "{n}"); if n < 99 { assert_eq!(utf16(&b, Pos::new(p.0, p.1)), n); } } }
 }

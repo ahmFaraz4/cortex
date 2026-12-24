@@ -8,7 +8,7 @@ use rc_ui::*;
 use std::collections::HashMap;
 
 pub struct Comp { pub c: Compiler, pub at: Option<f64>, want: Option<bool>, ms: f64, pub issues: Vec<Issue>, pub errors: usize, pub warnings: usize, pub raw: String, /// lines with errors and warnings per file, for the editor
-    pub marks: HashMap<String, rc_editor::Issues>, pub log: bool, raw_tab: bool, pub raw_end: bool, pub runs: u32, pub no_tex: bool, checking: bool, raw_id: Option<Id> }
+    pub marks: HashMap<String, rc_editor::Issues>, pub log: bool, raw_tab: bool, pub raw_end: bool, pub runs: u32, pub no_tex: bool, pub checking: bool, raw_id: Option<Id> }
 impl Comp {
     pub fn new(w: rc_core::Waker) -> Comp { Comp { c: Compiler::new(w), at: None, want: None, ms: 0.0, issues: vec![], errors: 0, warnings: 0, raw: String::new(), marks: Default::default(), log: false, raw_tab: false, raw_end: false, runs: 0, no_tex: false, checking: false, raw_id: None } }
     pub fn idle(&self) -> bool { self.at.is_none() && self.want.is_none() && !self.c.is_running() }
@@ -52,7 +52,7 @@ impl Proj {
             CompileEvent::Cancelled => {}
         } }
     }
-    pub fn check_tex(&mut self, g: &G) { if self.comp.checking { return; } self.comp.checking = !self.comp.no_tex; let t = g.s.texbin.clone(); self.jobs.spawn(move || Msg::Tex(rc_tex::check_tex(&t))); }
+    pub fn check_tex(&mut self, g: &G) { if self.comp.checking { return; } self.comp.checking = true; let t = g.s.texbin.clone(); self.jobs.spawn(move || Msg::Tex(rc_tex::check_tex(&t))); }
     pub fn issue(&mut self, i: usize, g: &mut G) { let Some(x) = self.comp.issues.get(i).cloned() else { return }; let f = x.file.filter(|f| self.path(f).is_file()).unwrap_or(self.main.clone()); match x.line { Some(l) => self.act(Act::Goto(f, l.max(1) as usize - 1, 0), g), None => self.open(&f, g) } }
 
     // ---- SyncTeX ----

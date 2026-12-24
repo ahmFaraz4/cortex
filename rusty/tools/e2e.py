@@ -20,6 +20,7 @@ def overleaf(tmp, o, env):
     for n, t in o.get('later', {}).items():
         q = w / n; q.write_text(q.read_text(encoding='utf-8').replace(*t) if isinstance(t, list) else t, encoding='utf-8', newline='\n')
     if o.get('later'): git(w, 'add', '-A'); git(w, 'commit', '-q', '-m', 'colleague'); git(w, 'push', '-q')
+    if o.get('slow'): h = r / 'hooks' / 'pre-receive'; h.write_text(f"#!/bin/sh\nsleep {o['slow']}\n", newline='\n'); h.chmod(0o755)   # a push takes this long
     env['RUSTYCORTEX_FAKE_GIT'] = r.parent.as_posix()
     if o.get('token', True): env['RUSTYCORTEX_FAKE_TOKEN'] = '1'
 
@@ -53,6 +54,10 @@ def main():
             if (code != 0) != (want != 0): break
             code = 0
         for c in js.get('after', []) if not code else []:           # what must be on the disk after the program has ended
+            if 'synced' in c:                              # same commit here, there and in the note of what is there; nothing half done
+                d = tmp / c['synced']; h = {git(d, 'rev-parse', 'HEAD'), git(d, 'rev-parse', 'refs/remotes/overleaf/master'), git(tmp / 'remote' / ID, 'rev-parse', 'master')}
+                if len(h) != 1 or any((d / '.git' / x).exists() for x in ('index.lock', 'MERGE_HEAD')): code = 98; out += f'\nFAIL after: {c}: {h}'
+                continue
             if 'remote' in c: t = git(tmp / 'remote' / ID, 'show', 'master:' + c['remote'])
             else: q = tmp / c['path']; t = q.read_text(encoding='utf-8') if q.exists() else ''
             if c.get('has', '') not in t or ('not' in c and c['not'] in t): code = 98; out += f"\nFAIL after: {c}\n{t[:500]}"

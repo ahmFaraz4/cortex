@@ -20,6 +20,10 @@ impl Ol {
     pub fn new(g: &G, dir: &str, name: &str) -> Ol { let o = g.sv.as_ref().map(|s| Overleaf::new(&g.ctx, s.clone(), dir, name)); Ol { opened: o.is_none(), o, may: None, asking: false, raised: false } }
     pub fn linked(&self) -> bool { self.o.as_ref().is_some_and(|o| o.linked()) }
     pub fn busy(&self) -> bool { self.o.as_ref().is_some_and(|o| o.busy()) }
+    /// Files must not be written or edited now.
+    pub fn read_only(&self) -> bool { self.o.as_ref().is_some_and(|o| o.read_only()) }
+    /// Git or the network is at work; not while a dialog waits for the user.
+    pub fn working(&self) -> bool { self.busy() && !self.dialog() }
     pub fn dialog(&self) -> bool { self.o.as_ref().is_some_and(|o| o.dialog_open()) }
     /// Asks what is to happen with changes that are not on Overleaf yet; the answer comes in `may`.
     pub fn ask(&mut self) { if self.asking { return; } self.may = None; self.raised = false; match &mut self.o { Some(o) if o.linked() => { self.asking = true; o.start_close(); } _ => self.may = Some(true) } }
