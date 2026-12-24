@@ -115,3 +115,52 @@ fn fast_enough() {
     let t = std::time::Instant::now(); for x in &l[..75] { s.spell_line(x, false, None); } eprintln!("spelling again: {:?}", t.elapsed() / 75);
     assert!(a.as_millis() < 100 && b.as_millis() < 100);
 }
+#[test]
+fn hover_targets() {
+    let s = Lang::test(DictLang::De, &[], None); let mut d = Diff::default();
+    for h in arr(&G["hover"]) {
+        let t = st(&h["t"]); let runs = arr(&h["runs"]);
+        for i in (0..=t.len()).filter(|i| t.is_char_boundary(*i)) {
+            let old = &runs[runs.partition_point(|r| us(&r[0]) <= i) - 1][1];
+            let old = old.as_array().map(|o| match st(&o[0]) { "math" => HoverTarget::Math { formula: Formula { tex: st(&o[1]).into(), display: o[2].as_bool().unwrap() }, range: us(&o[3])..us(&o[4]) }, "ref" => HoverTarget::Label(st(&o[1]).into()), "cite" => HoverTarget::Cite(st(&o[1]).into()), _ => HoverTarget::Image(st(&o[1]).into()) });
+            d.eq(format!("{} at {i}", h["f"]), s.hover_target(t, i), old);
+        }
+    }
+    d.done(3000);
+}
+#[test]
+fn hover_cards() {
+    let ix = index(); let mut d = Diff::default(); let dir = fixture();
+    let inl = |l: &[Inline]| -> Value { l.iter().map(|i| match i { Inline::Text(t, s) => { let k: String = [(s.bold, "b"), (s.code, "c"), (s.italic, "i"), (s.key, "k")].iter().filter(|x| x.0).map(|x| x.1).collect(); serde_json::json!(["t", t, k]) } Inline::Math(f) => serde_json::json!(["m", f.tex]) }).collect() };
+    for c in arr(&G["cards"]) {
+        let k = st(&c[1]).to_string(); let t = match st(&c[0]) { "ref" => HoverTarget::Label(k), "cite" => HoverTarget::Cite(k), _ => HoverTarget::Image(k) };
+        let new: Vec<Value> = crate::hover::test_card(&ix, st(&c[2]), &t).blocks.iter().map(|b| match b {
+            Block::Head { kind, key, right } => serde_json::json!(["head", kind, key, right]), Block::Math(f) => serde_json::json!(["math", f.tex]), Block::Image(Picture::File(p)) => serde_json::json!(["img", p.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")]), Block::Image(Picture::Note(t)) | Block::Muted(t) => serde_json::json!(["mut", t]),
+            Block::Caption(l) => serde_json::json!(["cap", inl(l)]), Block::Title(l) => serde_json::json!(["title", inl(l)]), Block::Authors(t) => serde_json::json!(["au", t]), Block::Foot(t) => serde_json::json!(["foot", t]),
+            Block::Table(r) => { let r: Vec<Vec<Value>> = r.iter().map(|r| r.iter().map(|c| inl(c)).collect()).collect(); serde_json::json!(["tab", r]) } Block::Code { first, lines } => { let l: Vec<&str> = lines.iter().map(|l| if l.is_empty() { " " } else { l }).collect(); serde_json::json!(["code", first, l]) }
+        }).collect();
+        d.eq(format!("{} {}", c[0], c[1]), &Value::Array(new), &c[3]);
+    }
+    d.done(46);
+}
+/// Formulas with the project's macros, unknown commands and broken source are all drawn; pictures land in target/shots to look at.
+#[test]
+fn formulas() {
+    let ix = index(); let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/shots"); std::fs::create_dir_all(&dir).unwrap(); let c = [230, 230, 235, 255];
+    for (n, t, disp) in [("own", r"\int_0^\infty x \dd x = \Tr(A) \argmax_x \vec{v} \inv{B} \ket{\psi}", true), ("inline", r"\frac{a}{b}_{\text{w}}", false), ("aligned", "\\begin{aligned}a &= b  \\\\\n  c &= \\sum_{i=1}^n d_i\\end{aligned}", true), ("unknown", r"\foo + \SI{3}{\gray} x", true), ("broken", "\\frac{a}{b + \\begin{x}\n & #", true), ("cases", r"\begin{cases} x & \text{if } y \\ \sqrt{z} & \text{otherwise}\end{cases}", true)] {
+        let m = crate::hover::test_draw(&ix, t, disp, c).unwrap_or_else(|| panic!("{n} not drawn")); assert!(m.img.w > 20 && m.img.h > 15 && m.baseline > 5.0 && m.baseline < m.img.h as f32, "{n} {m:?}");
+        let p = m.img.rgba.chunks(4); assert!(p.clone().any(|p| p[3] == 0) && p.clone().any(|p| p[3] > 200)); let red = p.clone().any(|p| p[3] > 200 && p[0] > 150 && p[1] < 60); assert_eq!(red, n == "unknown" || n == "broken", "{n}");
+        image::save_buffer(dir.join(format!("lang-math-{n}.png")), &m.img.rgba, m.img.w as u32, m.img.h as u32, image::ColorType::Rgba8).unwrap();
+    }
+}
+#[test]
+fn preview_worker() {
+    let s = Lang::test(DictLang::De, &[], Some(index())); let p = Previews::new(&s, rc_core::Waker::none()); let wait = |f: &dyn Fn() -> bool| { for _ in 0..600 { if f() { return; } std::thread::sleep(std::time::Duration::from_millis(20)); } panic!("timeout") };
+    let dir = std::env::temp_dir().join(format!("rc-lang-{}", std::process::id())); std::fs::create_dir_all(&dir).unwrap();
+    let c = [255; 4]; let old = p.request(&HoverTarget::Cite("web1".into()), "main.tex", "".into()); let t = p.request(&HoverTarget::Label("eq:dosis".into()), "main.tex", "".into()); wait(&|| p.card(t).is_some()); assert!(p.card(old).is_none());
+    let card = p.card(t).unwrap(); wait(&|| p.ready(&card, c, 30.0)); let Block::Math(f) = &card.blocks[1] else { panic!() }; assert!(p.math(f, c, 30.0).unwrap().img.w > 50);
+    let png = dir.join("a.png"); image::save_buffer(&png, &[255u8; 2200 * 100 * 4], 2200, 100, image::ColorType::Rgba8).unwrap(); wait(&|| p.image(&png).is_some()); assert_eq!(p.image(&png).unwrap().unwrap().w, 1100);
+    let svg = dir.join("b.svg"); std::fs::write(&svg, "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='5'><rect width='10' height='5' fill='#ff0000'/></svg>").unwrap(); wait(&|| p.image(&svg).is_some()); let i = p.image(&svg).unwrap().unwrap(); assert_eq!((i.w, i.h, &i.rgba[..4]), (40, 20, &[255, 0, 0, 255][..]));
+    let pdf = dir.join("c.pdf"); wait(&|| p.image(&pdf).is_some()); assert_eq!(p.image(&pdf).unwrap().unwrap_err(), "Could not show c.pdf");
+    p.set_pdf_loader(|_, w| Some(RgbaImage { w: w as usize, h: 1, rgba: vec![0; w as usize * 4] })); let pdf = dir.join("d.pdf"); wait(&|| p.image(&pdf).is_some()); assert!(p.image(&pdf).unwrap().is_ok()); let _ = std::fs::remove_dir_all(dir);
+}
