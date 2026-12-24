@@ -27,14 +27,32 @@ impl Job {
     pub fn file(&self, ext: &str) -> PathBuf { self.build_dir().join(format!("{}{ext}", self.name())) }
     pub fn pdf(&self) -> PathBuf { self.file(".pdf") }
     pub fn log(&self) -> PathBuf { self.file(".log") }
+    /// `synctex` prints paths in the code page of Windows, so umlauts arrive here as U+FFFD. The project folder is known and the
+    /// names in it are on disk: puts the real letters back (only where exactly one name fits).
+    fn repair(&self, f: &str, project: &str) -> String {
+        let (n, broken) = (project.chars().count(), |a: &str, b: &str| same_but_broken(a, b));
+        let head: String = f.chars().take(n).collect(); let mut dir = self.cwd(); let mut out = String::new(); let mut rest = f.to_string();
+        if broken(&head, project) && f.chars().nth(n) == Some('/') { rest = f.chars().skip(n + 1).collect(); dir = self.project.clone(); out = format!("{project}/"); } else if f.starts_with('/') || f.as_bytes().get(1) == Some(&b':') { return f.into(); }
+        let mut parts = vec![];
+        for c in rest.split('/') {
+            let mut c = c.to_string();
+            if c.contains('\u{fffd}') { let l: Vec<String> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| broken(&c, n)).collect(); if let [one] = &l[..] { c = one.clone(); } }
+            dir.push(&c); parts.push(c);
+        }
+        out + &parts.join("/")
+    }
     /// A path as TeX or SyncTeX writes it → path relative to the project. Files elsewhere (TeX tree, build folder) stay absolute.
     pub fn rel_file(&self, f: &str) -> String {
-        let f = f.replace('\\', "/"); let d = paths::norm(&self.project);
+        let f = f.replace('\\', "/"); let d = paths::norm(&self.project); let f = if f.contains('\u{fffd}') { self.repair(&f, &d) } else { f };
         let absolute = f.starts_with('/') || f.as_bytes().get(1) == Some(&b':');
         if let Some(r) = strip_dir(&f, &d) { return clean(r); }
         if absolute { return f.replace("/./", "/"); }
         clean(&util::join_rel(self.main_dir(), &f))
     }
+}
+/// The same text, where a U+FFFD in `a` stands for any one letter outside ASCII.
+fn same_but_broken(a: &str, b: &str) -> bool {
+    a.chars().count() == b.chars().count() && a.chars().zip(b.chars()).all(|(x, y)| x == y || x == '\u{fffd}' && !y.is_ascii() || cfg!(windows) && x.to_lowercase().eq(y.to_lowercase()))
 }
 /// `f` relative to the folder `d` (Windows: ignoring case).
 pub(crate) fn strip_dir<'a>(f: &'a str, d: &str) -> Option<&'a str> {
@@ -69,6 +87,13 @@ pub fn cite_numbers(job: &Job, main_text: &str) -> HashMap<String, u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn broken_umlauts_from_synctex() {
+        let p = std::env::temp_dir().join(format!("rc-job-{}", std::process::id())).join("Prüfung Ä"); std::fs::create_dir_all(p.join("text/Käpitel")).unwrap(); for f in ["übung.tex", "a.tex", "möhre.tex", "mühre.tex"] { std::fs::write(p.join("text/Käpitel").join(f), "").unwrap(); }
+        let j = Job::new(&p, "text/main.tex"); let bad = |s: &str| s.replace(['ü', 'Ä', 'ä', 'ö'], "\u{fffd}"); let d = paths::norm(&p);
+        assert_eq!(j.rel_file(&bad(&format!("{d}/./text/Käpitel/übung.tex"))), "text/Käpitel/übung.tex"); assert_eq!(j.rel_file(&bad(&format!("{d}/text/a.tex"))), "text/a.tex"); assert_eq!(j.rel_file(&bad("Käpitel/übung.tex")), "text/Käpitel/übung.tex");
+        assert!(j.rel_file(&bad("Käpitel/möhre.tex")).contains('\u{fffd}'), "two names fit: no guess"); assert_eq!(j.rel_file("/x/\u{fffd}.tex"), "/x/\u{fffd}.tex"); let _ = std::fs::remove_dir_all(p.parent().unwrap());
+    }
     #[test]
     fn paths_of_a_job() {
         let j = Job::new("/p/My Thesis", "tex/main.tex");

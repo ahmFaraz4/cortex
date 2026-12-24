@@ -72,7 +72,7 @@ fn sample_first_and_following_compiles() {
     let r = run(&mut compiler(), q()); show("after a restart", &r); assert_eq!(steps(&r), "fmt*");
     // clean build starts from zero
     let r = run(&mut c, q().clean()); show("clean", &r); assert!(steps(&r).starts_with("ini fmt biber"), "{}", steps(&r)); assert!(r.pdf_ok);
-    // SyncTeX: line → page → line
+    // SyncTeX: line → page → line (the folder has an umlaut and blanks: Windows' `synctex` prints those in its code page)
     let job = Job::new(&d, "main.tex"); let line = fs::read_to_string(d.join("chapters/results.tex")).unwrap().lines().position(|l| l.contains("\\section")).unwrap() as u32 + 1;
     if has("synctex") {
         let p = synctex::forward(&job, "", "chapters/results.tex", line).expect("forward"); let s = synctex::inverse(&job, "", p.page, p.h + 5.0, p.v - 2.0).expect("inverse");
