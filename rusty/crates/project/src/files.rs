@@ -20,7 +20,9 @@ pub fn encode(t: &str, e: Enc) -> Result<Vec<u8>, String> {
 }
 
 /// What we last read or wrote of a file.
-struct Known { text: Arc<str>, mtime: Option<SystemTime>, enc: Enc, /// written by us
+struct Known { text: Arc<str>, mtime: Option<SystemTime>, /// when `mtime` was seen first
+    at: Instant, /// the time stamp can tell a later change, see [`Files::unchanged`]; before that the file is read once more
+    sure: bool, enc: Enc, /// written by us
     own: bool, /// found empty, already reported
     gone: bool }
 #[derive(Clone, Debug)]
@@ -33,17 +35,23 @@ pub enum SaveResult { /// on disk now; `emptied`: another program had emptied th
     DiskChanged(Arc<str>), Failed(String) }
 enum Check { Same, Changed(Arc<str>), Emptied }
 
-struct Inner { dir: PathBuf, known: Mutex<HashMap<String, Known>>, before: Mutex<HashMap<String, Arc<str>>> }
+/// For tests: called right before the file is opened for writing (`false`) and between the last compare and the write (`true`).
+#[doc(hidden)]
+pub type Hook = Box<dyn FnMut(bool) + Send>;
+struct Inner { hook: Mutex<Option<Hook>>, dir: PathBuf, known: Mutex<HashMap<String, Known>>, before: Mutex<HashMap<String, Arc<str>>> }
 /// Blocking file access of one project. Cheap to clone.
 #[derive(Clone)]
 pub struct Files(Arc<Inner>);
 fn mtime(p: &Path) -> Option<SystemTime> { std::fs::metadata(p).and_then(|m| m.modified()).ok() }
 
 impl Files {
-    pub fn new(dir: impl Into<PathBuf>) -> Self { Files(Arc::new(Inner { dir: dir.into(), known: Default::default(), before: Default::default() })) }
+    pub fn new(dir: impl Into<PathBuf>) -> Self { Files(Arc::new(Inner { hook: Mutex::new(None), dir: dir.into(), known: Default::default(), before: Default::default() })) }
+    #[doc(hidden)]
+    pub fn test_hook(&self, h: Option<Hook>) { *self.0.hook.lock() = h; }
+    fn hook(&self, held: bool) { if let Some(h) = &mut *self.0.hook.lock() { h(held); } }
     pub fn dir(&self) -> &Path { &self.0.dir }
     pub fn path(&self, rel: &str) -> PathBuf { self.0.dir.join(rel) }
-    fn know(&self, rel: &str, text: &Arc<str>, enc: Enc, own: bool) { let m = mtime(&self.path(rel)); self.0.known.lock().insert(rel.into(), Known { text: text.clone(), mtime: m, enc, own, gone: false }); }
+    fn know(&self, rel: &str, text: &Arc<str>, enc: Enc, own: bool) { let m = mtime(&self.path(rel)); self.0.known.lock().insert(rel.into(), Known { text: text.clone(), mtime: m, at: Instant::now(), sure: false, enc, own, gone: false }); }
     /// Reads a file for the editor.
     pub fn load(&self, rel: &str) -> io::Result<Loaded> {
         let p = self.path(rel);
@@ -62,29 +70,41 @@ impl Files {
         }
         Ok((!t.0.is_empty() || base_empty).then_some(t))
     }
-    /// Read – compare – write, while nobody else in this app touches the file. `base` is the text the editor's text started
-    /// from. Text of another program is never overwritten; an emptied file gets the text back.
+    /// Read – compare – write, while nobody else in this app touches the file, and on Windows no other program either (see
+    /// [`fsio::update_raw`], also for the small gap elsewhere). `base` is the text the editor's text started from. Text of
+    /// another program is never overwritten; an emptied file gets the text back.
     pub fn save(&self, rel: &str, base: &str, text: &str) -> SaveResult {
         let p = self.path(rel);
         fsio::in_turn(&p, || {
-            let (mut enc, own, gone) = self.0.known.lock().get(rel).map_or((Enc::default(), None, false), |k| (k.enc, k.own.then(|| k.text.clone()), k.gone));
-            // a save that was queued behind another one still has the older base: our own text may be replaced too
-            let ours = |d: &str| d == base || d == text || own.as_deref() == Some(d);
-            let mut emptied = false;
-            match Self::stable(&p, ours, base.is_empty(), gone) {
-                Ok(Some((d, e))) => {
-                    if !d.is_empty() || base.is_empty() { enc = e; }
-                    if !ours(&d) { let d: Arc<str> = d.into(); self.know(rel, &d, e, false); return SaveResult::DiskChanged(d); }
-                    if d == text { self.know(rel, &text.into(), enc, true); return SaveResult::Saved { emptied: false }; }
+            let (enc, own, gone) = self.0.known.lock().get(rel).map_or((Enc::default(), None, false), |k| (k.enc, k.own.then(|| k.text.clone()), k.gone));
+            // a save that was queued behind another one still has the older base: then our own last text is what must be there
+            let ours = |d: &str| d == text || d == own.as_deref().unwrap_or(base);
+            for _ in 0..6 {
+                let (mut enc, mut emptied, mut there) = (enc, false, true);
+                match Self::stable(&p, ours, base.is_empty(), gone) {
+                    Ok(Some((d, e))) => {
+                        if !d.is_empty() || base.is_empty() { enc = e; }
+                        if !ours(&d) { let d: Arc<str> = d.into(); self.know(rel, &d, e, false); return SaveResult::DiskChanged(d); }
+                        if d == text { self.know(rel, &text.into(), enc, true); return SaveResult::Saved { emptied: false }; }
+                    }
+                    Ok(None) => emptied = !gone,
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => there = false,                // deleted outside: the text comes back
+                    Err(e) => return SaveResult::Failed(e.to_string()),
                 }
-                Ok(None) => emptied = !gone,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => {}                            // deleted outside: the text comes back
-                Err(e) => return SaveResult::Failed(e.to_string()),
+                let data = match encode(text, enc) { Ok(d) => d, Err(e) => return SaveResult::Failed(e) };
+                self.hook(false);
+                // the last look and the write use one handle; if there is other content by now, start again
+                let empty_ok = emptied || gone || base.is_empty();
+                let w = if there { fsio::update_raw(&p, |raw| { let ok = if raw.is_empty() { empty_ok } else { let (d, e) = decode(raw); ours(&d) && e == enc }; if ok { self.hook(true); } ok.then_some(data) }) }
+                    else { fsio::create_raw(&p, &data).map(|_| true) };
+                match w {
+                    Ok(true) => { self.know(rel, &text.into(), enc, true); return SaveResult::Saved { emptied }; }
+                    Ok(false) => {}
+                    Err(e) if e.kind() == if there { io::ErrorKind::NotFound } else { io::ErrorKind::AlreadyExists } => {}
+                    Err(e) => return SaveResult::Failed(e.to_string()),
+                }
             }
-            match encode(text, enc).and_then(|b| fsio::write_raw(&p, &b).map_err(|e| e.to_string())) {
-                Ok(()) => { self.know(rel, &text.into(), enc, true); SaveResult::Saved { emptied } }
-                Err(e) => SaveResult::Failed(e),
-            }
+            SaveResult::Failed("another program keeps writing this file".into())
         })
     }
     /// Own change of a file that is not (only) edited in a buffer, e.g. updated references: `f` gets the text and returns the
@@ -92,34 +112,45 @@ impl Files {
     pub fn edit(&self, rel: &str, f: impl FnOnce(&str) -> Option<String>) -> Result<Option<(Arc<str>, Arc<str>)>, String> {
         let p = self.path(rel);
         fsio::in_turn(&p, || {
-            let (t, enc) = decode(&fsio::read_raw(&p).map_err(|e| e.to_string())?); let Some(n) = f(&t).filter(|n| *n != t) else { return Ok(None) };
-            fsio::write_raw(&p, &encode(&n, enc)?).map_err(|e| e.to_string())?;
-            let n: Arc<str> = n.into(); self.know(rel, &n, enc, true); Ok(Some((t.into(), n)))
+            let mut f = Some(f); let mut err = None; let mut out = None;
+            fsio::update_raw(&p, |raw| {
+                let (t, enc) = decode(raw); let n = f.take()?(&t).filter(|n| *n != t)?;
+                match encode(&n, enc) { Ok(d) => { out = Some((t, n, enc)); Some(d) } Err(e) => { err = Some(e); None } }
+            }).map_err(|e| e.to_string())?;
+            if let Some(e) = err { return Err(e); } let Some((t, n, enc)) = out else { return Ok(None) };
+            // not `own`: a save that is already queued does not know this text and has to merge it first
+            let n: Arc<str> = n.into(); self.know(rel, &n, enc, false); Ok(Some((t.into(), n)))
         })
     }
+    /// True if the time stamp says that nobody wrote since we know the text. Two writes in one clock tick have the same stamp, and
+    /// somebody can write between our read and our look at the stamp: it counts only once we have read the same text again
+    /// at least 200 ms after we saw this stamp first ([`Files::same`]).
+    fn unchanged(&self, rel: &str, m: Option<SystemTime>) -> bool { self.0.known.lock().get(rel).is_some_and(|k| k.mtime == m && k.sure) }
+    /// The known text was read again; `m` is the stamp from before that.
+    fn same(&self, rel: &str, m: Option<SystemTime>, t: Instant) { if let Some(k) = self.0.known.lock().get_mut(rel) { if k.mtime == m { k.sure = t.duration_since(k.at) > Duration::from_millis(200); } else { k.mtime = m; k.at = t; k.sure = false; } k.gone = false; } }
     /// Looks at one open file; reads it only if its time stamp is new or `force` is set.
     fn check(&self, rel: &str, force: bool) -> Check {
-        let p = self.path(rel); let m = mtime(&p); if m.is_none() { return Check::Same; }
-        if !force && self.0.known.lock().get(rel).is_some_and(|k| k.mtime == m) { return Check::Same; }
+        let p = self.path(rel); if mtime(&p).is_none_or(|m| !force && self.unchanged(rel, Some(m))) { return Check::Same; }
         fsio::in_turn(&p, || {
             let Some((text, gone)) = self.0.known.lock().get(rel).map(|k| (k.text.clone(), k.gone)) else { return Check::Same };
-            match Self::stable(&p, |d| *d == *text, text.is_empty(), gone) {
-                Ok(Some((d, _))) if *d == *text => { let m = mtime(&p); if let Some(k) = self.0.known.lock().get_mut(rel) { k.mtime = m; k.gone = false; } Check::Same }
+            let (m, t) = (mtime(&p), Instant::now()); let first = std::cell::Cell::new(true);
+            match Self::stable(&p, |d| { let s = *d == *text; if !s { first.set(false); } s }, text.is_empty(), gone) {
+                Ok(Some((d, _))) if *d == *text => { if first.get() { self.same(rel, m, t); } Check::Same }   // changed and changed back while we looked: next time
                 Ok(Some((d, e))) => { let d: Arc<str> = d.into(); self.know(rel, &d, e, false); Check::Changed(d) }
-                Ok(None) => { let m = mtime(&p); if let Some(k) = self.0.known.lock().get_mut(rel) { k.mtime = m; k.gone = true; } if gone { Check::Same } else { Check::Emptied } }
+                Ok(None) => { if let Some(k) = self.0.known.lock().get_mut(rel) { k.sure = gone && k.mtime == m && t.duration_since(k.at) > Duration::from_millis(200); if k.mtime != m { k.mtime = m; k.at = t; } k.gone = true; } if gone { Check::Same } else { Check::Emptied } }
                 Err(_) => Check::Same,
             }
         })
     }
     /// Looks at a file that is not open; remembers its old text for the marks. True if another program changed it.
     fn check_other(&self, rel: &str) -> bool {
-        let p = self.path(rel); let m = mtime(&p); if m.is_none() || self.0.known.lock().get(rel).is_some_and(|k| k.mtime == m) { return false; }
+        let p = self.path(rel); if mtime(&p).is_none_or(|m| self.unchanged(rel, Some(m))) { return false; }
         fsio::in_turn(&p, || {
-            let Ok(raw) = fsio::read_raw(&p) else { return false }; let (t, enc) = decode(&raw);
-            let old = self.0.known.lock().get(rel).map(|k| k.text.clone());
+            let (m, at) = (mtime(&p), Instant::now()); let Ok(raw) = fsio::read_raw(&p) else { return false }; let (t, enc) = decode(&raw);
+            let old = self.0.known.lock().get(rel).map(|k| k.text.clone()); if old.as_deref() == Some(&*t) { self.same(rel, m, at); return false; }
             if t.is_empty() && old.as_ref().is_some_and(|o| !o.is_empty()) { return false; }      // being written right now: next time
             self.know(rel, &t.as_str().into(), enc, false);
-            match old { Some(o) if *o != *t => { self.0.before.lock().entry(rel.into()).or_insert(o); true } _ => false }
+            match old { Some(o) => { self.0.before.lock().entry(rel.into()).or_insert(o); true } _ => false }
         })
     }
     /// A file or folder of the project was moved by us.
@@ -190,3 +221,17 @@ fn run(f: &Files, rx: &mpsc::Receiver<Msg>, tx: &Sender<FileEvent>, active: &Ato
     }
 }
 const TICK: Duration = Duration::from_millis(1000);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sees_a_change_with_the_time_stamp_of_our_own_write() {
+        let d = std::env::temp_dir().join(format!("rc-files-tick-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); let f = Files::new(&d); let p = d.join("a.tex");
+        std::fs::write(&p, "one\n").unwrap(); f.load("a.tex").unwrap(); assert!(matches!(f.save("a.tex", "one\n", "one two\n"), SaveResult::Saved { .. })); let m = mtime(&p).unwrap();
+        std::fs::write(&p, "other\n").unwrap(); std::fs::File::options().write(true).open(&p).unwrap().set_modified(m).unwrap();
+        assert!(matches!(f.check("a.tex", false), Check::Changed(t) if &*t == "other\n"));
+        // once the same stamp and text were seen again later, the file is not read any more
+        std::thread::sleep(Duration::from_millis(250)); assert!(matches!(f.check("a.tex", false), Check::Same)); assert!(f.0.known.lock()["a.tex"].sure); let _ = std::fs::remove_dir_all(&d);
+    }
+}

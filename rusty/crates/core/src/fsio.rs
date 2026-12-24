@@ -2,7 +2,7 @@
 //! the new content is written over the old one and the rest is cut off afterwards (like `putFile` in electron/main.js).
 //! ALL project files must be read and written through this module, off the UI thread.
 use parking_lot::Mutex;
-use std::{collections::HashMap, fs::{File, OpenOptions}, io::{self, Read, Write}, path::Path, sync::{Arc, LazyLock}};
+use std::{collections::HashMap, fs::{File, OpenOptions}, io::{self, Read, Seek, SeekFrom, Write}, path::Path, sync::{Arc, LazyLock}, time::{Duration, Instant}};
 
 static LOCKS: LazyLock<Mutex<HashMap<String, Arc<Mutex<()>>>>> = LazyLock::new(Default::default);
 
@@ -26,11 +26,30 @@ pub fn read_text(p: &Path) -> io::Result<String> { read(p).map(|b| String::from_
 /// Fails with `InvalidData` if the file is not UTF-8, so that an editor never writes replacement characters back.
 pub fn read_text_strict(p: &Path) -> io::Result<String> { read(p).and_then(|b| String::from_utf8(b).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "not UTF-8 text"))) }
 
+/// Windows: another program has the file open right now (sharing or lock violation). It is over in a moment, so try again.
+fn busy(e: &io::Error) -> bool { cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33)) }
+fn patient<T>(mut f: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let t = Instant::now(); loop { match f() { Err(e) if busy(&e) && t.elapsed() < Duration::from_millis(1500) => std::thread::sleep(Duration::from_millis(15)), r => return r } }
+}
 /// Without the lock (only inside [`in_turn`]).
-pub fn read_raw(p: &Path) -> io::Result<Vec<u8>> { let mut v = vec![]; File::open(p)?.read_to_end(&mut v)?; Ok(v) }
+pub fn read_raw(p: &Path) -> io::Result<Vec<u8>> { patient(|| { let mut v = vec![]; File::open(p)?.read_to_end(&mut v)?; Ok(v) }) }
+/// Read, decide, write with ONE handle: `f` gets the content and returns the new one, or `None` = write nothing (`false`).
+/// Windows: nobody else can write, replace or delete the file until this returns; if somebody is writing it, this waits up to 1.5 s
+/// and then fails. Elsewhere there is no such lock: a write of another program between our read and our write (the time
+/// `f` needs) is lost. Without the lock (only inside [`in_turn`]). Never truncates before the new content is written.
+pub fn update_raw(p: &Path, f: impl FnOnce(&[u8]) -> Option<Vec<u8>>) -> io::Result<bool> {
+    let mut o = OpenOptions::new(); o.read(true).write(true);
+    #[cfg(windows)]
+    { use std::os::windows::fs::OpenOptionsExt; o.share_mode(1); }                          // FILE_SHARE_READ
+    let mut h = patient(|| o.open(p))?; let mut v = vec![]; h.read_to_end(&mut v)?;
+    let Some(n) = f(&v) else { return Ok(false) };
+    h.seek(SeekFrom::Start(0))?; h.write_all(&n)?; h.set_len(n.len() as u64)?; h.flush()?; Ok(true)
+}
+/// Creates a file; fails with `AlreadyExists` if another program was faster.
+pub fn create_raw(p: &Path, data: &[u8]) -> io::Result<()> { OpenOptions::new().write(true).create_new(true).open(p)?.write_all(data) }
 /// Without the lock (only inside [`in_turn`]). Never truncates before the new content is written.
 pub fn write_raw(p: &Path, data: &[u8]) -> io::Result<()> {
-    match OpenOptions::new().write(true).open(p) {
+    match patient(|| OpenOptions::new().write(true).open(p)) {
         Ok(mut f) => { f.write_all(data)?; f.set_len(data.len() as u64)?; f.flush() }
         Err(e) if e.kind() == io::ErrorKind::NotFound => { let mut f = OpenOptions::new().write(true).create(true).truncate(false).open(p)?; f.write_all(data)?; f.set_len(data.len() as u64) }
         Err(e) => Err(e),
@@ -62,5 +81,21 @@ mod tests {
         let p = tmp("c.txt"); write(&p, b"").unwrap();
         std::thread::scope(|s| { for c in b'a'..=b'f' { let p = &p; s.spawn(move || for n in 0..50 { write(p, &vec![c; 10_000 + n * 7]).unwrap(); let b = read(p).unwrap(); assert!(b.iter().all(|x| *x == b[0])); }); } });
         assert!(LOCKS.lock().keys().all(|k| !k.ends_with("c.txt")));
+    }
+    #[test]
+    fn update_with_one_handle() {
+        let p = tmp("d.txt"); write(&p, b"old").unwrap(); assert!(!update_raw(&p, |_| None).unwrap()); assert_eq!(read(&p).unwrap(), b"old");
+        assert!(update_raw(&p, |v| { assert_eq!(v, b"old"); assert_eq!(std::fs::read(&p).unwrap(), b"old"); Some(b"x".to_vec()) }).unwrap()); assert_eq!(read(&p).unwrap(), b"x");
+        assert_eq!(create_raw(&p, b"y").unwrap_err().kind(), io::ErrorKind::AlreadyExists); assert_eq!(update_raw(&tmp("none"), |_| None).unwrap_err().kind(), io::ErrorKind::NotFound);
+    }
+    /// The gap between compare and write is closed: others can neither write nor replace nor delete the file meanwhile.
+    #[cfg(windows)]
+    #[test]
+    fn nobody_can_write_in_between() {
+        let (p, q) = (tmp("e.txt"), tmp("e2.txt")); write(&p, b"old").unwrap(); write(&q, b"theirs").unwrap();
+        update_raw(&p, |_| { for e in [std::fs::write(&p, "theirs"), std::fs::rename(&q, &p), std::fs::remove_file(&p)] { assert!(e.is_err()); } Some(b"mine".to_vec()) }).unwrap(); assert_eq!(read(&p).unwrap(), b"mine");
+        // somebody has it open for writing: wait for a short one, fail for a long one, never write
+        let h = OpenOptions::new().write(true).open(&p).unwrap(); let t = Instant::now(); assert!(busy(&update_raw(&p, |_| panic!()).unwrap_err())); assert!(t.elapsed() < Duration::from_secs(4)); drop(h);
+        let h = OpenOptions::new().write(true).open(&p).unwrap(); std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(200)); drop(h) }); assert!(update_raw(&p, |_| Some(b"2".to_vec())).unwrap());
     }
 }

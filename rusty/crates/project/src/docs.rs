@@ -2,12 +2,16 @@
 use crate::files::{FileEvent, Files, ProjectFiles};
 use rc_core::{util, Waker};
 use rc_text::{diff, marks::Marks, Buffer, Snapshot};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::{Duration, Instant}};
+
+const PAST: Duration = Duration::from_secs(4);
 
 pub struct Doc { pub buf: Buffer, /// changes of other programs, until the user clicks there
-    pub marks: Marks, saved: Snapshot, saving: usize, failed: Option<u64>, checked: std::cell::Cell<(u64, bool)> }
+    pub marks: Marks, saved: Snapshot, saving: bool, /// asked for while another save was running: comes right after it
+    again: bool, failed: Option<u64>, /// the texts before our saves of the last seconds, oldest first
+    past: Vec<(Instant, Snapshot)>, checked: std::cell::Cell<(u64, bool)> }
 impl Doc {
-    fn new(t: &str) -> Self { let buf = Buffer::new(t); let saved = buf.snapshot(); Doc { checked: (buf.rev(), false).into(), buf, marks: Marks::default(), saved, saving: 0, failed: None } }
+    fn new(t: &str) -> Self { let buf = Buffer::new(t); let saved = buf.snapshot(); Doc { checked: (buf.rev(), false).into(), buf, marks: Marks::default(), saved, saving: false, again: false, failed: None, past: vec![] } }
     /// Text differs from the file (undoing back to the saved text makes it clean again). Computed once per revision.
     pub fn dirty(&self) -> bool {
         let r = self.buf.rev(); let (cr, d) = self.checked.get(); if cr == r { return d; }
@@ -15,6 +19,17 @@ impl Doc {
         let d = a.len() != b.len() || a.iter().zip(b).any(|(x, y)| !Arc::ptr_eq(x, y) && x != y); self.checked.set((r, d)); d
     }
     fn set_saved(&mut self, s: Snapshot) { self.saved = s; self.checked.set((0, false)); }
+    /// Another program may have read the file before our last save and written it afterwards: then our text is missing in `disk`
+    /// although nobody deleted it. Returns `disk` with it. Only for saves of the last seconds, where both changed different
+    /// lines, and not if `disk` is exactly an older text (somebody went back to it on purpose).
+    fn with_our_last_saves(&mut self, disk: &Arc<str>) -> Arc<str> {
+        self.past.retain(|p| p.0.elapsed() < PAST); let saved = self.saved.text();
+        for (_, b) in self.past.iter().rev() {
+            let b = b.text(); if *b == **disk { break; }
+            let m = diff::merge3(&b, &saved, disk); if m.lost.is_empty() && m.text != **disk { return m.text.into(); }
+        }
+        disk.clone()
+    }
     /// The text last read or written.
     pub fn saved(&self) -> &Snapshot { &self.saved }
     /// The last save of exactly this text failed.
@@ -63,7 +78,7 @@ impl Docs {
     pub fn iter(&self) -> impl Iterator<Item = (&String, &Doc)> { self.open.iter() }
     /// Closes a file. Refuses (false) while it has unsaved text: save first; `force` throws the text away.
     pub fn close(&mut self, rel: &str, force: bool) -> bool {
-        if !force && self.open.get(rel).is_some_and(|d| d.dirty() || d.saving > 0) { return false; }
+        if !force && self.open.get(rel).is_some_and(|d| d.dirty() || d.saving) { return false; }
         self.loading.retain(|r| r != rel); if self.open.remove(rel).is_some() { self.watch(); } true
     }
     /// Text files of the project (from the tree) that are watched although they are not open.
@@ -73,12 +88,13 @@ impl Docs {
     /// Window got the focus.
     pub fn check_now(&self) { self.io.check_now(); }
     fn watch(&self) { self.io.set_open(self.open.keys().cloned().collect()); }
-    fn save_doc(io: &ProjectFiles, rel: &str, d: &mut Doc) { if d.dirty() { d.saving += 1; d.failed = None; io.save(rel, d.saved.clone(), d.buf.snapshot()); } }
+    /// One save per file at a time: many queued ones with an old base would only get in each other's way.
+    fn save_doc(io: &ProjectFiles, rel: &str, d: &mut Doc) { d.again = d.saving; if !d.saving && d.dirty() { d.saving = true; d.failed = None; io.save(rel, d.saved.clone(), d.buf.snapshot()); } }
     /// Queues every file with unsaved text.
     pub fn save_all(&mut self) { for (r, d) in &mut self.open { Self::save_doc(&self.io, r, d); } }
     pub fn any_dirty(&self) -> bool { self.open.values().any(Doc::dirty) }
     /// Nothing is being saved, and all text is on disk except where saving failed (see [`Docs::failed`]).
-    pub fn settled(&self) -> bool { self.open.values().all(|d| d.saving == 0 && (!d.dirty() || d.save_failed())) }
+    pub fn settled(&self) -> bool { self.open.values().all(|d| !d.saving && (!d.dirty() || d.save_failed())) }
     /// Files whose text could not be saved: ask before closing the project or the app.
     pub fn failed(&self) -> Vec<&str> { self.open.iter().filter(|(_, d)| d.save_failed() && d.dirty()).map(|(r, _)| r.as_str()).collect() }
     /// Call once per frame.
@@ -92,14 +108,14 @@ impl Docs {
                     Err(message) => out.push(DocNote::OpenFailed { rel, message }),
                 }
             }
-            FileEvent::Saved { rel, text } => if let Some(d) = self.open.get_mut(&rel) { d.saving = d.saving.saturating_sub(1); d.set_saved(text); out.push(DocNote::Saved { rel }); },
-            FileEvent::Failed { rel, message } => if let Some(d) = self.open.get_mut(&rel) { d.saving = d.saving.saturating_sub(1); d.failed = Some(d.buf.rev()); out.push(DocNote::SaveFailed { rel, message }); },
+            FileEvent::Saved { rel, text } => if let Some(d) = self.open.get_mut(&rel) { d.saving = false; if text.lines != d.saved.lines { if d.past.len() >= 8 { d.past.remove(0); } d.past.push((Instant::now(), d.saved.clone())); } d.set_saved(text); if d.again { Self::save_doc(&self.io, &rel, d); } out.push(DocNote::Saved { rel }); },
+            FileEvent::Failed { rel, message } => if let Some(d) = self.open.get_mut(&rel) { d.saving = false; if d.again { Self::save_doc(&self.io, &rel, d); } else { d.failed = Some(d.buf.rev()); } out.push(DocNote::SaveFailed { rel, message }); },
             FileEvent::Emptied { rel } => if self.open.contains_key(&rel) { out.push(DocNote::Emptied { rel }); },
             FileEvent::OtherChanged { rel } => out.push(DocNote::Outside { rel, line: 0, was: None }),
             FileEvent::Changed { rel, disk, saving } => if let Some(d) = self.open.get_mut(&rel) {
-                if saving { d.saving = d.saving.saturating_sub(1); }
+                if saving { d.saving = false; }
                 if disk.split('\n').eq(d.saved.lines.iter().map(|l| &**l)) { Self::save_doc(&self.io, &rel, d); continue; }
-                let base = d.saved.text(); let was = d.buf.snapshot(); let m = diff::merge3(&base, &d.buf.text(), &disk);
+                let base = d.saved.text(); let was = d.buf.snapshot(); let theirs = d.with_our_last_saves(&disk); let m = diff::merge3(&base, &d.buf.text(), &theirs);
                 diff::set_text(&mut d.buf, &m.text); let line = d.marks.changed(&was, &d.buf);
                 d.set_saved(Buffer::new(&disk).snapshot());
                 if line > 0 { out.push(DocNote::Outside { rel: rel.clone(), line, was: Some(was) }); }
