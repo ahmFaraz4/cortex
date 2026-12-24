@@ -7,3 +7,16 @@ publish.workspace = true
 [dependencies]
 rc-core = { workspace = true }
 rc-text = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+regex = { workspace = true }
+base64 = "0.22"
+jiff = "1"
+url = "2"
+ureq = { version = "3", default-features = false }
+
+# TLS of Windows itself, like rc-update; elsewhere only plain http to the local test server works
+[target.'cfg(windows)'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "win-system-proxy"] }
+windows-sys = { workspace = true, features = ["Win32_Security_Cryptography", "Win32_Foundation"] }

@@ -3701,8 +3701,17 @@ dependencies = [
 name = "rc-overleaf"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "jiff",
+ "parking_lot",
  "rc-core",
  "rc-text",
+ "regex",
+ "serde",
+ "serde_json",
+ "ureq",
+ "url",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
