@@ -7,3 +7,9 @@ publish.workspace = true
 [dependencies]
 rc-core = { workspace = true }
 rc-text = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+regex = { workspace = true }
+trash = "5"
+zip = { version = "8", default-features = false, features = ["deflate"] }
+unicode-normalization = "0.1"
