@@ -1,5 +1,5 @@
 {"projects": ["pendulum"], "needs": ["pdflatex"], "steps": [
  {"wait_idle": true}, {"shot": "home"}, {"open": "pendulum"}, {"wait_for": {"/p/name": "pendulum"}}, {"wait_compiled": true, "timeout": 60}, {"wait": 700}, {"shot": "project"},
- {"assert": {"/p/cur": "main.tex", "/p/pdf": true, "/p/bib": "references.bib", "/p/outline": {"has": "Conclusion"}}}, {"text": "Compiled in"},
+ {"wait_for": {"/p/cur": "main.tex", "/p/pdf": true, "/p/bib": "references.bib", "/p/outline": {"has": "Conclusion"}}}, {"text": "Compiled in"},
  {"click": "row:chapters"}, {"wait": 300}, {"shot": "tree"}
 ]}

@@ -10,7 +10,8 @@ use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
 enum Msg { Folder(Option<String>), Opened(String, Result<rc_project::home::Opened, String>), Gone(Vec<String>), Lost(Vec<crash::Lost>) }
 pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, dlgs: Dialogs, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
-    look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, opening: Vec<String>, lost: Vec<crash::Lost>,
+    look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, /// projects that are asked before the window closes
+    ask: Vec<u64>, opening: Vec<String>, lost: Vec<crash::Lost>,
     test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool, /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
     down: std::collections::HashSet<Key>,
 }
@@ -21,9 +22,9 @@ impl App {
         let ctx = &cc.egui_ctx; rc_ui::install(ctx); ctx.options_mut(|o| { o.zoom_with_keyboard = false; o.input_options.line_scroll_speed = 100.0; });
         let mut g = G::new(ctx, rc_project::home::load_or_import(), test.is_some()); let (tx, from) = mpsc::channel(); let c = ctx.clone(); single::listen(tx, move || c.request_repaint());
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
-        if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let sys = settings_ui::sys(test.is_some()); let home = Home::new(&g, sys.clone()); let dlgs = Dialogs::new(&g, sys);
+        if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let sys = settings_ui::sys(test.is_some()); g.sv = crate::ol::services(&sys, test.is_some()); let home = Home::new(&g, sys.clone()); let dlgs = Dialogs::new(&g, sys);
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
-        let a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, down: Default::default() };
+        let a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, down: Default::default() };
         a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
     }
     fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
@@ -83,7 +84,7 @@ impl App {
             Act::Select(i, ..) => { let (a, b) = (self.g.active.and_then(|a| self.at(a)).unwrap_or(0), self.at(i).unwrap_or(0)); self.g.sel = self.projs[a.min(b)..=a.max(b)].iter().map(|p| p.id).collect(); }
             Act::TabMenu(i, c) => self.tab_menu(i, c),
             Act::NthTab(n) => { let i = if n == 9 { self.projs.len().wrapping_sub(1) } else { n - 1 }; if let Some(p) = self.projs.get(i) { let i = p.id; self.activate(i); } }
-            Act::OpenProject(p) => self.open_project(&p), Act::Forget(p) => { self.g.s.recent.retain(|r| r.path != p); self.g.save(); }
+            Act::OpenProject(p) => self.open_project(&p),
             Act::OpenFolder => if !self.folder_open { self.folder_open = true; let start = [self.g.s.last_loc.clone(), self.g.s.root.clone()].into_iter().filter(|s| !s.is_empty()).map(|s| paths::expand(&s)).find(|p| p.is_dir()); let (sys, start) = (self.dlgs.sys.clone(), start.unwrap_or_else(paths::home)); self.jobs.spawn(move || Msg::Folder(sys.pick(&rc_dialogs::Pick::Folder { title: "Open project folder".into(), start }).map(|p| paths::norm(&p)))); },
             a @ (Act::Settings(_) | Act::NewProject | Act::ImportProject | Act::Projects | Act::Dictionary) => { let p = self.g.active.filter(|_| !self.g.home).and_then(|a| self.at(a)); self.dlgs.act(a, &mut self.g, p.map(|i| &self.projs[i])); }
             Act::InstallUpdate => { self.dlgs.update.installing = true; self.closing = None; self.start_close(); }
@@ -154,6 +155,12 @@ impl App {
         }
         if self.projs.iter().all(|p| p.settled()) || self.g.now - t > 12.0 { for p in &mut self.projs { p.keep_unsaved(); p.shutdown(&mut self.g); } self.close_ok = true; self.closing = None; ctx.send_viewport_cmd(ViewportCommand::Close); } else { ctx.request_repaint_after_secs(0.03); }
     }
+    /// The ✕ of our own title bar: projects with changes that are not on Overleaf ask first, one after the other. (The installer,
+    /// Windows and Alt+F4 close without a question: everything is saved on the disk and goes to Overleaf the next time.)
+    fn ask_close(&mut self) { self.ask = self.projs.iter().filter(|p| p.ol.linked()).map(|p| p.id).collect(); if self.ask.is_empty() { self.start_close(); } }
+    fn asking(&mut self) {
+        while let Some(&id) = self.ask.first() { let Some(i) = self.at(id) else { self.ask.remove(0); continue }; let o = &mut self.projs[i].ol; match o.may.take() { None => return o.ask(), Some(false) => return self.ask.clear(), Some(true) => { self.ask.remove(0); if self.ask.is_empty() { self.start_close(); } } } }
+    }
     fn start_close(&mut self) { if self.closing.is_none() { self.closing = Some(self.g.now); self.g.ctx.request_repaint(); } }
     fn theme(&mut self, ctx: &Context) { let dark = ctx.system_theme().is_none_or(|t| t == egui::Theme::Dark); let t = Theme::from_settings(&self.g.s, dark); if self.look.0 != Some(t) { self.look = (Some(t), dark); rc_ui::set_theme(ctx, t); } }
 
@@ -193,7 +200,7 @@ impl eframe::App for App {
         self.g.modal = self.dialog_open(); self.theme(ctx); self.poll(ctx);
         if let Some(mut t) = self.test.take() { t.step(ctx, self); if t.failed.is_some() { self.failed.store(true, Ordering::Relaxed); } self.test = Some(t); }
         if self.quit { self.quit = false; self.start_close(); }
-        self.acts(); self.sync_tabs(); self.g.tick(); self.track(ctx); self.closing(ctx);
+        self.acts(); self.sync_tabs(); self.g.tick(); self.track(ctx); self.asking(); self.closing(ctx);
         let name = self.g.active.filter(|_| !self.g.home).and_then(|a| self.at(a)).map(|i| self.projs[i].name.clone()); let t = name.map_or(rc_core::APP.to_string(), |n| format!("{n} — {}", rc_core::APP)); if t != self.shown_title { ctx.send_viewport_cmd(ViewportCommand::Title(t.clone())); self.shown_title = t; }
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
@@ -208,7 +215,7 @@ impl eframe::App for App {
         if let Some((id, mut m)) = self.g.menu.take() { match m.show(&ctx) { None => { if let Some(n) = &mut self.g.names { n.push(("menu".into(), Rect::NOTHING)); } self.g.menu.get_or_insert((id, m)); } Some(rc_ui::menu::MenuResult::Chosen(a)) => self.g.act(id, a), Some(_) => ctx.request_repaint() } }
         if let Some(mut s) = self.sw.take() { let e = s.ui(&ctx, &mut self.g); self.sw = Some(s); if let Some(ok) = e { self.end_switch(ok); } }
         self.g.toast.ui(&ctx);
-        let t = self.shown_title.clone(); if self.title.ui(&ctx, &t, frame.winit_window()) { self.start_close(); } let c = self.title.close; self.g.name(|| "tbClose".into(), c);
+        let t = self.shown_title.clone(); if self.title.ui(&ctx, &t, frame.winit_window()) { self.ask_close(); } let c = self.title.close; self.g.name(|| "tbClose".into(), c);
         let v = ctx.input(|i| (i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false), i.pointer.latest_pos())); if !v.0 && let Some(d) = v.1.and_then(|p| titlebar::edge(p, r)) { ctx.set_cursor_icon(titlebar::edge_cursor(d)); }
         if self.acts() { self.sync_tabs(); ctx.request_repaint(); }
     }

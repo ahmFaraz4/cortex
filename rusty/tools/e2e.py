@@ -10,6 +10,19 @@ import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 E2E = ROOT / 'crates' / 'app' / 'e2e'
 
+ID = '0123456789abcdef01234567'
+def git(d, *a): return subprocess.run(['git', '-c', 'user.name=Anna Test', '-c', 'user.email=anna@example.com', '-c', 'core.autocrlf=false', *a], cwd=d, check=True, capture_output=True).stdout.decode('utf-8', 'replace')
+def overleaf(tmp, o, env):
+    """A local stand-in for Overleaf's Git service: `project` becomes a clone of it, `later` are changes a colleague made since."""
+    p = tmp / o['project']; r = tmp / 'remote' / ID; r.parent.mkdir()
+    git(p, 'init', '-q', '-b', 'master'); git(p, 'add', '-A'); git(p, 'commit', '-q', '-m', 'start'); git(tmp, 'clone', '-q', '--bare', str(p), str(r)); shutil.rmtree(p, onerror=lambda f, x, _: (os.chmod(x, 0o700), f(x)))
+    git(tmp, 'clone', '-q', '--origin', 'overleaf', r.as_posix(), str(p)); w = tmp / 'colleague'; git(tmp, 'clone', '-q', str(r), str(w))
+    for n, t in o.get('later', {}).items():
+        q = w / n; q.write_text(q.read_text(encoding='utf-8').replace(*t) if isinstance(t, list) else t, encoding='utf-8', newline='\n')
+    if o.get('later'): git(w, 'add', '-A'); git(w, 'commit', '-q', '-m', 'colleague'); git(w, 'push', '-q')
+    env['RUSTYCORTEX_FAKE_GIT'] = r.parent.as_posix()
+    if o.get('token', True): env['RUSTYCORTEX_FAKE_TOKEN'] = '1'
+
 def main():
     ap = argparse.ArgumentParser(); win = os.name == 'nt'
     ap.add_argument('--exe', default=str(ROOT / 'target' / 'debug' / ('rustycortex.exe' if win else 'rustycortex')))
@@ -30,6 +43,7 @@ def main():
         env['RUSTYCORTEX_SIZE'] = a.size or js.get('size', '1440x900'); cmd = [str(pathlib.Path(a.exe).absolute())]
         if not win and not os.environ.get('DISPLAY'): cmd = ['xvfb-run', '-a', '-s', '-screen 0 1600x1000x24'] + cmd
         if not win: env['RUSTYCORTEX_FAKE_CLAUDE'] = str(E2E / 'fake-claude.sh')   # never the real program
+        if js.get('overleaf'): overleaf(tmp, js['overleaf'], env)
         t0 = time.time(); runs = js.get('runs', 1); out = ''; code = 0
         for i in range(runs):                              # several starts with the same data, e.g. to test what is restored
             if runs > 1: env['RUSTYCORTEX_TEST_RUN'] = str(i + 1)
@@ -39,7 +53,8 @@ def main():
             if (code != 0) != (want != 0): break
             code = 0
         for c in js.get('after', []) if not code else []:           # what must be on the disk after the program has ended
-            q = tmp / c['path']; t = q.read_text(encoding='utf-8') if q.exists() else ''
+            if 'remote' in c: t = git(tmp / 'remote' / ID, 'show', 'master:' + c['remote'])
+            else: q = tmp / c['path']; t = q.read_text(encoding='utf-8') if q.exists() else ''
             if c.get('has', '') not in t or ('not' in c and c['not'] in t): code = 98; out += f"\nFAIL after: {c}\n{t[:500]}"
         print(f'{"ok  " if code == 0 else "FAIL"} {f.stem} ({time.time() - t0:.1f} s)', flush=True)
         if code or a.v: print('\n'.join('    ' + l[:3000] for l in out.splitlines()[-60:] if 'libEGL' not in l))

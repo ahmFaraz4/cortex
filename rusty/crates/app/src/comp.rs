@@ -36,7 +36,8 @@ impl Proj {
     }
     pub fn comp_tick(&mut self, g: &mut G) {
         if due(&mut self.comp.at, g) { self.compile(false, g); }
-        if self.comp.want.is_some() && self.docs.settled() { let clean = self.comp.want.take() == Some(true); let mut r = CompileRequest::with(paths::expand(&self.dir), &self.main, &g.s, self.cfg.engine()); if clean { r = r.clean(); } self.comp.c.compile(r); }
+        if self.comp.want.is_some() && let Some(b) = self.ol.o.as_ref().and_then(|o| o.compile_blocked()) { self.comp.want = None; self.status = b.into(); self.dot = Dot::Err; self.status_tip = String::new(); }
+        if self.comp.want.is_some() && self.docs.settled() && self.ol.opened && !self.ol.busy() { let clean = self.comp.want.take() == Some(true); let mut r = CompileRequest::with(paths::expand(&self.dir), &self.main, &g.s, self.cfg.engine()); if clean { r = r.clean(); } self.comp.c.compile(r); }
         self.comp.c.set_live_log(self.comp.log && self.comp.raw_tab);
     }
     pub fn comp_poll(&mut self, g: &mut G) {

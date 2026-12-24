@@ -1,0 +1,11 @@
+{"needs": ["git"], "projects": ["pendulum"], "overleaf": {"project": "pendulum", "later": {"chapters/theory.tex": ["Without damping", "In the ideal case"]}}, "settings": {"auto": false}, "steps": [
+ {"note": "opening fetches the colleague's change before it compiles"},
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60}, {"wait": 500}, {"assert": {"/p/linked": true, "/p/runs": 1}}, {"file": {"path": "pendulum/chapters/theory.tex", "has": "In the ideal case"}}, {"shot": "open"},
+ {"note": "typing, then Sync now"},
+ {"click": "code"}, {"key": "Ctrl+Home"}, {"type": "% first\n"}, {"wait_for": {"/p/dirty": false}}, {"wait": 400}, {"click": "text:Overleaf"}, {"wait_for": {"/p/syncing": false, "/p/status": {"not": "yncing"}}, "timeout": 30}, {"wait": 800}, {"wait_idle": true, "timeout": 30}, {"shot": "synced"},
+ {"note": "Review panel, only as a pane here: there is no web session in this test"},
+ {"key": "Ctrl+Shift+R"}, {"wait_for": {"/p/review": true}}, {"wait": 800}, {"shot": "review"}, {"key": "Ctrl+Shift+R"}, {"wait_for": {"/p/review": false}},
+ {"note": "closing with a change that is not on Overleaf yet asks; Cancel keeps the project"},
+ {"click": "code"}, {"key": "Ctrl+Home"}, {"type": "% second\n"}, {"wait_for": {"/p/dirty": false}}, {"key": "Ctrl+W"}, {"wait_for": {"/p/ol_dialog": true}, "timeout": 20}, {"wait": 400}, {"shot": "closing"}, {"click": "text:Cancel"}, {"wait_for": {"/p/ol_dialog": false}}, {"wait": 500}, {"assert": {"/tabs": ["pendulum"]}},
+ {"key": "Ctrl+W"}, {"wait_for": {"/p/ol_dialog": true}, "timeout": 20}, {"wait": 400}, {"click": "text:Sync & close"}, {"wait_for": {"/tabs": []}, "timeout": 40}
+], "after": [{"remote": "main.tex", "has": "% second\n% first\n"}, {"remote": "chapters/theory.tex", "has": "In the ideal case"}]}

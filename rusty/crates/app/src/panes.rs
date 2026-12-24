@@ -53,7 +53,7 @@ impl Proj {
     }
     fn pane(&mut self, ui: &mut Ui, p: Pane, r: Rect, ext: Option<Pos2>, g: &mut G) {
         let mut u = ui.new_child(UiBuilder::new().id_salt(p.key()).max_rect(r)); u.set_clip_rect(r.intersect(u.clip_rect()));
-        match p { Pane::Side => self.side_ui(&mut u, r, g), Pane::Ed => self.editor_pane(&mut u, r, ext, g), Pane::Pv => self.pdf_pane(&mut u, r, ext, g), Pane::Cl => self.claude_pane(&mut u, r, ext, g), _ => {} }
+        match p { Pane::Side => self.side_ui(&mut u, r, g), Pane::Ed => self.editor_pane(&mut u, r, ext, g), Pane::Pv => self.pdf_pane(&mut u, r, ext, g), Pane::Cl => self.claude_pane(&mut u, r, ext, g), Pane::Rv => self.review_pane(&mut u, r, g) }
     }
     fn pdf_pane(&mut self, ui: &mut Ui, r: Rect, ext: Option<Pos2>, g: &mut G) {
         g.name(|| "pv".into(), r); let path = self.job().pdf(); let path = path.to_string_lossy();
@@ -67,10 +67,10 @@ impl Proj {
         if self.pdf_tab && self.docked() { let b = Rect::from_min_max(pos2(r.left(), row.bottom()), r.max); let mut u = ui.new_child(UiBuilder::new().id_salt("pdft").max_rect(b)); u.set_clip_rect(b.intersect(u.clip_rect())); return self.pdf_pane(&mut u, b, ext, g); }
         let foot = Rect::from_min_max(pos2(r.left(), r.bottom() - 28.0), r.max); let b = Rect::from_min_max(pos2(r.left(), row.bottom()), pos2(r.right(), foot.top())); g.name(|| "code".into(), b); let mut u = ui.new_child(UiBuilder::new().id_salt(("file", &self.cur)).max_rect(b)); let u = &mut u; u.set_clip_rect(b.intersect(u.clip_rect()));
         let a = if g.calm { 1.0 } else { ((g.now - self.ui.shown_at) / 0.18).clamp(0.0, 1.0) as f32 }; if a < 1.0 { u.set_opacity(0.35 + 0.65 * a); u.ctx().request_repaint(); }
-        let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
+        let dark = t.dark; let mut acts = vec![]; let cur = self.cur.clone(); let typing = self.typing(g); let i = self.tabs.iter().position(|t| Some(&t.rel) == cur.as_ref());
         match i.map(|i| &mut self.tabs[i].kind) {
             Some(Kind::Text(v)) => { let rel = cur.as_deref().unwrap(); if let Some(d) = self.docs.get_mut(rel) {
-                let was = (d.buf.sel, v.scroll_top()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: &[], grammar: self.gr.get_mut(rel), find: Some(&mut self.find), read_only: false };
+                let was = (d.buf.sel, v.scroll_top()); let ro = self.ol.o.as_ref().is_some_and(|o| o.read_only()); let cx = &mut EditorCx { settings: &g.s, file: rel, lang: Some(&self.lang), previews: Some(&self.previews), issues: self.comp.marks.get(rel), ext: Some(&mut d.marks), review: self.ol.o.as_mut().map_or(&[], |o| o.marks(rel, dark)), grammar: self.gr.get_mut(rel), find: Some(&mut self.find), read_only: ro };
                 acts = v.ui(u, &mut d.buf, cx); if (d.buf.sel, v.scroll_top()) != was { self.moved(g); }
             } }
             Some(Kind::Image(x)) => match x { None => { u.put(Rect::from_center_size(b.center(), Vec2::splat(30.0)), |u: &mut Ui| spinner(u, 24.0)); } Some(Err(e)) => { u.painter().text(b.center(), Align2::CENTER_CENTER, format!("This picture can't be shown: {e}"), font(13.5), t.mut_()); }
@@ -79,12 +79,13 @@ impl Proj {
             Some(Kind::Binary) => { let mut x = u.new_child(UiBuilder::new().max_rect(Rect::from_center_size(b.center(), vec2(b.width() - 40.0, 90.0))).layout(Layout::top_down(Align::Center))); let rel = cur.clone().unwrap_or_default(); let mut j = text::LayoutJob::default(); j.append(&rel, 0.0, TextFormat { font_id: font_w(13.5, 700), color: t.mut_(), ..Default::default() }); j.append(" is not a text file and can't be edited here.", 0.0, TextFormat { font_id: font(13.5), color: t.mut_(), ..Default::default() }); x.label(j); x.add_space(18.0); let q = Btn::new("Open in default app").show(&mut x); g.name(|| "openExt".into(), q.rect); if q.clicked() { g.act(id, Act::OpenDefault(rel)); } }
             None => if u.interact(b, u.scope_id().with("none"), Sense::click()).secondary_clicked() { let m = self.general_menu(g); g.popup(id, m); },
         }
+        if let Some(o) = &self.ol.o { o.scrim(u, b); }
         if let Some(rel) = &cur { self.edited(acts, rel, g); }
         self.footer(ui, foot, g);
     }
     pub fn edit_menu(&mut self, g: &G) -> Vec<MenuItem<Act>> {
         let Some(rel) = self.cur.clone() else { return vec![] }; let (Some(crate::proj::Tab { kind: Kind::Text(v), .. }), Some(d)) = (self.tabs.iter_mut().find(|t| t.rel == rel), self.docs.get_mut(&rel)) else { return vec![] };
-        let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let i = v.menu(&mut d.buf, &cx); let ed = |l: &str, c: Cmd| MenuItem::new(l, Act::Ed(c)); let wrap = |l: &str, a: &str, b: &str| ed(l, Cmd::Wrap(a.into(), b.into())); let env = |l: &str, n: &str| ed(l, Cmd::InsertEnv(n.into())); let ins = |l: &str, t: &str, m: bool| ed(l, Cmd::Insert(t.into(), m)); let add = |w: &str| MenuItem::new(format!("Add “{w}” to dictionary"), Act::AddWord(w.into())); let mut m = vec![];
+        let mut cx = EditorCx::new(&g.s); cx.lang = Some(&self.lang); cx.grammar = self.gr.get_mut(&rel); let i = v.menu(&mut d.buf, &cx); let ed = |l: &str, c: Cmd| MenuItem::new(l, Act::Ed(c)); let wrap = |l: &str, a: &str, b: &str| ed(l, Cmd::Wrap(a.into(), b.into())); let env = |l: &str, n: &str| ed(l, Cmd::InsertEnv(n.into())); let ins = |l: &str, t: &str, m: bool| ed(l, Cmd::Insert(t.into(), m)); let add = |w: &str| MenuItem::new(format!("Add “{w}” to dictionary"), Act::AddWord(w.into())); let sel = d.buf.sel.range(); let mut m = self.review_menu(&rel, sel);
         if let Some((i, a, b)) = i.grammar { m.extend([MenuItem::new(a, Act::HintClick(rc_editor::Hint::Grammar(i))), MenuItem::new(b, Act::Esc).enabled(false), MenuItem::new("Ignore this suggestion", Act::GrIgnore(i)), MenuItem::Sep]); }
         if let Some((r, w, fix)) = i.case { m.extend([ed(&fix, Cmd::ReplaceWord(r, fix.clone())), add(&w), MenuItem::Sep]); }
         if let Some((r, w, l)) = i.unknown { for x in &l { m.push(ed(x, Cmd::ReplaceWord(r.clone(), x.clone()))); } if l.is_empty() { m.push(MenuItem::new("No spelling suggestions", Act::Esc).enabled(false)); } m.extend([add(&w), MenuItem::Sep]); }
@@ -172,7 +173,8 @@ impl Proj {
         let layer = ctx.layer_painter(LayerId::new(Order::Foreground, Id::unique(("dragl", id))));
         match d {
             Drag::File { proj, rel, dir } => {
-                if proj != id { return; } ghost(&layer, m, util::base_name(&rel), &t); let ed = panes.iter().find(|x| x.0 == Pane::Ed).map(|x| x.1); let over = !dir && !self.pdf_tab && ed.is_some_and(|x| x.contains(m)) && self.editing().is_some();
+                // side by side: a file may go from the tree of one project into the editor of the other
+                let two = self.half.is_some(); if proj != id && !two { return; } if two && !r.contains(m) { if proj == id { ghost(&layer, m, util::base_name(&rel), &t); } return; } ghost(&layer, m, util::base_name(&rel), &t); let ed = panes.iter().find(|x| x.0 == Pane::Ed).map(|x| x.1); let over = !dir && !self.pdf_tab && ed.is_some_and(|x| x.contains(m)) && self.editing().is_some();
                 if over { let x = ed.unwrap(); dashed(&layer, Rect::from_min_max(x.min + vec2(4.0, 45.0), x.max - vec2(4.0, 32.0)), 10.0, Stroke::new(2.0, t.acc)); } if up { g.drag = None; ctx.request_repaint(); if over { self.drop_at(&ctx, m); self.act(Act::DropFile(rel), g); } else if panes.iter().any(|x| x.0 == Pane::Cl && x.1.contains(m)) { g.act(id, Act::Attach(vec![rel])); } }
             }
             Drag::Pane(k, p) => {
@@ -180,16 +182,16 @@ impl Proj {
                 if let Some((q, x)) = panes.iter().find(|x| x.1.contains(m)) && (*q != p || own) && let Some(z) = Zone::at(*x, m, (*q != Pane::Ed || p == Pane::Pv) && *q != p && !grp.contains(q)) {
                     let mut b = x.shrink(8.0); match z { Zone::Left => b.max.x = x.center().x, Zone::Right => b.min.x = x.center().x, Zone::Top => b.max.y = x.center().y, Zone::Bottom => b.min.y = x.center().y, Zone::Tab => {} } layer.rect_filled(b, 14.0, alpha(t.acc, 0.14)); dashed(&layer, b, 14.0, Stroke::new(2.0, t.acc)); layer.text(b.center(), Align2::CENTER_CENTER, z.label(), font_w(12.5, 600), t.acc); hit = Some((*q, z));
                 }
-                ctx.set_cursor_icon(CursorIcon::Grabbing); if up { g.drag = None; ctx.request_repaint(); if let Some((q, z)) = hit { g.act(id, Act::Drop(p, q, z)); } else if p == Pane::Pv && !ctx.content_rect().contains(m) { let o = ctx.input(|i| i.viewport().inner_rect).map_or(Vec2::ZERO, |r| r.min.to_vec2()); self.win_pos = Some(m + o - vec2(200.0, 20.0)); g.act(id, Act::PopOut); } }
+                ctx.set_cursor_icon(CursorIcon::Grabbing); if up { g.drag = None; ctx.request_repaint(); if let Some((q, z)) = hit { g.act(id, Act::Drop(p, q, z)); } else if p == Pane::Pv && !ctx.content_rect().contains(m) { let o = ctx.input(|i| i.viewport().inner_rect).map_or(Vec2::ZERO, |r| r.min.to_vec2()); self.win_pos = Some(m + o - vec2(200.0, 20.0)); g.act(id, Act::PopOut); } else if !ctx.content_rect().contains(m) { g.toast("Only the PDF can be opened in its own window"); } }
             }
         }
-        let _ = r;
     }
     /// Puts the caret where a file is dropped.
     fn drop_at(&mut self, ctx: &Context, m: Pos2) { if let Some((v, b)) = self.editing() && let Some(p) = v.hit(ctx, b, m) { b.sel = rc_text::Sel::caret(p); } }
 
     /// Own window for the PDF, and dialogs. Runs also for projects in the background.
     pub fn overlays(&mut self, ctx: &Context, g: &mut G) {
+        if let Some(o) = &mut self.ol.o { o.windows(ctx); }
         if self.pdf_win {
             let (pdf, acts) = (self.pdf.clone(), self.pdf_acts.clone()); let (name, path, errors, warnings, log, run, id) = (self.name.clone(), self.job().pdf().to_string_lossy().into_owned(), self.comp.errors, self.comp.warnings, self.comp.log, self.dot == Dot::Run, self.id); let typing = self.typing(g); let _ = id;
             let mut b = ViewportBuilder::default().with_title(format!("{name} — PDF")).with_inner_size([820.0, 1000.0]).with_min_inner_size([360.0, 300.0]).with_app_id(crate::APP_ID); if let Some(p) = self.win_pos { b = b.with_position(p); }

@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
 mod claude;
+mod ol;
 mod clip;
 mod comp;
 mod crash;

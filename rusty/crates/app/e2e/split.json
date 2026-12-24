@@ -7,6 +7,8 @@
  {"assert": {"/splits": ["second", "pendulum"], "/active": "second"}}, {"click": "half:b"}, {"wait_for": {"/active": "pendulum"}}, {"wait": 300}, {"text": "notes.txt"}, {"shot": "right"}, {"click": "half:a"}, {"wait_for": {"/active": "second"}}, {"wait": 200}, {"no_text": "notes.txt"}, {"click": "half:b"}, {"wait_for": {"/active": "pendulum"}},
  {"note": "typing goes to that project only"},
  {"click": "half:a"}, {"wait_for": {"/active": "second"}}, {"key": "Ctrl+Home"}, {"type": "% xyz"}, {"wait_for": {"/p/text": {"starts": "% xyz"}, "/p/dirty": false}}, {"file": {"path": "pendulum/main.tex", "not": "xyz"}},
+ {"note": "a file from the tree of one project into the editor of the other"},
+ {"drag": {"from": "row:main.tex", "to": {"of": "half:b", "fx": 0.5, "fy": 0.5}}}, {"wait": 600}, {"file": {"path": "pendulum/main.tex", "has": "\\input{main}"}}, {"file": {"path": "second/main.tex", "not": "\\input{main}"}}, {"click": "half:a"}, {"wait_for": {"/active": "second"}},
  {"note": "widths and folding, shared by both"},
  {"drag": {"from": "sgut", "to": [900, 500]}}, {"wait": 200}, {"drag": {"from": "sgrip", "to": [300, 500]}}, {"wait_for": {"/split_side/w": 300.0}}, {"key": "Ctrl+B"}, {"wait_for": {"/split_side/hidden": true}}, {"wait": 200}, {"shot": "folded"}, {"key": "Ctrl+B"}, {"wait_for": {"/split_side/hidden": false}},
  {"note": "back"},

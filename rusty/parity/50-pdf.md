@@ -6,7 +6,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | partly | crates/pdfview/src/lib.rs | F5/`Reload PDF` force a load; no mtime comparison found, every finished compile loads the new bytes |
+| P01 | The PDF is loaded only when its mtime changed; "Reload" forces it. | index.html:3438 | partly | app/src/comp.rs | every finished compile loads the PDF again, the time of the file is not compared |
 | P02 | Before loading, wait for a typing pause of 350 ms (max 3000 ms) so loading never blocks a keystroke. | index.html:3443, index.html:2508 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: waits_while_typing; app sets `typing`, not run |
 | P03 | Flicker-free reload: the new PDF is laid out in a hidden second layer at the same scroll position; the layers swap when the visible page is drawn (at most 1500 ms wait). | viewer.js:89, viewer.js:106 | done | crates/pdfview/src/doc.rs, crates/pdfview/src/layer.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place compares every rendered frame of a reload pixel by pixel; the 1500 ms limit itself is not tested |
 | P04 | Position after reload: identical scroll offset if the total height differs by less than 4 px, else the same fraction of the document; horizontal scroll kept; zoom kept. | viewer.js:103 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reload_keeps_the_place (same length); the rule for another length was only read against the old code |
@@ -28,7 +28,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | P15 | Touchpad pinch zooms smoothly by exp(−Δ·0.01), collected once per frame, towards the fingers. | viewer.js:36 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window with artificial events; no real touchpad tried |
 | P16 | Zoom label shows rounded percent; page label follows scrolling. | index.html:3420, index.html:3419 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page, pictures |
 | P17 | Too narrow toolbar scrolls sideways, also with the mouse wheel, instead of squeezing buttons. | index.html:3572 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (wheel over the bar reaches the last button) |
-| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | partly | crates/pdfview/src/lib.rs | handle gives `PdfAction::Grip`, wired in the app, only read in the code, not run by this check |
+| P18 | Toolbar/PDF drag handle `PDF` moves the pane (see layout). | index.html:793 | done | app/src/panes.rs `drag` | e2e panes |
 
 ### Text and links
 
@@ -61,7 +61,7 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 | P33 | Double-click does not leave a selection. | viewer.js:78 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
 | P34 | Context menu `Jump to source here` uses the clicked position only (line, no exact word). | index.html:3596 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (no word hint) |
 | P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | done | crates/app/src/comp.rs | real app on Linux, one-off script (xvfb): Ctrl+Shift+Y marked the right line; Ctrl+Shift+J and the footer button not tried |
-| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | partly | crates/pdfview/src/doc.rs | real app on Linux, one-off script (xvfb): scrolled and marked; back from a reference PDF: kittest reference_tabs. Own window and docked tab: wired in the app, only read in the code, not run |
+| P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | done | app/src/proj.rs, pdfview/src | e2e synctex, pdf |
 | P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | partly | crates/app/src/proj.rs | wired in the app, only read in the code, not run |
 
 ### Actions
@@ -93,13 +93,13 @@ The kittest and crates/pdf tests named here also pass on the Windows runner (run
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | partly | crates/app/src/panes.rs | wired in the app, only read in the code, not run |
-| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | partly | crates/app/src/panes.rs, crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P53 | Opens with the toolbar button, or by dragging the PDF handle out of the window (window appears at the mouse, offset −200/−20). Size 820 × 1000, minimum 360 × 300, title `<project> — PDF`; only one per project. | index.html:4725, electron/main.js:217 | partly | app/src/panes.rs `overlays` | e2e pdf (button); dragging out of the window not tried |
+| P54 | While it is open, the PDF pane disappears from the main window; new builds, forward search and theme changes go to the window. | index.html:4709, index.html:3446 | done | app/src/panes.rs, comp.rs | e2e pdf |
 | P55 | Its toolbar: name, zoom, `Fit width`, `Whole page`, page, search (Ctrl+F), `Recompile`, `Logs`, download, default viewer, `Back to main window`. | pdfwin.html:41 | done | crates/pdfview/src/lib.rs | picture pdf-window.png beside the old one |
 | P56 | `Whole page` fits a complete page (only in the own window). | pdfwin.html:43, viewer.js:137 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window |
-| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | partly | crates/app/src/comp.rs | wired in the app, only read in the code, not run |
+| P57 | Double-click jumps to the source in the main window and brings that window to the front; `Logs` also focuses it and opens the log. | index.html:4722, index.html:4720 | partly | app/src/comp.rs, proj.rs | jump tested in the pane (e2e synctex); from the own window written after the old code, not tried |
 | P58 | Search bar in the window works like in the pane (120 ms delay, Enter/Shift+Enter, Esc, counter). | pdfwin.html:79 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (Ctrl+F); same code as the pane |
-| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | partly | crates/app/src/comp.rs, crates/app/src/panes.rs | wired in the app, only read in the code, not run |
-| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | missing | – | not looked into; belongs to the app |
-| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | partly | crates/pdfview/src/lib.rs | colours are read from the theme in every frame; not tried in a second window |
+| P59 | Closing the window or `Back to main window` puts the PDF back into the main window; the latter also undocks it from the editor. | index.html:4717, pdfwin.html:89 | done | app/src/comp.rs, panes.rs | e2e pdf; a window belongs to its project tab and closes with it |
+| P60 | It closes together with the project, the project switch and the main window; its position is not remembered. | index.html:4730, electron/main.js:89 | done | app/src/comp.rs, panes.rs | e2e pdf; a window belongs to its project tab and closes with it |
+| P61 | The window uses the same theme and reloads it live. | pdfwin.html:72 | partly | app/src/g.rs, panes.rs | written after the old code, not tried |
 | P62 | Loading state: spinner with `Loading…`. | pdfwin.html:53 | done | crates/pdfview/src/lib.rs | written, not photographed |

@@ -19,6 +19,8 @@ rc-dialogs = { workspace = true }
 rc-update = { workspace = true }
 rc-term = { workspace = true }
 rc-claude-ui = { workspace = true }
+rc-review-ui = { workspace = true }
+rc-overleaf = { workspace = true }
 egui = { workspace = true }
 eframe = { workspace = true }
 serde = { workspace = true }

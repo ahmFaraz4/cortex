@@ -18,10 +18,10 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 | E10 | Indentation guides: 1 px vertical lines (muted 24 %) at column 0 and every level up to the line's indentation, running through all wrapped rows | index.html:221, 1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
 | E11 | Guides on blank lines take the smaller level of the nearest non-blank line above and below, so guides are not interrupted | index.html:1179 | done | editor/src/model.rs `guide` | `tests/ui.rs`: spelling_and_folded, picture compared with the old app |
 | E12 | Empty line keeps full line height (min 1.6 em) | index.html:212 | done | editor/src/wrap.rs | `tests/ui.rs`: shots, picture compared with the old app |
-| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E13 | Footer (11.5 px): "project / file" path (ellipsis), spelling hint, autocorrect info (green), "✓ Grammar", language chip, "Unsaved…"/"Saved", "Ln x, Col y", "Show in PDF →" | index.html:788, 268 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
 | E14 | Footer position "Ln x, Col y": 1-based, taken from the selection start; updates on each caret move | index.html:1279 | partly | editor/src/view.rs `status` | value ready; shown by the app, not checked here |
-| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | missing | app | part of the app crate |
-| E16 | Path in the footer shows "—" with no file open | index.html:2803 | missing | app | part of the app crate; path, hint and position are supplied by the editor (`hint`, `status`, `AutoInfo`) |
+| E15 | "Show in PDF →" button runs forward SyncTeX for the caret line; hidden while an image/PDF is shown | index.html:3651, 2805 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
+| E16 | Path in the footer shows "—" with no file open | index.html:2803 | done | app/src/panes.rs `footer` | e2e tabs, claude, pictures. In a narrow pane buttons give way to the hint for the word at the caret |
 | E17 | Editor colour schemes for all tokens, separate dark/light: Cortex, Calm (soft), GitHub, Dracula, Monokai, Solarized, Nord, Minimal; missing tokens fall back: heading→section, option→math, special→command | uitheme.js:16, 38 | done | ui/src/theme, editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (three schemes give different pictures); only the scheme Cortex was compared with pictures of the old app |
 | E18 | Changing scheme, theme or font size in Settings re-colours the editor live; Cancel restores | index.html:4267, 4260, 4261 | partly | editor/src/view.rs | `tests/ui.rs`: live_settings_and_pan (size, scheme, theme, tab size act at once). Cancel in the dialog belongs to the app |
 
@@ -161,24 +161,24 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | missing | app | part of the app crate |
-| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | missing | app | part of the app crate |
-| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | missing | app | part of the app crate |
-| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | missing | app | part of the app crate |
+| E116 | Every edit: file marked dirty at once ("Unsaved…", dot on the tab), saved 250 ms after the last edit, then auto-compile if on | index.html:1515, 2509, 2510 | done | app/src/proj.rs `changed` | e2e save |
+| E117 | Outline updates 300 ms after the last edit; project index 1200 ms after it | index.html:1520, 2100 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
+| E118 | "Typing" counts as active for 350 ms after the last keystroke; heavy work (PDF rebuild) waits for a pause, at most 3 s | index.html:2506 | done | app/src/proj.rs `changed` | e2e save |
+| E119 | Auto-compile waits 5 s instead of the normal delay while the caret line is unfinished: lone `\` at its end, a command that needs an argument at its end, more `{` than `}`, odd number of `$` | index.html:2521 | done | app/src/comp.rs `unfinished` | unit test `half_typed_lines` |
 
 ### Outline (file sidebar)
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | missing | app | part of the app crate |
-| E121 | Click on an entry jumps to its line | index.html:1891 | missing | app | part of the app crate |
+| E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
+| E121 | Click on an entry jumps to its line | index.html:1891 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
 
 ### Find and replace
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | E122 | Ctrl+F (or the toolbar magnifier, or the editor menu) opens the bar above the text and focuses "Find" with its text selected; a selection within one line is taken as search text | index.html:1894, 2875 | partly | editor/src/find.rs `open` | `tests/ui.rs`: find_bar; shortcut, button and menu entry: app |
-| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | missing | app | part of the app crate |
+| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | partly | app/src/proj.rs `shortcut` | written after the old code, not tried |
 | E124 | Search is plain text, case-insensitive, in the open file only; no regex, whole-word or case switches | index.html:1895 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
 | E125 | All matches are marked behind the text: #ffd60a at 55 % opacity (light theme 50 %) with 3 px radius and a 1.5 px ring; the current one #ff9f0a at 95 % (light 70 %) with 14 px glow and a 0.35 s pop from 135 % | index.html:234, 237, 241, 1905 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
 | E126 | Marks update 80 ms after edits; scrolling and folding keep them in place; the counter text itself changes only on typing in the field, next/previous and replace | index.html:1904, 1169, 1895 | done | editor/src/find.rs | not tested separately |

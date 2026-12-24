@@ -16,7 +16,7 @@ impl Claude {
 }
 impl Proj {
     /// Which panes exist now: files and editor always, the PDF unless it is a tab or has its own window.
-    pub fn visible(&self) -> impl Fn(Pane) -> bool + use<> { let (pdf, cl) = (!self.pdf_win && !self.docked(), self.claude.open); move |p| match p { Pane::Side | Pane::Ed => true, Pane::Pv => pdf, Pane::Cl => cl, Pane::Rv => false } }
+    pub fn visible(&self) -> impl Fn(Pane) -> bool + use<> { let (pdf, cl, rv) = (!self.pdf_win && !self.docked(), self.claude.open, self.lay.review && self.ol.linked()); move |p| match p { Pane::Side | Pane::Ed => true, Pane::Pv => pdf, Pane::Cl => cl, Pane::Rv => rv } }
     pub fn shown(&self, p: Pane) -> bool { let v = self.visible(); v(p) && !(self.half.is_none() && self.lay.folded(p)) && self.lay.is_front(p, &v) }
     /// Ctrl+J: opens it, brings it to the front when it is hidden, else closes it.
     pub fn toggle_claude(&mut self, on: Option<bool>, g: &mut G) {

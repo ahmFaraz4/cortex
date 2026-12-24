@@ -30,6 +30,8 @@ pub fn ui(ui: &mut Ui, r: Rect, p: &mut Proj, g: &mut G, strip: &mut Strip) {
         if lbl { v.painter().text(pos2(l.right() + 7.0, r.center().y), Align2::LEFT_CENTER, "Claude", font_w(13.5, 500), if on { t.acc } else { t.ink }); } if q.on_hover_text("Claude (Ctrl+J)").clicked() { g.act(id, Act::Claude(None)); }
     }
     status(v, p, g, w);
+    let shown = p.shown(crate::layout::Pane::Rv); let open = p.lay.review;
+    if let Some(o) = p.ol.o.as_mut().filter(|o| o.linked()) { let at = |v: &Ui| v.min_rect().left(); let mut a = at(v); let y = r.center().y; let mut nm = |g: &mut G, v: &Ui, n: &str| { let b = at(v); g.name(|| n.into(), Rect::from_min_max(pos2(b, y - 14.0), pos2(a - gap, y + 14.0))); a = b; }; o.comments(v, open, shown); nm(g, v, "cmBtn"); o.group(v); nm(g, v, "olBtn"); o.mode(v); nm(g, v, "olMode"); }
     v.scope(|v| {                                                // Recompile | Clean
         let (hh, t) = (34.0, th(v.ctx())); let running = p.dot == Dot::Run; let wc = if lbl { 118.0 } else { 36.0 }; let wx = text_w(v, "Clean", 13.5) + if w <= 1100.0 { 20.0 } else { 26.0 };
         let (r, _) = v.allocate_exact_size(vec2(wc + wx + 8.0, hh), Sense::hover()); v.painter().rect(r, 11.0, t.field, Stroke::new(1.0, t.line), StrokeKind::Inside);
