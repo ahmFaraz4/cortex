@@ -11,7 +11,8 @@ pub enum Act {
     Home, Activate(u64), CloseTab(u64), CloseOthers(u64), CloseProject, Split(u64, u64), SplitOff, MoveTab(u64, u64), Select(u64, bool, bool), TabMenu(Option<u64>, bool), Focus(u64),
     OpenProject(String), OpenFolder, CycleProjects, NthTab(usize), CloseActive,
     // dialogs above everything (settings_ui.rs)
-    Settings(Option<rc_dialogs::Tab>), NewProject, ImportProject, Projects, Dictionary, InstallUpdate, TexChanged, SettingsSaved(Option<u64>, Option<String>), Words(Vec<String>),
+    Settings(Option<rc_dialogs::Tab>), NewProject, ImportProject, CloneProject, /// signed in to Overleaf, signed out, or another token
+    AccountChanged, Projects, Dictionary, InstallUpdate, TexChanged, SettingsSaved(Option<u64>, Option<String>), Words(Vec<String>),
     // project
     Compile, Clean, Auto, ToggleSide, ResetLayout, Front(Pane), Drop(Pane, Pane, Zone), Undock, PdfTab(bool), CycleTabs(bool), Esc,
     // files

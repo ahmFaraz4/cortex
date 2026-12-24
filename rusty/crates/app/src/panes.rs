@@ -14,7 +14,8 @@ const COLORS: [(&str, &str); 7] = [("Blue", "#4f8cff"), ("Orange", "#f0883e"), (
 pub struct PaneState { /// time of the last change of the shown file
     pub shown_at: f64, /// scroll the tab row to the active tab
     pub to_tab: bool, /// the folded file panel is shown while the mouse is at the left edge
-    pub peek: bool, peek_off: Option<f64>, tab_x: f32, gut: Option<Gutter>, hint: Option<(String, rc_editor::Hint)> }
+    pub peek: bool, peek_off: Option<f64>, /// panes of the last frame, and what is sliding in since when
+    had: Vec<Pane>, new: Option<(Pane, f64)>, tab_x: f32, gut: Option<Gutter>, hint: Option<(String, rc_editor::Hint)> }
 /// Where the mouse is, also while files of another program are dragged over the window (then egui is not told).
 pub fn os_mouse(ctx: &Context) -> Option<Pos2> {
     #[cfg(windows)]
@@ -25,7 +26,7 @@ pub fn os_mouse(ctx: &Context) -> Option<Pos2> {
 impl Proj {
     pub fn win_id(&self) -> ViewportId { ViewportId::from_hash_of(("pdfwin", self.id)) }
     pub fn ui(&mut self, ui: &mut Ui, r: Rect, g: &mut G, strip: &mut Strip) {
-        let top = Rect::from_min_size(r.min, vec2(r.width(), crate::topbar::TOP)); crate::topbar::ui(ui, top, self, g, strip); let mut r = r; r.min.y = top.bottom();
+        let top = Rect::from_min_size(r.min, vec2(r.width(), crate::topbar::TOP)); crate::topbar::ui(ui, top, self, g, strip); self.general_at(ui, top, g); let mut r = r; r.min.y = top.bottom();
         if self.comp.no_tex { r.min.y = self.no_tex(ui, r, g); } self.body(ui, r, g);
     }
     /// Shown while no LaTeX is installed.
@@ -40,8 +41,13 @@ impl Proj {
         let (hov, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>())); let ext = if hov || !dropped.is_empty() { os_mouse(&ctx).filter(|_| self.dlg.is_none()) } else { None }; g.hover_files = ext; if hov { ctx.request_repaint_after_secs(0.05); } if dropped.is_empty() { g.hover_dir = None; }
         let pdf = !self.pdf_win && !self.docked(); let vis = self.visible(); let s = layout::solve(&self.lay, &vis, r, half); let mut panes = s.panes.clone(); let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten()).filter(|_| ctx.layer_id_at(ctx.input(|i| i.pointer.interact_pos().unwrap_or_default())).is_none_or(|l| l == u.layer_id()));
         for x in &s.strips { self.strip_ui(u, x, &vis, g); } for x in &s.gutters { self.gutter(u, x, g); }
-        for (p, x) in &s.panes { self.pane(u, *p, *x, ext, g); if press.is_some_and(|m| x.contains(m)) && self.last != *p { self.set_last(*p, g); ctx.request_repaint(); } }
+        // a pane that was opened slides in from the right
+        let now: Vec<Pane> = s.panes.iter().map(|x| x.0).collect(); if now != self.ui.had { let had = std::mem::replace(&mut self.ui.had, now); if !had.is_empty() && !g.calm { self.ui.new = self.ui.had.iter().find(|p| !had.contains(p) && matches!(p, Pane::Cl | Pane::Rv | Pane::Pv)).map(|p| (*p, g.now)); } }
+        for (p, x) in &s.panes {
+            let k = self.ui.new.filter(|n| n.0 == *p).map_or(1.0, |n| ((g.now - n.1) / 0.35) as f32); if k < 1.0 { let tr = emath::TSTransform::from_translation(vec2(14.0 * (1.0 - emath::easing::cubic_out(k.max(0.0))), 0.0)); u.with_visual_transform(tr, |u| self.pane(u, *p, *x, ext, g)); ctx.request_repaint(); } else { self.pane(u, *p, *x, ext, g); } if press.is_some_and(|m| x.contains(m)) && self.last != *p { self.set_last(*p, g); ctx.request_repaint(); } }
         if pdf && let Some(x) = s.rect(Pane::Pv) { self.log_ui(u, x, g); } else if let Some(x) = s.rect(Pane::Ed) { self.log_ui(u, x, g); }
+        // panels which have menus only on their rows
+        for (_, x) in s.panes.iter().filter(|x| x.0 == Pane::Side) { self.general_at(u, *x, g); } if self.comp.log && let Some(x) = s.rect(if pdf { Pane::Pv } else { Pane::Ed }) { self.general_at(u, Rect::from_min_max(pos2(x.left(), x.bottom() - x.height() * 0.46), x.max), g); }
         // ring around the pane in use
         if panes.len() > 1 && let Some(x) = s.rect(self.last) { let a = ctx.animate_bool_with_time(Id::unique(("ring", id)), g.focus && (!half || g.active == Some(id)), 0.15); if a > 0.0 { let p = u.painter(); p.rect_stroke(x, 0.0, Stroke::new(3.0, alpha(t.acc, 0.12 * a)), StrokeKind::Inside); p.rect_stroke(x, 0.0, Stroke::new(1.5, alpha(t.acc, 0.7 * a)), StrokeKind::Inside); } }
         if !half { self.peek(u, r, ext, g); if self.ui.peek { panes.retain(|x| x.0 != Pane::Side); } }

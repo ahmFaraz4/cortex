@@ -6,14 +6,14 @@
 |---|---|---|---|---|---|
 | D01 | A project is any folder with a LaTeX document; nothing is copied. Main document from `.cortex.json` (or old `.galley.json`) if that file exists, else it is detected. | index.html:3760 | done | project/src/analyze.rs `find_main` | `crates/project/tests/template.rs` and unit tests in project/src/analyze.rs |
 | D02 | Folder missing: `Folder not found: <path>`; no document: `No LaTeX document (\documentclass) found in that folder`; nothing opens. | index.html:3878 | partly | project/src/home.rs `open_project` | unit tests in project/src/home.rs; the toast is the app's |
-| D03 | Already open in another tab: that tab is activated instead (never open twice). | index.html:3885 | missing | – | – |
-| D04 | Order on opening: load tree → restore tabs → scan → if linked to Overleaf fetch and merge with the editor read-only → compile → start the Claude panel if visible → conflict dialog if a merge is open. | index.html:3905, index.html:3878 | missing | – | – |
-| D05 | Window/tab title: `<project> — Cortex`; project button tooltip `<path> (Ctrl+O)`. | index.html:3897 | missing | – | – |
+| D03 | Already open in another tab: that tab is activated instead (never open twice). | index.html:3885 | done | app/src/app.rs `open_project` | e2e strip |
+| D04 | Order on opening: load tree → restore tabs → scan → if linked to Overleaf fetch and merge with the editor read-only → compile → start the Claude panel if visible → conflict dialog if a merge is open. | index.html:3905, index.html:3878 | done | app/src/proj.rs, ol.rs | e2e overleaf (fetch, then one compile), restore; the conflict dialog at opening is tested in rc-review-ui |
+| D05 | Window/tab title: `<project> — Cortex`; project button tooltip `<path> (Ctrl+O)`. | index.html:3897 | partly | app/src/app.rs | e2e strip (title); there is no project button, the path is the tooltip of the tab |
 | D06 | Recent list: newest first, max 30, compared without case on Windows; last project is reopened on start. | index.html:3730, index.html:7009 | partly | project/src/home.rs `add_recent` | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
-| D07 | Closing saves all files, closes the PDF window, stops Claude, clears everything and shows Home (the projects dialog without tabs). | index.html:3860 | missing | – | – |
-| D08 | Closing an Overleaf project with changes not yet uploaded asks `Close “<name>”?` with number of changes: `Cancel`, `Close without syncing`, `Sync & close` (closes only when the sync succeeded) or `Resolve now` for open conflicts. | index.html:4820 | missing | – | – |
-| D09 | Quitting asks the same for every project with unsent changes. | index.html:4816 | missing | – | – |
-| D10 | Reset on project change: running compile killed, buffers, issues, PDF, tabs, format state cleared. | index.html:3851 | missing | – | – |
+| D07 | Closing saves all files, closes the PDF window, stops Claude, clears everything and shows Home (the projects dialog without tabs). | index.html:3860 | done | app/src/proj.rs `leave` | e2e strip, pdf, claude |
+| D08 | Closing an Overleaf project with changes not yet uploaded asks `Close “<name>”?` with number of changes: `Cancel`, `Close without syncing`, `Sync & close` (closes only when the sync succeeded) or `Resolve now` for open conflicts. | index.html:4820 | done | app/src/ol.rs, app.rs | e2e overleaf |
+| D09 | Quitting asks the same for every project with unsent changes. | index.html:4816 | partly | app/src/app.rs `ask_close` | only the close button of the window asks; Alt+F4, the installer and Windows close at once, everything is on the disk. Several projects one after the other not tried |
+| D10 | Reset on project change: running compile killed, buffers, issues, PDF, tabs, format state cleared. | index.html:3851 | done | app/src/proj.rs | by design: every project has its own state, dropped with its tab |
 | D11 | Project config `.cortex.json` in the project: `main`, `engine`, `lang`, `template`, `imported`, `created`; other keys are preserved. | index.html:3723 | done | project/src/config.rs | unit tests in project/src/config.rs |
 
 ### Finding the main document and compiler
@@ -35,7 +35,7 @@
 | D19 | Empty texts: `No match.` / `No projects yet. Create one, or open an existing LaTeX folder.` | index.html:4025 | partly | dialogs/src/projects.rs | code only, no test |
 | D20 | Buttons: `Close project` and `Cancel` (when a project is open), `Import…`, `Open existing project…`, `+ New project`. | index.html:4021 | done | dialogs/src/projects.rs | Linux: tests/projects.rs `projects` (clicks). e2e home |
 | D21 | `Open existing project…` opens the native folder dialog, starting in the parent of the current project, else the last location, else Home. | index.html:4038, index.html:3959 | partly | dialogs/src/projects.rs, sys.rs (rfd) | Linux: tests/projects.rs `projects` with a stand-in for the Windows dialog; the real dialog and its start folder were not tried |
-| D22 | Own folder browser (only when no native dialog exists): quick places, breadcrumb, folder list, `.tex` files, `+ New folder` inline field. Not reachable in the Windows app. | index.html:3958 | missing | – | not built: it was never reachable in the Windows app |
+| D22 | Own folder browser (only when no native dialog exists): quick places, breadcrumb, folder list, `.tex` files, `+ New folder` inline field. Not reachable in the Windows app. | index.html:3958 | n/a | – | was not reachable in the Windows app; the native dialog is used |
 
 ### New project dialog
 
@@ -84,7 +84,7 @@
 | D48 | Esc with a second-layer dialog open: closes it only in input questions; other second-layer dialogs stay open (in the Home dialog host it closes). | index.html:4321, index.html:3941 | partly | dialogs/src/frame.rs | Linux: tests/settings.rs `dictionary`. Differs: Esc closes every upper dialog, in a confirmation it means Cancel. e2e settings |
 | D49 | Text question: field focused and selected, Enter = OK, Esc = Cancel, empty = Cancel. | index.html:3941 | done | dialogs/src/ask.rs `Ask` | Linux: tests/ask.rs `rename`. e2e files |
 | D50 | Confirmation: OK button has the focus (Enter confirms). | index.html:3950 | done | dialogs/src/ask.rs `Confirm` | Linux: tests/ask.rs `confirm` clicks the button. e2e home |
-| D51 | Toast: bottom centre, 2.4 s, one at a time (a new one replaces the old). | index.html:875, index.html:561 | missing | – | – |
+| D51 | Toast: bottom centre, 2.4 s, one at a time (a new one replaces the old). | index.html:875, index.html:561 | done | ui/src (toast) | e2e files, settings, keys (text); time and place in pictures |
 
 ### Settings dialog
 
@@ -98,7 +98,7 @@
 | D57 | Appearance · Dark style `uiDark`: slate (default), jade, ember, rose, graphite, as cards with preview, name and description. | uitheme.js:4, index.html:4200 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
 | D58 | Appearance · Light style `uiLight`: stone (default), mist, linen, daylight. | uitheme.js:9 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
 | D59 | Clicking a dark style while the mode is Light switches the mode to Dark and the other way round; not with Match Windows. | index.html:4256 | done | dialogs/src/settings.rs | Linux: tests/settings.rs `look_is_live_and_cancel_restores`, screenshots. e2e settings |
-| D60 | Style colours (background, panel, ink, accent, error, warning, ok, shadows …) are defined per style. | theme.css:68, theme.css:105 | missing | – | – |
+| D60 | Style colours (background, panel, ink, accent, error, warning, ok, shadows …) are defined per style. | theme.css:68, theme.css:105 | done | ui/src/theme.rs | unit tests of rc-ui; pictures beside the old app |
 | D61 | Appearance · Editor colour scheme `edScheme`: cortex (default), calm, github, dracula, monokai, solarized, nord, mono, each with dark and light colours; dracula, monokai, solarized (dark) and solarized (light) bring their own editor background. | uitheme.js:15, index.html:4207 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
 | D62 | Appearance · Editor font size `edFont`: 11–20 px, step 0.5, default 13.5; line height 1.6. | index.html:4208 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
 | D63 | Appearance: live preview of LaTeX source in the chosen scheme. | index.html:4210 | partly | dialogs/src/settings.rs | screenshots compared; changing the value not tested |
@@ -122,9 +122,9 @@
 | D81 | Overleaf · account: `Sign in…` / `Sign out` with status. | index.html:4240 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools`: buttons report to the app; token store and sign-in are in rc-overleaf. Not offered: the tab says that Overleaf is not part of this version yet |
 | D82 | Projects · Default location for new projects `root`: default `~/Cortex/Projects`; empty input returns to the default. | index.html:4244 | partly | dialogs/src/settings.rs | screenshot only; default is `~/RustyCortex/Projects` |
 | D83 | Projects · TeX installation: `Check installation` lists ✓/✗ with version for pdflatex, mylatexformat, biber, latexmk, synctex. It takes over the TeX bin folder at once, even without Save. | index.html:4263, index.html:4292 | partly | dialogs/src/settings.rs | Linux: tests/settings.rs `overleaf_updates_tools` (check runs and reports). e2e settings; not tried on Windows |
-| D84 | Settings without a control: `auto` (on, top bar), `fastFiles` (on), `figW` (80), `splitSide` ({hidden:false, w:240}), `layouts`, `edTabs`, `pdfRefs`, `tabColors`, `tplValues`, `lastTpl`, `lastLoc`, `recent`, `last`, `claudeOpen`, `cpMode` (acceptEdits), `cpModel`, `cpEffort`, `olMode`, `tabs`, `activeTab`, `splitW`, `cfgVer`. | index.html:883, index.html:4469, index.html:3261 | missing | – | – |
-| D85 | Missing settings get their default on start; invalid settings file is ignored. | index.html:6967 | missing | – | – |
-| D86 | Old data is migrated once: `~/Galley` → `~/Cortex` including paths, old default delay 600 → 400 ms. | index.html:6962, index.html:6970 | missing | – | – |
+| D84 | Settings without a control: `auto` (on, top bar), `fastFiles` (on), `figW` (80), `splitSide` ({hidden:false, w:240}), `layouts`, `edTabs`, `pdfRefs`, `tabColors`, `tplValues`, `lastTpl`, `lastLoc`, `recent`, `last`, `claudeOpen`, `cpMode` (acceptEdits), `cpModel`, `cpEffort`, `olMode`, `tabs`, `activeTab`, `splitW`, `cfgVer`. | index.html:883, index.html:4469, index.html:3261 | done | core/src/settings.rs | unit tests; e2e restore, split, tabs, figure |
+| D85 | Missing settings get their default on start; invalid settings file is ignored. | index.html:6967 | done | core/src/settings.rs `parse` | unit test `keeps_unknown_and_survives_odd_values`; better than old: one odd value does not throw away the rest |
+| D86 | Old data is migrated once: `~/Galley` → `~/Cortex` including paths, old default delay 600 → 400 ms. | index.html:6962, index.html:6970 | n/a | – | rustyCortex imports a copy from ~/Cortex at its first start instead (see 95 and `import_from`); ~/Galley is older than that |
 
 ### Updates tab
 
@@ -148,6 +148,6 @@
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| D95 | Start screen states for missing file access or missing desktop bridge (`gate`) exist only for the artifact version; not needed natively. | index.html:6926 | missing | – | – |
-| D96 | On start: read settings, apply theme, load dictionary, check TeX, load the word list, reopen the last projects or show Home. | index.html:6959 | missing | – | – |
-| D97 | Main window default 1440 × 900, minimum 960 × 600 requested by the page (the Windows size logic is in the main process). | index.html:6946 | missing | – | – |
+| D95 | Start screen states for missing file access or missing desktop bridge (`gate`) exist only for the artifact version; not needed natively. | index.html:6926 | n/a | – | the page without a desktop program does not exist here |
+| D96 | On start: read settings, apply theme, load dictionary, check TeX, load the word list, reopen the last projects or show Home. | index.html:6959 | done | app/src/app.rs, proj.rs | e2e home; Home is always shown first, as in the old app with project tabs |
+| D97 | Main window default 1440 × 900, minimum 960 × 600 requested by the page (the Windows size logic is in the main process). | index.html:6946 | done | app/src/winstate.rs, main.rs | unit tests of winstate.rs |

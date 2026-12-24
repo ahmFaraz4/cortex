@@ -59,7 +59,7 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S40 | Split active: "Back to single view". | shell.html:118 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
 | S41 | One selected, no split, at least two tabs: submenu "Side by side with…" listing all other tabs; the clicked tab goes left. | shell.html:119 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
 | S42 | Always: "Home" and "New project…" (opens the New project dialog above the current view). | shell.html:122 | done | app/src/app.rs `tab_menu`, strip.rs | e2e split |
-| S43 | On a tab: "Close tab" and, with more than one tab, "Close other tabs" (each runs the normal close check). | shell.html:123 | partly | app/src/app.rs | written after the old code, not tried |
+| S43 | On a tab: "Close tab" and, with more than one tab, "Close other tabs" (each runs the normal close check). | shell.html:123 | done | app/src/app.rs | e2e keys, strip |
 
 ### Opening, switching, closing
 
@@ -70,12 +70,12 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S46 | Opening a path that does not exist shows Home with the "Project folder not found" dialog. | shell.html:191, 197 | done | app/src/app.rs, home.rs | e2e home |
 | S47 | Opening a folder without a main .tex file closes the new tab again and shows the toast "No LaTeX document (\documentclass) found in that folder" on Home. | index.html:3890 | done | app/src/app.rs, project/src/home.rs | unit tests of rc-project; the tab is only made when the project could be read |
 | S48 | A project tab always holds a project: without one the tab closes itself and the dialogs live on Home / above the current view. | shell.html:159; index.html:7011 | done | app/src/app.rs, project/src/home.rs | unit tests of rc-project; the tab is only made when the project could be read |
-| S49 | Switching tabs fades the new view in (220 ms opacity), then puts the keyboard focus into its editor after 30 ms. Not in split view (no transition). | shell.html:22, 177 | partly | app/src/app.rs `activate` | focus goes to the editor; the fade of 220 ms is left out |
+| S49 | Switching tabs fades the new view in (220 ms opacity), then puts the keyboard focus into its editor after 30 ms. Not in split view (no transition). | shell.html:22, 177 | done | app/src/app.rs `activate`, `ui` | e2e strip (switching, focus); the fade itself not looked at in motion |
 | S50 | Activating a tab closes an open overlay dialog (Settings previews are put back = Cancel). | shell.html:175, 222 | done | app/src/app.rs `cancel_dialogs` | e2e settings |
 | S51 | Close tab: saves all unsaved files, stores the open editor tabs, closes the project's separate PDF window, ends its terminals and Claude process. | shell.html:234; index.html:4851 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
-| S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
+| S52 | Closing an Overleaf project with unsynced changes first activates the tab and asks (see 90-overleaf-sync, closing). | shell.html:233 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf |
 | S53 | After closing the active tab the next tab at the same position (or the last one) becomes active; closing the last tab shows Home. | shell.html:238 | done | app/src/proj.rs `leave`, app.rs `drop_tab` | e2e strip, save, pdf |
-| S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
+| S54 | Closing a tab while Home is shown keeps Home. | shell.html:238 | done | app/src/app.rs | e2e keys |
 | S55 | Closing one side of the split ends the split. | shell.html:235 | partly | app/src/app.rs `drop_tab` | written after the old code, not tried |
 | S56 | Closing the window: every project with unsynced Overleaf changes is activated in turn (120 ms pause) and asks; "Cancel" in any of them keeps the window open. | shell.html:336 | done | app/src/ol.rs, app.rs `asking` | e2e overleaf (tab); several projects one after the other: written after the old code, not tried. Only reachable when Overleaf is switched on in the build |
 
@@ -87,7 +87,7 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S58 | Ctrl+W: close the active project tab; does nothing on Home. | shell.html:311 | done | app/src/app.rs `shortcut` | e2e strip |
 | S59 | Ctrl+1 … Ctrl+8: project tab n; Ctrl+9: last project tab. | shell.html:309 | done | app/src/app.rs `shortcut` | e2e strip |
 | S60 | A shell shortcut while an overlay dialog is open cancels the dialog first; Ctrl+W then only closes the dialog. | shell.html:302 | done | app/src/app.rs `shortcut` | e2e settings |
-| S61 | F12 toggles the developer tools (Electron only; a native build needs no equivalent, or a diagnostics view). | index.html:4319; home.html:534 | missing | – | there is no browser inside, so no developer tools |
+| S61 | F12 toggles the developer tools (Electron only; a native build needs no equivalent, or a diagnostics view). | index.html:4319; home.html:534 | n/a | – | no browser inside, so no developer tools |
 | S62 | Ctrl+Tab on Home does nothing (it is the overview of inner tabs inside a project). | home.html:526 | done | app/src/switcher.rs, app.rs | e2e strip, unit test; blur behind the list is left out, only dimmed |
 
 ### Ctrl+Shift+Tab project switcher (like Alt+Tab)
@@ -142,7 +142,7 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S93 | Brand: 38 px logo, "Cortex", small line "LaTeX with live PDF · v<version>". | home.html:134, 551 | done | dialogs/src/home.rs | Linux: tests/home.rs `pictures`, dark and light, compared with the old app. e2e home |
 | S94 | "New project / From a template" (primary, accent colour) opens the New project dialog. | home.html:136, 482 | done | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. e2e home |
 | S95 | "Open folder / Any folder with a .tex file" opens the native folder dialog, starting in the last used location (`lastLoc`, else the projects root), and opens the folder. | home.html:137, 488 | partly | dialogs/src/home.rs, sys.rs | Linux: tests/home.rs `open_search_filter` reports the click. the Windows folder dialog was not tried |
-| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. Not offered: Overleaf is switched off in the app (`settings_ui::OVERLEAF`) |
+| S96 | "Get from Overleaf / Paste a project link" opens the Overleaf clone dialog. | home.html:138, 484 | done | app/src/settings_ui.rs, review-ui/src/dialogs.rs | e2e clone, with a local stand-in |
 | S97 | Setup list at the bottom: Templates, Settings, TeX state, update state. "Templates" opens the New project dialog. | home.html:140, 483; index.html:4858 | partly | dialogs/src/home.rs | Linux: tests/home.rs `open_search_filter`. the entries were not clicked in the app |
 | S98 | TeX check at start: runs `pdflatex --version` (with the configured TeX bin folder first in PATH, 15 s limit). Shows "Checking TeX…" with pulsing dot, then "TeX Live <year>" / "TeX Live found" / "MiKTeX found" (green dot) or "TeX not found" (red dot, tooltip with advice). Click opens Settings. | home.html:494 | partly | dialogs/src/home.rs | screenshot with a found TeX Live; other states and Windows not tried |
 | S99 | Update row (hidden when updates are not supported): "Up to date", "Checking for updates…", "Update <v> available" (amber), "Downloading update n%", "Update ready, restart to install" (amber), "Update check failed" (red, tooltip = error); follows live; click opens Settings. | home.html:511 | partly | dialogs/src/home.rs, update/src/lib.rs | code only, the row was not looked at in all states |

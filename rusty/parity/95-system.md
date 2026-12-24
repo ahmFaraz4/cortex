@@ -12,7 +12,7 @@ rustyCortex uses its own identity and data folder (`~/RustyCortex`), and only re
 | U03 | Data in `~/Cortex`: `settings.json`, `dictionary.txt` (one word per line), `Vorlagen` (templates), `.electron` (window state, token, logs, web session). | electron/main.js:18; index.html:2094 | done | core/src/settings.rs, app/src/g.rs `save` | e2e strip, settings; own folder ~/RustyCortex |
 | U04 | Settings are written 300 ms after the last change as formatted JSON; unknown keys are kept. | shell.html:67 | done | core/src/settings.rs, app/src/g.rs `save` | e2e strip, settings; own folder ~/RustyCortex |
 | U05 | The app works fully offline; the network is used only for Overleaf, the update check and Claude Code. | electron/main.js:119 | done | – | by design |
-| U06 | Closing the main window closes PDF windows and quits; all child processes and terminals end with it. | electron/main.js:89, 108, 281 | done | app/src/app.rs, proj.rs `shutdown` | e2e window, pdf |
+| U06 | Closing the main window closes PDF windows and quits; all child processes and terminals end with it. | electron/main.js:89, 108, 281 | done | app/src/app.rs `closing`, proj.rs `shutdown` | e2e window, pdf, save |
 
 ### Window state
 

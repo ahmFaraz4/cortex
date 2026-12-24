@@ -12,7 +12,7 @@
 | Y06 | Dragging a divider changes the px size of a fixed neighbour, or trades weight between two flexible ones; minimum 170 px (rows) / 90 px (columns). | index.html:4595 | done | app/src/panes.rs `gutter`, layout.rs | unit test `dividers`, e2e panes |
 | Y07 | Minimum of flexible panes: 200 px wide in rows, 110 px high in columns. | index.html:4486 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
 | Y08 | The pane in use has a 1.5 px accent outline (follows click and keyboard focus), only while the window has focus. | index.html:4353, index.html:313 | done | app/src/panes.rs `body` | pictures; every pane keeps its state in the project |
-| Y09 | A pane that opens slides in from the right (14 px, 0.35 s). | index.html:109, theme.css:61 | partly | app/src/panes.rs | a pane opens without sliding in |
+| Y09 | A pane that opens slides in from the right (14 px, 0.35 s). | index.html:109, theme.css:61 | done | app/src/panes.rs `body` | e2e claude, overleaf (opens); the movement itself not looked at |
 | Y10 | Scroll positions, keyboard focus and content survive every re-arrangement. | index.html:4546, index.html:4646 | done | app/src/panes.rs `body` | pictures; every pane keeps its state in the project |
 | Y11 | `Reset panel sizes and positions` (top bar, menu): layout of this project back to default, toast `Panels reset to their normal size and position`. | index.html:4591 | done | app/src/panes.rs `gutter`, layout.rs | unit test `dividers`, e2e panes |
 
@@ -36,7 +36,7 @@
 |---|---|---|---|---|---|
 | Y21 | Strip of pills on top (icon + `Files`, `Review`, `PDF`, `Claude`), front pane highlighted; click switches and focuses the pane. The strip appears only when at least two panes of the area are open. | index.html:4473, index.html:4501 | done | app/src/panes.rs `drag`, `strip_ui` | e2e panes, pictures drop-tab.png, drop-merge.png |
 | Y22 | Pills can be dragged out again (tooltip `Drag onto the edge of a panel to place it there`). An area with one pane left becomes a normal pane. | index.html:4506, index.html:4398 | done | app/src/layout.rs | unit tests of layout.rs, e2e panes |
-| Y23 | Shortcuts bring a hidden pane of an area to the front instead of closing it; a second press closes it (Claude, Review). | index.html:4426, index.html:4479, index.html:5051 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
+| Y23 | Shortcuts bring a hidden pane of an area to the front instead of closing it; a second press closes it (Claude, Review). | index.html:4426, index.html:4479, index.html:5051 | done | app/src/proj.rs `front`, claude.rs | e2e claude, keys; the terminal keeps Ctrl+J while it has the focus, as in the old app |
 | Y24 | Front pane and areas survive a restart; the Claude terminal starts only when its tab comes to the front for the first time. | index.html:4551 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
 | Y25 | Ctrl+B hides the whole area the file panel is in. | index.html:4422 | done | app/src/proj.rs `front`, claude.rs | Claude in e2e claude; the shared area written after the old code, not tried |
 
@@ -87,28 +87,28 @@
 |---|---|---|---|---|---|
 | Y47 | Ctrl+S: save and compile. | index.html:4335 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
 | Y48 | Ctrl+Enter: save and compile. | index.html:4335 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
-| Y49 | Ctrl+F: find in the editor; find in the PDF when the PDF pane was used last or its tab is in front. Ctrl+Shift+F: always the editor's find (the PDF's if its editor tab is in front). | index.html:4336, index.html:4327 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y49 | Ctrl+F: find in the editor; find in the PDF when the PDF pane was used last or its tab is in front. Ctrl+Shift+F: always the editor's find (the PDF's if its editor tab is in front). | index.html:4336, index.html:4327 | done | app/src/proj.rs `shortcut` | e2e keys |
 | Y50 | Ctrl+O: projects dialog. | index.html:4337 | done | app/src/app.rs `shortcut` | e2e home, settings |
 | Y51 | Ctrl+Shift+N: new project. | index.html:4340 | done | app/src/app.rs `shortcut` | e2e home, settings |
 | Y52 | Ctrl+, : settings. | index.html:4338 | done | app/src/app.rs `shortcut` | e2e home, settings |
 | Y53 | Ctrl+L: show/hide logs. | index.html:4339 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
 | Y54 | Ctrl+B: show/hide the file sidebar. | index.html:4342 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
 | Y55 | Ctrl+J: show/hide the Claude panel (brings it to the front if it is behind another tab). | index.html:4343 | done | app/src/proj.rs `shortcut` | e2e save, claude, hover, panes |
-| Y56 | Ctrl+Shift+Y and Ctrl+Shift+J: show the caret line in the PDF. | index.html:4341 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y56 | Ctrl+Shift+Y and Ctrl+Shift+J: show the caret line in the PDF. | index.html:4341 | done | app/src/proj.rs `shortcut` | e2e keys, pdf |
 | Y57 | Ctrl+Shift+R: show/hide the Review panel. | index.html:4332 | done | app/src/ol.rs | e2e overleaf |
 | Y58 | Ctrl+Shift+M: new Overleaf comment on the selection. | index.html:4333 | partly | app/src/ol.rs, review-ui | written after the old code, not tried in the app |
 | Y59 | Ctrl+Shift+G: grammar check with Claude. | index.html:4331 | done | app/src/proj.rs | e2e claude |
 | Y60 | F5: reload what has the focus (see PDF list); not with Alt, key repeat ignored. | index.html:4320 | done | app/src/proj.rs `reload` | e2e pdf |
-| Y61 | F12: developer tools (also in the PDF window). | index.html:4319 | missing | – | no browser inside; macOS is not built |
-| Y62 | Ctrl+A: selects only inside the focused field, or the raw log/issue list if that was clicked last; never the whole window. | index.html:4374, index.html:4372 | partly | app/src/comp.rs `select_raw` | written after the old code, not tried |
+| Y61 | F12: developer tools (also in the PDF window). | index.html:4319 | n/a | – | no browser inside, so no developer tools |
+| Y62 | Ctrl+A: selects only inside the focused field, or the raw log/issue list if that was clicked last; never the whole window. | index.html:4374, index.html:4372 | done | app/src/comp.rs `select_raw` | e2e keys (raw log) |
 | Y63 | Ctrl+H, Ctrl+Shift+H: Home. | index.html:4325 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
-| Y64 | Ctrl+T: Home when the editor does not have the focus (in the editor: `\text{…}`). | index.html:4326, index.html:1619 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
+| Y64 | Ctrl+T: Home when the editor does not have the focus (in the editor: `\text{…}`). | index.html:4326, index.html:1619 | done | app/src/app.rs `shortcut` | e2e keys |
 | Y65 | Ctrl+W: close the project tab (asks for unsent Overleaf changes); an open Home dialog is only closed. | index.html:4326, shell.html:301 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
 | Y66 | Ctrl+1 … Ctrl+8: project tab by position, Ctrl+9: last project tab. | index.html:4326, shell.html:309 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
 | Y67 | Ctrl+Shift+Tab: switcher between projects (most recently used first), release Ctrl opens. | index.html:4324, shell.html:301 | done | app/src/app.rs `shortcut` | e2e strip, overleaf |
 | Y68 | Esc: closes dialog, find bar, PDF search, tab overview, pane drag, suggestion list, depending on the focus. | index.html:4321 | done | app/src/app.rs, panes.rs, rc-editor | e2e tabs, settings, split |
-| Y69 | Shift does not matter for Ctrl+S, Ctrl+Enter, Ctrl+O, Ctrl+L, Ctrl+, ; Ctrl+N without Shift does nothing. | index.html:4328 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
-| Y70 | macOS only: application menu (File, View); on Windows there is no menu bar and all shortcuts are handled by the window. | index.html:6976 | missing | – | no browser inside; macOS is not built |
+| Y69 | Shift does not matter for Ctrl+S, Ctrl+Enter, Ctrl+O, Ctrl+L, Ctrl+, ; Ctrl+N without Shift does nothing. | index.html:4328 | done | app/src/app.rs, proj.rs `shortcut` | e2e keys (Ctrl+Shift+L, Ctrl+N) |
+| Y70 | macOS only: application menu (File, View); on Windows there is no menu bar and all shortcuts are handled by the window. | index.html:6976 | n/a | – | macOS is not built; no menu bar on Windows, as in the old app |
 | Y71 | Editor-only shortcuts, listed in the editor inventory: Ctrl+Shift+B bold, Ctrl+I italic, Ctrl+T text, Ctrl+/ comment, Tab/Shift+Tab indent, undo/redo, clipboard. | index.html:1617, index.html:1620 | partly | app/src/proj.rs, app.rs `shortcut` | written after the old code, not tried as a set; editor keys are tested in rc-editor |
 
 ### Ctrl+Tab overview
@@ -138,28 +138,28 @@
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | Y84 | Text fields keep the system menu; no menu over dialogs or the suggestion list; the editor has its own menu (editor inventory). `Show in Explorer` is the Windows label. | index.html:5013, index.html:4868 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
-| Y85 | Folder in the tree: New file here…, New folder here… \| Rename…, Move to Trash \| Copy path, Show in Explorer. | index.html:4906 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
-| Y86 | File in the tree: Open, Set as main document (.tex, not main), Insert \input{…} at cursor / Insert \includegraphics{…} at cursor \| Rename…, Duplicate, Move to Trash (disabled for main) \| Copy path, Open with default app, Show in Explorer. | index.html:4916 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
-| Y87 | `Insert …` writes `\input{path}` or `\includegraphics[width=0.8\linewidth]{path}` at the caret; without an open text file: `Open a .tex file first`. | index.html:4875 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
-| Y88 | Empty area of the file panel: New file…, New folder…, Refresh \| Show in Explorer (project), Show/Hide build folder \| Hide file sidebar \| Close project. | index.html:4933 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
-| Y89 | Outline entry: Go to section \| Hide file sidebar. | index.html:4930 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y85 | Folder in the tree: New file here…, New folder here… \| Rename…, Move to Trash \| Copy path, Show in Explorer. | index.html:4906 | done | app/src/files.rs | e2e menus, files |
+| Y86 | File in the tree: Open, Set as main document (.tex, not main), Insert \input{…} at cursor / Insert \includegraphics{…} at cursor \| Rename…, Duplicate, Move to Trash (disabled for main) \| Copy path, Open with default app, Show in Explorer. | index.html:4916 | done | app/src/files.rs | e2e menus, files; Open with default app and Show in Explorer not tried |
+| Y87 | `Insert …` writes `\input{path}` or `\includegraphics[width=0.8\linewidth]{path}` at the caret; without an open text file: `Open a .tex file first`. | index.html:4875 | done | app/src/files.rs | e2e menus (\input) |
+| Y88 | Empty area of the file panel: New file…, New folder…, Refresh \| Show in Explorer (project), Show/Hide build folder \| Hide file sidebar \| Close project. | index.html:4933 | done | app/src/files.rs | e2e menus |
+| Y89 | Outline entry: Go to section \| Hide file sidebar. | index.html:4930 | done | app/src/files.rs | e2e menus |
 | Y90 | Editor tab: Close, Close others, Close all \| Reveal in file tree, Copy path, Show in Explorer \| Change color ▸ (7 colours, No color; current one marked). | index.html:4948, index.html:2860 | done | app/src/panes.rs, proj.rs `close_file` | e2e tabs; better than old: nothing typed is lost |
 | Y91 | `Close others` and `Close all` drop the tabs without saving first; an edit younger than the 250 ms autosave can be lost — fix this in the port. | index.html:4881 | done | app/src/panes.rs, proj.rs `close_file` | e2e tabs; better than old: nothing typed is lost |
-| Y92 | Pinned bibliography tab: Change color ▸ \| Copy path. | index.html:4946 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
+| Y92 | Pinned bibliography tab: Change color ▸ \| Copy path. | index.html:4946 | done | app/src/panes.rs | e2e menus |
 | Y93 | Docked PDF tab: only the disabled entry `Compiled PDF — always green`. | index.html:4946 | done | app/src/files.rs, panes.rs | entries compared with the old menus; written after the old code, not tried one by one |
 | Y94 | Claude panel: Copy (enabled with selection) \| Attach files…, Fix compile error with Claude, New chat, Open Claude Code terminal / Back to the chat, Hide panel. | index.html:4959 | done | claude-ui | see 80-claude |
-| Y95 | Project button: Projects…, New project… \| Show in Explorer, Close project. | index.html:4965 | missing | – | there is no project button, see Y42; the tab menu and the general menu hold its entries |
+| Y95 | Project button: Projects…, New project… \| Show in Explorer, Close project. | index.html:4965 | n/a | – | the project button never shows in the old Windows app either (project tabs replace it); its entries are in the general menu |
 | Y96 | Raw log: Copy, Select all \| Copy whole log. | index.html:4970 | done | app/src/comp.rs | e2e hover (Copy message); the others written after the old code, not tried |
-| Y97 | Issue: Go to line, Copy message (with `(file:line)`) \| Recompile. | index.html:4973 | done | app/src/comp.rs | e2e hover (Copy message); the others written after the old code, not tried |
+| Y97 | Issue: Go to line, Copy message (with `(file:line)`) \| Recompile. | index.html:4973 | done | app/src/comp.rs | e2e hover |
 | Y98 | Compiled PDF: Jump to source here (on a page) \| Zoom in, Zoom out, Fit width, Find in PDF… \| Reload PDF (F5), Open another PDF…, Back to my PDF / Close this PDF (if another is shown) \| Download PDF…, Open PDF in default viewer, Show PDF in folder (disabled without PDF) \| Recompile, Clean build, Show/Hide logs. | index.html:4994 | done | pdfview/src | kittests of rc-pdfview |
 | Y99 | Reference PDF: Zoom in, Zoom out, Fit width, Find in PDF… (on a page) \| Reload from disk (F5), Open another PDF…, Back to my PDF, Close this PDF \| Open PDF in default viewer, Show in Explorer, Copy path (backslashes on Windows) \| Change color ▸ (on its tab). | index.html:4983 | done | pdfview/src | kittests of rc-pdfview |
-| Y100 | Everywhere else (general menu): Recompile, Clean build (recompile from scratch) \| Projects…, New project…, Close project \| Show/Hide file sidebar, Reset panel sizes, Show/Hide logs, My dictionary…, Settings…. | index.html:4886 | partly | app/src/files.rs `general_menu` | written after the old code, not tried |
-| Y101 | `Copy …` entries confirm with the toast `Copied`. `Copy path` in the tree copies the path relative to the project. | index.html:4869 | partly | app/src/files.rs `general_menu` | written after the old code, not tried |
+| Y100 | Everywhere else (general menu): Recompile, Clean build (recompile from scratch) \| Projects…, New project…, Close project \| Show/Hide file sidebar, Reset panel sizes, Show/Hide logs, My dictionary…, Settings…. | index.html:4886 | done | app/src/files.rs `general_at` | e2e menus |
+| Y101 | `Copy …` entries confirm with the toast `Copied`. `Copy path` in the tree copies the path relative to the project. | index.html:4869 | done | app/src/g.rs | e2e menus |
 
 ### Motion and look
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| Y102 | Animations 140–260 ms with a spring or ease curve, never on the typing path; all off with the system setting "reduce motion". | index.html:644, theme.css:65 | partly | ui/src, app/src | most animations; opening panes and changing project tabs are without one |
+| Y102 | Animations 140–260 ms with a spring or ease curve, never on the typing path; all off with the system setting "reduce motion". | index.html:644, theme.css:65 | partly | ui/src, app/src | written after the old values; not compared in motion; the blur behind switcher and overview is left out |
 | Y103 | Buttons lift 1 px on hover and shrink to 96 % when pressed; keyboard focus shows a 2 px accent ring. | index.html:704, theme.css:43 | partly | ui/src, app/src | most animations; opening panes and changing project tabs are without one |
 | Y104 | Fonts: Inter (UI, 13.5 px) and JetBrains Mono (code), both bundled; scrollbars 11 px, thin rounded thumb. | theme.css:14, theme.css:24 | done | ui/src | bundled, pictures |

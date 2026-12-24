@@ -171,14 +171,14 @@ Status values: `missing`, `partial`, `done`. Token colours come from `uitheme.js
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | E120 | Lists `\part, \chapter, \section, \subsection, \subsubsection, \frametitle` and `\begin{frame}{…}` of the open file with a non-empty title; indent 8 px + 12 px per level (part/chapter 0, section 1, …); "No sections in this file" if none | index.html:1884 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
-| E121 | Click on an entry jumps to its line | index.html:1891 | done | app/src/proj.rs `make_outline`, files.rs | e2e app, pictures; click written after the old code, not tried |
+| E121 | Click on an entry jumps to its line | index.html:1891 | done | app/src/files.rs | e2e keys |
 
 ### Find and replace
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | E122 | Ctrl+F (or the toolbar magnifier, or the editor menu) opens the bar above the text and focuses "Find" with its text selected; a selection within one line is taken as search text | index.html:1894, 2875 | partly | editor/src/find.rs `open` | `tests/ui.rs`: find_bar; shortcut, button and menu entry: app |
-| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | partly | app/src/proj.rs `shortcut` | written after the old code, not tried |
+| E123 | Ctrl+F opens the PDF search instead when the PDF pane was used last or the PDF tab is shown | index.html:4327, 1894 | done | app/src/proj.rs `shortcut` | e2e keys |
 | E124 | Search is plain text, case-insensitive, in the open file only; no regex, whole-word or case switches | index.html:1895 | done | editor/src/find.rs | `finds_and_steps`; `tests/ui.rs`: find_bar |
 | E125 | All matches are marked behind the text: #ffd60a at 55 % opacity (light theme 50 %) with 3 px radius and a 1.5 px ring; the current one #ff9f0a at 95 % (light 70 %) with 14 px glow and a 0.35 s pop from 135 % | index.html:234, 237, 241, 1905 | done | editor/src/find.rs, view.rs | `tests/ui.rs`: find_bar, pictures compared with the old app |
 | E126 | Marks update 80 ms after edits; scrolling and folding keep them in place; the counter text itself changes only on typing in the field, next/previous and replace | index.html:1904, 1169, 1895 | done | editor/src/find.rs | not tested separately |

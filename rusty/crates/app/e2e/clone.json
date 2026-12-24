@@ -1,0 +1,12 @@
+{"needs": ["git"], "projects": ["pendulum"], "overleaf": {"project": "pendulum", "token": false}, "settings": {"auto": false, "root": "$DIR/new", "lastLoc": "$DIR/new"}, "steps": [
+ {"wait_idle": true}, {"text": "Get from Overleaf"}, {"wait": 400},
+ {"note": "Settings: token and sign-in"},
+ {"key": "Ctrl+Comma"}, {"wait_for": {"/dlg": "settings"}}, {"wait": 400}, {"click": "text:Overleaf"}, {"text": "No token saved"}, {"text": "Not signed in"}, {"wait": 300}, {"shot": "settings"},
+ {"click": "text:Enter token…"}, {"text": "Overleaf Git token"}, {"wait": 400}, {"type": "test_token_only"}, {"shot": "token"}, {"click": "text:Save", "count": 1}, {"text": "✓ Token saved (encrypted)"}, {"wait_for": {"/toast": "Overleaf token saved"}}, {"wait": 400},
+ {"click": "text:Remove"}, {"text": "No token saved"}, {"click": "text:Sign in…"}, {"wait_for": {"/toast": {"starts": "Overleaf sign-in failed"}}}, {"wait": 300}, {"key": "Escape"}, {"wait_for": {"/dlg": null}}, {"wait": 300},
+ {"note": "Get from Overleaf: wrong link, then without a token it asks for one and goes on"},
+ {"click": "text:Get from Overleaf"}, {"wait_for": {"/dlg": "clone"}}, {"wait": 400}, {"type": "0123456789abcdef01234567"}, {"wait": 200}, {"shot": "clone"}, {"click": "text:Download project"}, {"text": "Overleaf Git token"}, {"wait": 400}, {"type": "test_token_only"}, {"key": "Enter"},
+ {"wait_for": {"/dlg": "import"}, "timeout": 40}, {"text": "Import “Overleaf-234567”"}, {"wait": 400}, {"shot": "review"}, {"click": "text:Import & open"}, {"wait_for": {"/active": "Overleaf-234567", "/p/linked": true}, "timeout": 40}, {"exists": "new/Overleaf-234567/main.tex"}, {"wait_idle": true, "timeout": 60}, {"wait": 500}, {"shot": "open"},
+ {"note": "Back goes to the import dialog"},
+ {"key": "Ctrl+Shift+H"}, {"wait_for": {"/home": true}}, {"wait": 400}, {"shot": "home"}, {"click": "text:Get from Overleaf"}, {"wait_for": {"/dlg": "clone"}}, {"wait": 400}, {"click": "text:Back"}, {"wait_for": {"/dlg": "import"}}, {"wait": 300}, {"text": "Overleaf project, kept in sync"}, {"shot": "import"}
+]}

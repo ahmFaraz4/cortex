@@ -18,7 +18,7 @@ impl Home {
     pub fn ui(&mut self, ui: &mut Ui, r: Rect, g: &mut G, strip: &mut Strip, update: &rc_update::Status, covered: bool) {
         let top = Rect::from_min_size(r.min, vec2(r.width(), crate::topbar::TOP)); { let mut u = crate::topbar::frame(ui, top); strip.ui(&mut u, g); }
         let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(pos2(r.left(), top.bottom()), r.max)));
-        let icon = Some(crate::app_icon(u.ctx()).id()); let l = self.d.ui(&mut u, &mut HomeCx { settings: &mut g.s, update, icon, covered, overleaf: settings_ui::OVERLEAF });
+        let overleaf = g.sv.is_some(); let icon = Some(crate::app_icon(u.ctx()).id()); let l = self.d.ui(&mut u, &mut HomeCx { settings: &mut g.s, update, icon, covered, overleaf });
         if let (Some(n), Some(to)) = (&self.d.names, &mut g.names) { to.extend(n.iter().map(|(n, r)| (if n == "search" { "homeSearch".into() } else { n.clone() }, *r))); }
         for a in l { settings_ui::home_action(g, a); }
     }

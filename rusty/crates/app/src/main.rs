@@ -30,6 +30,7 @@ fn app_icon_image() -> ColorImage { let i = image::load_from_memory(ICON).expect
 pub fn app_icon(ctx: &Context) -> TextureHandle { let id = egui::Id::unique("appicon"); ctx.data(|d| d.get_temp(id)).unwrap_or_else(|| { let t = ctx.load_texture("appicon", app_icon_image(), TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear))); ctx.data_mut(|d| d.insert_temp(id, t.clone())); t }) }
 
 fn main() {
+    if let Some(c) = rc_overleaf::login::main() { std::process::exit(c); }   // the sign-in window is a process of its own
     let arg = std::env::args().skip(1).find(|a| !a.starts_with('-')); let test = testing::script();
     #[cfg(windows)]
     unsafe { let id: Vec<u16> = APP_ID.encode_utf16().chain([0]).collect(); windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(id.as_ptr()); }

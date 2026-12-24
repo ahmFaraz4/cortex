@@ -12,7 +12,8 @@ pub struct App {
     pub g: G, projs: Vec<Proj>, home: Home, dlgs: Dialogs, strip: Strip, title: TitleBar, sw: Option<Switcher>, used: Vec<u64>, nid: u64, jobs: rc_core::Jobs<Msg>, from: mpsc::Receiver<single::Msg>,
     look: (Option<Theme>, bool), shown_title: String, win: winstate::Tracker, win_at: Option<f64>, win_seen: (Option<Rect>, bool), was_focused: bool, ctrl: bool, closing: Option<f64>, close_ok: bool, /// projects that are asked before the window closes
     ask: Vec<u64>, opening: Vec<String>, lost: Vec<crash::Lost>,
-    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool, /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
+    test: Option<Test>, failed: Arc<AtomicBool>, quit: bool, frames: u64, folder_open: bool, /// project shown now and since when, for the fade
+    front: (Option<u64>, f64), /// keys held down, to tell a repeated press from a new one (winit's flag does not reach us here)
     down: std::collections::HashSet<Key>,
 }
 const HOME_ID: u64 = 0;
@@ -24,7 +25,7 @@ impl App {
         let test = test.map(|t| Test::load(ctx, &t)).transpose()?; let jobs = rc_core::Jobs::new(g.waker.clone());
         if let Some(p) = open { g.act(0, Act::OpenProject(p)); } let sys = settings_ui::sys(test.is_some()); g.sv = crate::ol::services(&sys, test.is_some()); let home = Home::new(&g, sys.clone()); let dlgs = Dialogs::new(&g, sys);
         let win = winstate::load(); let win = winstate::Tracker { max: win["max"].as_bool().unwrap_or(false), normal: (|| Some(winstate::b(win["x"].as_f64()?, win["y"].as_f64()?, win["width"].as_f64()?, win["height"].as_f64()?)))() };
-        let a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, down: Default::default() };
+        let a = App { g, projs: vec![], home, dlgs, strip: Strip::default(), title: TitleBar::default(), sw: None, used: vec![HOME_ID], nid: 0, jobs, from, look: (None, true), shown_title: String::new(), win, win_at: None, win_seen: (None, false), was_focused: true, ctrl: false, closing: None, close_ok: false, ask: vec![], opening: vec![], lost: vec![], test, failed, quit: false, frames: 0, folder_open: false, front: (None, 0.0), down: Default::default() };
         a.check_gone(); a.jobs.spawn(|| Msg::Lost(crash::lost())); Ok(a)
     }
     fn check_gone(&self) { let l: Vec<String> = self.g.s.recent.iter().map(|r| r.path.clone()).collect(); self.jobs.spawn(move || Msg::Gone(l.into_iter().filter(|p| !paths::expand(p).is_dir()).collect())); }
@@ -86,7 +87,8 @@ impl App {
             Act::NthTab(n) => { let i = if n == 9 { self.projs.len().wrapping_sub(1) } else { n - 1 }; if let Some(p) = self.projs.get(i) { let i = p.id; self.activate(i); } }
             Act::OpenProject(p) => self.open_project(&p),
             Act::OpenFolder => if !self.folder_open { self.folder_open = true; let start = [self.g.s.last_loc.clone(), self.g.s.root.clone()].into_iter().filter(|s| !s.is_empty()).map(|s| paths::expand(&s)).find(|p| p.is_dir()); let (sys, start) = (self.dlgs.sys.clone(), start.unwrap_or_else(paths::home)); self.jobs.spawn(move || Msg::Folder(sys.pick(&rc_dialogs::Pick::Folder { title: "Open project folder".into(), start }).map(|p| paths::norm(&p)))); },
-            a @ (Act::Settings(_) | Act::NewProject | Act::ImportProject | Act::Projects | Act::Dictionary) => { let p = self.g.active.filter(|_| !self.g.home).and_then(|a| self.at(a)); self.dlgs.act(a, &mut self.g, p.map(|i| &self.projs[i])); }
+            a @ (Act::Settings(_) | Act::NewProject | Act::ImportProject | Act::CloneProject | Act::Projects | Act::Dictionary) => { let p = self.g.active.filter(|_| !self.g.home).and_then(|a| self.at(a)); self.dlgs.act(a, &mut self.g, p.map(|i| &self.projs[i])); }
+            Act::AccountChanged => for p in &mut self.projs { if let Some(o) = &mut p.ol.o { o.account_changed(); } },
             Act::InstallUpdate => { self.dlgs.update.installing = true; self.closing = None; self.start_close(); }
             Act::TexChanged => { let t = self.g.s.texbin.clone(); self.home.check_tex(&t); for p in &mut self.projs { p.texbin = t.clone(); p.check_tex(&self.g); } }
             Act::SettingsSaved(pid, engine) => { let t = self.g.s.texbin.clone(); self.home.check_tex(&t); let act = self.g.active; for p in &mut self.projs { let e = if Some(p.id) == pid { engine.clone() } else { None }; p.settings_changed(e, Some(p.id) == act, &mut self.g); } }
@@ -186,8 +188,8 @@ pub fn explorer(p: std::path::PathBuf) { std::thread::spawn(move || {
 
 impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &Context, raw: &mut RawInput) {
+        if raw.viewport_id != ViewportId::ROOT { return; }   // the PDF window has its own keys
         if let Some(t) = &mut self.test { t.input(raw); }
-        if raw.viewport_id != ViewportId::ROOT { return; }
         // window edges: the press belongs to resizing, not to the widget below
         let v = raw.viewport().clone(); let free = !v.maximized.unwrap_or(false) && !v.fullscreen.unwrap_or(false); let r = ctx.content_rect();
         if free && self.test.is_none() { raw.events.retain(|e| match e { Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, .. } if let Some(d) = titlebar::edge(*pos, r) => { ctx.send_viewport_cmd(ViewportCommand::BeginResize(d)); false } _ => true }); }
@@ -205,6 +207,8 @@ impl eframe::App for App {
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone(); let r = ctx.content_rect(); if let Some(n) = &mut self.g.names { n.clear(); } self.g.narrow = r.width();
+        // another project fades in (220 ms), not side by side
+        let f = self.g.active.filter(|_| !self.g.home && self.g.split.is_none()); if f != self.front.0 { self.front = (f, self.g.now); } if f.is_some() && !self.g.calm { let k = ((self.g.now - self.front.1) / 0.22) as f32; if k < 1.0 { ui.set_opacity(emath::easing::cubic_out(k.max(0.0))); ctx.request_repaint(); } }
         if self.g.home || self.projs.is_empty() { let c = self.dlgs.open(); self.home.ui(ui, r, &mut self.g, &mut self.strip, self.dlgs.update.status(), c); }
         else if let Some((a, b)) = self.g.split && let (Some(a), Some(b)) = (self.at(a), self.at(b)) { self.split_ui(ui, r, a, b); }
         else if let Some(i) = self.g.active.and_then(|a| self.at(a)) { self.projs[i].ui(ui, r, &mut self.g, &mut self.strip); }
@@ -226,7 +230,7 @@ impl App {
     /// Two projects side by side: one toolbar and one file panel, both of the project in use.
     fn split_ui(&mut self, ui: &mut Ui, r: Rect, a: usize, b: usize) {
         let ctx = ui.ctx().clone(); let t = rc_ui::th(&ctx); let act = if self.g.active == Some(self.projs[b].id) { b } else { a };
-        let top = Rect::from_min_size(r.min, vec2(r.width(), crate::topbar::TOP)); crate::topbar::ui(ui, top, &mut self.projs[act], &mut self.g, &mut self.strip);
+        let top = Rect::from_min_size(r.min, vec2(r.width(), crate::topbar::TOP)); crate::topbar::ui(ui, top, &mut self.projs[act], &mut self.g, &mut self.strip); self.projs[act].general_at(ui, top, &mut self.g);
         let mut r = Rect::from_min_max(pos2(r.left(), top.bottom()), r.max); if self.projs[act].comp.no_tex { r.min.y = self.projs[act].no_tex(ui, r, &mut self.g); }
         let side = split_side(&self.g.s, r.width()); let x0 = r.left() + side; let w = r.width() - side; let pc = self.g.s.split_w.as_f64().unwrap_or(50.0) as f32; let x1 = (x0 + w * pc / 100.0).min(r.right() - 240.0).max(x0 + 240.0).round();
         // the project under a press is the one in use from now on
@@ -237,7 +241,7 @@ impl App {
         }
         let (l, rt) = if act == a { (x0, x1) } else { (x1, r.right()) }; ui.painter().rect_stroke(Rect::from_min_max(pos2(l, r.top()), pos2(rt, r.bottom())), 0.0, Stroke::new(2.0, rc_ui::alpha(t.acc, 0.4)), StrokeKind::Inside);
         if side > 0.0 {
-            let x = Rect::from_min_size(r.min, vec2(side, r.height())); let mut u = ui.new_child(UiBuilder::new().id_salt("splitside").max_rect(x)); u.set_clip_rect(x.intersect(u.clip_rect())); self.projs[act].side_ui(&mut u, x, &mut self.g); ui.painter().vline(x.right() - 0.5, x.y_range(), Stroke::new(1.0, t.line));
+            let x = Rect::from_min_size(r.min, vec2(side, r.height())); let mut u = ui.new_child(UiBuilder::new().id_salt("splitside").max_rect(x)); u.set_clip_rect(x.intersect(u.clip_rect())); self.projs[act].side_ui(&mut u, x, &mut self.g); self.projs[act].general_at(&u, x, &mut self.g); ui.painter().vline(x.right() - 0.5, x.y_range(), Stroke::new(1.0, t.line));
             let grip = Rect::from_min_max(pos2(x.right() - 4.0, x.top()), pos2(x.right() + 4.0, x.bottom())); if let Some(m) = divider(ui, "sgrip", grip, &mut self.g) { let w = m.min(r.width() * 0.35).max(170.0).round(); self.g.s.split_side = json!({"hidden": false, "w": w}); self.g.save(); ctx.request_repaint(); }
         }
         let gut = Rect::from_min_max(pos2(x1 - 4.5, r.top()), pos2(x1 + 4.5, r.bottom())); ui.painter().vline(x1, r.y_range(), Stroke::new(1.0, t.line2));

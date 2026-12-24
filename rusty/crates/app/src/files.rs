@@ -109,6 +109,11 @@ impl Proj {
     }
     fn side_menu(&self, g: &G) -> Vec<MenuItem<Act>> { vec![MenuItem::new("New file…", Act::NewFile(Some(String::new()))), MenuItem::new("New folder…", Act::NewFolder(Some(String::new()))), MenuItem::new("Refresh", Act::Refresh), MenuItem::Sep, MenuItem::new(format!("{} (project)", reveal_label()), Act::Explorer(self.main.clone())), MenuItem::new(if g.s.show_build { "Hide build folder" } else { "Show build folder" }, Act::ToggleBuild), MenuItem::Sep, MenuItem::new("Hide file sidebar", Act::ToggleSide), MenuItem::Sep, MenuItem::new("Close project", Act::CloseProject)] }
     pub fn general_menu(&self, g: &G) -> Vec<MenuItem<Act>> { vec![MenuItem::new("Recompile", Act::Compile), MenuItem::new("Clean build (recompile from scratch)", Act::Clean), MenuItem::Sep, MenuItem::new("Projects…", Act::Projects), MenuItem::new("New project…", Act::NewProject), MenuItem::new("Close project", Act::CloseProject), MenuItem::Sep, MenuItem::new(if self.side_shown(g) { "Hide file sidebar" } else { "Show file sidebar" }, Act::ToggleSide), MenuItem::new("Reset panel sizes", Act::ResetLayout), MenuItem::new(if self.comp.log { "Hide logs" } else { "Show logs" }, Act::Logs), MenuItem::new("My dictionary…", Act::Dictionary), MenuItem::new("Settings…", Act::Settings(None))] }
+    /// Right click at a place in `r` without a menu of its own. Called after everything in `r` was drawn.
+    pub fn general_at(&self, ui: &Ui, r: Rect, g: &mut G) {
+        if g.menu.is_some() || g.modal || g.acts.iter().any(|a| matches!(a.1, Act::TabMenu(..))) { return; } let ctx = ui.ctx();
+        let Some(p) = ctx.input(|i| i.pointer.secondary_clicked().then(|| i.pointer.interact_pos()).flatten()) else { return }; if r.contains(p) && ctx.layer_id_at(p).is_none_or(|l| l == ui.layer_id()) { let m = self.general_menu(g); g.popup(self.id, m); }
+    }
     /// Files of another program were dropped at `at`.
     pub fn dropped(&mut self, l: Vec<std::path::PathBuf>, pdf: bool, dir: Option<String>, g: &mut G) {
         if pdf { let (p, rest): (Vec<_>, Vec<_>) = l.into_iter().partition(|p| util::ext_of(&p.to_string_lossy()) == "pdf"); if !p.is_empty() { self.jobs.spawn(move || Msg::Pick(p.iter().map(|p| rc_core::paths::norm(p)).collect())); } if !rest.is_empty() { self.act(Act::Import(rest, dir), g); } } else { self.act(Act::Import(l, dir), g); }

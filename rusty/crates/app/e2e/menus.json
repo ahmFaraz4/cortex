@@ -1,0 +1,17 @@
+{"projects": ["pendulum"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60}, {"wait": 300},
+ {"note": "folder"},
+ {"click": "row:literature", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "New file here…"}, {"text": "New folder here…"}, {"shot": "folder"}, {"click": "text:Copy path"}, {"wait_for": {"/menu": false, "/toast": "Copied"}}, {"clipboard": "literature"},
+ {"note": "file: \\input at the caret"},
+ {"goto": {"file": "main.tex", "line": 1, "col": 1}}, {"wait": 200}, {"click": "row:notes.txt", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "Duplicate"}, {"text": "Open with default app"}, {"no_text": "Set as main document"}, {"shot": "file"}, {"key": "Escape"}, {"wait_for": {"/menu": false}}, {"wait": 200},
+ {"click": "row:preamble.tex", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "Set as main document"}, {"click": "text:Insert \\input"}, {"wait_for": {"/menu": false, "/p/text": {"starts": "\\input{preamble}"}}}, {"key": "Ctrl+Z"},
+ {"note": "empty area of the tree, outline, bibliography, general menu"},
+ {"click": {"of": "tree", "fx": 0.5, "fy": 0.97}, "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "New file…"}, {"text": "Refresh"}, {"text": "Hide file sidebar"}, {"shot": "tree"}, {"key": "Escape"}, {"wait_for": {"/menu": false}}, {"wait": 200},
+ {"click": "sec:Conclusion", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"shot": "outline"}, {"click": "text:Go to section"}, {"wait_for": {"/menu": false, "/p/line": 18}}, {"wait": 200},
+ {"click": "tab:bib", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "Change color"}, {"shot": "bib"}, {"key": "Escape"}, {"wait_for": {"/menu": false}}, {"wait": 200},
+ {"click": "status", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "Clean build (recompile from scratch)"}, {"text": "Projects…"}, {"text": "My dictionary…"}, {"shot": "general"}, {"click": "text:Hide file sidebar"}, {"wait_for": {"/menu": false, "/p/side": false}},
+ {"note": "tooltips"},
+ {"key": "Ctrl+B"}, {"wait_for": {"/p/side": true}}, {"wait": 300}, {"move": "row:figures"}, {"wait": 100}, {"click": "row:figures"}, {"wait": 400}, {"move": "row:figures/setup.png"}, {"wait": 1500}, {"text": "Drag into the editor to insert it as a figure"}, {"shot": "tooltip"},
+ {"note": "the text in the editor has its own menu"},
+ {"click": "ed", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"shot": "editor"}, {"key": "Escape"}, {"wait_for": {"/menu": false}}
+]}

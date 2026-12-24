@@ -1,5 +1,5 @@
 {"projects": ["pendulum"], "needs": ["pdflatex"], "settings": {"auto": false}, "steps": [
- {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_compiled": true, "timeout": 60}, {"wait": 500},
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_compiled": true, "timeout": 60}, {"wait_for": {"/p/pdf": true}}, {"wait": 500},
  {"note": "own window: opens, takes the PDF out of the main window, forward search goes there, closes with its button"},
  {"act": "popout"}, {"wait_for": {"/p/pdf_win": true}}, {"wait": 800}, {"shot": "own-window"},
  {"goto": {"file": "chapters/theory.tex", "line": 9}}, {"wait_idle": true}, {"key": "Ctrl+Shift+Y"}, {"wait": 700}, {"assert": {"/p/pdf_win": true, "/toast": {"not": "No position"}}},

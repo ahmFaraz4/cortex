@@ -1,0 +1,21 @@
+{"projects": ["pendulum", "second"], "needs": ["pdflatex"], "settings": {"auto": false}, "steps": [
+ {"open": "second"}, {"wait_for": {"/p/name": "second"}}, {"open": "pendulum"}, {"wait_compiled": true, "timeout": 90}, {"wait_for": {"/p/pdf": true}}, {"wait_idle": true, "timeout": 60}, {"wait": 400},
+ {"note": "outline entry jumps to its line"},
+ {"click": "sec:Conclusion"}, {"wait_for": {"/p/line": 18}}, {"wait": 200},
+ {"note": "Ctrl+F: editor or PDF, whichever was used last; Ctrl+Shift+F always the PDF"},
+ {"click": "ed"}, {"wait": 100}, {"key": "Ctrl+Home"}, {"key": "Ctrl+F"}, {"wait": 300}, {"type": "documentclass\n"}, {"wait": 300}, {"assert": {"/p/selected": "documentclass"}}, {"key": "Escape"}, {"wait": 200},
+ {"click": "pv"}, {"wait": 200}, {"key": "Ctrl+F"}, {"wait": 300}, {"type": "pendulum"}, {"wait": 700}, {"shot": "pdf-search"}, {"assert": {"/p/dirty": false, "/p/last": "pv"}}, {"key": "Escape"}, {"wait": 200},
+ {"note": "Ctrl+Shift+Y asks for the place of the caret line in the PDF, also with J"},
+ {"goto": {"file": "notes.txt", "line": 1, "col": 1}}, {"wait_idle": true}, {"key": "Ctrl+Shift+J"}, {"wait_for": {"/toasts": {"has": "SyncTeX found no PDF position"}}},
+ {"note": "Ctrl+T: \\text{…} in the editor, Home elsewhere"},
+ {"goto": {"file": "notes.txt", "line": 1, "col": 1}}, {"wait": 200}, {"key": "Ctrl+T"}, {"wait_for": {"/p/text": {"starts": "\\text{"}}}, {"assert": {"/home": false}}, {"key": "Ctrl+Z"}, {"wait_for": {"/p/text": {"not": "\\text{"}}},
+ {"click": "pv"}, {"wait": 200}, {"key": "Ctrl+T"}, {"wait_for": {"/home": true}}, {"wait": 200}, {"key": "Ctrl+2"}, {"wait_for": {"/home": false, "/active": "pendulum"}}, {"wait": 300},
+ {"note": "Shift does not matter for some keys; Ctrl+N alone does nothing"},
+ {"key": "Ctrl+Shift+L"}, {"wait_for": {"/p/log": true}}, {"wait": 300}, {"shot": "log"}, {"key": "Ctrl+L"}, {"wait_for": {"/p/log": false}}, {"key": "Ctrl+N"}, {"wait": 300}, {"assert": {"/dlg": null, "/home": false, "/tabs": ["second", "pendulum"]}},
+ {"note": "Ctrl+A marks the raw log only when that was clicked"},
+ {"key": "Ctrl+L"}, {"wait": 400}, {"text": "No errors or warnings. Clean build."}, {"click": "text:Raw log"}, {"wait": 400}, {"click": "log"}, {"wait": 200}, {"key": "Ctrl+A"}, {"wait": 200}, {"key": "Ctrl+C"}, {"clipboard": "Output written on"}, {"assert": {"/p/selected": ""}}, {"key": "Ctrl+L"},
+ {"note": "Ctrl+J: hidden behind a tab it comes to the front, a second press (outside the terminal, which keeps the key) closes it"},
+ {"key": "Ctrl+J"}, {"wait_for": {"/p/claude_shown": true}}, {"wait": 300}, {"click": "code"}, {"wait": 100}, {"key": "Ctrl+J"}, {"wait_for": {"/p/claude_shown": false}},
+ {"note": "range with Shift, menu closes the others, Home stays when a tab is closed there"},
+ {"key": "Ctrl+1"}, {"wait_for": {"/active": "second"}}, {"wait": 300}, {"click": "ptab:second", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"click": "text:Close other tabs"}, {"wait_for": {"/tabs": ["second"], "/active": "second"}}, {"key": "Ctrl+Shift+H"}, {"wait_for": {"/home": true}}, {"open": "pendulum"}, {"wait_for": {"/active": "pendulum", "/home": false}}, {"wait_idle": true}, {"key": "Ctrl+Shift+H"}, {"wait_for": {"/home": true}}, {"wait": 300}, {"click": "ptab:second", "button": "middle"}, {"wait_for": {"/tabs": ["pendulum"], "/home": true}}
+]}

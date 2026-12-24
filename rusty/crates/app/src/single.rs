@@ -1,6 +1,8 @@
 //! One running instance per data folder. A second start hands its project path to the first one, brings it to the front and
 //! ends. The names are rustyCortex' own, so it runs beside the Electron app.
-use std::{io::{Read, Write}, sync::mpsc::Sender};
+use std::{io::Write, sync::mpsc::Sender};
+#[cfg(not(windows))]
+use std::io::Read;
 
 /// What a second start asks for; empty = only come to the front.
 pub type Msg = String;

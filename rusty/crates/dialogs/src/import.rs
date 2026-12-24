@@ -14,9 +14,14 @@ enum Msg { /// project folder, from a .zip, what was found
     Found(PathBuf, bool, Box<Analysis>), Parent(String), None, Unpacking, Failed(String), Done(Result<String, String>) }
 struct Review { dir: PathBuf, zip: bool, a: Analysis, main: String, engine: String, junk: bool }
 pub struct ImportDlg { /// offer "Overleaf project, kept in sync"
-    pub overleaf: bool, review: Option<Review>, busy: bool, jobs: Jobs<Msg>, sys: Sys }
+    pub overleaf: bool, /// a folder that came from Overleaf is looked at, nothing to choose
+    cloned: bool, review: Option<Review>, busy: bool, jobs: Jobs<Msg>, sys: Sys }
 impl ImportDlg {
-    pub fn new(ctx: &Context, sys: Sys) -> Self { ImportDlg { overleaf: true, review: None, busy: false, jobs: Jobs::new(frame::waker(ctx)), sys } }
+    pub fn new(ctx: &Context, sys: Sys) -> Self { ImportDlg { overleaf: true, cloned: false, review: None, busy: false, jobs: Jobs::new(frame::waker(ctx)), sys } }
+    /// Starts with the review step of a project that was just downloaded from Overleaf.
+    pub fn cloned(ctx: &Context, sys: Sys, dir: PathBuf) -> Self {
+        let mut d = ImportDlg::new(ctx, sys); d.cloned = true; d.busy = true; d.jobs.spawn(move || { let a = analyze(&dir); Msg::Found(dir, true, Box::new(a)) }); d
+    }
     pub fn ui(&mut self, ctx: &Context, s: &mut Settings, out: &mut Vec<HomeAction>) -> DlgResult<Imported> {
         let mut done = None;
         for m in self.jobs.poll() { match m {
@@ -27,6 +32,7 @@ impl ImportDlg {
             Msg::Done(Ok(p)) => { if let Some(r) = &self.review { out.push(HomeAction::Toast(format!("Imported — compiling with {}", r.engine))); } done = Some(p); }
         } }
         if let Some(p) = done { frame::fade_out(ctx, "import-review"); return DlgResult::Ok(Imported::Open(p)); }
+        if self.cloned && self.busy && self.review.is_none() { return DlgResult::Open; }
         if self.review.is_some() { self.review(ctx) } else { self.choose(ctx, s) }
     }
     /// Unpacks, looks into the folder, or a native dialog is open.
