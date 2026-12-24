@@ -157,6 +157,34 @@ fn marks() {
     // hidden marks, shown again
     w.set.ol_show = false.into(); w.poll(&c); assert!(w.ol().marks(MAIN, true).is_empty());
 }
+/// Rejecting while Review is on, changes from outside, a colleague in the same place, new files, retries, rights.
+#[test]
+fn special_cases() {
+    let mut w = World::new().opened(); w.panel = true; let c = w.ctx.clone(); w.review_on();
+    // rejecting in Review mode: the text changes at once and is not sent as a change of mine; no Git sync
+    let head = git(&w.dir, &["rev-parse", "overleaf/master"]); let d = w.s().find(&format!("t:{}", fake::c(2))).unwrap().clone(); flows::reject(&mut w.ol().s, vec![d]); w.until("rejected", |w| w.toasts().contains(&"1 change rejected")); w.idle(); w.sent();
+    assert!(w.text(MAIN).contains("war sehr gut")); assert_eq!(w.text(MAIN), w.fake.doc(D1).text); assert!(w.mine("i").is_empty() && w.mine("d").is_empty(), "{:?}", w.items()); assert_eq!(git(&w.dir, &["rev-parse", "overleaf/master"]), head);
+    // another program changes the file (Claude): a suggestion as well
+    w.docs.save_all(); w.until("saved", |w| w.docs.settled()); let t = w.disk(MAIN).replace("Die Messung", "Die lange Messung"); std::fs::write(w.dir.join(MAIN), t).unwrap(); w.docs.check_now(); w.until("read", |w| w.docs.get(MAIN).unwrap().buf.snapshot().text().contains("lange")); w.poll(&c); w.sent(); assert_eq!(w.mine("i"), ["lange "]);
+    // a colleague edits the same file while mine waits: both stay
+    w.fake.with(|s| s.down = true); w.insert("\\input", "Meins. "); w.until("tried", |w| w.s().err.is_some()); assert!(w.s().retry_at.unwrap() - now_ms() > 15e3 && w.s().retry == 1, "again after 20 s"); w.fake.with(|s| s.down = false); w.colleague(json!({"p": w.at("Die lange"), "i": "Annas. "})); w.ol().s.send_soon(); w.sent(); w.idle();
+    let t = w.fake.doc(D1).text; assert!(t.contains("Meins. ") && t.contains("Annas. "), "{t}"); assert_eq!(t.matches("Meins. ").count(), 1); assert!(w.text(MAIN).contains("Meins. "));
+    // a file that Overleaf does not know yet
+    std::fs::write(w.dir.join("new.tex"), "Neu\n").unwrap(); w.docs.open("new.tex"); w.until("open", |w| w.docs.get("new.tex").is_some()); w.poll(&c); w.docs.get_mut("new.tex").unwrap().buf.insert("Ganz "); w.until("told", |w| w.toasts().iter().any(|t| t.starts_with("new.tex is not on Overleaf yet"))); w.sent();
+    // comments: nothing selected; the text is removed while writing; an item hidden by the filters shows itself
+    w.acts.clear(); w.docs.get_mut(MAIN).unwrap().buf.sel = Sel::caret(Pos::new(0, 0)); w.ol().new_comment(); w.until("told", |w| w.toasts() == ["Select the text you want to comment on first"]);
+    w.select("Daten"); w.ol().new_comment(); w.until("card", |w| w.s().compose.is_some()); w.delete("Daten"); w.poll(&c); w.ol().s.compose.as_mut().unwrap().text = "?".into(); flows::comment(&mut w.ol().s); w.until("told", |w| w.toasts().iter().any(|t| t.starts_with("The text for this comment was removed"))); w.idle();
+    let id = format!("c:{}", fake::t(1)); w.ol().s.fs = FState::Resolved; w.ol().reveal(&id); w.poll(&c); assert!(w.s().fs == FState::All && w.s().sel == id);
+    // rights
+    for (p, com, edit) in [("readOnly", false, false), ("review", true, false), ("readAndWrite", true, true)] { w.fake.with(|s| s.permission = p); flows::refresh(&mut w.ol().s, false); w.idle(); let i = w.s().find(&format!("t:{}", fake::c(1))).unwrap(); assert_eq!((w.s().can_comment(), w.s().can_edit(i)), (com, edit), "{p}"); }
+}
+/// Edit mode: a comment on a text that Overleaf does not have yet asks for a sync first.
+#[test]
+fn comment_needs_sync() {
+    let mut w = World::new().opened(); w.panel = true; let ask = |w: &mut World| { w.select("Frisch"); w.ol().new_comment(); w.until("card", |w| w.s().compose.is_some()); w.ol().s.compose.as_mut().unwrap().text = "Warum?".into(); flows::comment(&mut w.ol().s); }; w.insert("Die Messung", "Frisch ");
+    ask(&mut w); w.answer(false); w.until("draft stays", |w| w.s().compose.as_ref().is_some_and(|c| !c.busy)); assert!(!w.fake.doc(D1).text.contains("Frisch"));
+    flows::comment(&mut w.ol().s); w.answer(true); w.until("comment", |w| w.s().compose.is_none()); w.idle(); assert!(w.fake.doc(D1).text.contains("Frisch ")); assert!(w.fake.with(|s| s.threads.values().any(|t| t["messages"][0]["content"] == "Warum?")));
+}
 /// Not signed in: Review mode asks, keeps the edits, and sends them after the sign-in.
 #[test]
 fn sign_in() {
