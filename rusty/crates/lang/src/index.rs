@@ -2,7 +2,7 @@
 use crate::{dict::DictLang, spell::wch, tex};
 use regex::Regex;
 use rustc_hash::FxHashMap;
-use std::{collections::HashMap, path::PathBuf, sync::{Arc, LazyLock}};
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 /// Where the project lives. All relative paths use `/`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,7 +58,7 @@ pub struct ProjectIndex {
     pub(crate) words: Vec<Word>, word_at: FxHashMap<String, u32>,
 }
 
-macro_rules! re { ($($n:ident $p:expr;)*) => { $(static $n: LazyLock<Regex> = LazyLock::new(|| Regex::new($p).unwrap());)* } }
+macro_rules! re { ($($n:ident $p:expr;)*) => { $(static $n: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new($p).unwrap());)* } }
 pub(crate) use re;
 re! {
     GPATH r"(?m)^[^%\n]*\\graphicspath\s*\{((?:\s*\{[^}]*\})+)\s*\}";

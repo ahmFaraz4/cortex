@@ -164,3 +164,14 @@ fn preview_worker() {
     let pdf = dir.join("c.pdf"); wait(&|| p.image(&pdf).is_some()); assert_eq!(p.image(&pdf).unwrap().unwrap_err(), "Could not show c.pdf");
     p.set_pdf_loader(|_, w| Some(RgbaImage { w: w as usize, h: 1, rgba: vec![0; w as usize * 4] })); let pdf = dir.join("d.pdf"); wait(&|| p.image(&pdf).is_some()); assert!(p.image(&pdf).unwrap().is_ok()); let _ = std::fs::remove_dir_all(dir);
 }
+#[test]
+fn grammar_parts_and_anchors() {
+    let mut d = Diff::default();
+    for c in arr(&G["chunks"]) { let t = st(&c[0]); d.eq(format!("parts of {:.30}", t), crate::grammar::chunks(t).iter().map(|c| (c.0, c.1.len())).collect::<Vec<_>>(), arr(&c[1]).iter().map(|x| (us(&x[0]), us(&x[1]))).collect()); }
+    let list = |v: &Value| arr(v).iter().map(|x| (st(&x[0]).to_string(), us(&x[1]))).collect::<Vec<_>>();
+    for c in arr(&G["validate"]) {
+        let t = st(&c[0]); let mut v: Vec<_> = list(&c[1]).into_iter().map(|(find, a)| crate::grammar::GrItem { a, find, replace: String::new(), why: String::new(), kind: "grammar".into() }).collect();
+        crate::grammar::validate(&mut v, t); d.eq(format!("anchors in {:.20}", t), v.into_iter().map(|i| (i.find, i.a)).collect::<Vec<_>>(), list(&c[2]));
+    }
+    d.done(9);
+}
