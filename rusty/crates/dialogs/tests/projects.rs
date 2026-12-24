@@ -89,3 +89,12 @@ fn small_window() {
     let mut h = win("slate", [960.0, 600.0], St { s, ..Default::default() }, move |ui, st| { let c = ui.ctx().clone(); if std::mem::take(&mut first) { st.new = Some(NewProjectDlg::new(&c, &st.s, sys(vec![]))); } if let Some(d) = &mut st.new { d.ui(&c, &mut st.s, &mut st.out); } });
     settle(&mut h); shot(&mut h, "new-project-small.png"); let r = h.query_all_by_label("Create project").next().unwrap().rect(); assert!(r.bottom() < 600.0 && r.right() < 960.0);
 }
+/// The preview of a PDF figure is drawn by PDFium (skipped where RUSTYCORTEX_PDFIUM names no library).
+#[test]
+fn figure_pdf() {
+    if std::env::var_os("RUSTYCORTEX_PDFIUM").is_none() { eprintln!("skipped: no RUSTYCORTEX_PDFIUM"); return; }
+    let d = tmp("figpdf"); put(&d, "main.tex", ""); std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/sample/figures/decay.pdf"), d.join("decay.pdf")).unwrap();
+    let g = Figure { dir: d.clone(), rel: "decay.pdf".into(), main: "main.tex".into(), reference: "decay.pdf".into(), open_texts: String::new(), width: None };
+    let mut h = open("slate", Settings::default(), move |c, s| s.fig = Some(FigureDlg::new(c, g))); settle(&mut h); shot(&mut h, "figure-pdf-slate.png");
+    assert!(h.query_all_by_label_contains("No preview").next().is_none());
+}
