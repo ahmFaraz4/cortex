@@ -1,0 +1,28 @@
+% Test document of rc-pdf: pdflatex -synctex=1 doc.tex (twice)
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs}
+\usepackage[ngerman,english]{babel}
+\usepackage[margin=30mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=-1
+\begin{document}
+\tableofcontents
+\section{First section}\label{sec:first}
+The office found an efficient flow of difficult figures. Größe, Übermaß and naïve café.
+A link to \href{https://example.org/a?b=1}{the web page} and a reference to section~\ref{sec:last}.
+
+\begin{equation}\label{eq:one}
+  \int_0^\infty \frac{\sin^2 x}{x^2}\,\mathrm{d}x = \frac{\pi}{2}
+\end{equation}
+
+\parbox{30mm}{An extraordinarily complicated representation of misunderstandings.}
+
+\newpage
+\section{Table}
+\begin{tabular}{lrr}\toprule Name & First & Second\\ \midrule Alpha & 1.0 & 2.0\\ Beta & 3.5 & 4.5\\ \bottomrule\end{tabular}
+
+\newpage
+\section{Last section}\label{sec:last}
+Unique marker word: pendulum. Mail to \href{mailto:nobody@example.org}{nobody}.
+\end{document}

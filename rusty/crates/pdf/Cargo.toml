@@ -6,3 +6,10 @@ publish.workspace = true
 
 [dependencies]
 rc-core = { workspace = true }
+parking_lot = { workspace = true }
+ecolor = "0.38"
+libloading = "0.8"
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+image = { workspace = true }
