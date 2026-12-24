@@ -108,6 +108,7 @@ impl PdfView {
     /// The document in front.
     pub fn view(&self) -> &DocView { self.refs.iter().find(|r| r.id == self.front()).and_then(|r| r.view.as_ref()).unwrap_or(&self.main) }
     pub fn view_mut(&mut self) -> &mut DocView { let id = self.front(); match self.refs.iter_mut().find(|r| r.id == id).and_then(|r| r.view.as_mut()) { Some(v) => v, None => &mut self.main } }
+    fn wake(&self) { self.view().wake(); }
     fn front(&self) -> u32 { if self.mode == Mode::Window { 0 } else { self.cur } }
     /// Forward search: page 1-based, `y` in points from the top (`rc_tex::PdfPos`). Brings the compiled PDF to the front.
     pub fn show_position(&mut self, page: u32, y: f32) { self.switch(0); self.main.show_position(page as usize, y); }
@@ -129,18 +130,18 @@ impl PdfView {
         let id = if self.refs.iter().any(|r| r.id == id) { id } else { 0 }; if id == self.cur { return; }
         self.close_search(); for r in &mut self.refs { if let Some(v) = &mut r.view { v.set_watching(r.id == id); } }
         self.cur = id; self.page_edit = None; if id == 0 { self.fresh = false; }
-        self.ctx.request_repaint();
+        self.wake();
     }
-    pub fn close(&mut self, id: u32) { if self.cur == id { self.switch(0); } let n = self.refs.len(); self.refs.retain(|r| r.id != id); if self.refs.len() != n { self.out.push(PdfAction::RefsChanged); } self.ctx.request_repaint(); }
+    pub fn close(&mut self, id: u32) { if self.cur == id { self.switch(0); } let n = self.refs.len(); self.refs.retain(|r| r.id != id); if self.refs.len() != n { self.out.push(PdfAction::RefsChanged); } self.wake(); }
     /// F5 while the PDF is in use. The compiled PDF is read by the app ([`PdfAction::ReloadMain`]).
-    pub fn reload_current(&mut self) { if self.cur == 0 && self.file.is_none() { self.out.push(PdfAction::ReloadMain); } else if self.cur == 0 { self.main.reload(); } else { self.reload_ref(self.cur); } self.ctx.request_repaint(); }
+    pub fn reload_current(&mut self) { if self.cur == 0 && self.file.is_none() { self.out.push(PdfAction::ReloadMain); } else if self.cur == 0 { self.main.reload(); } else { self.reload_ref(self.cur); } self.wake(); }
     fn reload_ref(&mut self, id: u32) { if let Some(r) = self.refs.iter_mut().find(|r| r.id == id) && let Some(v) = &mut r.view { r.say = true; v.reload(); } }
 
     // ---- search ----
     /// Ctrl+F: opens the bar with a one-line selection as the text.
     pub fn open_search(&mut self) {
         if let Some(s) = self.view().selected_text() { let s = s.trim().to_string(); if !s.is_empty() && !s.contains('\n') { self.query = s; } }
-        self.search = true; self.focus = true; if !self.query.is_empty() { let q = self.query.clone(); self.view_mut().search(&q, false); } self.ctx.request_repaint();
+        self.search = true; self.focus = true; if !self.query.is_empty() { let q = self.query.clone(); self.view_mut().search(&q, false); } self.wake();
     }
     pub fn close_search(&mut self) { if self.search { self.search = false; self.typed = None; self.view_mut().close_find(); } }
     pub fn search_open(&self) -> bool { self.search }
@@ -214,7 +215,7 @@ impl PdfView {
     }
     fn toolbar(&mut self, ui: &mut Ui, cx: &PdfCx) {
         let t = th(ui.ctx()); let win = cx.mode == Mode::Window; let (pad, gap) = if win { (10.0, 4.0) } else { (8.0, 3.0) };
-        let w = ui.available_width(); let over = self.bar_w + 2.0 * pad + 8.0 + gap > w + 0.5;
+        let w = ui.available_width(); let over = self.bar_w + 2.0 * pad + 8.0 + 2.0 * gap > w + 0.5;
         let h = match (win, over) { (true, _) => 44.0, (_, true) => 43.0, _ => 40.0 };
         let (r, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click()); ui.painter().rect_filled(r, 0, if win { rc_ui::mix(Color32::from_rgb(t.bar.r(), t.bar.g(), t.bar.b()), t.bg, 1.0) } else { t.side }); if win { ui.painter().rect_filled(r, 0, t.panel); }
         ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, t.line));
@@ -235,7 +236,7 @@ impl PdfView {
             self.page_field(ui, page, pages);
             let left = ui.cursor().left() - x0; let space = ui.cursor().left();
             // the free space goes between the two groups; the width of the right one is known from the last frame
-            ui.add_space(0.0f32.max(w - 2.0 * pad - self.bar_w - gap + if win { 0.0 } else { 4.0 }).max(8.0)); let x1 = ui.cursor().left(); debug_assert!(x1 >= space);
+            ui.add_space(0.0f32.max(w - 2.0 * pad - self.bar_w - gap + if win { 0.0 } else { 4.0 }).max(8.0 + 2.0 * gap)); let x1 = ui.cursor().left(); debug_assert!(x1 >= space);
             if !win && icon_btn(ui, icons::ADD, false, "Open another PDF here to read next to yours — switch with the tabs").clicked() { self.out.push(if cx.project.is_empty() { PdfAction::Toast("Open a project first".into()) } else { PdfAction::PickPdf }); }
             if icon_btn(ui, icons::SEARCH, false, if win { "Search (Ctrl+F)" } else { "Search in the PDF (Ctrl+F while the PDF is active)" }).clicked() { if self.search { self.close_search(); } else { self.open_search(); } }
             if win && ghost(ui, "Recompile", None, "Recompile").clicked() { self.out.push(PdfAction::Recompile); }
@@ -248,7 +249,7 @@ impl PdfView {
             let used = left + (ui.cursor().left() - gap - x1); if (used - self.bar_w).abs() > 0.5 { self.bar_w = used; ui.ctx().request_repaint(); }
             ui.add_space(pad - gap);
         }));
-        if over { thumb(ui.painter(), Rect::from_min_max(pos2(r.left(), r.bottom() - 5.0), pos2(r.right(), r.bottom() - 1.0)).intersect(r), s.state.unclamped_offset().x, s.content_size.x, s.inner_rect.width(), t.line, r); }
+        if over { ui.set_clip_rect(r); thumb(ui.painter(), Rect::from_min_max(pos2(r.left(), r.bottom() - 5.0), pos2(r.right(), r.bottom() - 1.0)).intersect(r), s.state.unclamped_offset().x, s.content_size.x, s.inner_rect.width(), t.line, r); }
     }
     /// `1 / 12`; a click turns it into a field for a page number.
     fn page_field(&mut self, ui: &mut Ui, page: usize, pages: usize) {
@@ -297,7 +298,8 @@ impl PdfView {
         ui.painter().rect(f, 9, t.field, Stroke::new(1.0, if no { t.err } else if foc { alpha(t.acc, 0.6) } else { t.line }), StrokeKind::Inside);
         // keys first: Enter would otherwise take the focus away
         let (mut step, mut esc) = (None, false);
-        if foc { ui.input_mut(|i| { if i.consume_key(Modifiers::SHIFT, Key::Enter) { step = Some(true); } else if i.consume_key(Modifiers::NONE, Key::Enter) { step = Some(false); } esc = i.consume_key(Modifiers::NONE, Key::Escape); }); }
+        let had = foc || ui.memory(|m| m.had_focus_last_frame(id));     // egui takes the focus away on Esc before we see the key
+        if had { ui.input_mut(|i| { if i.consume_key(Modifiers::SHIFT, Key::Enter) { step = Some(true); } else if i.consume_key(Modifiers::NONE, Key::Enter) { step = Some(false); } esc = i.consume_key(Modifiers::NONE, Key::Escape); }); }
         let mut fu = ui.new_child(UiBuilder::new().max_rect(f.shrink2(vec2(10.0, 0.0))).layout(Layout::left_to_right(Align::Center)));
         let out = TextEdit::singleline(&mut self.query).id(id).font(font(14.0)).frame(Frame::NONE).hint_text("Search in PDF").desired_width(f.width() - 20.0).show(&mut fu);
         if std::mem::take(&mut self.focus) { out.response.request_focus(); let mut s = out.state; s.cursor.set_char_range(Some(text::CCursorRange::two(text::CCursor::new(0), text::CCursor::new(self.query.chars().count())))); s.store(ui.ctx(), id); }
@@ -342,7 +344,7 @@ fn grip(ui: &mut Ui, s: &str, tip: &str) -> Response {
 /// `.btn.ghost` with `min-height:26px;padding:2px 9px` and an optional count badge.
 fn ghost(ui: &mut Ui, s: &str, badge: Option<(usize, Color32)>, tip: &str) -> Response {
     let t = th(ui.ctx()); let g = ui.painter().layout_no_wrap(s.into(), font(13.5), t.ink); let b = badge.map(|(n, c)| (ui.painter().layout_no_wrap(n.to_string(), font_w(10.5, 700), Color32::WHITE), c));
-    let bw = b.as_ref().map_or(0.0, |b| b.0.size().x + 12.0 + 9.0); let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 20.0 + bw, 26.0), Sense::click());
+    let bw = b.as_ref().map_or(0.0, |b| b.0.size().x + 12.0 + 9.0); let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 20.0 + bw + if s == "Logs" && bw == 0.0 { 6.0 } else { 0.0 }, 26.0), Sense::click());
     if resp.hovered() { ui.painter().rect_filled(r, 8, t.hov); }
     let x = r.left() + 10.0 + g.size().x; ui.painter().galley(pos2(r.left() + 10.0, r.center().y - g.size().y / 2.0), g, t.ink);
     if let Some((g, c)) = b { let q = Rect::from_min_size(pos2(x + 9.0, r.center().y - 7.5), vec2(g.size().x + 12.0, 15.0)); ui.painter().rect_filled(q, 8, c); ui.painter().galley(q.center() - g.size() / 2.0, g, Color32::WHITE); }

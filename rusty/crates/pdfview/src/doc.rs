@@ -79,6 +79,7 @@ impl DocView {
     /// Reload by itself when the file changes on disk.
     pub fn set_watching(&mut self, on: bool) { self.watching = on; if !on { self.watch = None; } else { self.start_watch(); } }
     fn start_watch(&mut self) { if self.watching && self.watch.is_none() && let Some(Source::Path(p)) = &self.src && self.mtime.is_some() { self.watch = Some(Watch::new(p.clone(), self.mtime, self.waker.clone())); } }
+    pub(crate) fn wake(&self) { self.waker.wake(); }
     pub fn has_doc(&self) -> bool { self.cur.is_some() }
     pub fn is_loading(&self) -> bool { self.want.is_some() || self.loading.is_some() }
     pub fn pages(&self) -> usize { self.cur.as_ref().map_or(0, |l| l.doc.len()) }
@@ -259,7 +260,7 @@ impl DocView {
         }
         let (down, shift, mid) = ctx.input(|i| (i.pointer.primary_pressed(), i.modifiers.shift, i.pointer.middle_down()));
         if over && ctx.input(|i| i.pointer.any_pressed()) { out.push(DocAction::Pressed); resp.request_focus(); }
-        let link = ptr.filter(|_| over && !self.dragging).and_then(|p| self.link_at(p));
+        let link = ptr.filter(|_| over && (!self.dragging || resp.clicked())).and_then(|p| self.link_at(p));
         if over && down { let c = self.caret(ptr.unwrap()); self.sel = match (c, self.sel) { (Some(c), Some((a, _))) if shift => Some((a, c)), (Some(c), _) => Some((c, c)), _ => None }; self.dragging = c.is_some(); self.anim = None; }
         if self.dragging {
             if !ctx.input(|i| i.pointer.primary_down()) { self.dragging = false; }

@@ -110,6 +110,8 @@ impl Layer {
     }
     fn tile(&mut self, p: &Painter, t: &Tile, page: Rect, now: u64) {
         let Some(x) = self.tex.get_mut(t) else { return }; x.used = now;
+        // a page in one piece keeps the rounded corners of the paper
+        if t.dim == t.size { p.add(epaint::RectShape::filled(page, 3, Color32::WHITE).with_texture(x.h.id(), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)))); return; }
         p.add(mesh(x.h.id(), place(t, page), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE));
     }
     /// `mix-blend-mode:multiply`: draws the page once more inside `r`, tinted. Paper takes the colour, black text stays black.
