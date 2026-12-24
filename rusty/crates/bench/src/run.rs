@@ -3,7 +3,7 @@ use crate::{find::{self, Row}, gen_project, report::{Sample, Value}, stats::Rng,
 use std::{path::{Path, PathBuf}, process::{Child, Command, Stdio}};
 use windows_sys::Win32::{Foundation::HWND, UI::Input::KeyboardAndMouse::*};
 
-pub struct Cfg { pub exe: PathBuf, pub app: String, pub session: usize, pub work: PathBuf, pub keys: usize, pub sizes: Vec<(i32, i32)>, pub shots: Option<PathBuf>, pub quick: bool }
+pub struct Cfg { pub exe: PathBuf, pub app: String, pub session: usize, pub work: PathBuf, pub keys: usize, pub sizes: Vec<(i32, i32)>, pub shots: Option<PathBuf>, pub quick: bool, pub cores: u32 }
 #[derive(Default)]
 pub struct Out { pub samples: Vec<Sample>, pub values: Vec<Value>, pub notes: Vec<String> }
 type R<T> = Result<T, String>;
@@ -22,6 +22,7 @@ pub fn session(c: &Cfg, warm: bool) -> Out {
     let t0 = now();
     let child = Command::new(&c.exe).env("USERPROFILE", &home).env("HOME", &home).env("RUSTYCORTEX_HOME", &home).env("CORTEX_NO_APP_UPDATE", "1").current_dir(&home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
     let child = match child { Ok(c) => c, Err(e) => return Out { notes: vec![format!("{} does not start: {e}", c.app)], ..Default::default() } };
+    if c.cores > 0 { affinity(child.id(), (1usize << c.cores) - 1); }
     let mut s = S { c, pid: child.id(), child, h: std::ptr::null_mut(), k: 1.0, out: Out::default(), rng: Rng(0xb5297a4d ^ (c.session as u64 + 1) << 20 ^ c.app.len() as u64) };
     if let Err(e) = s.all(t0, warm) { s.note(format!("stopped: {e}")); s.shot("error"); }
     s.quit(); let _ = std::fs::remove_dir_all(&home);
@@ -171,7 +172,8 @@ impl S<'_> {
     fn tabs(&mut self, row: &Row, size: &str) -> R<()> {
         self.park(); sleep(600.0); let r = self.strip(row);
         for i in 0..if self.c.quick { 6 } else { 24 } {
-            self.guard()?; let base = Grab::new(r.w, r.h).take(r.x, r.y).to_vec(); let t = now(); combo(VK_CONTROL, VK_TAB);
+            self.guard()?; let base = Grab::new(r.w, r.h).take(r.x, r.y).to_vec(); key(VK_CONTROL, false); sleep(15.0); key(VK_TAB, false); sleep(20.0); key(VK_TAB, true); sleep(15.0);
+            let t = now(); key(VK_CONTROL, true);       // both apps switch when Ctrl is released
             let (end, first, gap) = self.settle(r, t, Some(base), 600.0, 5000.0)?; self.push2("tab switch", size, i, first, end, gap); if i == 0 { self.shot("other-tab"); } sleep(150.0 * self.rng.f());
         }
         Ok(())

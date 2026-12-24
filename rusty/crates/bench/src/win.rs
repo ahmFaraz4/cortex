@@ -92,6 +92,8 @@ pub fn gfx_modules(pid: u32) -> Vec<String> {
     }
     v
 }
+/// Limits a process and what it starts to some processors.
+pub fn affinity(pid: u32, mask: usize) { with(pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION, |h| unsafe { SetProcessAffinityMask(h, mask); }); }
 pub fn kill(pid: u32) { with(pid, PROCESS_TERMINATE, |h| unsafe { TerminateProcess(h, 1); }); }
 
 #[derive(Clone, Copy, Debug, Default)]

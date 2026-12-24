@@ -11,6 +11,7 @@ mod stats;
 
 const HELP: &str = "rusty-bench [--app old|new|both] [--out <folder>] [--runs 3] [--keys 60] [--sizes 1600x900,1000x640]
             [--old <Cortex.exe>] [--new <rustycortex.exe>] [--shots] [--quick] [--yes]
+            [--cores <n>]  (only n processors for the apps: shows how much of a time is computing)
 rusty-bench --report <results.json>      prints the tables of an earlier run again
 
 Measures start-up, typing, typing during compiles, scrolling, tab switches, memory and CPU of Cortex and rustyCortex.
@@ -40,7 +41,7 @@ fn main() {
         for (n, p) in &apps { d.versions[*n] = serde_json::json!({"exe_mb": p.metadata().map(|m| m.len() / 1048576).unwrap_or(0)}); }
         let one = |d: &mut report::Data, (n, p): &(&str, PathBuf), session: usize, warm: bool| {
             println!("\n== {n}, {}", if warm { "warm-up start".into() } else { format!("run {session} of {runs}") });
-            let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick") };
+            let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick"), cores: num("--cores", 0) as u32 };
             let o = run::session(&c, warm); d.samples.extend(o.samples); d.values.extend(o.values); d.notes.extend(o.notes); if !warm { d.order.push(n.to_string()); }
         };
         for a in &apps { one(&mut d, a, 0, true); }

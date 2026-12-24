@@ -169,6 +169,10 @@ jobs:
           if ("$env:MSG" -match '\[bench:quick\]') { $a += '--runs', '1', '--quick', '--keys', '24' } else { $a += '--runs', '5' }
           & dist/rusty-bench.exe @a; $code = $LASTEXITCODE
           Get-ChildItem out -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
+          if ('${{ needs.build.outputs.standin }}' -ne 'true') {
+            # control: the same with one processor. If software drawing is what takes the time, the new app gets slower in proportion
+            & dist/rusty-bench.exe --yes --app new --new (Resolve-Path dist/portable/rustyCortex/rustycortex.exe).Path --runs 1 --quick --keys 24 --cores 1 --out out/one-core | Select-String 'median|CPU|px per|stopped'
+          }
           exit $code
       - name: Pictures and raw data in the log
         if: always()
