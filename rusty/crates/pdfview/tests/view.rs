@@ -50,7 +50,7 @@ fn pictures() {
 
 #[test]
 fn scroll_zoom_page() {
-    let mut h = open(PANE); let s0 = h.state().v.view().scale(); let c = pos2(250.0, 500.0);
+    let mut h = open(PANE); h.run_steps(5); let wait = h.output().viewport_output[&ViewportId::ROOT].repaint_delay; assert!(wait > Duration::from_secs(60), "an idle pane repaints after {wait:?}"); let s0 = h.state().v.view().scale(); let c = pos2(250.0, 500.0);
     assert!((s0 - (496.0 - 51.0) / (595.276 * 96.0 / 72.0)).abs() < 0.002, "fit width {s0}"); assert_eq!((h.state().v.view().page(), h.state().v.view().pages()), (1, 3));
     h.hover_at(c); h.step(); wheel(&mut h, vec2(0.0, -10.0), Modifiers::NONE); let y = h.state().v.view().scroll_offset().y; assert!(y > 200.0, "{y}");
     // zoom keeps the point under the mouse
@@ -133,6 +133,49 @@ fn reference_tabs() {
     std::fs::remove_file(&p).unwrap(); h.state_mut().v.reload_current(); settle(&mut h); assert!(h.state().v.view().has_doc()); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Toast(t) if t == "Could not read Paper one.PDF")));
     // a file that is no PDF: message, tab closed again
     let q = tmp("bad.pdf"); std::fs::write(&q, "text").unwrap(); h.state_mut().v.open_reference(&q.to_string_lossy()); settle(&mut h); assert_eq!(h.state().v.references().len(), 1); assert_eq!(h.state().v.current(), 0); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Toast(t) if t == "bad.pdf could not be opened as a PDF")));
+}
+
+#[test]
+fn menus_and_window() {
+    let mut h = open(PANE); let p = doc().to_string_lossy().into_owned(); let has = |h: &H, f: &dyn Fn(&PdfAction) -> bool| h.state().acts.iter().any(f);
+    // context menu on a page: first entry is "Jump to source here"
+    click(&mut h, pos2(250.0, 300.0), PointerButton::Secondary, 1); h.run_steps(3); shot(&mut h, "pdf-menu.png"); click(&mut h, pos2(290.0, 318.0), PointerButton::Primary, 1); h.run_steps(2);
+    assert!(has(&h, &|a| matches!(a, PdfAction::Sync { page: 1, hint: None, .. })), "{:?}", h.state().acts.last());
+    // the bar is too narrow: the wheel moves it sideways, the last button becomes reachable
+    h.hover_at(pos2(300.0, 20.0)); h.step(); wheel(&mut h, vec2(0.0, -5.0), Modifiers::NONE); shot(&mut h, "pdf-bar-scrolled.png"); click(&mut h, pos2(475.0, 19.0), PointerButton::Primary, 1); assert!(has(&h, &|a| matches!(a, PdfAction::OpenExternal(None))));
+    // tabs: click switches, middle click closes
+    h.state_mut().v.open_reference(&p); h.run_steps(2); h.state_mut().v.switch(0); h.run_steps(2); click(&mut h, pos2(130.0, 58.0), PointerButton::Primary, 1); assert_ne!(h.state().v.current(), 0); h.run_steps(3); shot(&mut h, "pdf-reference.png");
+    click(&mut h, pos2(130.0, 55.0), PointerButton::Secondary, 1); h.run_steps(3); shot(&mut h, "pdf-tab-menu.png"); h.key_press(Key::Escape); h.run_steps(3); click(&mut h, pos2(130.0, 55.0), PointerButton::Middle, 1); assert!(h.state().v.references().is_empty() && h.state().v.current() == 0);
+    // pinch: exp(-delta * 0.01)
+    let z = h.state().v.view().scale(); h.hover_at(pos2(250.0, 500.0)); h.step(); h.event(Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, 10.0), phase: TouchPhase::Move, source: MouseWheelSource::Unknown, modifiers: Modifiers::CTRL }); h.run_steps(2); let r = h.state().v.view().scale() / z; assert!((r - 0.1f32.exp()).abs() < 0.002, "{r}");
+    // page field
+    let l = pos2(268.0, 20.0); click(&mut h, l, PointerButton::Primary, 1); h.run_steps(2); h.event(Event::Text("3".into())); h.step(); h.key_press(Key::Enter); h.run_steps(3); assert_eq!(h.state().v.view().page(), 3);
+    // own window: Ctrl+F, whole page
+    h.state_mut().mode = Mode::Window; h.run_steps(2); h.key_press_modifiers(Modifiers::COMMAND, Key::F); h.run_steps(2); assert!(h.state().v.search_open()); h.set_size(vec2(900.0, 854.0)); h.run_steps(20); h.state_mut().v.view_mut().fit_page(); h.run_steps(3); let s = h.state().v.view().scale(); assert!(s * 841.89 * 96.0 / 72.0 < 766.0 && s > z, "{s}");
+}
+
+#[test]
+fn smaller_rules() {
+    let mut h = open(PANE); let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../pdf/testdata/rotated.pdf"); let y = |h: &H| h.state().v.view().scroll_offset().y;
+    // zoom buttons
+    let z = h.state().v.view().scale(); click(&mut h, pos2(152.0, 19.0), PointerButton::Primary, 1); let z2 = h.state().v.view().scale(); assert!((z2 / z - 1.15).abs() < 0.002, "{}", z2 / z); click(&mut h, pos2(72.0, 19.0), PointerButton::Primary, 1); assert!((h.state().v.view().scale() - z).abs() < 0.002); h.state_mut().v.view_mut().fit_width(); h.run_steps(40);
+    // a word selected by double-click in a reference PDF: no jump, becomes the search text; the selection stays when another widget has the focus
+    h.state_mut().v.open_reference(&doc().to_string_lossy()); until(&mut h, "ref", |s| s.v.view().has_doc()); settle(&mut h); h.state_mut().acts.clear();
+    let (k, sc) = (h.state().v.view().scale() * 96.0 / 72.0, y(&h)); let word = pos2(20.0 + 95.0 * k, 72.4 + 14.0 - sc + 92.0 * k); click(&mut h, word, PointerButton::Primary, 2); shot(&mut h, "pdf-word.png");
+    let w = h.state().v.view().selected_text(); assert_eq!(w.as_deref(), Some("Contents")); assert!(!h.state().acts.iter().any(|a| matches!(a, PdfAction::Sync { .. })));
+    h.state_mut().v.open_search(); h.run_steps(5); assert_eq!(h.state().v.view().find.query, "Contents"); assert!(h.state().v.view().selected_text().is_some());
+    // changing the tab closes the search; a new build makes the dot glow until the compiled PDF is shown
+    h.state_mut().v.show_pdf(bytes(&doc())); h.run_steps(3); shot(&mut h, "pdf-fresh.png"); h.state_mut().v.switch(0); h.run_steps(3); assert!(!h.state().v.search_open()); settle(&mut h);
+    // double-click with a jump leaves no selection
+    click(&mut h, word, PointerButton::Primary, 2); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Sync { .. })) && h.state().v.view().selected_text().is_none());
+    // x closes a tab
+    click(&mut h, pos2(155.0, 58.0), PointerButton::Primary, 1); assert!(h.state().v.references().is_empty());
+    // a search is repeated after a reload, without scrolling; another length: same fraction of the document
+    h.state_mut().v.view_mut().search("section", true); settle(&mut h); h.state_mut().v.view_mut().go_page(2); h.run_steps(3); settle(&mut h); let (l, a) = (h.state().v.view().find.label(), y(&h)); let id = h.state().v.view().shown();
+    h.state_mut().v.show_pdf(bytes(&doc())); until(&mut h, "reload", |s| s.v.view().shown() != id); settle(&mut h); assert_eq!((h.state().v.view().find.label().split(" / ").nth(1), y(&h)), (l.split(" / ").nth(1), a));
+    let id = h.state().v.view().shown(); h.state_mut().v.show_pdf(bytes(&rot)); until(&mut h, "other", |s| s.v.view().shown() != id); h.run_steps(5); println!("{a} of 3 pages -> {} of {}", y(&h), h.state().v.view().pages()); assert!(y(&h) < a);
+    // encrypted file
+    let q = Path::new(env!("CARGO_MANIFEST_DIR")).join("../pdf/testdata/encrypted.pdf"); h.state_mut().v.open_reference(&q.to_string_lossy()); settle(&mut h); assert!(h.state().acts.iter().any(|a| matches!(a, PdfAction::Toast(t) if t == "encrypted.pdf is protected by a password")));
 }
 
 /// Times with a long document: `RC_PDF_BIG=<100 pages.pdf> cargo test -p rc-pdfview timing -- --ignored --nocapture`
