@@ -53,14 +53,14 @@
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| P30 | Double-click in the compiled PDF jumps to the source: `synctex edit -o page:x:y:pdf` (15 s limit), opens the file and centres the line at one third of the height. | index.html:3623, viewer.js:73 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page gives page and points; crates/pdf tests compare the points with synctex. Running synctex: rc-tex; opening the file: app |
+| P30 | Double-click in the compiled PDF jumps to the source: `synctex edit -o page:x:y:pdf` (15 s limit), opens the file and centres the line at one third of the height. | index.html:3623, viewer.js:73 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: scroll_zoom_page gives page and points; crates/pdf tests compare the points with synctex. Running synctex: rc-tex; opening the file: app; `crates/tex/tests/compile.rs` (real TeX Live 2023, Linux): forward and back again in a chapter file and below a subfolder |
 | P31 | Exact word: the clicked word plus 4 words before/after are searched in ±6 lines around the SyncTeX line (comment lines ignored, nearest and best context wins); the caret lands on the word, otherwise at the line start. | index.html:3603, viewer.js:10 | partly | crates/pdf/src/text.rs | word with 4 words before and after: crates/pdf tests. Search in the source: `rc_tex::locate_hint`; joining both is the app's part |
-| P32 | Messages: `SyncTeX found no source position here`; `Source: <file>` when the file is not in the project. | index.html:3627, index.html:3630 | missing | – | app |
+| P32 | Messages: `SyncTeX found no source position here`; `Source: <file>` when the file is not in the project. | index.html:3627, index.html:3630 | partly | tex/src/synctex.rs `NO_SOURCE`, `SourcePos::exists` | texts and value only; the toast is the app's |
 | P33 | Double-click does not leave a selection. | viewer.js:78 | done | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: smaller_rules |
 | P34 | Context menu `Jump to source here` uses the clicked position only (line, no exact word). | index.html:3596 | done | crates/pdfview/src/lib.rs | kittest `crates/pdfview/tests/view.rs`: menus_and_window (no word hint) |
-| P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | partly | crates/pdfview/src/doc.rs | `show_position` only; shortcuts and synctex call: app and rc-tex |
+| P35 | Forward search (Ctrl+Shift+Y, Ctrl+Shift+J, footer button `Show in PDF →`): `synctex view -i line:1:file`, tried with absolute, relative and `./` path. | index.html:3635 | partly | crates/pdfview/src/doc.rs | `show_position` only; shortcuts and synctex call: app and rc-tex; `rc_tex::synctex::forward`: `crates/tex/tests/compile.rs` (real TeX Live 2023, Linux) |
 | P36 | Forward search brings the PDF to the front (area tab, docked tab, own window, back from a reference PDF), scrolls smoothly so the spot is at one third of the height and shows a 26 px accent bar that fades out within 1.9 s. | index.html:3635, viewer.js:146, index.html:327 | partly | crates/pdfview/src/doc.rs | kittest `crates/pdfview/tests/view.rs`: reference_tabs (back from a reference PDF), picture pdf-forward-dark.png beside the old one. Bringing pane or window to the front: app |
-| P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | missing | – | app |
+| P37 | No position: `SyncTeX found no PDF position (compile first)`. | index.html:3644 | partly | tex/src/synctex.rs `NO_PDF` | text only; the toast is the app's |
 
 ### Actions
 

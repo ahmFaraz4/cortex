@@ -161,19 +161,19 @@ One window holds Home plus one editor per open project. In the old app the shell
 | S107 | Click or Enter / Space on a row opens the project; Tab moves through rows and their buttons. | home.html:314, 323 | missing | – | – |
 | S108 | Icon "Download PDF": native save dialog (starts in Downloads, name "<project>.pdf" with invalid characters replaced by `_`), copies the built PDF, toast "PDF saved: <name>". | home.html:289 | missing | – | – |
 | S109 | No built PDF: icon at 30 % opacity, label "No PDF built yet"; click shows that text as toast. | home.html:274, 318 | missing | – | – |
-| S110 | Built PDF lookup: main file from `.cortex.json` / `.galley.json`, else guessed; `<main dir>/build/<main>.pdf`; else the only PDF in `build/`. | home.html:206 | missing | – | – |
-| S111 | Main file guess: first 40 .tex files in the folder having `\documentclass` and `\begin{document}`; +25 points for usual names (main, thesis, bericht, report, paper, arbeit, …), +3 per `\input`/`\include{`; highest wins. | home.html:195 | missing | – | – |
+| S110 | Built PDF lookup: main file from `.cortex.json` / `.galley.json`, else guessed; `<main dir>/build/<main>.pdf`; else the only PDF in `build/`. | home.html:206 | partly | project/src/home.rs `info` | unit tests in project/src/home.rs, only with a PDF of the old app in `build/`; the build folder is now outside the project |
+| S111 | Main file guess: first 40 .tex files in the folder having `\documentclass` and `\begin{document}`; +25 points for usual names (main, thesis, bericht, report, paper, arbeit, …), +3 per `\input`/`\include{`; highest wins. | home.html:195 | done | project/src/analyze.rs `find_main` | unit tests in project/src/analyze.rs. Uses the finer rules of D12–D14, like opening does |
 | S112 | Icon "Open local folder" opens the folder in Explorer. | home.html:293 | missing | – | – |
 | S113 | Icon "Open Overleaf project" opens `https://www.overleaf.com/project/<id>` in the browser; disabled look and label "Not linked to Overleaf" otherwise. | home.html:274, 294 | missing | – | – |
 | S114 | Icon "Copy project" opens the copy dialog. | home.html:295 | missing | – | – |
-| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | missing | – | – |
+| S115 | Icon "Archive (remove from list)" (red on hover) moves the project to the archive, toast "… archived. Its files stay on disk." | home.html:296 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 | S116 | Row with a missing folder: click opens the relocate dialog; icons "Locate moved or renamed folder" and "Remove from list". | home.html:272, 319 | missing | – | – |
 | S117 | Filter chips All / Overleaf / Local; exactly one pressed. | home.html:153, 338 | missing | – | – |
 | S118 | Search field (Ctrl+F focuses and selects it) filters live by name or path, case-insensitive; combines with the chips. Focused automatically when Home appears unless a dialog is open. | home.html:255, 339, 531, 539 | missing | – | – |
 | S119 | Empty states: "No projects match.", "Nothing archived.", "No recent projects yet. Create a new project or open a folder." | home.html:265 | missing | – | – |
 | S120 | "Show archived" / "Back to recent projects" switches the list; heading "Archived projects"; rows show "Archived · <date>" and only "Restore to recent list". | home.html:262, 270, 340 | missing | – | – |
 | S121 | Click on an archived row does not open it: toast "Restore the project to open it again." | home.html:320 | missing | – | – |
-| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | missing | – | – |
+| S122 | Restore puts the project back at its old time position; a project that is opened again leaves the archive by itself. | home.html:302, 234 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 | S123 | Project facts are cached and re-read every time Home is shown or a dialog closes. | home.html:194, 538 | missing | – | – |
 | S124 | Shortcuts on Home: Ctrl+Shift+N new project, Ctrl+O open folder, Ctrl+, Settings, Ctrl+F search, plus the shell shortcuts. | home.html:522 | missing | – | – |
 | S125 | Toast: dark pill at the bottom centre, 2.8 s, a new one replaces the old. | home.html:191 | missing | – | – |
@@ -182,18 +182,18 @@ One window holds Home plus one editor per open project. In the old app the shell
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
-| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | missing | – | – |
+| S126 | Name field preset to "<name> copy" (or "copy 2", "copy 3", … if taken), selected; hint "Created in <parent>. Overleaf link and build files are not copied." | home.html:351 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 | S127 | Enter copies, Escape / Cancel / click on the backdrop closes (not while copying). | home.html:361, 382 | missing | – | – |
-| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | missing | – | – |
-| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | missing | – | – |
-| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | missing | – | – |
+| S128 | Invalid characters `\/:*?"<>\|` and trailing dots/spaces are removed; empty name → "Please enter a name."; existing target → "… already exists there. Choose another name." | home.html:367 | partly | project/src/home.rs `copy_project` | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
+| S129 | Copies every file except `.git` and `build` folders at any depth; button shows "Copying… n" with the file count; all controls locked. | home.html:344, 371 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
+| S130 | Success: copy is added at the top of the recent list, toast "Copied to … (n files)"; the copy is not opened. Failure: error text in the dialog, controls usable again. | home.html:375 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 
 ### Home: moved or renamed folder
 
 | ID | Function | Old source | Status | New code | Checked by |
 |---|---|---|---|---|---|
 | S131 | Dialog "Project folder not found" with old path; buttons "Remove from list" (left), "Cancel", "Choose folder…" (focused). Escape and backdrop cancel. | home.html:432 | missing | – | – |
-| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | missing | – | – |
-| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | missing | – | – |
-| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | missing | – | – |
+| S132 | Suggests up to 6 neighbouring folders that hold a LaTeX document and are not in the lists yet (max. 60 checked), similar names first; one click takes it. | home.html:402, 471 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
+| S133 | "Choose folder…" starts at the nearest still existing parent folder. A folder without `\documentclass` (or `.cortex.json`) is refused with a message in the dialog. | home.html:392, 446 | partly | project/src/home.rs `nearest_dir`, `is_project` | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
+| S134 | Taking the new place moves everything stored under the old path: recent entry, archive + date, open tabs, last project, PDF reference tabs (paths inside the folder too) and layouts (normal and split). Then the project opens (unless archived). | home.html:417, 449 | partly | project/src/home.rs | unit tests in project/src/home.rs. Logic only; the visible part is the app's and not checked here. |
 | S135 | The folder exists again meanwhile: no dialog, the project just opens. Several missing folders are asked one after another. | home.html:390, 436 | missing | – | – |
