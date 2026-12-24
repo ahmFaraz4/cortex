@@ -7,6 +7,7 @@ on:
     inputs:
       bench: {type: boolean, default: true, description: Run the comparison with Cortex}
       quick: {type: boolean, default: false, description: One short run only (to try the benchmark itself)}
+      probe: {type: boolean, default: false, description: Only count frames and their cost with several software renderers}
   push:
     branches: [rusty-cortex]
 permissions:
@@ -79,6 +80,7 @@ jobs:
         run: ./tools/setup-texlive.ps1
   test:
     needs: tex
+    if: ${{ !inputs.probe }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -111,6 +113,7 @@ jobs:
   # installs the built installer, runs the installed app, uninstalls
   installed:
     needs: [build, tex]
+    if: ${{ !inputs.probe }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -135,7 +138,7 @@ jobs:
   # black-box comparison with the Electron app built from the unchanged commit of version 2.0.3, on one and the same machine
   bench:
     needs: [build, tex]
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.bench || contains(github.event.head_commit.message, '[bench') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.bench && !inputs.probe || contains(github.event.head_commit.message, '[bench') }}
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -182,3 +185,48 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: benchmark, path: rusty/out, retention-days: 30}
+  # how many pictures the app paints and what each one costs without a graphics card: app and technology spike, WARP and Mesa
+  probe:
+    needs: build
+    if: ${{ inputs.probe }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git
+            rusty/target/release
+          key: rusty-rel-${{ hashFiles('rusty/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rusty-rel-
+      - uses: actions/cache/restore@v4
+        with: {path: old/dist/win-unpacked, key: old-cortex-268d035}
+      - uses: actions/download-artifact@v4
+        with: {name: rustyCortex-windows, path: rusty/dist}
+      - name: Frames and their cost
+        run: |
+          pip install -q pillow; Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
+          Expand-Archive (Get-ChildItem dist/*-portable.zip)[0].FullName dist/portable; $app = (Resolve-Path dist/portable/rustyCortex).Path
+          cargo build --release -p spike 2>&1 | Select-Object -Last 3; Copy-Item "$app\pdfium.dll" target/release/
+          $mesa = ./tools/get-mesa.ps1; Get-ChildItem $mesa | Format-Table Name, Length
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $b = (Resolve-Path dist/rusty-bench.exe).Path; $pdf = (Get-ChildItem crates -Recurse -Filter readme.pdf)[0].FullName; $spike = (Resolve-Path target/release/spike.exe).Path
+          function T($label, $exe, $more) { & $b --yes --sizes '1600x900,1000x640' --out out --label $label --frames-test $exe @more 2>&1 | Select-Object -Skip 7 }
+          T 'app-warp' "$app\rustycortex.exe" @()
+          T 'spike-warp' $spike @('--plain', '--args', $pdf)
+          $env:SPIKE_LATENCY = '1'; T 'spike-warp-latency1' $spike @('--plain', '--args', $pdf); $env:SPIKE_LATENCY = $null
+          # OpenGL: Mesa's opengl32.dll beside a copy of the program
+          Copy-Item -Recurse $app gl; Copy-Item "$mesa\opengl32.dll", "$mesa\libgallium_wgl.dll", "$mesa\libglapi.dll" gl -ErrorAction Continue
+          $env:WGPU_BACKEND = 'gl'; $env:GALLIUM_DRIVER = 'llvmpipe'; T 'app-llvmpipe' "$((Resolve-Path gl).Path)\rustycortex.exe" @()
+          # Vulkan: the loader comes from the old app (Electron ships one), the renderer from Mesa or from Electron (SwiftShader)
+          $old = "$env:GITHUB_WORKSPACE\old\dist\win-unpacked"; Test-Path C:\Windows\System32\vulkan-1.dll
+          Copy-Item -Recurse $app vk; if (Test-Path "$old\vulkan-1.dll") { Copy-Item "$old\vulkan-1.dll" vk }
+          $env:WGPU_BACKEND = 'vulkan'; $env:VK_DRIVER_FILES = "$mesa\lvp_icd.x86_64.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES; T 'app-lavapipe' "$((Resolve-Path vk).Path)\rustycortex.exe" @()
+          $env:VK_DRIVER_FILES = "$old\vk_swiftshader_icd.json"; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES; T 'app-swiftshader' "$((Resolve-Path vk).Path)\rustycortex.exe" @()
+          Get-ChildItem out -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
+          exit 0
+      - if: always()
+        run: python tools/show.py --width 900 @((Get-ChildItem out -Filter *.png).FullName)

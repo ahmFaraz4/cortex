@@ -4,7 +4,7 @@
 use crate::win::{self, Area, Grab};
 use windows::{Win32::Graphics::{Direct3D::*, Direct3D11::*, Dxgi::{Common::*, *}}, core::Interface};
 
-struct Dup { ctx: ID3D11DeviceContext, dev: ID3D11Device, out: IDXGIOutput1, dup: IDXGIOutputDuplication, desk: ID3D11Texture2D, stage: Option<(ID3D11Texture2D, i32, i32)>, seen: bool }
+struct Dup { ctx: ID3D11DeviceContext, dev: ID3D11Device, out: IDXGIOutput1, dup: IDXGIOutputDuplication, desk: ID3D11Texture2D, stage: Option<(ID3D11Texture2D, i32, i32)>, seen: bool, n: u32 }
 pub struct Screen { dup: Option<Dup>, grab: Option<Grab>, pub method: String }
 
 fn duplicate(a: &IDXGIAdapter1, out: &IDXGIOutput) -> windows::core::Result<Dup> {
@@ -12,7 +12,7 @@ fn duplicate(a: &IDXGIAdapter1, out: &IDXGIOutput) -> windows::core::Result<Dup>
         let (mut dev, mut ctx) = (None, None);
         D3D11CreateDevice(a, D3D_DRIVER_TYPE_UNKNOWN, Default::default(), D3D11_CREATE_DEVICE_BGRA_SUPPORT, None, D3D11_SDK_VERSION, Some(&mut dev), None, Some(&mut ctx))?;
         let (dev, ctx) = (dev.unwrap(), ctx.unwrap()); let out: IDXGIOutput1 = out.cast()?; let dup = out.DuplicateOutput(&dev)?; let m = dup.GetDesc().ModeDesc;
-        let desk = texture(&dev, m.Width as i32, m.Height as i32, false)?; Ok(Dup { ctx, dev, out, dup, desk, stage: None, seen: false })
+        let desk = texture(&dev, m.Width as i32, m.Height as i32, false)?; Ok(Dup { ctx, dev, out, dup, desk, stage: None, seen: false, n: 0 })
     }
 }
 impl Dup {
@@ -30,7 +30,7 @@ impl Dup {
         unsafe {
             let mut i = DXGI_OUTDUPL_FRAME_INFO::default(); let mut r = None;
             match self.dup.AcquireNextFrame(ms, &mut i, &mut r) {
-                Ok(()) => { let t = i.LastPresentTime; if t != 0 && let Some(r) = r && let Ok(x) = r.cast::<ID3D11Texture2D>() { self.ctx.CopyResource(&self.desk, &x); self.seen = true; } let _ = self.dup.ReleaseFrame(); (t != 0).then(|| win::qpc_ms(t)) }
+                Ok(()) => { let t = i.LastPresentTime; if t != 0 { self.n += i.AccumulatedFrames.max(1); } if t != 0 && let Some(r) = r && let Ok(x) = r.cast::<ID3D11Texture2D>() { self.ctx.CopyResource(&self.desk, &x); self.seen = true; } let _ = self.dup.ReleaseFrame(); (t != 0).then(|| win::qpc_ms(t)) }
                 Err(e) if e.code() == DXGI_ERROR_ACCESS_LOST => { if let Ok(d) = self.out.DuplicateOutput(&self.dev) { self.dup = d; } win::sleep(5.0); None }
                 Err(_) => None,
             }
@@ -61,6 +61,8 @@ impl Screen {
         self.gdi(a)
     }
     fn gdi(&mut self, a: Area) -> Vec<u32> { if !self.grab.as_ref().is_some_and(|g| (g.w, g.h) == (a.w, a.h)) { self.grab = Some(Grab::new(a.w, a.h)); } self.grab.as_mut().unwrap().take(a.x, a.y).iter().map(|p| p & 0xffffff).collect() }
+    /// Desktop pictures presented during the next `ms` ms. None without desktop duplication.
+    pub fn count(&mut self, ms: f64) -> Option<u32> { let d = self.dup.as_mut()?; let n = d.n; let t = win::now(); while win::now() - t < ms { d.next(10); } Some(d.n - n) }
     /// Waits a few ms for a new picture; returns it with the time it appeared, or None if the desktop did not change.
     pub fn next(&mut self, a: Area) -> Option<(f64, Vec<u32>)> {
         match &mut self.dup { Some(d) => { let t = d.next(4)?; Some((t, d.read(a)?)) } None => { win::sleep(0.5); let v = self.gdi(a); Some((win::now(), v)) } }

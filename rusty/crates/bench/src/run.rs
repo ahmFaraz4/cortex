@@ -28,6 +28,36 @@ pub fn session(c: &Cfg, warm: bool) -> Out {
     s.quit(); let _ = std::fs::remove_dir_all(&home);
     s.out
 }
+/// Counts the pictures an app presents and the processor time each one costs: idle, per mouse movement (one repaint, no
+/// change) and per letter, at several window sizes. Any program can be given (`plain`: no project, no typing).
+pub fn frames(c: &Cfg, plain: bool, args: &[String]) {
+    let home = c.work.join(format!("{}-frames", c.app)); let _ = std::fs::remove_dir_all(&home); gen_project::home(&home, data_dir("new"), [60, 40, 1600, 900]).expect("test project");
+    let mut cmd = Command::new(&c.exe); cmd.args(args).env("USERPROFILE", &home).env("HOME", &home).env("RUSTYCORTEX_HOME", &home).current_dir(&home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let child = match cmd.spawn() { Ok(c) => c, Err(e) => { println!("does not start: {e}"); return; } };
+    let mut s = S { c, pid: child.id(), child, h: std::ptr::null_mut(), k: 1.0, out: Out::default(), scr: Screen::new(false), rng: Rng(1) };
+    if let Err(e) = s.frames(plain) { println!("  stopped: {e}"); } s.shot("frames"); s.quit(); let _ = std::fs::remove_dir_all(&home);
+}
+impl S<'_> {
+    fn frames(&mut self, plain: bool) -> R<()> {
+        let t0 = now(); self.h = loop { if let Some(h) = window(self.pids()) { break h; } self.alive()?; if now() - t0 > 60e3 { return Err("no window".into()); } sleep(50.0); };
+        sleep(6000.0); self.k = scale(self.h); println!("  graphics libraries: {}", gfx_modules(self.pid).join(" "));
+        println!("  {:<9} {:<11} {:>24} {:>30} {:>30}", "place", "size", "idle: frames/s, CPU %", "mouse: frames, CPU ms/frame", "key: frames, CPU ms/key");
+        for place in if plain { &["window"][..] } else { &["Home", "project"][..] } {
+            if *place == "project" { let (w, h) = self.c.sizes[0]; resize(self.h, 60, 40, w, h); sleep(1500.0); let a = client(self.h); self.guard()?; point(a.x + self.px(620.0), a.y + self.px(196.0)); sleep(500.0); press(); let t = now(); while !title(self.h).contains(gen_project::PROJECT) { if now() - t > 30e3 { return Err("project did not open".into()); } sleep(200.0); } sleep(8000.0); }
+            for (w, h) in self.c.sizes.clone() {
+                resize(self.h, 60, 40, w, h); self.guard()?; self.park(); sleep(4000.0); let a = client(self.h); self.scr.count(50.0).ok_or("needs desktop duplication")?;
+                let (c0, t) = (self.cpu(), now()); let n = self.scr.count(8000.0).unwrap_or(0) as f64; let el = now() - t; let idle = (n / el * 1e3, (self.cpu() - c0) / el * 100.0);
+                let base = (self.cpu() - c0) / el;      // what the blinking caret costs anyway, taken off below
+                let one = |s: &mut Self, f: &dyn Fn(i32)| { let (c0, t) = (s.cpu(), now()); let mut n = 0; for i in 0..8 { f(i); n += s.scr.count(1500.0).unwrap_or(0); } let el = now() - t; let extra = (n as f64 - idle.0 * el / 1e3).max(0.0); (extra / 8.0, n as f64, s.cpu() - c0, s.cpu() - c0 - base * el) };
+                let (cx, cy) = (a.x + self.px(420.0), a.y + a.h - self.px(120.0)); let m = one(self, &|i| point(cx + 3 * (i % 2 + 1), cy));
+                let k = if *place == "project" { self.guard()?; Some(one(self, &|_| tap(vk('4')))) } else { None };
+                println!("  {place:<9} {:<11} {:>12.1} {:>9.0} % {:>14.1} {:>12.1} ms {:>14} {:>12} ms", format!("{w}x{h}"), idle.0, idle.1, m.0, m.2 / m.1.max(1.0), k.map_or("–".into(), |k| format!("{:.1}", k.0)), k.map_or("–".into(), |k| format!("{:.0}", k.3 / 8.0)));
+                if k.is_some() { for _ in 0..8 { tap(VK_BACK); sleep(100.0); } }
+            }
+        }
+        Ok(())
+    }
+}
 /// Real key presses with the German layout: AltGr characters, dead keys, umlauts, clipboard, saving. Compares the file byte
 /// for byte. Returns whether everything was right.
 pub fn keyboard(c: &Cfg) -> bool {

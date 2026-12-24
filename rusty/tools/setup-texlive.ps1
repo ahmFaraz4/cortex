@@ -19,7 +19,7 @@ tlpdbopt_file_assocs 0
 tlpdbopt_install_docfiles 0
 tlpdbopt_install_srcfiles 0
 "@ | Set-Content -Encoding ascii "$tmp\tl.profile"
-  $pk = 'latexmk mylatexformat biber biblatex logreq csquotes siunitx l3packages booktabs cleveref caption xurl wrapfig titlesec pgf setspace rotating ragged2e everysel pdfpages pdflscape eso-pic was ncctools listings hyphenat gensymb float fancyhdr etoolbox enumitem changepage adjustbox collectbox xkeyval acronym bigfoot suffix relsize tocloft multirow colortbl xcolor cm-super lm babel-german babel-english hyphen-german hyphen-english dehyph siunitx translations units ifoddpage varwidth microtype datetime2 footmisc placeins textcase makecell xstring biblatex-ieee palatino'.Split(' ') | Select-Object -Unique
+  $pk = 'latexmk mylatexformat biber biblatex logreq csquotes siunitx l3packages booktabs cleveref caption xurl wrapfig titlesec pgf setspace rotating ragged2e everysel pdfpages pdflscape eso-pic was ncctools listings hyphenat gensymb float fancyhdr etoolbox enumitem changepage adjustbox collectbox xkeyval acronym bigfoot suffix relsize tocloft multirow colortbl xcolor cm-super lm babel-german babel-english hyphen-german hyphen-english dehyph siunitx translations units ifoddpage varwidth microtype datetime2 footmisc placeins textcase makecell xstring biblatex-ieee palatino synctex'.Split(' ') | Select-Object -Unique
   foreach ($mirror in 'https://mirror.ctan.org/systems/texlive/tlnet', 'https://ctan.math.illinois.edu/systems/texlive/tlnet', 'https://mirrors.mit.edu/CTAN/systems/texlive/tlnet') {
     try {
       Remove-Item -Recurse -Force $dir, "$tmp\x" -ErrorAction SilentlyContinue
@@ -33,6 +33,6 @@ tlpdbopt_install_srcfiles 0
     } catch { Write-Output "mirror $mirror failed: $_" }
   }
 }
-& "$bin\pdflatex.exe" --version | Select-Object -First 1; & "$bin\biber.exe" --version; & "$bin\kpsewhich.exe" mylatexformat.ltx siunitx.sty biblatex.sty
+& "$bin\pdflatex.exe" --version | Select-Object -First 1; & "$bin\biber.exe" --version;  "$bin\biber.exe" --version; if (-not (Test-Path "$bin\synctex.exe")) { throw "synctex is missing" }; & "$bin\kpsewhich.exe" mylatexformat.ltx siunitx.sty biblatex.sty
 if ($LASTEXITCODE) { throw 'TeX Live is incomplete' }
 if ($env:GITHUB_PATH) { $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH }

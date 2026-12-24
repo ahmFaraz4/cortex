@@ -15,6 +15,7 @@ const HELP: &str = "rusty-bench [--app old|new|both] [--out <folder>] [--runs 3]
             [--gdi]  (copy the screen instead of desktop duplication)
             [--cores <n>]  (only n processors for the apps: shows how much of a time is computing)
 rusty-bench --keyboard-test [--app …]   real keys of the German layout, clipboard, saving; compares the file
+rusty-bench --frames-test <exe> [--plain] [--args a|b] [--label name] [--sizes …]   pictures and processor time per picture
 rusty-bench --report <results.json>      prints the tables of an earlier run again
 
 Measures start-up, typing, typing during compiles, scrolling, tab switches, memory and CPU of Cortex and rustyCortex.
@@ -34,7 +35,7 @@ fn main() {
         let sizes: Vec<(i32, i32)> = val("--sizes").unwrap_or("1600x900,1000x640".into()).split(',').filter_map(|s| s.split_once('x')).filter_map(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).collect();
         let out = PathBuf::from(val("--out").unwrap_or("rusty-bench-results".into())); let apps: Vec<(&str, PathBuf)> = ["old", "new"].into_iter().filter(|x| app == "both" || app == *x).map(|x| (x, val(&format!("--{x}")).map(PathBuf::from).unwrap_or_else(|| run::installed(x)))).collect();
         if apps.is_empty() || sizes.is_empty() { println!("{HELP}"); std::process::exit(2); }
-        for (n, p) in &apps { if !p.exists() { eprintln!("{} not found: {}", n, p.display()); std::process::exit(2); } }
+        if val("--frames-test").is_none() { for (n, p) in &apps { if !p.exists() { eprintln!("{} not found: {}", n, p.display()); std::process::exit(2); } } }
         println!("ATTENTION: for about {} minutes this program takes over the KEYBOARD FOCUS and the MOUSE.", runs * apps.len() * 4);
         println!("Do not touch keyboard or mouse. It types only into the tested app and stops if another window comes to the front.\nIt works on a temporary test project; your projects and settings are not opened. Close Cortex and rustyCortex first.\nFor steady values: plug in the power supply, close other programs, keep the screen on.");
         if win::running("cortex.exe") || win::running("rustycortex.exe") { eprintln!("\nCortex or rustyCortex is still running. Close it and start again."); std::process::exit(2); }
@@ -47,6 +48,11 @@ fn main() {
             let c = run::Cfg { exe: p.clone(), app: n.to_string(), session, work: work.clone(), keys: num("--keys", 60), sizes: sizes.clone(), shots: (has("--shots") && session <= 1).then(|| out.clone()), quick: has("--quick"), cores: num("--cores", 0) as u32, gdi: has("--gdi") };
             let o = run::session(&c, warm); d.samples.extend(o.samples); d.values.extend(o.values); d.notes.extend(o.notes); if !warm { d.order.push(n.to_string()); }
         };
+        if let Some(exe) = val("--frames-test") {
+            let extra: Vec<String> = val("--args").map(|x| x.split('|').map(String::from).collect()).unwrap_or_default();
+            println!("\n== frames: {}", val("--label").unwrap_or(exe.clone())); run::frames(&run::Cfg { exe: exe.into(), app: val("--label").unwrap_or("app".into()), session: 0, work: work.clone(), keys: 0, sizes, shots: Some(out.clone()), quick: false, cores: num("--cores", 0) as u32, gdi: false }, has("--plain"), &extra);
+            let _ = std::fs::remove_dir_all(&work); return;
+        }
         if has("--keyboard-test") {
             let mut ok = true; for (n, p) in &apps { println!("\n== keyboard test: {n}"); ok &= run::keyboard(&run::Cfg { exe: p.clone(), app: n.to_string(), session: 0, work: work.clone(), keys: 0, sizes: sizes.clone(), shots: Some(out.clone()), quick: false, cores: 0, gdi: true }); }
             let _ = std::fs::remove_dir_all(&work); std::process::exit(!ok as i32);
