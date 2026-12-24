@@ -81,7 +81,8 @@ impl<A: Clone> Menu<A> {
                 if hot { p.rect_filled(row, 6, t.sel); }
                 let c = if enabled { t.ink } else { alpha(t.mut_(), 0.6) };
                 if checked { icons::icon_at(p, Rect::from_center_size(pos2(row.left() + 14.0, row.center().y), Vec2::splat(13.0)), icons::CHECK, c); }
-                let g = elided(p, label, f.clone(), c, width - 60.0); p.galley(pos2(row.left() + 28.0, row.center().y - g.size().y / 2.0), g, c);
+                let room = width - 56.0 - if accel.is_empty() { 0.0 } else { w(accel) + 28.0 };   // less than the 58 added above, so the longest entry is never cut
+                let g = elided(p, label, f.clone(), c, room); p.galley(pos2(row.left() + 28.0, row.center().y - g.size().y / 2.0), g, c);
                 if !accel.is_empty() { p.text(pos2(row.right() - 10.0, row.center().y), Align2::RIGHT_CENTER, accel, font(12.0), t.mut_()); }
                 if let MenuItem::Sub { .. } = it { icons::icon_at(p, Rect::from_center_size(pos2(row.right() - 12.0, row.center().y), Vec2::splat(12.0)), icons::CHEVRON_RIGHT, t.mut_()); if resp.clicked() { hover_path = Some((i, true)); } }
                 if let MenuItem::Item { action, enabled: true, .. } = it && (resp.clicked() || resp.secondary_clicked()) { act = Some(action.clone()); }

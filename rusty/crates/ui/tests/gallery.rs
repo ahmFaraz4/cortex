@@ -23,3 +23,17 @@ fn shot(name: &str, style: &str) {
 }
 #[test]
 fn gallery() { shot("gallery-slate.png", "slate"); shot("gallery-stone.png", "stone"); }
+/// The longest entry sets the width of the menu, so no entry may be cut off.
+#[test]
+fn long_menu_entries_are_complete() {
+    let cut = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new())); let out = cut.clone();
+    let ctx = Context::default(); install(&ctx); set_theme(&ctx, rc_ui::Theme::by_name("slate", "cortex"));
+    for l in [vec![MenuItem::new("Open PDF in default viewer", 1), MenuItem::new("Cut", 2)], vec![MenuItem::new("Clean build (recompile from scratch)", 1).accel("Ctrl+Shift+B"), MenuItem::new("Cut", 2).accel("Ctrl+X")]] {
+        let mut menu = Menu::new(pos2(20.0, 20.0), l); let mut last = None;
+        for _ in 0..4 { let mut o = ctx.run_ui(RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 500.0))), ..Default::default() }, |ui| { menu.show(&ui.ctx().clone()); }); o.textures_delta.clear(); last = Some(o); }
+        fn walk(s: &Shape, v: &mut Vec<String>) { match s { Shape::Vec(l) => l.iter().for_each(|s| walk(s, v)), Shape::Text(t) if t.galley.elided || t.galley.text().contains('…') => v.push(t.galley.text().into()), _ => {} } }
+        let last = last.unwrap(); let texts = last.shapes.iter().filter(|s| matches!(s.shape, Shape::Text(_) | Shape::Vec(_))).count(); assert!(texts > 0, "nothing drawn");
+        last.shapes.iter().for_each(|c| walk(&c.shape, &mut out.lock().unwrap()));
+    }
+    assert!(cut.lock().unwrap().is_empty(), "cut off: {:?}", cut.lock().unwrap());
+}
