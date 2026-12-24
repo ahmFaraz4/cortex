@@ -2,11 +2,19 @@
 //! encrypted store for token and cookies, and the sign-in window ([`login`]). No UI except that window.
 //!
 //! All calls block; `rc_review_ui::Overleaf` runs them on worker threads.
+pub mod cookies;
+#[cfg(any(test, feature = "fake"))]
+pub mod fake;
 pub mod git;
+pub mod model;
 pub mod store;
+pub mod web;
 
 pub use git::{parse_ref, Choice, Cloned, Conflict, ConflictKind, Git, Status, Synced, Versions};
+pub use cookies::{Cookie, Jar};
+pub use model::Review;
 pub use store::{Secret, Token, TokenStore};
+pub use web::{Fail, ThreadAction, Web};
 
 /// `code` is stable (`offline`, `auth`, `busy` …), `message` is for the user, `detail` is technical (no secrets).
 #[derive(Clone, Debug, PartialEq, Eq)]

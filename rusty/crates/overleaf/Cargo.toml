@@ -4,6 +4,14 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# local stand-in for overleaf.com (tests and end-to-end runs)
+fake = []
+
+[[example]]
+name = "fake-overleaf"
+required-features = ["fake"]
+
 [dependencies]
 rc-core = { workspace = true }
 rc-text = { workspace = true }
