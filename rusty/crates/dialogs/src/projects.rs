@@ -52,7 +52,7 @@ fn row(ui: &mut Ui, e: &Row, w: f32) -> Option<Hit> {
     let mut x = r.right() - 12.0; let mut hit = None;
     for (tip, ic, a, on) in [("Remove from this list (files stay)", icons::CLOSE, Hit::Remove, true), ("Show in folder", crate::home::WEB, Hit::Show, e.ok)] { if !on { continue; }
         let b = Rect::from_min_size(pos2(x - 25.0, cy - 13.0), vec2(25.0, 26.0)); x -= 27.0; let q = ui.interact(b, resp.id.with(tip), Sense::click()).on_hover_cursor(CursorIcon::PointingHand); q.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("{tip}: {}", e.name)));
-        if q.hovered() { p.rect_filled(b, 8, t.hov); } icon_at(&p, Rect::from_center_size(b.center(), Vec2::splat(if tip.starts_with('S') { 14.0 } else { 12.0 })), ic, c(if q.hovered() { t.ink } else { t.mut_() })); if q.has_focus() { rc_ui::focus_ring(&p, b, 8); } if q.clicked() { hit = Some(a); } q.on_hover_text(tip); }
+        if q.hovered() { p.rect_filled(b, 8, t.hov); } icon_at(&p, Rect::from_center_size(b.center(), Vec2::splat(if tip.starts_with('S') { 14.5 } else { 14.0 })), ic, c(if q.hovered() { t.ink } else { t.mut_() })); if q.has_focus() { rc_ui::focus_ring(&p, b, 8); } if q.clicked() { hit = Some(a); } q.on_hover_text(tip); }
     let d = p.layout_no_wrap(if e.ok { fmt_time(e.t) } else { "folder missing".into() }, font(12.0), c(t.mut_())); x -= 8.0 + d.size().x; p.galley(pos2(x, cy - d.size().y / 2.0), d, t.mut_());
     let l = r.left() + 38.0; let w = x - 10.0 - l; let g = elided(&p, &e.name, font_w(13.5, 600), c(t.ink), w); p.galley(pos2(l, cy - 9.0 - g.size().y / 2.0), g, t.ink);
     let g = elided(&p, &paths::tilde(util::dir_of(&e.path)), font(11.5), c(t.mut_()), w); p.galley(pos2(l, cy + 10.0 - g.size().y / 2.0), g, t.mut_());

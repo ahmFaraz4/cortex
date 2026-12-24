@@ -82,3 +82,10 @@ fn figure() {
     assert_eq!(h.state().figure, Some(FigureDone { lines: ["\\begin{figure}[H]", "  \\centering", "  \\includegraphics[width=\\textwidth]{figures/My plot.png}", "  \\caption{Two lines}", "\\end{figure}"].map(String::from).to_vec(), width: 100.0 }));
     let g = f("figures/x.eps"); let mut h = open("slate", Settings::default(), move |c, s| s.fig = Some(FigureDlg::new(c, g))); settle(&mut h); shot(&mut h, "figure-none-slate.png"); key(&mut h, Key::Escape); assert!(h.state().cancelled);
 }
+/// Everything stays reachable in the smallest window.
+#[test]
+fn small_window() {
+    home(); let s = Settings { root: "~/Projects".into(), ..Default::default() }; let mut first = true;
+    let mut h = win("slate", [960.0, 600.0], St { s, ..Default::default() }, move |ui, st| { let c = ui.ctx().clone(); if std::mem::take(&mut first) { st.new = Some(NewProjectDlg::new(&c, &st.s, sys(vec![]))); } if let Some(d) = &mut st.new { d.ui(&c, &mut st.s, &mut st.out); } });
+    settle(&mut h); shot(&mut h, "new-project-small.png"); let r = h.query_all_by_label("Create project").next().unwrap().rect(); assert!(r.bottom() < 600.0 && r.right() < 960.0);
+}

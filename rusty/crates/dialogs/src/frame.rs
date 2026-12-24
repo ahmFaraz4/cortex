@@ -179,12 +179,12 @@ fn field(ui: &mut Ui, e: TextEdit, w: f32) -> Response {
 pub fn inp(ui: &mut Ui, id: &str, text: &mut String, hint: &str) -> Response { let w = ui.available_width(); inp_w(ui, id, text, hint, w, true) }
 pub fn inp_w(ui: &mut Ui, id: &str, text: &mut String, hint: &str, w: f32, enabled: bool) -> Response {
     let c = th(ui.ctx()).mut_();
-    let e = TextEdit::singleline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.68)).font(font(14.0))).font(font(14.0)).interactive(enabled);
-    field(ui, e, w)
+    let e = TextEdit::singleline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.58)).font(font(14.0))).font(font(14.0)).interactive(enabled);
+    field(ui, e.min_size(vec2(0.0, 36.0)), w)
 }
 pub fn area(ui: &mut Ui, id: &str, text: &mut String, hint: &str, rows: usize, enabled: bool) -> Response {
     let w = ui.available_width(); let c = th(ui.ctx()).mut_();
-    field(ui, TextEdit::multiline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.68))).font(font(14.0)).desired_rows(rows).interactive(enabled), w)
+    field(ui, TextEdit::multiline(text).id(Id::unique(("rc-inp", id))).hint_text(RichText::new(hint).color(alpha(c, 0.58))).font(font(14.0)).desired_rows(rows).min_size(vec2(0.0, 18.0 + 20.0 * rows as f32)).interactive(enabled), w)
 }
 /// The id of [`inp`] / [`area`], for focus and selection.
 pub fn inp_id(id: &str) -> Id { Id::unique(("rc-inp", id)) }
@@ -277,7 +277,7 @@ pub fn seg<V: PartialEq + Clone>(ui: &mut Ui, cur: &mut V, opts: &[(V, String, S
 pub fn code_box(ui: &mut Ui, s: &str, size: f32, wrap: bool) {
     let t = th(ui.ctx()); let w = ui.available_width();
     Frame::new().fill(t.field).corner_radius(10).inner_margin(Margin::symmetric(11, 9)).show(ui, |ui| { ui.set_width(w - 22.0);
-        let one = |ui: &mut Ui| { let mut j = text::LayoutJob::default(); j.wrap.max_width = if wrap { w - 22.0 } else { f32::INFINITY }; j.append(s.trim_end(), 0.0, TextFormat { font_id: mono(size), color: t.mut_(), line_height: Some((size * 1.5).round()), ..Default::default() }); ui.label(j); };
+        let one = |ui: &mut Ui| { let mut j = text::LayoutJob::default(); j.wrap.max_width = if wrap { w - 22.0 } else { f32::INFINITY }; j.append(s.trim_end(), 0.0, TextFormat { font_id: mono(size), color: t.mut_(), line_height: Some((size * 1.5).round()), ..Default::default() }); ui.add(if wrap { Label::new(j) } else { Label::new(j).extend() }); };
         if wrap { one(ui); } else { ScrollArea::horizontal().id_salt("code").show(ui, |ui| one(ui)); } });
 }
 /// One button inside the content.
