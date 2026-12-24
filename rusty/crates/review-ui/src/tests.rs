@@ -165,6 +165,8 @@ fn sign_in() {
     // a sync would upload the text untracked: it stops and explains
     w.ol().sync(); w.until("waiting", |w| w.dialog() == "waiting"); assert!(!w.bridge(MAIN).contains("Neu ")); w.ol().s.dlgs.clear();
     w.ol().s.go(|f| flows::sign_in(f).map(drop)); w.sent(); assert!(w.mine("i").contains(&"Neu ".into())); assert_eq!(w.logins.load(Ordering::SeqCst), 1); assert!(w.toasts().contains(&"Signed in to Overleaf as me@example.org"), "{:?}", w.toasts());
+    // the same from Settings, outside of the project
+    w.idle(); w.sv.sign_out(); w.fake.with(|s| s.signed_in = false); w.insert("Die Messung", "Drei "); w.until("tried", |w| w.s().err.is_some()); w.idle(); w.sv.sign_in().unwrap(); w.ol().account_changed(); w.sent(); w.until("loaded", |w| w.s().live == Live::Ok); assert!(w.mine("i").iter().any(|i| i.contains("Drei ")), "{:?}", w.mine("i"));
     // back to Edit while offline: the user decides
     w.fake.with(|s| s.down = true); w.insert("Die Messung", "Zwei "); w.until("tried", |w| w.s().err.is_some()); w.ol().set_review(false); w.answer(false); w.idle(); assert!(w.s().review && w.ol().waiting() == 1); w.ol().set_review(false); w.answer(true); w.until("edit", |w| !w.s().review); assert_eq!(w.ol().waiting(), 0); assert!(w.text(MAIN).contains("Zwei "));
 }
@@ -255,4 +257,23 @@ fn windows() {
     w.insert("which is", "More "); w.ol().start_close(); until(&mut h, "close", |h| has(h, "Sync & close")); shot(&mut h, "overleaf-close-dialog.png"); click(&mut h, "Cancel"); until(&mut h, "stays", |h| h.state().acts.contains(&OlAction::MayClose(false)));
     h.state_mut().sv.token.clear(); h.run_steps(15); click(&mut h, "Overleaf"); until(&mut h, "token", |h| has(h, "Overleaf Git token")); h.run_steps(10); typ(&mut h, "olp_SECRETtoken1234567890"); shot(&mut h, "overleaf-token-dialog.png"); click(&mut h, "Save"); until(&mut h, "saved", |h| h.state().toasts().contains(&"Overleaf token saved")); quiet(&mut h); let w = h.state_mut(); w.until("up", |w| w.bridge(MAIN).contains("More ")); w.idle(); assert!(w.sv.token.saved());
     let r = w.root.join("remotes"); let _ = std::fs::rename(&r, w.root.join("away")); w.ol().sync(); until(&mut h, "error", |h| has(h, "Overleaf sync did not work")); shot(&mut h, "overleaf-error-dialog.png"); click(&mut h, "Close");
+}
+/// "Get from Overleaf": bad link, no token, download; a project that is already there is not touched.
+#[test]
+fn clone_dialog() {
+    use rc_dialogs::DlgResult; struct D { d: Option<CloneDlg>, w: World, r: Option<PathBuf> } let w = World::new(); w.sv.token.clear(); let mut first = true;
+    let mut h: Harness<'static, D> = Harness::builder().with_size([1000.0, 700.0]).with_max_steps(600).wgpu().build_ui_state(move |ui: &mut Ui, s: &mut D| {
+        let c = ui.ctx().clone(); if first { first = false; rc_ui::install(&c); rc_ui::set_theme(&c, rc_ui::Theme::by_name("slate", "cortex")); s.w.set.root = s.w.root.to_string_lossy().into(); s.d = Some(CloneDlg::new(&c, s.w.sv.clone(), &s.w.set)); c.request_repaint(); return; }
+        ui.painter().rect_filled(c.content_rect(), 0, rc_ui::th(&c).bg); if let Some(d) = &mut s.d && let DlgResult::Ok(p) = d.ui(&c, &mut s.w.set) { s.r = Some(p); s.d = None; }
+    }, D { d: None, w, r: None });
+    let wait = |h: &mut Harness<'static, D>, what: &str, ok: &dyn Fn(&Harness<'static, D>) -> bool| { for _ in 0..1500 { h.step(); if ok(h) { h.run_steps(12); return; } std::thread::sleep(Duration::from_millis(10)); } panic!("timed out: {what}"); };
+    let has = |h: &Harness<'static, D>, l: &str| h.query_all_by_label(l).next().is_some(); let snap = |h: &mut Harness<'static, D>, n: &str| h.render().unwrap().save(rc_ui::testing::shot_dir().join(n)).unwrap();
+    let press = |h: &mut Harness<'static, D>, k| { h.key_press(k); h.run_steps(3); };
+    wait(&mut h, "dialog", &|h| has(h, "Sync a project with Overleaf")); h.event(Event::Text("nothing".into())); h.run_steps(3); press(&mut h, Key::Enter); assert!(!h.state().d.as_ref().unwrap().busy()); snap(&mut h, "overleaf-clone-bad.png");
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A); h.event(Event::Text(format!("https://www.overleaf.com/project/{P}"))); h.run_steps(5); snap(&mut h, "overleaf-clone.png"); press(&mut h, Key::Enter);
+    wait(&mut h, "token", &|h| has(h, "Overleaf Git token")); h.event(Event::Text("olp_SECRETtoken1234567890".into())); h.run_steps(3); press(&mut h, Key::Enter); wait(&mut h, "downloaded", &|h| h.state().r.is_some());
+    let r = h.state().r.clone().unwrap(); assert_eq!(r, h.state().w.root.join(format!("Overleaf-{}", &P[18..]))); assert!(r.join("main.tex").exists() && r.join(".git/cortex-sync.json").exists()); assert!(!h.state().w.log.lock().join("\n").contains("SECRET"));
+    // once more to the same folder
+    std::fs::write(r.join("mine.txt"), "mine").unwrap(); let (c, s) = (h.ctx.clone(), h.state_mut()); s.d = Some(CloneDlg::new(&c, s.w.sv.clone(), &s.w.set)); s.r = None; h.run_steps(12);
+    h.event(Event::Text(P.into())); h.run_steps(5); press(&mut h, Key::Enter); wait(&mut h, "refused", &|h| has(h, "Overleaf sync did not work")); snap(&mut h, "overleaf-clone-exists.png"); assert!(h.state().r.is_none()); assert_eq!(std::fs::read_to_string(r.join("mine.txt")).unwrap(), "mine");
 }

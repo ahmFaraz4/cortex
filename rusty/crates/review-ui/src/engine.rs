@@ -89,6 +89,8 @@ impl Overleaf {
     pub fn sync(&mut self) { flows::sync_click(&mut self.s); }
     /// Look at the folder again (e.g. after a file operation).
     pub fn refresh_status(&mut self) { flows::status(&mut self.s); }
+    /// After signing in or out, or a new token, outside of this project (Settings): sends what waited for it, loads comments and changes again.
+    pub fn account_changed(&mut self) { let s = &mut self.s; if s.err == Some(rc_overleaf::Fail::NotSignedIn) { s.err = None; s.send_soon(); } flows::refresh(s, true); flows::status(s); }
     /// Asks for `MayClose`. Saves, sends waiting suggestions and lets the user decide about what is not on Overleaf yet.
     pub fn start_close(&mut self) { self.s.go(flows::close); }
     pub fn set_review(&mut self, on: bool) { flows::set_mode(&mut self.s, on); }

@@ -75,6 +75,8 @@ impl CloneDlg {
         let p = if s.last_loc.is_empty() { s.root.clone() } else { s.last_loc.clone() };
         CloneDlg { sv, link: String::new(), name: String::new(), touched: false, parent: paths::norm(&paths::expand(&p)), msg: String::new(), bad: false, busy: false, jobs, sub: None, no_git: false }
     }
+    /// A download is running; closing the dialog now would lose its result.
+    pub fn busy(&self) -> bool { self.busy }
     fn fail(&mut self, e: Error) { self.busy = false; self.msg.clear(); self.sub = Some(Sub::Error(ErrorDlg::new(e, true))); }
     fn go(&mut self) {
         let id = match parse_ref(&self.link) { Ok(id) => id, Err(e) => { self.msg = e.message; self.bad = true; return; } }; if self.busy { return; }
