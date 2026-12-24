@@ -131,3 +131,47 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: installed-app, path: rusty/out, retention-days: 30}
+  # black-box comparison with the Electron app built from the unchanged commit of version 2.0.3, on one and the same machine
+  bench:
+    needs: [build, tex]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.bench || contains(github.event.head_commit.message, '[bench') }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: 268d035e2bda6f75c3f8d72c5c7e6bb16e7b527e, path: old}
+      - uses: actions/cache@v4
+        id: old
+        with: {path: old/dist/win-unpacked, key: old-cortex-268d035}
+      - uses: actions/setup-node@v4
+        if: steps.old.outputs.cache-hit != 'true'
+        with: {node-version: 22}
+      - name: Build Cortex 2.0.3 (Electron)
+        if: steps.old.outputs.cache-hit != 'true'
+        working-directory: old
+        env: {CSC_IDENTITY_AUTO_DISCOVERY: 'false'}
+        run: npm ci; npm run vendor; npx electron-builder --win dir --publish never
+      - uses: actions/cache/restore@v4
+        with: {path: 'C:\texlive', key: "texlive-${{ hashFiles('rusty/tools/setup-texlive.ps1') }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ needs.build.outputs.standin == 'true' && 'standin-not-the-app' || 'rustyCortex-windows' }}", path: rusty/dist}
+      - run: ./tools/setup-texlive.ps1
+      - name: Compare
+        env: {MSG: '${{ github.event.head_commit.message }}'}
+        run: |
+          pip install -q pillow; Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
+          Expand-Archive (Get-ChildItem dist/*-portable.zip)[0].FullName dist/portable
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+          $a = @('--yes', '--shots', '--out', 'out', '--old', (Resolve-Path ../old/dist/win-unpacked/Cortex.exe).Path, '--new', (Resolve-Path dist/portable/rustyCortex/rustycortex.exe).Path)
+          if ('${{ needs.build.outputs.standin }}' -eq 'true') { $a += '--app', 'old' }
+          if ("$env:MSG" -match '\[bench:quick\]') { $a += '--runs', '1', '--quick', '--keys', '24' } else { $a += '--runs', '5' }
+          & dist/rusty-bench.exe @a; $code = $LASTEXITCODE
+          Get-ChildItem out -Filter *.bmp | ForEach-Object { python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-4]+'.png')" $_.FullName; Remove-Item $_.FullName }
+          exit $code
+      - name: Pictures and raw data in the log
+        if: always()
+        run: python tools/show.py --width 1000 @((Get-ChildItem out -File | Where-Object Extension -in '.png', '.json').FullName)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: benchmark, path: rusty/out, retention-days: 30}

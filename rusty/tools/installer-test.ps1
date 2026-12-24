@@ -30,6 +30,8 @@ function Run($file, $a) { $t = [Diagnostics.Stopwatch]::StartNew(); $p = Start-P
 function MainWindow($sec) { for ($i = 0; $i -lt $sec * 5; $i++) { $p = Get-Process rustycortex -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; if ($p) { return $p }; Start-Sleep -Milliseconds 200 }; $null }
 function LinkId($l) { $sh = New-Object -ComObject Shell.Application; $sh.NameSpace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).ExtendedProperty('System.AppUserModel.ID') }
 
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1      # only the app on the screenshots
+
 # --- first installation
 $r = Run $Setup '/S'; Check 'silent installation' ($r.Code -eq 0) "exit $($r.Code), $($r.Sec) s"
 foreach ($f in 'rustycortex.exe', 'pdfium.dll', 'LICENSES.txt', 'Uninstall.exe') { Check "installed $f" (Test-Path "$inst\$f") }
@@ -80,3 +82,5 @@ Check 'Cortex: files, shortcuts, registry, file types unchanged' ((OldState) -eq
 Stop-Process -Id $oldProc.Id -Force; Remove-Item $oldKey
 $script:lines | Set-Content "$Out\installer-test.txt"
 Write-Output "$($script:bad) failed"; if ($script:bad) { exit 1 }
+
+exit 0
