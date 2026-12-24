@@ -33,6 +33,7 @@ tlpdbopt_install_srcfiles 0
     } catch { Write-Output "mirror $mirror failed: $_" }
   }
 }
-& "$bin\pdflatex.exe" --version | Select-Object -First 1; & "$bin\biber.exe" --version;  "$bin\biber.exe" --version; if (-not (Test-Path "$bin\synctex.exe")) { throw "synctex is missing" }; & "$bin\kpsewhich.exe" mylatexformat.ltx siunitx.sty biblatex.sty
+if (-not (Test-Path "$bin\synctex.exe")) { throw 'synctex is missing' }
+& "$bin\pdflatex.exe" --version | Select-Object -First 1; & "$bin\biber.exe" --version; & "$bin\kpsewhich.exe" mylatexformat.ltx siunitx.sty biblatex.sty
 if ($LASTEXITCODE) { throw 'TeX Live is incomplete' }
 if ($env:GITHUB_PATH) { $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH }
