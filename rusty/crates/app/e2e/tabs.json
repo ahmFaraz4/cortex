@@ -1,0 +1,17 @@
+{"projects": ["pendulum"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/cur": "main.tex"}}, {"wait_idle": true, "timeout": 60},
+ {"note": "opening order, pinned bibliography"},
+ {"click": "row:chapters/theory.tex"}, {"wait_for": {"/p/cur": "chapters/theory.tex"}}, {"click": "row:preamble.tex"}, {"wait_for": {"/p/open": ["main.tex", "chapters/theory.tex", "preamble.tex"]}}, {"click": "tab:bib"}, {"wait_for": {"/p/cur": "references.bib"}}, {"wait": 300}, {"shot": "bib"},
+ {"note": "the overview: groups, first press = tab used before, Shift goes back, Esc cancels"},
+ {"click": "tab:main.tex"}, {"wait": 500}, {"click": "tab:chapters/theory.tex"}, {"wait_for": {"/p/cur": "chapters/theory.tex"}}, {"wait": 500},
+ {"hold": "Ctrl"}, {"key": "Ctrl+Tab"}, {"wait_for": {"/switcher": "main.tex"}}, {"wait": 300}, {"shot": "overview"}, {"text": "EDITOR TABS · PENDULUM"}, {"release": "Ctrl"}, {"wait_for": {"/p/cur": "main.tex", "/switcher": null}}, {"wait": 500},
+ {"hold": "Ctrl"}, {"key": "Ctrl+Tab"}, {"wait_for": {"/switcher": "theory.tex"}}, {"key": "Ctrl+Tab"}, {"wait_for": {"/switcher": {"not": "theory"}}}, {"key": "Escape"}, {"wait_for": {"/switcher": null}}, {"release": "Ctrl"}, {"assert": {"/p/cur": "main.tex"}},
+ {"note": "colour of a tab from its menu"},
+ {"click": "tab:preamble.tex", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"text": "Reveal in file tree"}, {"click": "text:Change color"}, {"wait": 350}, {"shot": "colours"}, {"click": "text:Purple"}, {"wait_for": {"/menu": false}}, {"file": {"path": "home/RustyCortex/settings.json", "has": "#a371f7"}, "timeout": 5},
+ {"note": "closing the active tab shows the last one; Close others keeps text typed just before"},
+ {"click": "tab:chapters/theory.tex"}, {"wait_for": {"/p/cur": "chapters/theory.tex"}}, {"key": "Ctrl+Home"}, {"type": "% kept"}, {"click": "tab:main.tex", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"click": "text:Close others"}, {"wait_for": {"/p/open": ["main.tex"], "/p/cur": "main.tex"}}, {"file": {"path": "pendulum/chapters/theory.tex", "has": "% kept"}, "timeout": 5},
+ {"note": "no file open: an empty, disabled editor"},
+ {"click": "close:main.tex"}, {"wait_for": {"/p/cur": null, "/p/open": []}}, {"wait": 250}, {"shot": "empty"}, {"text": "—"}, {"type": "x"}, {"wait": 300}, {"assert": {"/p/dirty": false}},
+ {"note": "images are shown, not edited"},
+ {"click": "row:figures"}, {"wait": 400}, {"click": "row:figures/setup.png"}, {"wait_for": {"/p/cur": "figures/setup.png"}}, {"wait": 500}, {"no_text": "Show in PDF"}, {"shot": "image"}
+]}

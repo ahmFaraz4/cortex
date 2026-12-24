@@ -1,0 +1,11 @@
+{"projects": [], "needs": ["pdflatex"], "files": {"bad/main.tex": "\\documentclass{article}\n\\begin{document}\nGood text.\nHere is \\quatschbefehl in the text.\n\\end{document}\n"}, "settings": {"auto": false}, "steps": [
+ {"open": "bad"}, {"wait_for": {"/p/dot": "Err"}, "timeout": 60}, {"wait_idle": true}, {"wait": 300},
+ {"note": "the message appears after 2 s on the red line, not before"},
+ {"move": "text:Here is"}, {"wait": 1200}, {"no_text": "Undefined control sequence"}, {"wait": 1300}, {"shot": "message"}, {"text": "Undefined control sequence"},
+ {"note": "gone on a good line and nothing there"},
+ {"move": "text:Good text"}, {"wait": 700}, {"no_text": "Undefined control sequence"}, {"wait": 2000}, {"no_text": "Undefined control sequence"},
+ {"note": "a click closes it"},
+ {"move": "text:Here is"}, {"wait": 2500}, {"text": "Undefined control sequence"}, {"click": "text:Here is \\quatschbefehl in"}, {"wait": 400}, {"no_text": "Undefined control sequence"},
+ {"note": "log panel: click goes to the line"},
+ {"key": "Ctrl+Home"}, {"key": "Ctrl+L"}, {"wait_for": {"/p/log": true}}, {"wait": 400}, {"click": "issue:0"}, {"wait_for": {"/p/line": 4}}, {"click": "issue:0", "button": "right"}, {"wait_for": {"/menu": true}}, {"wait": 250}, {"click": "text:Copy message"}, {"clipboard": "(main.tex:4)"}, {"key": "Ctrl+L"}, {"wait_for": {"/p/log": false}}
+]}

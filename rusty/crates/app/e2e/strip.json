@@ -1,0 +1,13 @@
+{"projects": ["pendulum", "second"], "settings": {"auto": false}, "steps": [
+ {"open": "pendulum"}, {"wait_for": {"/p/name": "pendulum"}}, {"wait_idle": true, "timeout": 60}, {"open": "second"}, {"wait_for": {"/p/name": "second"}}, {"wait_idle": true, "timeout": 60},
+ {"note": "Ctrl+number, titles"},
+ {"assert": {"/tabs": ["pendulum", "second"]}}, {"key": "Ctrl+1"}, {"wait_for": {"/active": "pendulum", "/title": {"starts": "pendulum — "}}}, {"key": "Ctrl+9"}, {"wait_for": {"/active": "second"}},
+ {"note": "opening an open project again only switches"},
+ {"open": "pendulum"}, {"wait_for": {"/active": "pendulum"}}, {"assert": {"/tabs": ["pendulum", "second"]}},
+ {"note": "order by dragging"},
+ {"drag": {"from": "ptab:second", "to": "ptab:pendulum"}}, {"wait_for": {"/tabs": ["second", "pendulum"], "/active": "pendulum"}}, {"file": {"path": "home/RustyCortex/settings.json", "has": "activeTab"}, "timeout": 5},
+ {"note": "switcher between projects, Home among them"},
+ {"key": "Ctrl+Shift+H"}, {"wait_for": {"/home": true}}, {"wait": 300}, {"click": "ptab:second"}, {"wait_for": {"/home": false, "/active": "second"}}, {"wait": 400}, {"hold": "Ctrl"}, {"key": "Ctrl+Shift+Tab"}, {"wait_for": {"/switcher": {"has": ""}}}, {"wait": 300}, {"shot": "projects"}, {"text": "Shift+Tab: next · release Ctrl to open"}, {"key": "Escape"}, {"release": "Ctrl"}, {"wait_for": {"/switcher": null}}, {"assert": {"/active": "second"}},
+ {"note": "Ctrl+W, middle click; the last one leads to Home"},
+ {"key": "Ctrl+W"}, {"wait_for": {"/tabs": ["pendulum"], "/active": "pendulum"}}, {"wait": 300}, {"click": "ptab:pendulum", "button": "middle"}, {"wait_for": {"/tabs": [], "/home": true}}, {"wait": 300}, {"shot": "home"}, {"assert": {"/lost": 0}}
+]}
