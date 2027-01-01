@@ -32,7 +32,7 @@ const desktop = {
   }},
 };
 global.cmds = [];
-const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(APP + '/uitheme.js', 'utf8') + '</script>').replace('<script src="review.js"></script>', () => '<script>' + fs.readFileSync(APP + '/review.js', 'utf8') + '</script>').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
+const html = fs.readFileSync('' + APP + '/index.html', 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(APP + '/uitheme.js', 'utf8') + '</script>').replace('<script src="review.js"></script>', () => '<script>' + fs.readFileSync(APP + '/review.js', 'utf8') + '</script>').replace(/<script src="(cards|dictload)\.js"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(APP + '/' + f + '.js', 'utf8') + '</script>').replace(/<script src=[^>]*><\/script>/g, '').replace('boot();\n}', 'boot(); window.__ev = s => eval(s);\n}');
 const dom = new JSDOM(html, {runScripts:'dangerously', pretendToBeVisual:true, url:'https://example.test/', beforeParse(w){
   w.claude = {use:async n => n === 'desktop' ? desktop : null};
   w.fetch = async u => { const f = '' + APP + '/' + u; return {ok:fs.existsSync(f), text:async () => fs.readFileSync(f, 'utf8')}; };
@@ -197,7 +197,7 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
     ok('texts of others are shown as text, never as HTML', !$('#rvList img') && $('#rvList').textContent.includes('<img src=x> why?'));
     ta.setSelectionRange(0, 0); ta.value = 'XY' + ta.value; ta.setSelectionRange(2, 2); ta.dispatchEvent(new w.Event('input')); await sleep(80); ok('markers follow the typing', txt(0) === 'two' && txt(1) === 'four');
     $('#rvS').value = 'resolved'; $('#rvS').dispatchEvent(new w.Event('change')); ok('filter: resolved', !$('#rvList .rvc')); $('#rvS').value = 'open'; $('#rvS').dispatchEvent(new w.Event('change'));
-    const p = w.__ev(`rvResolve(rvFind('c:${T1}'), true)`); ok('resolve shows at once', w.__ev(`RV.data.threads['${T1}'].resolved`) === true); await p; ok('refused → taken back', w.__ev(`RV.data.threads['${T1}'].resolved`) === false && /Not resolved/.test($('#toast').textContent));
+    const p = w.__ev(`rvResolve(rvFind('c:${T1}'), true)`); ok('resolve shows at once', w.__ev(`RV.data.threads['${T1}'].resolved`) === true); await p; ok('refused → taken back', w.__ev(`RV.data.threads['${T1}'].resolved`) === false && /Not resolved/.test(($('.cards')?.textContent || '')));
     await w.__ev(`rvAccept([rvFind('t:${C1}')])`); ok('accept sends the change id', calls.some(c => c[0] === 'accept' && c[1] === 1));
     desktop.overleaf.review = async () => ({state:'notsignedin'}); await until(() => !w.__ev('RV.busy')); await w.__ev('rvRefresh(true)'); ok('not signed in: saved copy stays, actions off', w.document.querySelectorAll('#rvList .rvc').length > 0 && [...w.document.querySelectorAll('#rvList [data-a=resolve]')].every(b => b.disabled) && /Not signed in/.test($('#rvInfo').textContent));
     ok('saved copy on disk', JSON.parse(fs.readFileSync(R + '/.cortex-review.json', 'utf8')).v === 1);
@@ -255,7 +255,7 @@ const until = async (f, t = 30000) => { const t0 = Date.now(); while (!f()) { if
     const sw = w.__ev('rvlSetMode("edit")'); await until(() => !!w.document.querySelector('#cO'), 5000); ok('leaving Review with unsent edits asks', /not on Overleaf yet/.test(w.document.querySelector('.dlg h2')?.textContent || ''));
     w.document.querySelector('#cO').click(); await sw;
     ok('…and they become normal edits in Edit mode', mode() === 'edit' && !w.__ev('Object.keys(RVL.files).length') && !items().length);
-    ok('Add comment without selection explains what to do', (w.__ev('ta.setSelectionRange(3, 3)'), $('#rvAdd').click(), /Select the text/.test($('#toast').textContent)));
+    ok('Add comment without selection explains what to do', (w.__ev('ta.setSelectionRange(3, 3)'), $('#rvAdd').click(), /Select the text/.test(($('.cards')?.textContent || ''))));
     ta.setSelectionRange(ta.value.indexOf('Messung'), ta.value.indexOf('Messung') + 7); $('#rvAdd').click(); await sleep(50);
     ok('Add comment with a selection opens the comment box', !!w.document.querySelector('#rvList [data-k=new]'));
     w.__ev('RV.compose = null; rvDraw()');

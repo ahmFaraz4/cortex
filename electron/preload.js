@@ -80,7 +80,7 @@ const desktop = {
     // Overleaf web sign-in (comments and tracked changes); cookies stay in the main process partition
     webState:() => call('ol:webState'), webLogin:() => call('ol:webLogin'), webLogout:() => call('ol:webLogout'),
     // comments and tracked changes (Review)
-    review:d => call('ol:review', d), thread:(d, o) => call('ol:thread', d, o), accept:(d, doc, ids) => call('ol:accept', d, doc, ids), reject:(d, doc, ids) => call('ol:reject', d, doc, ids), comment:(d, o) => call('ol:comment', d, o), track:(d, o) => call('ol:track', d, o)
+    review:d => call('ol:review', d), watch:d => call('ol:watch', d), projectName:r => call('ol:projectName', r), thread:(d, o) => call('ol:thread', d, o), accept:(d, doc, ids) => call('ol:accept', d, doc, ids), reject:(d, doc, ids) => call('ol:reject', d, doc, ids), comment:(d, o) => call('ol:comment', d, o), track:(d, o) => call('ol:track', d, o)
   },
   updates:{check:() => call('upd:check'), download:() => call('upd:download'), install:() => call('upd:install'), state:() => call('upd:state'), on:f => { ipcRenderer.on('upd:event', (e, s) => f(s)); }}
 };

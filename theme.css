@@ -31,8 +31,8 @@ svg{flex:none}
 .btn:hover{background:color-mix(in srgb,var(--raise) 88%,var(--ink))}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
-.btn.pri{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15),0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
-.btn.pri:hover{filter:brightness(1.1)}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:600;box-shadow:var(--sh1)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 90%,var(--ink))}
 .btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
 .btn.ghost:hover{background:var(--hov)}
 .btn.danger{color:var(--err)}
@@ -104,4 +104,19 @@ input[type=range]{accent-color:var(--acc)}
 /* Daylight: Apple-style light with a violet accent */
 :root[data-ui=daylight]{color-scheme:light;--acc:#8b5cf6;--accink:#fff;--acc2:#ec4899;--sel:rgba(139,92,246,.13);
 --sh2:0 10px 30px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);--sh3:0 24px 70px rgba(0,0,0,.18),0 6px 18px rgba(0,0,0,.08)}
-:root{--glow:0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 6px 22px color-mix(in srgb,var(--acc) 24%,transparent)}
+:root{--glow:0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+/* messages: cards at the bottom right (cards.js). Calm surface, the kind shows in the icon only */
+.cards{position:fixed;right:16px;bottom:38px;z-index:200;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;user-select:none}
+.card{--k:var(--acc);flex:none;margin-top:8px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--raise);box-shadow:var(--sh2);color:var(--ink);font-size:12.5px;line-height:1.45;pointer-events:auto;overflow:hidden;animation:cardIn .28s var(--ease)}
+.card.ok{--k:var(--ok)}.card.warn{--k:var(--warn)}.card.err{--k:var(--err)}
+.cin{display:flex;align-items:flex-start;gap:10px;padding:10px 8px 11px 12px}
+.cin>.ic{width:17px;height:17px;margin-top:1px;color:var(--k)}
+.ctx{flex:1;min-width:0;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}
+.cti{display:block;font-weight:600}
+.cti+.cms{color:var(--mut);margin-top:1px}
+.cgo{display:inline-block;margin-top:5px;color:var(--acc);font-weight:600}
+.card.act{cursor:pointer}.card.act:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line2))}.card.act:hover .cgo{text-decoration:underline}
+.cx{border:0;background:transparent;color:var(--mut);border-radius:6px;width:22px;height:22px;flex:none;display:grid;place-items:center;padding:0}
+.cx:hover{background:var(--hov);color:var(--ink)}.cx .ic{width:13px;height:13px}
+.card.out{height:0!important;margin-top:0;opacity:0;transform:translateX(24px);border-width:0;pointer-events:none;transition:height .22s var(--ease),margin .22s var(--ease),opacity .15s,transform .22s var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}

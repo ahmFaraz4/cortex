@@ -53,13 +53,15 @@ Kollegen arbeiten in Overleaf, du in Cortex – am selben Projekt. Cortex nutzt 
 1. [Git für Windows](https://git-scm.com/download/win) installieren (falls noch nicht vorhanden).
 2. In Overleaf: **Account settings → Git integration → Generate token**. Den Token in Cortex unter **Einstellungen → Overleaf → Enter token…** einfügen.
 
-**Projekt holen:** Projekte → Import… → **„Overleaf project, kept in sync“** → Projektlink aus dem Browser einfügen (`https://www.overleaf.com/project/…`), Ordner wählen, „Download project“.
+**Projekt holen:** Projekte → Import… → **„Overleaf project, kept in sync“** → Projektlink aus dem Browser einfügen (`https://www.overleaf.com/project/…`), Speicherort wählen, „Download project“. Der Ordner heißt wie das Projekt auf Overleaf (dafür ist die Overleaf-Anmeldung nötig) oder so, wie du ihn im Namensfeld nennst.
 
 **Arbeiten:** ganz normal offline. Der Knopf **Overleaf** in der Werkzeugleiste (Zahl = geänderte Dateien) synchronisiert: Cortex speichert alle Dateien, lädt die Änderungen der Kollegen herunter, führt sie mit deinen zusammen und lädt das Ergebnis hoch. Nur in diesem Moment geht Cortex online.
 
 **Wenn ihr dieselbe Stelle geändert habt:** Es wird nichts überschrieben. Ein Dialog zeigt die betroffenen Dateien; pro Datei „Keep mine“, „Take Overleaf’s“, „Compare“ oder „Edit myself“ (die Stellen sind mit `<<<<<<<` / `=======` / `>>>>>>>` markiert, danach „Mark as resolved“). Bei Bildern kann man beide behalten (`bild.overleaf.png`). „Abort sync“ stellt deinen Stand exakt wieder her; „Later“ schließt den Dialog (bis zur Entscheidung wird nicht kompiliert).
 
-**Kommentare und Änderungen (Review):** Der Editor zeigt die Overleaf-Kommentare **gelb**, eingefügten Text **grün unterstrichen** und gelöschten Text **rot durchgestrichen** (eine rote Marke an der Stelle, der gelöschte Text steht hinter dem Zeilenende – er gehört ja nicht mehr zur Datei). Der Knopf **Comments** (Strg+Umschalt+R) öffnet das Review-Panel: antworten, erledigen, wieder öffnen, löschen, Änderungen annehmen oder ablehnen, als CSV exportieren. Neuer Kommentar: Text markieren und im Panel auf **Add comment** klicken (oder Rechtsklick auf die Markierung, oder Strg+Umschalt+M). Nötig ist die einmalige Anmeldung unter **Einstellungen → Overleaf account**; ohne Internet bleibt der letzte Stand lesbar.
+**Kommentare und Änderungen (Review):** Der Editor zeigt die Overleaf-Kommentare **gelb**, eingefügten Text **grün unterstrichen** und gelöschten Text **rot durchgestrichen** (direkt an seiner Stelle in der Zeile; er wird nur angezeigt und gehört nicht mehr zur Datei). Der Knopf **Comments** (Strg+Umschalt+R) öffnet das Review-Panel: antworten, erledigen, wieder öffnen, löschen, Änderungen annehmen oder ablehnen, als CSV exportieren. Neuer Kommentar: Text markieren und im Panel auf **Add comment** klicken (oder Rechtsklick auf die Markierung, oder Strg+Umschalt+M). Ein Klick auf einen markierten Kommentar zeigt ihn im offenen Panel. Nötig ist die einmalige Anmeldung unter **Einstellungen → Overleaf account**; ohne Internet bleibt der letzte Stand lesbar.
+
+**Neue Kommentare:** Solange Cortex im Vordergrund ist, schaut es alle 2 Minuten nach (nach einem neuen Kommentar 5 Minuten lang jede Minute) und zeigt neue Kommentare und Antworten der Kollegen als Karte unten rechts; ein Klick öffnet den Kommentar im Panel. Der Text wird dabei weder geändert noch abgeglichen.
 
 **Edit / Review:** Der Schalter in der Werkzeugleiste (bei Overleaf-Projekten) bestimmt, wie deine Änderungen ankommen – wie „Editing“ und „Reviewing“ in Overleaf.
 - **Edit** (Standard): deine Änderungen sind normale Änderungen und kommen mit dem nächsten Abgleich (Knopf **Overleaf**) hoch.
@@ -105,6 +107,8 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `index.html` | Editor eines Projekts (HTML + CSS + JS, ohne Build-Schritt) |
 | `viewer.js` | PDF-Viewer (pdf.js PDFViewer, Text, Links, Suche, flackerfreies Neuladen) |
 | `pdfwin.html` | PDF im eigenen Fenster |
+| `cards.js` | Meldungen als Karten unten rechts, ein Stapel für das ganze Fenster |
+| `dictload.js` | Lädt die Wörterbücher einmal pro Fenster für alle Projekt-Tabs |
 | `theme.css`, `uitheme.js` | UI-Stile und Editor-Farbschemata |
 | `electron/main.js` | Hauptprozess: Fenster, Dateizugriff, Prozesse (pdflatex …), Menüs, Terminal |
 | `electron/overleaf.js` | Overleaf-Sync (Git-Bridge): Klonen, Abgleich, Konflikte, Token-Speicher – ohne Electron testbar |
@@ -122,6 +126,7 @@ npm run artifact     # Variante für das Claude-Artifact bauen (dist-artifact\in
 | `tests/overleaf.test.js` | Overleaf-Sync: lokales Bare-Repo spielt Overleaf, ein zweiter Klon den Kollegen (Konflikte, Abbruch, Offline, Push-Rennen, Token) |
 | `tests/overleaf-web.test.js`, `tests/review.test.js` | Overleaf-Review gegen einen nachgestellten Overleaf-Server (`tests/fake-overleaf.js`), Stellensuche, Diff und Abgleich |
 | `tests/e2e-review.js` | Review-Modus in der echten App (Electron, z. B. unter `xvfb-run`) gegen `tests/fake-overleaf.js` und ein lokales Bare-Repo; nicht Teil von `npm test` |
+| `tests/e2e-news.js`, `tests/e2e-pdfjump.js` | In der echten App: Karten, neue Overleaf-Kommentare, gelöschter Text in der Zeile, Schließen, Strg+Tab im Terminal; Doppelklick im PDF (auch mit Umlauten im Pfad) |
 | `tests/e2e-save.js` | Speichern in der echten App: gleichzeitiges Speichern beim Tippen und ein fremdes Programm, das die Datei kurz leert, dürfen keinen Text kosten |
 | `tests/e2e-extern.js` | Änderungen durch Claude Code oder andere Programme: sofort sichtbar, markiert bis zum Klick, nie in der Datei |
 | `tests/e2e-hover.js` | Fehlermeldung nach 2 s Hover auf einer rot markierten Zeile (braucht TeX) |

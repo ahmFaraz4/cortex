@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cortex Home</title>
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <link href="theme.css" rel="stylesheet">
 <script src="uitheme.js"></script>
 <script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
@@ -16,8 +17,8 @@
 #ptabs{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;padding:3px 2px;min-width:0}
 #ptabs::-webkit-scrollbar{display:none}
 .pt.new{animation:popIn .3s var(--spring)}
-.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
-.pt:hover{background:var(--hov);color:var(--ink);transform:translateY(-1px)}
+.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s}
+.pt:hover{background:var(--hov);color:var(--ink)}
 .pt.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh1),0 0 0 1px var(--line2)}
 .pt.sel{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .pt .nm{overflow:hidden;text-overflow:ellipsis}
@@ -27,8 +28,7 @@
 .pt:hover .x,.pt.on .x{opacity:1}
 .pt .x:hover{background:var(--hov);color:var(--ink)}
 .pt.dragover{box-shadow:inset 3px 0 0 var(--acc)}
-.ptplus{flex:none}.ptplus svg{transition:transform .35s var(--spring)}.ptplus:hover svg{transform:rotate(90deg)}
-.pthome{flex:none}
+.ptplus{flex:none}.pthome{flex:none}
 
 .homev{flex:1;display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
 .lead{background:var(--side);border-right:1px solid var(--line);padding:26px 18px 18px;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
@@ -40,14 +40,14 @@
 .acts{display:flex;flex-direction:column;gap:6px}
 .act{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:center;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:8px 10px;transition:background .15s,filter .15s,transform .12s}
 .act:hover{background:var(--hov)}.act:active{transform:scale(.98)}
-.act.pri{background:var(--acc);color:var(--accink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
-.act.pri:hover{filter:brightness(1.08)}
+.act.pri{background:var(--acc);color:var(--accink);box-shadow:var(--sh1)}
+.act.pri:hover{background:color-mix(in srgb,var(--acc) 90%,var(--ink))}
 .act .ai{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--raise);color:var(--acc);box-shadow:var(--sh1);grid-row:span 2}
-.act.pri .ai{background:rgba(255,255,255,.18);color:#fff;box-shadow:none}
+.act.pri .ai{background:color-mix(in srgb,var(--accink) 14%,transparent);color:var(--accink);box-shadow:none}
 .act b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act small{color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.act.pri small{color:rgba(255,255,255,.8)}
-.lab{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:0 10px}
+.act.pri small{color:color-mix(in srgb,var(--accink) 78%,var(--acc))}
+.lab{font-size:12px;font-weight:600;color:var(--mut);padding:0 10px}
 .tools{margin-top:auto;display:flex;flex-direction:column;gap:2px}
 .tool{display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:6px 10px;border-radius:8px;color:var(--mut);font-size:12.5px;text-align:left;transition:background .15s,color .15s}
 .tool:hover{background:var(--hov);color:var(--ink)}
@@ -104,7 +104,7 @@
 .foot button{border:0;background:transparent;color:var(--acc);padding:2px 0;font-weight:500}
 .foot button:hover{text-decoration:underline}
 
-/* copy dialog + toast */
+/* copy dialog */
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);animation:fadeIn .14s}
 .dlg{background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh3);padding:22px;width:min(440px,90vw);display:flex;flex-direction:column;gap:12px;animation:popIn .2s var(--spring)}
 .dlg h2{margin:0;font-size:17px;letter-spacing:-.01em}
@@ -122,7 +122,6 @@
 .dlg .rit:hover{background:var(--hov);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
 .dlg .rit .ic{width:15px;height:15px;flex:none;color:var(--mut)}
 .dlg .rit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(560px,90vw);background:var(--ink);color:var(--panel);font-size:12.5px;padding:7px 14px;border-radius:9px;box-shadow:var(--sh2);z-index:60;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:slideUp .2s var(--ease)}
 @media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important}}
 </style>
 </head>
@@ -186,9 +185,9 @@ const tilde = p => { p = norm(p); return HOME && p.toLowerCase().startsWith(HOME
 const base = p => norm(p).split('/').filter(Boolean).pop() || p;
 const join = (...a) => a.filter(Boolean).join('/').replace(/\/+/g, '/');
 
-// ---- toast ----
-let tt = 0;
-function toast(t){ let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(tt); tt = setTimeout(() => el.remove(), 2800); }
+// ---- messages: cards at the bottom right, shown by the shell (cards.js) ----
+const toast = (m, o) => SH()?.toast(m, o);
+for (const kind of ['ok', 'warn', 'err']) toast[kind] = (m, o) => toast(m, {...o, kind});
 
 // ---- project facts (Overleaf link, built PDF) ----
 const INFO = new Map();
@@ -287,11 +286,11 @@ function openProject(p){ SH().openProject(abs(p)); }
 async function act(a, p){
   const i = p.i, dir = abs(p.path);
   if (a === 'dl') {
-    if (!i.pdf) return toast('No PDF built yet. Open the project and compile it first.');
-    try { const out = await D.dialog.saveCopy(i.pdf, {title:'Download PDF', name:p.name.replace(/[\\/:*?"<>|]+/g, '_') + '.pdf'}); if (out) toast('PDF saved: ' + base(out)); } catch(e) { toast('Could not save the PDF: ' + e.message); }
+    if (!i.pdf) return toast.warn('No PDF built yet. Open the project and compile it first.');
+    try { const out = await D.dialog.saveCopy(i.pdf, {title:'Download PDF', name:p.name.replace(/[\\/:*?"<>|]+/g, '_') + '.pdf'}); if (out) toast.ok('PDF saved: ' + base(out)); } catch(e) { toast.err('Could not save the PDF: ' + e.message); }
   }
-  else if (a === 'dir') D.shell.openPath(dir).catch(() => toast('Could not open the folder'));
-  else if (a === 'web') { if (i.ol) D.shell.openExternal('https://www.overleaf.com/project/' + i.ol).catch(() => {}); else toast('This project is not linked to Overleaf'); }
+  else if (a === 'dir') D.shell.openPath(dir).catch(() => toast.err('Could not open the folder'));
+  else if (a === 'web') { if (i.ol) D.shell.openExternal('https://www.overleaf.com/project/' + i.ol).catch(() => {}); else toast.warn('This project is not linked to Overleaf'); }
   else if (a === 'cp') copyDlg(p);
   else if (a === 'ar') {
     S.recent = recent().filter(r => !same(r.path, p.path));
@@ -315,9 +314,9 @@ $('#list').addEventListener('click', e => {
   const row = e.target.closest('.row[data-k]'); if (!row) return;
   const p = shown[+row.dataset.k]; if (!p) return;
   const btn = e.target.closest('button[data-a]');
-  if (btn) { if (btn.classList.contains('dis')) return toast(btn.dataset.tip); return act(btn.dataset.a, p); }
+  if (btn) { if (btn.classList.contains('dis')) return toast.warn(btn.dataset.tip); return act(btn.dataset.a, p); }
   if (!p.i.ok) return relocate(p.path);
-  if (showArch) return toast('Restore the project to open it again.');
+  if (showArch) return toast.warn('Restore the project to open it again.');
   openProject(p.path);
 });
 $('#list').addEventListener('keydown', e => {
@@ -373,7 +372,7 @@ async function copyDlg(p){
     try {
       await copyDir(dir, dst, st);
       S.recent = [{path:dst, name, t:Date.now()}, ...recent().filter(r => !same(r.path, dst))].slice(0, 30);
-      persist(); busy = false; o.remove(); toast(`Copied to ${tilde(dst)} (${st.n} files)`); draw();
+      persist(); busy = false; o.remove(); toast.ok(`Copied to ${tilde(dst)} (${st.n} files)`); draw();
     } catch(e) {
       busy = false; go.disabled = cancel.disabled = inp.disabled = false; go.textContent = 'Copy'; err.textContent = 'Copy failed: ' + (e.message || e);
     }
@@ -448,7 +447,7 @@ function relocateDlg(oldPath, opts){
       if (!(await isProject(dst))) { err.textContent = `No LaTeX document (\\documentclass) found in ${tilde(dst)}.`; return; }
       movePath(oldPath, dst);
       busy = false; close(dst);
-      toast(`"${name}" now points to ${tilde(dst)}`);
+      toast.ok(`"${name}" now points to ${tilde(dst)}`);
       draw();
       if (opts.open !== false && !wasArch) openProject(dst);
     };
@@ -534,7 +533,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'F12' && D?.window?.toggleDevTools) { e.preventDefault(); D.window.toggleDevTools(); } });
 
 window.__home = {
-  toast, relocate,
+  relocate,
   refresh(){ INFO.clear(); S = SH().S; draw(); },
   focus(){ if (!document.querySelector('.ov')) $('#q').focus({preventScroll:true}); }
 };

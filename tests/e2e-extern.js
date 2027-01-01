@@ -6,7 +6,7 @@ let failed = 0; const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAI
 let big = ''; for (let i = 0; i < 400; i++) big += `Zeile ${i} mit etwas Text.\n`;
 const SCRIPT = `(async () => {
   const {C, W, d, ta} = await ready(), r = {}, D = await window.claude.use('desktop'), p = n => PROJ + '/' + n;
-  const marks = k => [...(W.CSS.highlights.get(k || 'ext') || [])].map(x => x.toString()), toastT = () => (d.querySelector('#toast').textContent || '');
+  const marks = k => [...(W.CSS.highlights.get(k || 'ext') || [])].map(x => x.toString()), toastT = () => (document.querySelector('.cards')?.textContent || '');
   const click = i => { const el = C.lineEl(i); el.scrollIntoView({block:'center'}); const q = el.getBoundingClientRect(), o = {clientX:q.left + 90, clientY:q.top + 8, button:0, detail:1, bubbles:true, cancelable:true}; for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new W.MouseEvent(t, o)); };
   await C.openFile('chapters/big.tex'); await sleep(4500); r.none = marks().length;
   const L = ta.value.split('\\n'); L[3] = 'Zeile 3 mit neuem Text.'; L.splice(6, 0, 'Ganz neue Zeile.'); L.splice(10, 1); const want = L.join('\\n');

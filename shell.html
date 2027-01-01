@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Cortex</title>
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <link href="theme.css" rel="stylesheet">
 <script src="uitheme.js"></script>
+<script src="cards.js"></script>
+<script src="dictload.js"></script>
 <script>try { CortexTheme.apply(JSON.parse(localStorage.getItem('cortex') || '{}')); } catch(e) {}</script>
 <style>
 /* Cortex shell: holds one editor (iframe) per open project. It has no bar of its own — the project tabs are
@@ -15,7 +18,7 @@
 #swov.stay,#swov.stay .swbox{animation:none}
 .swbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:8px;min-width:340px;max-width:min(560px,90vw);display:flex;flex-direction:column;gap:2px;animation:popIn .2s var(--spring)}
 .swit{display:grid;grid-template-columns:12px 1fr;column-gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--ink)}
-.swit{transition:background .14s,box-shadow .14s,transform .14s var(--ease)}.swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc);transform:translateX(3px)}
+.swit{transition:background .14s,box-shadow .14s,transform .14s var(--ease)}.swit.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--acc)}
 .swit b{font-size:13.5px;font-weight:600}.swit small{grid-column:2;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swit .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.6}.swit .dot.ok{background:var(--ok);opacity:1}.swit .dot.err{background:var(--err);opacity:1}.swit .dot.run{background:var(--acc);opacity:1}
 .swhint{font-size:11.5px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -192,12 +195,12 @@ async function openProject(p){
   id = findTab(p); if (id) return activate(id);   // opened meanwhile (double click)
   newTab(p);
 }
-function toast(m){ try { homeFrame.contentWindow.__home?.toast(m); } catch(e) {} }
+const toast = (m, o) => CortexCards.show(m, o);                // one stack for the whole window (#49)
 // the project folder is gone (moved or renamed): Home asks for the new location
 function relocate(p, opts){
   if (!homeOn) showHome();
   try { const h = homeFrame.contentWindow.__home; if (h?.relocate) return h.relocate(p, opts); } catch(e) {}
-  toast('Folder not found: ' + p);
+  toast('Folder not found: ' + p, {kind:'warn'});
 }
 /* ---- dialog host: one hidden index.html instance (?host=1) without a project, shown as an overlay above the current view ---- */
 let hostFrame = null, hostLoad = null, hostT = 0;
@@ -210,7 +213,7 @@ function hostEnsure(){
   return hostLoad = new Promise(async res => { for (let i = 0; i < 300; i++) { try { if (hostFrame.contentWindow.__hostReady) return res(true); } catch(e) {} await new Promise(r => setTimeout(r, 50)); } res(false); });
 }
 async function dialog(kind){
-  if (!(await hostEnsure())) return toast('Dialogs are not available right now');
+  if (!(await hostEnsure())) return toast('Dialogs are not available right now', {kind:'warn'});
   clearTimeout(hostT); hostFrame.style.display = 'block'; hostFrame.style.pointerEvents = '';
   hostFrame.focus();
   await hostApi()?.showDialog?.(kind);
@@ -226,11 +229,14 @@ function hostHide(now){
   if (homeOn) { try { homeFrame.contentWindow.__home?.refresh(); } catch(e) {} setTimeout(() => { try { homeFrame.focus(); homeFrame.contentWindow.__home?.focus(); } catch(e) {} }, 30); }
   else { const t = byId(active); if (t) setTimeout(() => { t.frame.focus(); emb(t)?.focus(); }, 30); }
 }
+// Overleaf projects: something not uploaded yet? closePending is the quick guess, closeCheck looks at the files (#48)
+const needAsk = async t => { const e = emb(t); try { return !!e?.closePending?.() && await e.closeCheck(); } catch(x) { return true; } };
 function openSettings(){ return dialog('settings'); }
 async function closeTab(id, confirmed){
   const t = byId(id); if (!t) return;
   // Overleaf projects with changes that are not uploaded yet: ask first (in the tab itself, so it is shown)
-  if (!confirmed && emb(t)?.closePending?.()) { if (active !== id) activate(id); if (!(await emb(t).confirmClose().catch(() => true))) return; }
+  if (!confirmed && await needAsk(t)) { if (active !== id || homeOn) activate(id); if (!(await emb(t).confirmClose().catch(() => true))) return; }
+  if (!byId(id)) return;                                     // closed meanwhile (double click)
   try { await emb(t)?.flush(); emb(t)?.closePanels(); } catch(e) {}
   if (split?.includes(id)) setSplit(null);
   const i = tabs.indexOf(t); tabs.splice(i, 1); t.frame.remove(); sel.delete(id);
@@ -319,9 +325,11 @@ window.CortexShell = {
   tabCount:() => tabs.length,
   tabList:() => tabs.map(t => ({id:t.id, name:t.name, dir:t.dir, status:t.status})),
   tabUpdate(id, info){ const t = byId(id); if (!t) return; Object.assign(t, info); render(); if (id === active && !homeOn) document.title = (t.name ? t.name + ' — ' : '') + 'Cortex'; remember(); },
-  closeTab, activate:id => activate(id), showHome, openProject, openSettings, dialog, hostHide:() => hostHide(), toast, relocate,
+  closeTab, activate:id => activate(id), showHome, openProject, openSettings, dialog, hostHide:() => hostHide(), toast, dict:CortexDict.load, relocate,
   settingsSaved(){ for (const t of tabs) emb(t)?.settingsChanged?.(); },
   findTab, homeOn:() => homeOn,
+  shown:id => !homeOn && (split ? split.includes(id) : id === active),                    // on screen
+  inFront:id => document.hasFocus() && !homeOn && (split ? split.includes(id) : id === active),   // … and Cortex is the window you work in
   newTab:(p, o) => newTab(p, o), setSplit:p => setSplit(p), tabMenu, focused,
   // the file panel was folded or resized in one project: the other one follows
   splitLay(id){ if (!split) return; layoutFrames(); if (id) for (const x of split) if (x !== id) emb(byId(x))?.relayout(); },
@@ -337,7 +345,7 @@ window.addEventListener('beforeunload', e => {
   if (closingOK || !tabs.some(t => emb(t)?.closePending?.())) return;
   e.preventDefault(); e.returnValue = false;
   (async () => {
-    try { for (const t of [...tabs]) if (emb(t)?.closePending?.()) { activate(t.id); await new Promise(r => setTimeout(r, 120)); if (!(await emb(t).confirmClose())) return; } }
+    try { for (const t of [...tabs]) if (await needAsk(t)) { activate(t.id); await new Promise(r => setTimeout(r, 120)); if (!(await emb(t).confirmClose())) return; } }
     catch(x) {}
     closingOK = true; window.close();
   })();

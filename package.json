@@ -1,7 +1,7 @@
 {
   "name": "cortex",
   "productName": "Cortex",
-  "version": "2.0.4",
+  "version": "2.1.0",
   "description": "Cortex – LaTeX-Editor mit Live-PDF, läuft lokal mit TeX Live",
   "author": "Faraz Ahmad",
   "license": "UNLICENSED",
@@ -37,6 +37,8 @@
       "theme.css",
       "uitheme.js",
       "viewer.js",
+      "cards.js",
+      "dictload.js",
       "review.js",
       "dict/**",
       "vendor/**",

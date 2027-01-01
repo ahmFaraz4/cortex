@@ -13,6 +13,8 @@
 <script src="vendor/pdfjs/pdf_viewer.js"></script>
 <script src="uitheme.js"></script>
 <script src="viewer.js"></script>
+<script src="cards.js"></script>
+<script src="dictload.js"></script>
 <script src="review.js"></script>
 <script>try { const s = JSON.parse(localStorage.getItem('cortex') || '{}'); CortexTheme.apply(s, document.documentElement, true); } catch(e) {}</script>
 <style>
@@ -34,8 +36,8 @@ body.embed .brand{display:none}
 #ptabs::-webkit-scrollbar{display:none}
 body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .pt.new{animation:popIn .3s var(--spring)}
-.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s,transform .25s var(--spring)}
-.pt:hover{background:var(--hov);color:var(--ink);transform:translateY(-1px)}
+.pt{display:flex;align-items:center;gap:8px;height:30px;padding:0 5px 0 11px;border-radius:10px;cursor:pointer;white-space:nowrap;color:var(--mut);font-size:12.5px;font-weight:500;border:1px solid transparent;max-width:220px;position:relative;flex:none;transition:background .2s var(--ease),color .2s,box-shadow .25s}
+.pt:hover{background:var(--hov);color:var(--ink)}
 .pt.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh1),0 0 0 1px var(--line2)}
 .pt.sel{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .pt .nm{overflow:hidden;text-overflow:ellipsis}
@@ -46,26 +48,23 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .pt .x:hover{background:var(--hov);color:var(--ink)}
 .pt.dragover{box-shadow:inset 3px 0 0 var(--acc)}
 .ptplus{flex:none}
-.ptplus svg{transition:transform .35s var(--spring)}
-.ptplus:hover svg{transform:rotate(90deg)}
-.seg2{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:2px;gap:2px}
+.seg2{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
 .seg2 .btn{min-height:28px;border-radius:9px;box-shadow:none}
-.seg2 .btn.pri{box-shadow:0 2px 10px color-mix(in srgb,var(--acc) 35%,transparent)}
 #status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px;min-width:130px;max-width:380px;justify-content:flex-end;white-space:nowrap;padding:4px 10px;border-radius:20px;transition:background .3s}
 #stxt{overflow:hidden;text-overflow:ellipsis}
 #status .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;transition:background .3s,box-shadow .3s}
-#status.run .dot{background:var(--acc);animation:pulse 1s infinite;box-shadow:0 0 10px var(--acc)}
-#status.ok .dot{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 70%,transparent)}#status.err .dot{background:var(--err);box-shadow:0 0 8px var(--err)}#status.warn .dot{background:var(--warn)}
-.olgrp{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:11px;background:var(--raise);overflow:hidden;height:34px;flex:none}
+#status.run .dot{background:var(--acc);animation:pulse 1s infinite}
+#status.ok .dot{background:var(--ok)}#status.err .dot{background:var(--err)}#status.warn .dot{background:var(--warn)}
+.olgrp{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:var(--raise);overflow:hidden;height:34px;flex:none}
 .olgrp button{border:0;background:transparent;color:var(--ink);display:flex;align-items:center;transition:background .15s}.olgrp button:hover{background:var(--hov)}
 .olmain{gap:8px;padding:0 10px 0 9px;position:relative}.olmore{padding:0 6px;border-left:1px solid var(--line)!important;color:var(--mut)!important}
 .oltx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}.oltx b{font-size:12px;font-weight:600}.oltx small{font-size:10.5px;color:var(--mut);white-space:nowrap}
 .olgrp.ok .olmain>svg{color:var(--ok)}.olgrp.pend .olmain>svg{color:var(--acc)}.olgrp.warn .olmain>svg,.olgrp.warn .oltx small{color:var(--warn)}
 #olBtn.busy svg{animation:olspin 1s linear infinite}
-#olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}.olgrp.warn #olBadge{background:var(--warn)}
+#olBadge{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--accink);display:inline-flex;align-items:center;justify-content:center}#olBadge:empty{display:none}.olgrp.warn #olBadge{background:var(--warn)}
 @media (max-width:1100px){.oltx small{display:none}}@media (max-width:900px){.oltx{display:none}}
 /* Edit / Review switch (Overleaf projects): Review = your edits become tracked changes (suggestions) */
-.olmode{display:flex;align-items:stretch;height:34px;border:1px solid var(--line);border-radius:11px;background:var(--field);padding:2px;gap:2px;flex:none}
+.olmode{display:flex;align-items:stretch;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:2px;gap:2px;flex:none}
 .olmode button{border:0;background:transparent;border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
 .olmode button:hover{color:var(--ink)}.olmode button.on{background:var(--raise);color:var(--ink);box-shadow:var(--sh1)}
 .olmode button[data-m=review].on{background:color-mix(in srgb,var(--rvins) 18%,var(--raise));color:var(--rvins)}
@@ -117,8 +116,8 @@ body.strip #ptabs{display:flex}body.strip #projBtn{display:none}
 .gut.h::after{width:36px;height:4px;margin:-2px 0 0 -18px;transform:scaleX(.4)}
 .gut.h:hover::after,.gut.h.drag::after{transform:none}
 /* pane header (drag handle for moving panes) */
-.phd{display:flex;align-items:center;gap:2px;padding:9px 8px 6px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;min-height:38px}
-.phd b{flex:1;font-weight:700;display:flex;align-items:center;gap:7px}
+.phd{display:flex;align-items:center;gap:2px;padding:9px 8px 6px 12px;font-size:12px;font-weight:600;color:var(--mut);min-height:38px}
+.phd b{flex:1;font-weight:600;display:flex;align-items:center;gap:7px}
 .grip{cursor:grab;display:inline-flex;align-items:center;gap:6px;padding:3px 7px 3px 3px;margin-left:-4px;border-radius:8px;transition:background .15s,color .15s}
 .grip:hover{background:var(--hov);color:var(--ink)}
 .grip:active{cursor:grabbing}
@@ -151,13 +150,12 @@ body.sidepeekable #sidez{display:block}
 html.sbs,html.sbs body{background:transparent}
 #sgrip{position:fixed;left:calc(var(--sw) - 6px);top:46px;bottom:0;width:6px;cursor:col-resize;z-index:6;display:none}
 html.sbs #sgrip{display:block}#sgrip:hover,#sgrip.drag{background:color-mix(in srgb,var(--acc) 45%,transparent)}
-html.sbs #toast{left:var(--rc)}
 .peek.on{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.peek{transition:none}}
 #tree{flex:1;overflow:auto;padding:0 8px 10px}
-.row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),transform .2s var(--spring),box-shadow .2s}
-.row:hover{background:var(--hov);transform:translateX(2px)}
-.row.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
+.row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;min-height:28px;transition:background .18s var(--ease),box-shadow .2s}
+.row:hover{background:var(--hov)}
+.row.on{background:var(--sel)}
 .row.drop,#tree.drop{outline:2px dashed var(--acc);outline-offset:-2px}
 .row .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
 .row .main{font-size:9.5px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 6px;letter-spacing:.04em}
@@ -170,8 +168,8 @@ html.sbs #toast{left:var(--rc)}
 .fi{color:var(--mut)}.fi.tex{color:#14b8a6}.fi.bib{color:#e0a30b}.fi.img{color:#3b82f6}
 .row[draggable=true]{cursor:grab}
 #outline{border-top:1px solid var(--line);max-height:34%;overflow:auto;padding:0 8px 8px}
-#outline .o{padding:4px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:background .15s,color .15s,transform .2s var(--spring)}
-#outline .o:hover{background:var(--hov);color:var(--ink);transform:translateX(2px)}
+#outline .o{padding:4px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:background .15s,color .15s}
+#outline .o:hover{background:var(--hov);color:var(--ink)}
 .dz{margin:6px 10px 10px;border:1.5px dashed var(--line2);border-radius:12px;padding:9px;text-align:center;color:var(--mut);font-size:12px}
 
 /* editor */
@@ -183,12 +181,12 @@ html.sbs #toast{left:var(--rc)}
 .tab.new{animation:slideUp .25s var(--spring)}
 .tab:hover{background:var(--hov);color:var(--ink)}
 .tab.on{background:var(--edbg);color:var(--ink);font-weight:600}
-.tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--acc)}
 .tab.pdft{color:var(--acc)}
 .tab .x{border:0;background:transparent;border-radius:6px;padding:1px 5px;color:var(--mut);opacity:0;transition:opacity .15s,background .15s}
 .tab:hover .x,.tab.on .x{opacity:1}
 .tab .x:hover{background:var(--hov);color:var(--ink)}
-.tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.tab .dty{width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .tab .tl{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tabsp{flex:1 0 8px}
 .tab.pinbib{padding:6px 9px 7px;position:sticky;left:0;z-index:2;background:var(--side);color:var(--ink);margin-right:2px}
@@ -280,7 +278,7 @@ html.sbs #toast{left:var(--rc)}
 #pvbar>*{flex:none;white-space:nowrap}#pvbar .sp{flex:1 0 8px}#pvbar::-webkit-scrollbar{height:4px}#pvbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 #pvbar .z{min-width:46px;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 #pvbar .pg{font-size:12px;color:var(--mut);white-space:nowrap;padding:3px 9px;border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
-#pvbar .grip{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin-right:4px}
+#pvbar .grip{font-size:12px;font-weight:600;color:var(--mut);margin-right:4px}
 .badge{font-size:10.5px;font-weight:700;border-radius:9px;padding:0 6px;color:#fff;background:var(--err);margin-left:3px}
 .badge.w{background:var(--warn)}
 #pfind{display:none;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--side);animation:slideDown .22s var(--ease)}
@@ -303,11 +301,11 @@ html.sbs #toast{left:var(--rc)}
 .ptb .x{font-weight:400;opacity:.55;border-radius:5px;padding:0 4px;font-size:11px}
 .ptb .x:hover{opacity:1;background:var(--hov)}
 .ptb .dotp{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
-.ptb .dotp.new{background:var(--warn);box-shadow:0 0 7px var(--warn)}
+.ptb .dotp.new{background:var(--warn)}
 .ptb.ref .dotp{background:var(--mut);border-radius:2px}
 /* the compiled PDF always keeps its own color (green), so it is told apart at a glance — also in Ctrl+Tab */
 .ptb .dotp.main{background:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 28%,transparent)}
-.ptb .dotp.main.new{box-shadow:0 0 8px var(--ok)}
+.ptb .dotp.main.new{box-shadow:0 0 0 2px var(--warn)}
 .tab .tdot{width:7px;height:7px;border-radius:50%;flex:none}
 /* the pane you are working in gets an accent outline (only while this window has the focus) */
 .pane.act::after{content:"";position:absolute;inset:0;border:1.5px solid color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent);pointer-events:none;z-index:30;transition:opacity .15s}
@@ -374,7 +372,7 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 .rvnone{color:var(--mut);font-size:12.5px;text-align:center;padding:26px 14px;line-height:1.5}
 #claude.drop::after{content:"Drop to attach";position:absolute;inset:8px;border:2px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,transparent);display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:600;z-index:20}
 #claude .phd select{font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:2px 6px;height:26px;color:var(--ink)}
-.cplogo{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,#d97757,#e8a07e);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px;box-shadow:0 2px 8px rgba(217,119,87,.4)}
+.cplogo{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,#d97757,#e8a07e);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
 #cpMsg{margin:4px 10px 6px;padding:10px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 13%,var(--panel));border-radius:12px;user-select:text;line-height:1.6;animation:slideDown .25s}
 #cpMsg code{font:12px var(--mono);background:var(--field);padding:1px 6px;border-radius:5px}
 #cpChat{flex:1;overflow:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px;user-select:text;scroll-behavior:smooth}
@@ -402,9 +400,9 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 .cpwelcome .big{width:46px;height:46px;border-radius:14px;margin:0 auto 12px;font-size:24px}
 .cpwelcome .sugg{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .cpwelcome .sugg button{border:1px solid var(--line);background:var(--raise);border-radius:11px;padding:8px 12px;text-align:left;font-size:12.5px;transition:box-shadow .2s,transform .2s var(--spring)}
-.cpwelcome .sugg button:hover{box-shadow:var(--glow);transform:translateY(-1px)}
+.cpwelcome .sugg button:hover{box-shadow:var(--glow)}
 .msg{animation:slideUp .3s var(--spring);max-width:100%}
-.msg.user{align-self:flex-end;max-width:88%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:8px 13px;border-radius:16px 16px 5px 16px;box-shadow:0 4px 16px color-mix(in srgb,var(--acc) 30%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.msg.user{align-self:flex-end;max-width:88%;background:var(--acc);color:var(--accink);padding:8px 13px;border-radius:14px 14px 5px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 .msg.user .atts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .msg.user .atts img{height:56px;border-radius:8px;border:1px solid rgba(255,255,255,.3)}
 .msg.user .atts span{font-size:11.5px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:7px}
@@ -469,7 +467,7 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 .cphist button.on{background:var(--sel)}
 .cphist .hnew{color:var(--acc);font-weight:600}
 .cprecent{margin-top:16px;display:flex;flex-direction:column;gap:2px;text-align:left}
-.cprecent .rl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:0 9px 4px}
+.cprecent .rl{font-size:12px;font-weight:600;color:var(--mut);padding:0 9px 4px}
 .cprecent .more{color:var(--acc)}
 .perm{border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--panel);border-radius:12px;font-size:12.5px;overflow:hidden;animation:slideUp .3s var(--spring);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 10%,transparent)}
 .perm .ph{display:flex;align-items:center;gap:8px;padding:9px 11px}
@@ -510,7 +508,7 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 #cpPop .pi span{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cpPop .pi.on{background:var(--sel)}
 #cpPop .pi.dis{cursor:default;opacity:.6}
-#cpSend{width:32px;height:32px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 12px color-mix(in srgb,var(--acc) 40%,transparent);transition:transform .15s var(--spring),opacity .2s}
+#cpSend{width:32px;height:32px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);display:inline-flex;align-items:center;justify-content:center;transition:transform .15s var(--spring),opacity .2s}
 #cpSend:hover{transform:scale(1.08)}#cpSend:active{transform:scale(.94)}
 #cpSend:disabled{opacity:.4;transform:none}
 #cpSend.stop{background:var(--err)}
@@ -519,7 +517,7 @@ body:not(.wfocus) .pane.act::after{opacity:0}
 #ov,#ov2{position:fixed;inset:0;background:rgba(8,9,22,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 #ov2{z-index:55}
 #ov.open,#ov2.open{display:flex;animation:fadeIn .2s}
-html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#ov2):not(#toast):not(.ovghost){display:none!important}
+html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#ov2):not(.ovghost){display:none!important}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh3);width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;user-select:text;animation:popIn .32s var(--spring)}
 .dlg.wide{width:min(780px,100%)}
 .dlg.xwide{width:min(940px,100%)}
@@ -533,7 +531,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 .stnav .si{width:18px;text-align:center;opacity:.8}
 .stbody{padding:4px 22px 16px;overflow:auto}.stbody section>h3:first-child{margin-top:12px}
 .dlg .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 16px}
-.dlg h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:18px 0 10px;font-weight:700}
+.dlg h3{font-size:13px;color:var(--ink);margin:20px 0 10px;font-weight:600}
 .dlg h3:first-child{margin-top:4px}
 .fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .fld>label,.fld .lab{font-size:12px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:7px}
@@ -558,8 +556,6 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 #gate h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em;line-height:1.1}
 #gate p{color:var(--mut);margin:0 0 16px;font-size:14px;line-height:1.55}
 #gate ul{color:var(--mut);margin:0 0 18px;padding-left:18px;font-size:13.5px}
-#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px) scale(.96);background:var(--raise);color:var(--ink);border:1px solid var(--line2);padding:9px 16px;border-radius:14px;font-size:12.5px;opacity:0;transition:opacity .25s,transform .4s var(--spring);pointer-events:none;z-index:70;box-shadow:var(--sh2)}
-#toast.on{opacity:1;transform:translate(-50%,0)}
 #ac{position:fixed;z-index:40;background:var(--raise);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh2);min-width:230px;max-width:460px;max-height:290px;overflow:auto;display:none;font:12.5px/1.3 var(--mono);padding:5px;animation:popIn .16s var(--ease)}
 #ac.open{display:block}
 #ac .it{display:flex;gap:12px;align-items:baseline;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;min-width:0}
@@ -581,21 +577,17 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 ::highlight(ext){background-color:light-dark(rgba(217,119,87,.26),rgba(217,119,87,.36))}
 ::highlight(extd){text-decoration:underline dotted 2px light-dark(#c2552f,#e58a6b);text-underline-offset:4px}
 ::highlight(brm){background-color:light-dark(rgba(9,105,218,.2),rgba(98,182,255,.28))}
-/* Overleaf review: comments yellow, added text green and underlined, removed text red and struck through. Removed text
-   is not part of the file (the text of #hl must stay the file's text), so it is drawn over the editor (#olw): a red mark
-   where it was, and the struck-through text after the end of that screen line, where it covers nothing */
+/* Overleaf review: comments yellow, added text green and underlined, removed text red and struck through at its place.
+   Removed text is not part of the file: it is the generated content of an empty element in the line (.rvd, rvDels()),
+   so it wraps with the line while the text of #hl stays exactly the text of the file */
 :root{--rv0:light-dark(#1a7f37,#4ac26b);--rv1:light-dark(#0969da,#58a6ff);--rv2:light-dark(#8250df,#bc8cff);--rv3:light-dark(#0f7b8a,#39c5cf);--rv4:light-dark(#bc4c00,#f0883e);--rv5:light-dark(#bf3989,#f778ba);--rvc:light-dark(#d4a300,#e3b341);--rvins:light-dark(#1a7f37,#4ac26b);--rvdel:light-dark(#cf222e,#ff6b6b)}
 ::highlight(olc){background-color:light-dark(rgba(255,204,0,.32),rgba(227,179,65,.26))}
 ::highlight(olcs){background-color:light-dark(rgba(255,187,0,.62),rgba(227,179,65,.5))}
 ::highlight(oli){background-color:light-dark(rgba(26,127,55,.13),rgba(74,194,107,.17));text-decoration:underline 2px var(--rvins);text-underline-offset:2px}
 ::highlight(olis){background-color:light-dark(rgba(26,127,55,.3),rgba(74,194,107,.36));text-decoration:underline 2px var(--rvins);text-underline-offset:2px}
-#olw{position:absolute;inset:0;pointer-events:none;z-index:1}
-#olw i{position:absolute;width:0;border-left:2px solid var(--rvdel)}
-#olw i::before{content:"";position:absolute;left:-4px;top:-1px;border:3px solid transparent;border-top:4px solid var(--rvdel);border-bottom:0}
-#olw i.sel{border-left-width:3px;filter:drop-shadow(0 0 3px var(--rvdel))}
-#olw .dl{position:absolute;display:flex;align-items:center;gap:5px;white-space:nowrap}
-#olw .dl b{font:500 .84em/1.3 var(--mono);white-space:pre;max-width:30ch;overflow:hidden;text-overflow:ellipsis;padding:0 5px;border-radius:5px;color:var(--rvdel);text-decoration:line-through;text-decoration-color:var(--rvdel);background:color-mix(in srgb,var(--rvdel) 12%,transparent);border:1px solid color-mix(in srgb,var(--rvdel) 30%,transparent)}
-#olw .dl b.sel{max-width:60ch;border-color:var(--rvdel);box-shadow:0 0 0 1px var(--rvdel)}
+#hl .rvd{text-decoration:none}
+#hl .rvd::before{content:attr(data-t);color:var(--rvdel);font-style:normal;font-weight:400;text-decoration:line-through;text-decoration-color:var(--rvdel);background:color-mix(in srgb,var(--rvdel) 13%,transparent);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#hl .rvd.sel::before{background:color-mix(in srgb,var(--rvdel) 30%,transparent)}
 .hvrv{display:flex;flex-direction:column;gap:4px;max-width:420px}.hvrv+.hvrv{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .hvrv .h{display:flex;align-items:center;gap:6px}.hvrv .h span{color:var(--mut);font-size:11.5px}
 .hvrv .t{white-space:pre-wrap;overflow-wrap:anywhere}.hvrv .t.ins{color:var(--rvins);text-decoration:underline 2px var(--rvins)}.hvrv .t.del{color:var(--rvdel);text-decoration:line-through;text-decoration-color:var(--rvdel)}.hvrv .hint{color:var(--mut);font-size:11.5px}
@@ -612,6 +604,7 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 .frow{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow:hover{background:var(--hov)}
 .frow.file{cursor:default;color:var(--mut)}.frow.file:hover{background:transparent}
+.fld>label.ckl{font-weight:500;color:var(--ink);cursor:pointer}
 .inl{display:flex;gap:6px;margin-bottom:8px}.inl input{flex:1;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:6px 10px;font-size:14px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{border:1px solid var(--line);background:var(--raise);border-radius:11px;padding:8px 13px;cursor:pointer;font-size:13px;transition:all .2s var(--ease)}
@@ -705,7 +698,6 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 .btn:disabled:hover{transform:none}
 #olBadge,#lb:not(:empty){animation:popIn var(--t2) var(--spring)}
 #status{transition:background var(--t2),color var(--t2)}
-#toast{transition:opacity var(--t2) var(--ease),transform var(--t3) var(--spring)!important}
 @media (prefers-reduced-motion:reduce){.ovghost{display:none}}
 /* Recompile while a build runs: a neon ring rotates around the button, it glows and the icon spins */
 #compileBtn{position:relative;isolation:isolate;overflow:hidden}
@@ -858,7 +850,6 @@ html.host,body.host{background:transparent!important}body.host>*:not(#ov):not(#o
 <div id="ov"></div>
 <div id="ov2"></div>
 <div id="gate"><div class="card" id="gatec"></div></div>
-<div id="toast"></div>
 
 <script>
 {
@@ -871,8 +862,10 @@ const extOf = p => { const m = /\.([^./\\]+)$/.exec(p); return m ? m[1].toLowerC
 const TEXT = new Set(['tex','bib','sty','cls','txt','md','bst','bbx','cbx','csv','dat','json','tikz','ltx','dtx','ins','cfg','def','latexmkrc','gitignore','yml','yaml','py','m','lua']);
 const IMG = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
 const HIDE = /\.(aux|log|out|toc|lof|lot|fls|fdb_latexmk|synctex\.gz|synctex|bbl|blg|bcf|run\.xml|nav|snm|vrb|xdv|fmt)$/i;
-let toastT;
-const toast = m => { if (HOST && !ov.classList.contains('open') && !ov2.classList.contains('open')) return SHELL.toast?.(m); const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); };
+// messages are cards at the bottom right of the window (cards.js, #49); the shell owns the stack, so they look the same
+// from every project, from Home and from the dialogs. toast.ok / .warn / .err set the kind; o: {title, action, onClick, key}
+const toast = (m, o) => (SHELL?.toast || CortexCards.show)(m, o);
+for (const kind of ['ok', 'warn', 'err']) toast[kind] = (m, o) => toast(m, {...o, kind});
 
 let D = null, HOME = '', PLAT = 'darwin', menuOK = false;
 const EMBED = window.parent !== window && !!window.parent.CortexShell;
@@ -880,6 +873,7 @@ const SHELL = EMBED ? window.parent.CortexShell : null;
 // dialog host (?host=1): a project-less instance the shell shows as an overlay above Home for Settings / New project / Overleaf - never a tab
 const HOST = EMBED && new URLSearchParams(location.search).has('host');
 const TAB = new URLSearchParams(location.search).get('tab') || '';
+const seenNow = () => !document.hidden && !HOST && (!EMBED || SHELL.shown?.(TAB) !== false);   // this project is on screen (timers rest in the others)
 const SDEF = {root:'~/Cortex/Projects', lastLoc:'', recent:[], mode:'fast', engine:'pdflatex', auto:true, delay:400, texbin:'', showBuild:false, last:'', ac:true, words:true, autocorrect:true, nouns:true, spell:true, dictLang:'auto', theme:'dark', uiDark:'slate', uiLight:'stone', edScheme:'cortex', edFont:13.5, layouts:{}, cpMode:'acceptEdits', tabSize:4};
 // inside the shell all project tabs share ONE settings object (no tab overwrites another tab's changes)
 const S = EMBED && SHELL.S ? SHELL.S : Object.assign({...SDEF}, loadLS());
@@ -1016,6 +1010,7 @@ function hiLine(l, m, cc = -1){
    the lines or remembered from when they were shown. So typing, scrolling and switching files cost the same in a
    chapter of 50 or of 5000 lines. Always reach a line through lineEl(i) (builds its block) or lineOn(i) (or null). ---- */
 const BLK = 64;
+const rvDL = new Map();  // line → its removed text from Review (rvDels)
 let HB = [];             // {el, n: lines, from: first line, on: lines are in the page, h: height while they are not (0 = work it out)}
 let HM = {cols:1e9, lh:22, w:0, fs:''}, hlFk = [], hlMovedT = 0, hlIdleT = 0, hlDefer = false;
 function blkOf(i){ let lo = 0, hi = HB.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (HB[m].from <= i) lo = m; else hi = m - 1; } return lo; }
@@ -1032,7 +1027,7 @@ function htmOf(i){
 // bring the element of line i up to date; only what really changed is touched
 function lineFill(d, i){
   const P = hlSt, e = P.errs[i + 1], c = e === 'error' ? 1 : e ? 2 : 0, ind = indOf(P.lines[i]), g = P.gw[i], h = htmOf(i);
-  if (d._h !== h) { d._h = h; d.innerHTML = h; }
+  if (d._h !== h) { d._h = h; d.innerHTML = h; d._rv = ''; }
   if ((d._e || 0) !== c) { d._e = c; d.classList.toggle('err', c === 1); d.classList.toggle('wrn', c === 2); }
   if ((d._ind || 0) !== ind) { d._ind = ind; if (ind) d.style.setProperty('--ind', ind); else d.style.removeProperty('--ind'); }
   if ((d._gw || 0) !== g) { d._gw = g; if (g) d.style.setProperty('--gw', g); else d.style.removeProperty('--gw'); }
@@ -1043,7 +1038,7 @@ function lineFold(d, i){
   const k = hlFk[i] || 0; if ((d._fk || 0) === k && (!(k & 8) || d._fi === i)) return;
   d._fk = k; d._fi = i; d.classList.toggle('fd', !!(k & 1)); d.classList.toggle('fdc', !!(k & 2)); d.classList.toggle('fh', !!(k & 4)); d.style.counterSet = k & 8 ? 'ln ' + i : '';
 }
-function lineNew(i){ const d = document.createElement('div'); d.className = i === curLine - 1 ? 'ln cur' : 'ln'; lineFill(d, i); lineFold(d, i); return d; }
+function lineNew(i){ const d = document.createElement('div'); d.className = i === curLine - 1 ? 'ln cur' : 'ln'; lineFill(d, i); lineFold(d, i); if (rvDL.size) rvDelIn(d, rvDL.get(i)); return d; }
 // how many rows a line takes when it wraps (the font is monospaced, so this is nearly always exact)
 function lineRows(l){
   const c = HM.cols, n = l.length; if (n <= c) return 1;
@@ -1161,11 +1156,12 @@ function paint(){
   foldApply(lines);
   hl.querySelector('.ln.cur')?.classList.remove('cur');
   hlMetrics(); for (const b of HB) if (!b.on) blkSize(b);
+  rvTrack();                                                // before the caret is placed: removed text (Review) takes room in the lines
   if (!hlDefer) hlSync();
   curLine = -1; markCur();
   if (revealPend) { revealPend = false; revealCaret(); }
   if (acPend) { acPend = false; acUpdate(); }
-  brSchedule(); rvTrack(); extPaint();
+  brSchedule(); extPaint();
   if ($('#find').classList.contains('open')) scheduleFhl();
   if (GR.files[st.cur]?.length) { grValidate(); grPaint(); } else if (window.CSS?.highlights?.has('gram')) grPaint();
 }
@@ -1751,12 +1747,12 @@ function grRun(prompt){
 const grItems = () => GR.files[st.cur] || [];
 function grUI(txt){ const b = $('#grBtn'); if (b) { b.textContent = txt || '✓ Grammar'; b.classList.toggle('busy', GR.busy); } }
 async function grammarCheck(){
-  if (!D?.childProcess) return toast('The grammar check needs the Cortex Windows app');
-  if (st.bufs[st.cur]?.kind !== 'text') return toast('Open a text file to check it');
-  if (GR.busy) return toast('The grammar check is still running');
-  if (!(await findClaude())) return toast('The grammar check uses Claude Code. Install it first: irm https://claude.ai/install.ps1 | iex');
+  if (!D?.childProcess) return toast.warn('The grammar check needs the Cortex Windows app');
+  if (st.bufs[st.cur]?.kind !== 'text') return toast.warn('Open a text file to check it');
+  if (GR.busy) return toast.warn('The grammar check is still running');
+  if (!(await findClaude())) return toast.warn('The grammar check uses Claude Code. Install it first: irm https://claude.ai/install.ps1 | iex');
   const rel = st.cur, chunks = grChunks(ta.value);
-  if (!chunks.length) return toast('No text to check in ' + rel.split('/').pop());
+  if (!chunks.length) return toast.warn('No text to check in ' + rel.split('/').pop());
   GR.busy = true; grUI('Checking…');
   const found = []; let fails = 0, i = 0;
   await Promise.all([0, 1, 2].map(async () => {
@@ -1775,7 +1771,7 @@ async function grammarCheck(){
   GR.files[rel] = found.sort((x, y) => x.a - y.a);
   if (st.cur === rel) { grValidate(); grPaint(); spellHint(); }
   const n = GR.files[rel].length;
-  toast(fails === chunks.length ? 'The grammar check failed — is Claude Code signed in?' : (n ? `${n} suggestion${n === 1 ? '' : 's'} — click an underlined word` : 'No mistakes found ✓') + (fails ? ` (${fails} part${fails === 1 ? '' : 's'} could not be checked)` : ''));
+  toast[fails === chunks.length ? 'err' : n ? 'warn' : 'ok'](fails === chunks.length ? 'The grammar check failed — is Claude Code signed in?' : (n ? `${n} suggestion${n === 1 ? '' : 's'} — click an underlined word` : 'No mistakes found ✓') + (fails ? ` (${fails} part${fails === 1 ? '' : 's'} could not be checked)` : ''));
 }
 // follow edits: a suggestion whose text moved is found again nearby, one whose text is gone is dropped
 function grValidate(){
@@ -1951,17 +1947,9 @@ async function loadDict(lang){
   DICT.lang = lang; DICT.ready = false;
   DICT.loading = (async () => {
     try {
-      const [a, b, c] = await Promise.all([fetch(`dict/${lang}.txt`).then(r => r.ok ? r.text() : ''), fetch(`dict/${lang}_stems.txt`).then(r => r.ok ? r.text() : ''), lang === 'de' ? fetch('dict/de_parts.txt').then(r => r.ok ? r.text() : '').catch(() => '') : '']);
+      const x = await (SHELL?.dict || CortexDict.load)(lang);            // read once per window, shared by all project tabs (dictload.js)
       if (DICT.lang !== lang) return;
-      DICT.words = a ? a.split('\n') : [];
-      DICT.rank = new Map(DICT.words.map((w, i) => [w, i]));
-      const stems = new Set(), cased = new Map(), lowerOnly = new Set();
-      for (const s of b.split('\n')) { if (!s) continue; const lw = s.toLowerCase(); stems.add(lw); if (s === lw) lowerOnly.add(lw); else if (!cased.has(lw)) cased.set(lw, s); }
-      for (const k of lowerOnly) cased.delete(k);   // word also exists in lower case (verb, adverb…) → not a pure noun
-      DICT.stems = stems; DICT.cased = cased; DICT.stemSorted = [...stems].sort();
-      DICT.parts = new Set(c ? c.split('\n') : []);
-      DICT.nouns = new Set(lang === 'de' ? cased.keys() : []);
-      DICT.ready = DICT.words.length > 0 || stems.size > 0;
+      Object.assign(DICT, x, {src:x}); DICT.ready = DICT.words.length > 0 || DICT.stems.size > 0;
     } catch(e) { DICT.ready = false; }
     KC.clear(); schedulePaint(); updateLangChip();
   })();
@@ -2571,10 +2559,11 @@ function setBufText(rel, b, text){
 // the file on disk changed since Cortex last saw it: merge it into the buffer
 function mergeDisk(rel, b, disk, who){
   if (disk === b.saved) return false;
+  OLS.wrote = true;
   const r = merge3(b.saved, b.text, disk), was = b.text;
   if (rvlOn() && r.text !== b.text) { rvlTouch(rel, b.text); rvlSoon(); }    // Review mode: Claude's or another program's edits are suggestions too
   extNote(rel, b, was, r.text, who); b.saved = disk; setBufText(rel, b, r.text); b.dirty = b.text !== b.saved;
-  if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
+  if (r.lost) { D.clipboard.writeText(r.lost).catch(() => {}); toast.warn(`${who || 'Another program'} changed lines in ${rel.split('/').pop()} that you were editing — its version was kept, your lines are in the clipboard (Ctrl+V)`); }
   return true;
 }
 // Saving and looking for outside changes never overlap: a file read while it is being written looks empty or old, and
@@ -2587,7 +2576,7 @@ async function readDisk(p, b){
   let t = await D.fs.readFile(p, 'utf8'); if (t === b.saved) { b.gone = false; return t; }
   for (let k = 0; k < 8; k++) { await sleep(k ? 120 : 60); const u = await D.fs.readFile(p, 'utf8'); if (u === t && (u || !b.saved)) break; t = u; if (b.gone && !u) break; }
   if (t || !b.saved) { b.gone = false; return t; }
-  if (!b.gone) { b.gone = true; toast(p.split('/').pop() + ' was emptied outside Cortex — your text is kept in the editor'); }
+  if (!b.gone) { b.gone = true; toast.warn(p.split('/').pop() + ' was emptied outside Cortex — your text is kept in the editor'); }
   return null;
 }
 const checkDisk = (rel, who) => diskLock(() => checkDiskNow(rel, who));
@@ -2609,8 +2598,8 @@ async function flushNow(){
       try { const disk = await readDisk(join(dir, rel), b); if (disk !== null) mergeDisk(rel, b, disk, CC.busy ? 'Claude' : null); } catch(e) {}
       if (b.text === b.saved) { b.dirty = false; continue; }
       const t = b.text;
-      try { await D.fs.writeFile(join(dir, rel), t, 'utf8'); b.saved = t; b.gone = false; EXT.base.set(rel, {m:0, text:t}); b.dirty = b.text !== t; }
-      catch(e) { toast('Could not save ' + rel + ': ' + e.message); }
+      try { await D.fs.writeFile(join(dir, rel), t, 'utf8'); b.saved = t; b.gone = false; OLS.wrote = true; EXT.base.set(rel, {m:0, text:t}); b.dirty = b.text !== t; }
+      catch(e) { toast.err('Could not save ' + rel + ': ' + e.message); }
     }
   }
   renderTabs(); const b = st.bufs[st.cur]; $('#saved').textContent = b?.kind === 'text' ? (b.dirty ? 'Unsaved…' : 'Saved') : '';
@@ -2696,12 +2685,13 @@ async function extPoll(){
       const t = await D.fs.readFile(join(dir, rel), 'utf8').catch(() => null); if (stop()) return;
       if (t === null || st.bufs[rel] || (!t && k?.text)) continue;                          // being written right now: next time
       EXT.base.set(rel, {m, text:t}); if (!k || k.text === t) continue;
-      if (!EXT.old.has(rel)) EXT.old.set(rel, k.text); any = true; extToast(rel, 0, CC.busy ? 'Claude' : null);
+      if (!EXT.old.has(rel)) EXT.old.set(rel, k.text); any = OLS.wrote = true; extToast(rel, 0, CC.busy ? 'Claude' : null);
     }
     if (any) { scheduleScan(); if (S.auto && !CC.busy) scheduleCompile(); }
   } finally { EXT.run = false; }
 }
-setInterval(extPoll, 1000);
+// a project that is not in front is looked at every 5 s only
+let extN = 0; setInterval(() => { if (seenNow() || extN++ % 5 === 0) extPoll(); }, 1000);
 async function readTree(rel = '', depth = 0){
   let ents = [];
   try { ents = await D.fs.readdir(join(st.dir, rel)); } catch(e) { return []; }
@@ -2734,7 +2724,7 @@ function renderTree(){
   }).join('');
   $('#tree').innerHTML = st.proj ? rows(st.tree, 0) || '<div class="dz">Empty project</div>' : '<div class="dz">Open or create a project</div>';
 }
-async function refreshTree(){ if (!st.proj) return; st.tree = await readTree(); renderTree(); renderTabs(); }
+async function refreshTree(){ if (!st.proj) return; OLS.wrote = true; st.tree = await readTree(); renderTree(); renderTabs(); }
 $('#tree').addEventListener('click', async e => {
   const row = e.target.closest('.row'); if (!row) return;
   const rel = row.dataset.rel, a = e.target.closest('[data-a]')?.dataset.a;
@@ -2754,7 +2744,7 @@ async function loadBuf(rel, quiet){
     if (TEXT.has(e) || !e) { const t = await D.fs.readFile(p, 'utf8'), b = {kind:'text', text:t, saved:t}; extOpened(rel, b); return b; }
     if (IMG[e]) { const d = await D.fs.readFile(p, 'base64'); return {kind:'image', src:`data:${IMG[e]};base64,${d}`}; }
     return {kind:e === 'pdf' ? 'pdf' : 'binary'};
-  } catch(err) { if (!quiet) toast('Cannot open ' + rel + ': ' + err.message); return null; }
+  } catch(err) { if (!quiet) toast.err('Cannot open ' + rel + ': ' + err.message); return null; }
 }
 /* open editor tabs per project (#31), next to the PDF pane's tabs (S.pdfRefs): which files are open, in which order,
    the active one, and caret + scroll position of each. Saved on every tab change, so it also survives a crash. */
@@ -2786,7 +2776,7 @@ async function edTabsRestore(){
   if (st.dir === dir) { st.tabsReady = true; edTabsSave(); }
 }
 let edTabsT = 0; const edTabsSoon = () => { clearTimeout(edTabsT); edTabsT = setTimeout(edTabsSave, 150); };   // renderTabs runs while typing: only note it there
-setInterval(edTabsSave, 5000);                    // caret and scroll position while you only read
+setInterval(() => { if (seenNow()) edTabsSave(); }, 5000);                    // caret and scroll position while you only read
 window.addEventListener('pagehide', edTabsSave);
 async function openFile(rel){
   await flushSave();
@@ -2812,7 +2802,7 @@ function showBuf(){
     if (b.kind === 'image') { v.innerHTML = ''; const im = new Image(); im.src = b.src; im.alt = st.cur; v.appendChild(im); }
     else if (b.kind === 'pdf' && window.CortexPdf && window.pdfjsViewer) showPdfBuf(b, st.cur, v);
     else v.innerHTML = `<div class="msg">${b.kind === 'pdf' ? 'PDF files are used as figures. ' : ''}<b>${esc(st.cur)}</b> is not a text file and can't be edited here.<br><br><button class="btn" id="openExt">Open in default app</button></div>`;
-    $('#openExt')?.addEventListener('click', () => D.shell.openPath(join(st.dir, st.cur)).catch(e => toast(e.message)));
+    $('#openExt')?.addEventListener('click', () => D.shell.openPath(join(st.dir, st.cur)).catch(e => toast.err(e.message)));
   }
   outline();
 }
@@ -2828,7 +2818,7 @@ async function showPdfBuf(b, rel, v){
   v.appendChild(b.host);
   const fail = why => { if (st.cur !== rel) return; b.host.innerHTML = `<div class="msg"><div><b>${esc(rel)}</b> ${why}<br><br><button class="btn" data-pdfre="1">Try again</button> <button class="btn ghost" data-pdfext="1">Open in default app</button></div></div>`;
     b.host.querySelector('[data-pdfre]').onclick = () => { b.host = null; showPdfBuf(b, rel, v); };
-    b.host.querySelector('[data-pdfext]').onclick = () => D.shell.openPath(join(st.dir, rel)).catch(e => toast(e.message)); };
+    b.host.querySelector('[data-pdfext]').onclick = () => D.shell.openPath(join(st.dir, rel)).catch(e => toast.err(e.message)); };
   const u8 = await readBytes(join(st.dir, rel));
   if (!u8) return fail('could not be read.');
   await b.v.load(u8);
@@ -2978,13 +2968,13 @@ async function figureDlg(rel, pos){
     const lines = code(), txt = (before.trim() ? '\n' + ind : '') + lines.join('\n' + ind) + (after.trim() ? '\n' + ind : '');
     closeModal(); ta.focus(); ta.setSelectionRange(pos, pos); acSuppress = true; insert(txt); acSuppress = false;
     const cpos = txt.indexOf('\\caption{'); if (cpos >= 0) { const a = pos + cpos + 9, b = ta.value.indexOf('}', a); ta.setSelectionRange(a, b); }
-    markCur(); toast('Figure inserted');
+    markCur(); toast.ok('Figure inserted');
   };
 }
 
 /* file ops */
 async function newEntry(dir){
-  if (OLS.busy) return toast('Overleaf sync is running – please wait');
+  if (OLS.busy) return toast.warn('Overleaf sync is running – please wait');
   const base = st.sel || '';
   const name = await ask(dir ? 'New folder' : 'New file', base ? `Inside “${base}”` : 'In the project root', dir ? 'figures' : 'chapters/new-section.tex');
   if (!name) return;
@@ -2993,27 +2983,27 @@ async function newEntry(dir){
     if (dir) await D.fs.mkdir(join(st.dir, rel), {recursive:true});
     else {
       const p = join(st.dir, rel);
-      if (await D.fs.exists(p)) return toast('That file already exists');
+      if (await D.fs.exists(p)) return toast.warn('That file already exists');
       await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive:true});
       await D.fs.writeFile(p, extOf(rel) === 'tex' ? `% ${rel}\n\n` : '', 'utf8');
     }
     rel.split('/').slice(0, -1).reduce((a, s) => { const r = join(a, s); st.exp.add(r); return r; }, '');
     if (dir) st.exp.add(rel);
     await refreshTree(); if (!dir) openFile(rel);
-  } catch(e) { toast(e.message); }
+  } catch(e) { toast.err(e.message); }
 }
 async function renamePath(rel){
-  if (OLS.busy) return toast('Overleaf sync is running – please wait');
+  if (OLS.busy) return toast.warn('Overleaf sync is running – please wait');
   const name = await ask('Rename', rel, rel.split('/').pop(), rel.split('/').pop()); if (!name || name === rel.split('/').pop()) return;
   await movePath(rel, join(rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '', name));
 }
 // move/rename a file or folder inside the project; open tabs, the main file and \includegraphics/\input references follow it
 async function movePath(rel, to){
-  if (OLS.busy) return toast('Overleaf sync is running – please wait');
+  if (OLS.busy) return toast.warn('Overleaf sync is running – please wait');
   if (!rel || !to || rel === to) return false;
-  if (to.startsWith(rel + '/')) { toast('A folder cannot be moved into itself'); return false; }
+  if (to.startsWith(rel + '/')) { toast.warn('A folder cannot be moved into itself'); return false; }
   try {
-    if (await D.fs.exists(join(st.dir, to))) { toast('“' + to + '” already exists – nothing was moved'); return false; }
+    if (await D.fs.exists(join(st.dir, to))) { toast.warn('“' + to + '” already exists – nothing was moved'); return false; }
     await flushSave();
     const parent = to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : '';
     if (parent) await D.fs.mkdir(join(st.dir, parent), {recursive:true});
@@ -3031,7 +3021,7 @@ async function movePath(rel, to){
     await refreshTree(); renderTabs(); showBuf();
     if (fixed) toast(`Updated ${fixed} reference${fixed > 1 ? 's' : ''} to the moved file`);
     return true;
-  } catch(e) { toast(e.message); return false; }
+  } catch(e) { toast.err(e.message); return false; }
 }
 // after a move: rewrite {old/path} → {new/path} in the project's .tex files (with and without extension, folder prefixes too)
 async function fixRefs(rel, to){
@@ -3057,8 +3047,8 @@ async function fixRefs(rel, to){
   return count;
 }
 async function delPath(rel, isDir){
-  if (OLS.busy) return toast('Overleaf sync is running – please wait');
-  if (rel === st.main) return toast('This is the main document — set another main file first.');
+  if (OLS.busy) return toast.warn('Overleaf sync is running – please wait');
+  if (rel === st.main) return toast.warn('This is the main document — set another main file first.');
   const ok = await confirmDlg('Move to Trash?', `“${rel}”${isDir ? ' and everything inside it' : ''} will be moved to the Trash. You can restore it from there.`, 'Move to Trash');
   if (!ok) return;
   try {
@@ -3067,24 +3057,24 @@ async function delPath(rel, isDir){
     st.open = st.open.filter(k => !(k === rel || k.startsWith(rel + '/')));
     if (st.cur && !st.bufs[st.cur]) st.cur = st.open[0] || null;
     await refreshTree(); renderTabs(); showBuf();
-  } catch(e) { toast('Could not move to Trash: ' + e.message); }
+  } catch(e) { toast.err('Could not move to Trash: ' + e.message); }
 }
 async function importFiles(files, dirRel){
   if (!st.proj) return;
-  if (OLS.busy) return toast('Overleaf sync is running – please wait');
+  if (OLS.busy) return toast.warn('Overleaf sync is running – please wait');
   const base = dirRel ?? (st.sel || '');
   for (const f of files) {
     try { const buf = new Uint8Array(await f.arrayBuffer()); const p = join(st.dir, base, f.name); await D.fs.mkdir(join(st.dir, base), {recursive:true}); await D.fs.writeFile(p, buf); }
-    catch(e) { toast('Upload failed: ' + e.message); }
+    catch(e) { toast.err('Upload failed: ' + e.message); }
   }
   if (base) st.exp.add(base);
-  await refreshTree(); toast(files.length + ' file' + (files.length > 1 ? 's' : '') + ' added' + (base ? ' to ' + base : ''));
+  await refreshTree(); toast.ok(files.length + ' file' + (files.length > 1 ? 's' : '') + ' added' + (base ? ' to ' + base : ''));
 }
 $('#nfBtn').onclick = () => st.proj && newEntry(false);
 $('#ndBtn').onclick = () => st.proj && newEntry(true);
 $('#upBtn').onclick = () => st.proj && $('#upIn').click();
 $('#upIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
-$('#rvBtn').onclick = () => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(e => toast(e.message));
+$('#rvBtn').onclick = () => st.proj && D.shell.showItemInFolder(join(st.dir, st.main)).catch(e => toast.err(e.message));
 $('#rfBtn').onclick = refreshTree;
 const side = $('#side');
 // target folder of an internal tree drag: the folder row under the pointer, the folder of a file row, or the project root
@@ -3341,7 +3331,7 @@ async function compile(clean = false){
     loadCiteNums();
     if (!pdfOk && !st.toolsOk) checkTools(true);
   } catch(e) {
-    if (alive()) { setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast(e.message); }
+    if (alive()) { setStatus('err', 'Compile failed'); st.lastLog = raw + '\n' + e.message; toast.err(e.message); }
   } finally {
     st.compiling = false; $('#compileBtn').classList.remove('compiling');
     if (alive()) renderIssues();
@@ -3473,9 +3463,9 @@ async function ptEnsure(t){
     onFind:(m, state) => { if (PT.cur === t.id) pfUI(m, state); }
   });
   const u8 = t.u8 || (t.path ? await readBytes(t.path) : null); t.u8 = null;
-  if (!u8) { toast('Could not read ' + t.name); ptClose(t.id); return; }
+  if (!u8) { toast.err('Could not read ' + t.name); ptClose(t.id); return; }
   await t.v.load(u8);
-  if (!t.v.doc) { toast(t.name + ' could not be opened as a PDF'); ptClose(t.id); return; }
+  if (!t.v.doc) { toast.warn(t.name + ' could not be opened as a PDF'); ptClose(t.id); return; }
   if (t.path) t.mtime = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs || 0;
   if (t.page > 1) t.v.showPos?.(t.page, 0);
   if (PT.cur === t.id) ptRender();
@@ -3493,7 +3483,7 @@ async function ptSwitch(id){
   mruSoon();
 }
 async function ptOpen(path, u8, name){
-  if (!st.proj) return toast('Open a project first');
+  if (!st.proj) return toast.warn('Open a project first');
   if (path) { const have = PT.list.find(t => t.path === path); if (have) { paneFront('pv'); return ptSwitch(have.id); } }
   const t = {id:'x' + (++PT.n), path:path || '', name:name || baseName(path || 'document.pdf'), u8:u8 || null, host:null, v:null};
   PT.list.push(t); ptSave(); paneFront('pv'); return ptSwitch(t.id);
@@ -3508,7 +3498,7 @@ function ptSave(){ if (!st.dir) return; S.pdfRefs = S.pdfRefs || {}; const l = P
 function ptReset(){ for (const t of PT.list) { try { t.v?.clear(); } catch(e) {} t.host?.remove(); } PT.list = []; PT.cur = 'main'; PT.fresh = false; ptRender(); }
 function ptRestore(){ ptReset(); for (const r of (S.pdfRefs || {})[st.dir] || []) PT.list.push({id:'x' + (++PT.n), path:r.path, name:r.name || baseName(r.path), page:r.page || 1, host:null, v:null}); ptRender(); }
 async function ptPick(){
-  if (!st.proj) return toast('Open a project first');
+  if (!st.proj) return toast.warn('Open a project first');
   if (D.dialog?.openFiles) { const ps = await D.dialog.openFiles({title:'Open a PDF to read', multi:true}).catch(() => []); for (const p of ps) await ptOpen(p); return; }
   toast('Drop a PDF file onto this pane to open it');
 }
@@ -3516,10 +3506,10 @@ $('#ptAdd').onclick = ptPick;
 // reload a PDF tab from disk (the file was changed outside Cortex); page and zoom stay where they were
 async function ptReload(id, quiet){
   const t = ptGet(id); if (!t) return;
-  if (!t.path) { if (!quiet) toast('This PDF has no file on disk to reload'); return; }
+  if (!t.path) { if (!quiet) toast.warn('This PDF has no file on disk to reload'); return; }
   if (!t.v) { await ptEnsure(t); return; }
   const u8 = await readBytes(t.path);
-  if (!u8) { if (!quiet) toast('Could not read ' + t.name); return; }
+  if (!u8) { if (!quiet) toast.err('Could not read ' + t.name); return; }
   t.mtime = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs || 0;
   await t.v.load(u8);
   if (PT.cur === t.id) ptRender();
@@ -3543,7 +3533,7 @@ async function reloadFocused(){
 }
 // watch the reference PDF in front: changed on disk (re-exported, re-downloaded) → reload it quietly
 setInterval(async () => {
-  if (document.hidden || PT.cur === 'main') return;
+  if (!seenNow() || PT.cur === 'main') return;
   const t = ptGet(PT.cur); if (!t?.path || !t.v?.doc || t.busy) return;
   const m = (await D.fs.stat(t.path).catch(() => null))?.mtimeMs; if (!m) return;
   if (!t.mtime) { t.mtime = m; return; }
@@ -3552,7 +3542,7 @@ setInterval(async () => {
 $('#pvtabs').addEventListener('click', e => { const x = e.target.closest('[data-ptx]'); if (x) { e.stopPropagation(); ptClose(x.dataset.ptx); return; } const t = e.target.closest('[data-pt]'); if (t) ptSwitch(t.dataset.pt); });
 $('#pvtabs').addEventListener('auxclick', e => { const t = e.target.closest('[data-pt]'); if (e.button === 1 && t && t.dataset.pt !== 'main') ptClose(t.dataset.pt); });
 // keep the reading position of reference PDFs
-setInterval(() => { if (PT.list.some(t => t.v?.doc)) { const k = JSON.stringify(PT.list.map(t => t.v?.page || t.page)); if (k !== PT.lastPages) { PT.lastPages = k; PT.list.forEach(t => { if (t.v?.doc) t.page = t.v.page; }); ptSave(); } } }, 5000);
+setInterval(() => { if (seenNow() && PT.list.some(t => t.v?.doc)) { const k = JSON.stringify(PT.list.map(t => t.v?.page || t.page)); if (k !== PT.lastPages) { PT.lastPages = k; PT.list.forEach(t => { if (t.v?.doc) t.page = t.v.page; }); ptSave(); } } }, 5000);
 // drop PDF files onto the PDF pane → open them as tabs
 pvEl0().addEventListener('dragover', e => { if (!e.dataTransfer?.types?.includes('Files') || dragPane) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; pvEl0().classList.add('filedrop'); });
 pvEl0().addEventListener('dragleave', e => { if (!pvEl0().contains(e.relatedTarget)) pvEl0().classList.remove('filedrop'); });
@@ -3568,18 +3558,18 @@ const fitWidth = () => curPV()?.fit();
 $('#zin').onclick = () => zoom(1.15); $('#zout').onclick = () => zoom(1 / 1.15); $('#zfit').onclick = fitWidth;
 // toolbar too narrow: it scrolls sideways (mouse wheel too) instead of squeezing the buttons into each other
 $('#pvbar').addEventListener('wheel', e => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
-$('#extBtn').onclick = () => { if (!st.proj) return; const t = ptGet(PT.cur); if (t?.path) return D.shell.openPath(t.path).catch(() => {}); D.shell.openPath(pdfPath()).catch(e => toast('No PDF yet')); };
+$('#extBtn').onclick = () => { if (!st.proj) return; const t = ptGet(PT.cur); if (t?.path) return D.shell.openPath(t.path).catch(() => {}); D.shell.openPath(pdfPath()).catch(e => toast.warn('No PDF yet')); };
 // Download PDF: save a copy of the compiled PDF (named after the project) wherever you like
 async function downloadPdf(){
   if (!st.proj) return;
   const src = pdfPath();
-  if (!(await D.fs.exists(src).catch(() => false))) return toast('No PDF yet — compile first');
+  if (!(await D.fs.exists(src).catch(() => false))) return toast.warn('No PDF yet — compile first');
   const name = (String(st.proj) || jobOf() || 'document').replace(/[\\/:*?"<>|]+/g, '_') + '.pdf';
   try {
-    if (D.dialog?.saveCopy) { const out = await D.dialog.saveCopy(src, {title:'Download PDF', name}); if (out) toast('PDF saved: ' + out.split('/').pop()); return; }
+    if (D.dialog?.saveCopy) { const out = await D.dialog.saveCopy(src, {title:'Download PDF', name}); if (out) toast.ok('PDF saved: ' + out.split('/').pop()); return; }
     let dst = join(HOME + '/Downloads', name), n = 2; while (await D.fs.exists(dst)) dst = join(HOME + '/Downloads', name.replace(/\.pdf$/, ` (${n++}).pdf`));
-    await D.fs.copyFile(src, dst); toast('PDF saved to Downloads');
-  } catch(e) { toast('Could not save the PDF: ' + (e.message || e)); }
+    await D.fs.copyFile(src, dst); toast.ok('PDF saved to Downloads');
+  } catch(e) { toast.err('Could not save the PDF: ' + (e.message || e)); }
 }
 $('#dlBtn').onclick = downloadPdf;
 /* search inside the PDF */
@@ -3618,28 +3608,42 @@ function locateHint(text, line, hint){
   }
   return best;
 }
+// The file SyncTeX names. TeX Live on Windows writes and prints paths in the Windows code page, so umlauts arrive as
+// U+FFFD: every such place may stand for any non-ASCII letter, and the files of the project decide (#43).
+function synctexFile(raw){
+  const f = raw.trim().replace(/\\/g, '/').replace(/\/(\.?\/)+/g, '/'), full = /^([A-Za-z]:)?\//.test(f) ? f : join(cwdDir(), f.replace(/^\.\//, ''));
+  const re = new RegExp('^' + full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\ufffd+/g, '[^\\x00-\\x7f]+') + '(\\.tex)?$', 'iu'), dir = st.dir.replace(/\\/g, '/') + '/';
+  const find = l => { for (const n of l) { const r = n.dir ? find(n.kids || []) : re.test((dir + n.rel).normalize('NFC')) ? n.rel : null; if (r) return r; } return null; };
+  return find(st.tree) || relFile(f);
+}
 async function inverseSearchAt(page, x, y, hint){
   if (!st.proj) return;
-  const res = await sh(`synctex edit -o ${q(page + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':' + pdfPath())}`, cwdDir(), null, 15000);
-  const im = /Input:(.*)/.exec(res.out), lm = /Line:(-?\d+)/.exec(res.out);
-  if (!im || !lm) return toast('SyncTeX found no source position here');
-  let f = relFile(im[1].trim());
-  if (!/\.\w+$/.test(f)) f += '.tex';
-  if (!(await D.fs.exists(join(st.dir, f)))) return toast('Source: ' + f);
-  if (st.cur !== f) await openFile(f);
-  const line = Math.max(1, +lm[1]), hit = st.bufs[f]?.kind === 'text' ? locateHint(ta.value, line, hint) : null;
-  if (hit) gotoLine(hit.line, hit.col); else gotoLine(line);
+  try {
+    // the PDF relative to the working folder: a path with umlauts does not survive the command line
+    const res = await sh(`synctex edit -o ${q(page + ':' + x.toFixed(1) + ':' + y.toFixed(1) + ':build/' + jobOf() + '.pdf')}`, cwdDir(), null, 15000);
+    const im = /Input:(.*)/.exec(res.out), lm = /Line:(-?\d+)/.exec(res.out);
+    if (!im || !lm) return toast.warn(/SyncTeX/.test(res.out) ? 'No source position for this place in the PDF. Compile again if the PDF is older than the text.' : 'SyncTeX could not be started. It is part of TeX Live and MiKTeX; check the TeX folder in Settings.', {key:'synctex'});
+    let f = synctexFile(im[1]);
+    if (!/\.\w+$/.test(f)) f += '.tex';
+    if (!(await D.fs.exists(/^([A-Za-z]:)?\//.test(f) ? f : join(st.dir, f))) || /^([A-Za-z]:)?\//.test(f)) return toast.warn('This text comes from ' + f + ', which is not a file of this project.', {key:'synctex'});
+    // the editor comes to the front first: behind the PDF tab nothing could be scrolled
+    if (st.pdfTab) showPdfTab(false); paneFront('ed');
+    if (st.cur !== f) await openFile(f);
+    const line = Math.max(1, +lm[1]), hit = st.bufs[f]?.kind === 'text' ? locateHint(ta.value, line, hint) : null;
+    if (hit) gotoLine(hit.line, hit.col); else gotoLine(line);
+    setPane('ed');
+  } catch(e) { toast.err('Could not jump to the source: ' + (e.message || e), {key:'synctex'}); }
 }
 async function forwardSearch(){
   if (!st.proj || !st.cur || st.bufs[st.cur]?.kind !== 'text') return;
   const ln = lineOf(ta.selectionStart);
-  const tryIt = async f => sh(`synctex view -i ${q(ln + ':1:' + f)} -o ${q(pdfPath())}`, cwdDir(), null, 15000);
+  const tryIt = async f => sh(`synctex view -i ${q(ln + ':1:' + f)} -o ${q('build/' + jobOf() + '.pdf')}`, cwdDir(), null, 15000);
   let res = await tryIt(join(st.dir, st.cur));
   const relC = mainDir() && st.cur.startsWith(mainDir() + '/') ? st.cur.slice(mainDir().length + 1) : st.cur;
   if (!/Page:/.test(res.out)) res = await tryIt(relC);
   if (!/Page:/.test(res.out)) res = await tryIt('./' + relC);
   const pm = /Page:(\d+)/.exec(res.out), ym = /\ny:([\d.]+)/.exec(res.out);
-  if (!pm) return toast('SyncTeX found no PDF position (compile first)');
+  if (!pm) return toast.warn('SyncTeX found no PDF position (compile first)');
   if (st.pdfWin) return panelSend({type:'show', page:+pm[1], y:ym ? +ym[1] : 0});
   paneFront('pv');
   if (PT.cur !== 'main') await ptSwitch('main');
@@ -3817,7 +3821,7 @@ async function importDlg(){
     await D.fs.rm(zipPath, {force:true}).catch(() => {});
     // Overleaf zips sometimes contain one top-level folder — use it directly
     const ents = (await D.fs.readdir(dir).catch(() => [])).filter(x => !x.name.startsWith('.'));
-    if (r.code !== 0 && !ents.length) return toast('Could not unpack the .zip: ' + r.out.slice(0, 120));
+    if (r.code !== 0 && !ents.length) return toast.err('Could not unpack the .zip: ' + r.out.slice(0, 120));
     const root = ents.length === 1 && ents[0].isDirectory ? join(dir, ents[0].name) : dir;
     S.lastLoc = parent; saveS();
     importReview(root, true, 'Overleaf');
@@ -3825,7 +3829,7 @@ async function importDlg(){
 }
 async function importReview(dir, fresh, sourceHint){
   const a = await analyzeProject(dir);
-  if (!a.main) { toast('No LaTeX document (\\documentclass … \\begin{document}) found in ' + tilde(dir)); return importDlg(); }
+  if (!a.main) { toast.warn('No LaTeX document (\\documentclass … \\begin{document}) found in ' + tilde(dir)); return importDlg(); }
   const src = sourceHint || a.source;
   const d = modal(`<h2>Import “${esc(baseName(dir))}”</h2><div class="sub">${src ? esc(src) + ' project · ' : ''}${esc(tilde(dir))}</div><div class="bd">
     <div class="fld"><label for="irM">Main document</label><select id="irM">${a.mains.map(m => `<option${m === a.main ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>${a.mains.length > 1 ? '<span class="hint">Several files have \\documentclass — the one with \\begin{document} and the most \\input is suggested.</span>' : ''}</div>
@@ -3843,7 +3847,7 @@ async function importReview(dir, fresh, sourceHint){
     try { const gi = join(dir, '.gitignore'); if (await D.fs.exists(gi)) { const t = await D.fs.readFile(gi, 'utf8'); if (!/^\/?build\/?$/m.test(t)) await D.fs.writeFile(gi, t.replace(/\n?$/, '\n') + 'build/\n', 'utf8'); } } catch(e) {}
     if (d.querySelector('#irJ')?.checked) for (const f of a.rootJunk) await D.shell.trashItem(join(dir, f)).catch(() => {});
     closeModal(); await openProject(dir);
-    toast(`Imported — compiling with ${engine}`);
+    toast.ok(`Imported — compiling with ${engine}`);
   };
 }
 function resetProjectState(){
@@ -3877,15 +3881,15 @@ async function openProject(path){
   if (HOST) { closeModal(); closeModal2(); return SHELL.openProject(abs(path).replace(/\\/g, '/').replace(/\/+$/, '')); }   // the host never holds a project: a real tab opens (or is activated)
   path = abs(path).replace(/\\/g, '/').replace(/\/+$/, '');
   if (!(await D.fs.exists(path))) {
-    if (EMBED && !st.proj) { if (SHELL.relocate) SHELL.relocate(path); else SHELL.toast?.('Folder not found: ' + tilde(path)); return SHELL.closeTab(TAB); }
-    toast('Folder not found: ' + tilde(path)); return projectsDlg();
+    if (EMBED && !st.proj) { if (SHELL.relocate) SHELL.relocate(path); else SHELL.toast?.('Folder not found: ' + tilde(path), {kind:'warn'}); return SHELL.closeTab(TAB); }
+    toast.warn('Folder not found: ' + tilde(path)); return projectsDlg();
   }
   // already open in another tab? switch there instead of opening it twice
   const other = SHELL?.findTab(path);
   if (other && other !== TAB) { SHELL.activate(other); if (!st.proj) SHELL.closeTab(TAB); return; }
   closePdfWindow();
   const fm = await findMain(path);
-  if (!fm) { if (EMBED && !st.proj) { SHELL.toast?.('No LaTeX document (\\documentclass) found in that folder'); return SHELL.closeTab(TAB); } toast('No LaTeX document (\\documentclass) found in that folder'); return; }
+  if (!fm) { if (EMBED && !st.proj) { SHELL.toast?.('No LaTeX document (\\documentclass) found in that folder', {kind:'warn'}); return SHELL.closeTab(TAB); } toast.warn('No LaTeX document (\\documentclass) found in that folder'); return; }
   await flushSave();
   resetProjectState();
   st.proj = baseName(path); st.dir = path;
@@ -3991,7 +3995,7 @@ function folderPicker({title, start, mode}){
     d.querySelector('#fpO').onclick = () => { closeModal2(); res(cur); };
     d.querySelector('#fpNew').onclick = async () => {
       const n = prompt2 ? await prompt2('New folder', 'In ' + tilde(cur), 'e.g. Dosimetrie') : null;
-      if (n) { try { await D.fs.mkdir(join(cur, n.replace(/[\\/:*?"<>|]/g, '')), {recursive:true}); cur = join(cur, n.replace(/[\\/:*?"<>|]/g, '')); } catch(x) { toast(x.message); } }
+      if (n) { try { await D.fs.mkdir(join(cur, n.replace(/[\\/:*?"<>|]/g, '')), {recursive:true}); cur = join(cur, n.replace(/[\\/:*?"<>|]/g, '')); } catch(x) { toast.err(x.message); } }
       draw();
     };
     // inline prompt inside the picker (keeps the picker open)
@@ -4027,7 +4031,7 @@ async function projectsDlg(){
     const row = e.target.closest('.prow'); if (!row) return; const p = row.dataset.p; const a = e.target.closest('[data-pa]')?.dataset.pa;
     if (a === 'rv') return D.shell.showItemInFolder(p).catch(() => {});
     if (a === 'rm') { S.recent = (S.recent || []).filter(r => r.path !== p); saveS(); const i = rec.findIndex(r => r.path === p); if (i >= 0) rec.splice(i, 1); return draw(); }
-    if (row.classList.contains('gone')) return toast('That folder no longer exists');
+    if (row.classList.contains('gone')) return toast.warn('That folder no longer exists');
     closeModal(); openProject(p);
   };
   d.querySelector('#pC')?.addEventListener('click', closeModal);
@@ -4107,11 +4111,11 @@ async function newProjectDlg(){
     const title = d.querySelector('#v_TITLE').value.trim();
     const raw = d.querySelector('#nN').value.trim() || title;
     const name = raw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-').replace(/^\.+/, '').replace(/[.\s]+$/, '');
-    if (!name) { d.querySelector('#nN').focus(); return toast('Give the project a name'); }
+    if (!name) { d.querySelector('#nN').focus(); return toast.warn('Give the project a name'); }
     const parent = abs(d.querySelector('#nLoc').value.trim() || loc).replace(/\\/g, '/').replace(/\/+$/, '');
-    if (!(await D.fs.exists(parent))) { const mk = await confirmDlg('Create location?', `The folder ${tilde(parent)} doesn't exist yet. Create it?`, 'Create'); if (!mk) return; await D.fs.mkdir(parent, {recursive:true}).catch(e => toast(e.message)); }
+    if (!(await D.fs.exists(parent))) { const mk = await confirmDlg('Create location?', `The folder ${tilde(parent)} doesn't exist yet. Create it?`, 'Create'); if (!mk) return; await D.fs.mkdir(parent, {recursive:true}).catch(e => toast.err(e.message)); }
     const dir = join(parent, name);
-    if (await D.fs.exists(dir)) return toast('A folder with that name already exists there');
+    if (await D.fs.exists(dir)) return toast.warn('A folder with that name already exists there');
     const LANGV = d.querySelector('#nL').value;
     const btn = d.querySelector('#nO'); btn.disabled = true; btn.textContent = 'Creating…';
     try {
@@ -4130,7 +4134,7 @@ async function newProjectDlg(){
       }
       S.lastTpl = v; S.lastLoc = parent; await saveS();
       closeModal(); await openProject(dir);
-    } catch(e) { btn.disabled = false; btn.textContent = 'Create project'; toast('Could not create project: ' + e.message); }
+    } catch(e) { btn.disabled = false; btn.textContent = 'Create project'; toast.err('Could not create project: ' + e.message); }
   };
 }
 /* updates (Settings → Updates); the work happens in the main process: app update (small pack, quick relaunch) or full installer (electron-updater) */
@@ -4152,7 +4156,7 @@ async function updUI(d){
   updRender(d, UPDS = await D.updates.state().catch(() => UPDS));
   d.querySelector('#sUp').onclick = async () => {
     const s0 = UPDS?.state;
-    if (s0 === 'available') return D.updates.download().catch(e => toast(e.message));
+    if (s0 === 'available') return D.updates.download().catch(e => toast.err(e.message));
     if (s0 === 'ready') return updInstall();
     updRender(d, {...UPDS, state:'checking'}); UPDS = await D.updates.check().catch(e => ({...UPDS, state:'error', error:e.message})); updRender(d, UPDS);
   };
@@ -4161,7 +4165,7 @@ async function updInstall(){
   // save every open project tab first, then the main process restarts Cortex (app update) or quits, installs and starts the new version
   const frames = EMBED ? [...window.parent.document.querySelectorAll('#frames iframe')].map(f => f.contentWindow) : [window];
   for (const w of frames) { try { await w.cortexFlush?.(); } catch(e) {} }
-  await D.updates.install().catch(e => toast(e.message));
+  await D.updates.install().catch(e => toast.err(e.message));
 }
 function updListen(){
   if (!D.updates?.on) return;
@@ -4170,8 +4174,8 @@ function updListen(){
     updRender(document.querySelector('#sUp')?.closest('.dlg'), u);
     // one toast for the whole window: only the first visible project tab shows it
     const first = !EMBED || window.parent.document.querySelector('#frames iframe.vis') === window.frameElement;
-    if (first && u.state === 'available' && was !== 'available' && !document.querySelector('#sUp')) toast(`Cortex ${u.version} is available — Settings → Updates`);
-    if (first && u.state === 'ready' && was !== 'ready' && !document.querySelector('#sUp')) toast(`Cortex ${u.version} is ready — restart in Settings → Updates`);
+    if (first && u.state === 'available' && was !== 'available' && !document.querySelector('#sUp')) toast('Download it in Settings → Updates.', {title:`Cortex ${u.version} is available`, action:'Open Settings', onClick:() => SHELL?.openSettings?.()});
+    if (first && u.state === 'ready' && was !== 'ready' && !document.querySelector('#sUp')) toast('Restart in Settings → Updates to use it.', {title:`Cortex ${u.version} is ready`, action:'Open Settings', onClick:() => SHELL?.openSettings?.()});
   });
 }
 // Settings: every <h3> section becomes a tab in a vertical list on the left (the last tab is remembered)
@@ -4195,7 +4199,7 @@ function settingsTabs(d){
 async function settingsDlg(){
   const ck = (id, on, label, hint) => `<label class="tog" style="margin:0 0 10px;color:var(--ink)"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}${hint ? `<span class="hint" style="margin-left:4px">— ${hint}</span>` : ''}</label>`;
   const snap = {theme:S.theme, uiDark:S.uiDark, uiLight:S.uiLight, edScheme:S.edScheme, edFont:S.edFont};
-  const styleCard = ([id, name, desc, c], key) => `<div class="stc${S[key] === id ? ' on' : ''}" data-st="${id}" data-key="${key}"><div class="pv" style="background:${c[0]}"><i style="left:8px;top:8px;bottom:8px;width:26%;background:${c[1]}"></i><i style="left:34%;right:8px;top:8px;height:10px;background:${c[1]}"></i><i style="left:34%;top:24px;width:38%;height:6px;background:${c[2]};box-shadow:0 0 10px ${c[2]}"></i><i style="left:34%;top:36px;width:52%;height:5px;background:${c[1]}"></i><i style="right:10px;bottom:10px;width:16px;height:16px;border-radius:50%;background:${c[2]}"></i></div><b>${esc(name)}</b><small>${esc(desc)}</small></div>`;
+  const styleCard = ([id, name, desc, c], key) => `<div class="stc${S[key] === id ? ' on' : ''}" data-st="${id}" data-key="${key}"><div class="pv" style="background:${c[0]}"><i style="left:8px;top:8px;bottom:8px;width:26%;background:${c[1]}"></i><i style="left:34%;right:8px;top:8px;height:10px;background:${c[1]}"></i><i style="left:34%;top:24px;width:38%;height:6px;background:${c[2]}"></i><i style="left:34%;top:36px;width:52%;height:5px;background:${c[1]}"></i><i style="right:10px;bottom:10px;width:16px;height:16px;border-radius:50%;background:${c[2]}"></i></div><b>${esc(name)}</b><small>${esc(desc)}</small></div>`;
   const d = modal(`<h2>Settings</h2><div class="bd">
   <h3>Appearance</h3>
   <div class="fld"><label>Mode</label><div class="seg" id="sTheme"><label><input type="radio" name="th" value="dark"><span>Dark</span></label><label><input type="radio" name="th" value="light"><span>Light</span></label><label><input type="radio" name="th" value="system"><span>Match Windows</span></label></div></div>
@@ -4619,12 +4623,12 @@ $('#sgrip').addEventListener('pointerdown', e => {
 // side by side: what floats above the panels may reach into the other project's half, so the shell has to know its place
 function floats(){
   if ($('#iswov') || $('.ovghost') || ['#ov', '#ov2', '#gate'].some(q => $(q).getClientRects().length)) return 'all';
-  return ['#ac', '#hov', '#acprev', '.olpop', '#toast.on'].map(q => document.querySelector(q)?.getBoundingClientRect()).filter(r => r?.width).map(r => [r.left - 24, r.top - 16, r.right + 24, r.bottom + 32]);
+  return ['#ac', '#hov', '#acprev', '.olpop'].map(q => document.querySelector(q)?.getBoundingClientRect()).filter(r => r?.width).map(r => [r.left - 24, r.top - 16, r.right + 24, r.bottom + 32]);
 }
 if (EMBED && !HOST) {
   let t = 0, was = ''; const tell = () => { if (!st.split || t) return; t = requestAnimationFrame(() => { t = 0; const f = floats(), k = JSON.stringify(f); if (k !== was) { was = k; SHELL.splitClip(TAB, f === 'all'); } }); };
   const mo = new MutationObserver(tell); mo.observe(document.body, {childList:true});
-  setTimeout(() => { for (const q of ['#ov', '#ov2', '#gate', '#ac', '#hov', '#acprev', '#toast']) if ($(q)) mo.observe($(q), {attributes:true, attributeFilter:['class', 'style'], childList:true}); }, 0);
+  setTimeout(() => { for (const q of ['#ov', '#ov2', '#gate', '#ac', '#hov', '#acprev']) if ($(q)) mo.observe($(q), {attributes:true, attributeFilter:['class', 'style'], childList:true}); }, 0);
 }
 $('#sideBtn').onclick = () => toggleSide();
 $('#hideSide').onclick = () => toggleSide(true);
@@ -4698,7 +4702,7 @@ document.addEventListener('dragend', e => {
   const out = e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight
     || (EMBED && (e.screenX < screenX || e.screenY < screenY || e.screenX > screenX + outerWidth || e.screenY > screenY + outerHeight));
   if (out && p === 'pv') openPdfWindow(e.screenX - 200, e.screenY - 20);
-  else if (out) toast('Only the PDF can be opened in its own window');
+  else if (out) toast.warn('Only the PDF can be opened in its own window');
 });
 
 /* PDF in its own window (e.g. on a second screen); talks to this tab over a BroadcastChannel */
@@ -4716,14 +4720,14 @@ function openChan(){
     else if (m.type === 'download') downloadPdf();
     else if (m.type === 'recompile') compile();
     else if (m.type === 'logs') { D.window.focusMain?.().catch(() => {}); if (!$('#log').classList.contains('open')) toggleLog(); }
-    else if (m.type === 'ext') D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'));
+    else if (m.type === 'ext') D.shell.openPath(pdfPath()).catch(() => toast.warn('No PDF yet'));
     else if (m.type === 'synctex') { await inverseSearchAt(m.page, m.x, m.y, m.hint); D.window.focusMain?.().catch(() => {}); }
   };
 }
 async function openPdfWindow(x, y){
-  if (!st.proj || !D.window?.openPanel) return toast('Open a project first');
+  if (!st.proj || !D.window?.openPanel) return toast.warn('Open a project first');
   st.pdfWin = true; openChan(); layout(true);
-  await D.window.openPanel({key:panelKey(), title:st.proj + ' — PDF', x:x != null ? Math.round(x) : undefined, y:y != null ? Math.round(y) : undefined, query:{dir:st.dir, pdf:pdfPath(), name:st.proj}}).catch(e => { st.pdfWin = false; layout(); toast(e.message); });
+  await D.window.openPanel({key:panelKey(), title:st.proj + ' — PDF', x:x != null ? Math.round(x) : undefined, y:y != null ? Math.round(y) : undefined, query:{dir:st.dir, pdf:pdfPath(), name:st.proj}}).catch(e => { st.pdfWin = false; layout(); toast.err(e.message); });
 }
 function closePdfWindow(){ if (st.pdfWin) { D.window?.closePanel?.(panelKey()).catch(() => {}); st.pdfWin = false; try { pdfChan?.close(); } catch(e) {} pdfChan = null; } }
 $('#popBtn').onclick = () => openPdfWindow();
@@ -4811,9 +4815,16 @@ document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === '
 document.addEventListener('keydown', e => { if (ISW && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); iswEnd(false); } }, true);
 window.addEventListener('blur', () => iswEnd(false));
 // before a project closes: Overleaf projects with changes that are not on Overleaf yet ask first
+// quick and synchronous (beforeunload cannot wait); closeCheck() then looks at the real state
 function closePending(){
   const s = OLS.status; if (!st.proj || !s?.linked) return false;
-  return !!(s.merging || s.localChanges + s.unpushedCommits > 0 || Object.values(st.bufs).some(b => b.kind === 'text' && b.text !== b.saved));
+  return !!(OLS.wrote || s.merging || s.localChanges + s.unpushedCommits > 0 || Object.values(st.bufs).some(b => b.kind === 'text' && b.text !== b.saved));
+}
+// is there really something to ask about? Nothing is shown and the tab need not be in front
+async function closeCheck(){
+  if (!st.proj || !OLS.status?.linked) return false;
+  await flushSave(); if (rvlWaiting()) return true;
+  await olRefresh(); const s = OLS.status; return !!s?.linked && !!(s.merging || s.localChanges + s.unpushedCommits);
 }
 async function confirmClose(){
   if (!st.proj) return true;
@@ -4839,12 +4850,12 @@ async function confirmClose(){
   });
 }
 window.__cortexEmbed = {
-  closePending:() => closePending(), confirmClose:() => confirmClose(),
+  closePending:() => closePending(), closeCheck:() => closeCheck(), confirmClose:() => confirmClose(),
   // side by side (#42): both projects cover the whole window, one above the other, and the shell cuts out of each what
   // is to be seen: of the active one the toolbar, the file panel and its half, of the other one only its half
   setSplit(on, pos){ st.split = !!on; st.splitPos = on ? pos || 'left' : ''; st.pdfTab = false; document.documentElement.classList.toggle('sbs', st.split);
     if (!on) { wrapEl.style.left = wrapEl.style.right = ''; } layout(true); if (!on) setTimeout(() => { if (st.pdf) PDFV?.fit(); }, 300); },
-  setRegion(l, r, side){ const R = document.documentElement.style; wrapEl.style.left = l + 'px'; wrapEl.style.right = r + 'px'; R.setProperty('--sw', side + 'px'); R.setProperty('--rc', (l + innerWidth - r) / 2 + 'px'); },
+  setRegion(l, r, side){ const R = document.documentElement.style; wrapEl.style.left = l + 'px'; wrapEl.style.right = r + 'px'; R.setProperty('--sw', side + 'px'); },
   relayout:() => layout(true), topH:() => Math.round(wrapEl.getBoundingClientRect().top), floats:() => floats(),
   applyTheme, flush:async () => { edTabsSave(); await flushSave(); }, dir:() => st.dir, name:() => st.proj,
   closePanels:() => closePdfWindow(),
@@ -4853,7 +4864,7 @@ window.__cortexEmbed = {
   // settings saved in the dialog host: refresh what this tab derived from them (the rest reads the shared S live)
   settingsChanged(){ updateLangChip(); KC.clear(); schedulePaint(); if (st.proj) scanProject(); },
   // dialog host: show one dialog (the shell shows the overlay); the overlay hides again at once if nothing opened
-  async showDialog(kind){ closeModal2(); try { if (kind === 'settings') await settingsDlg(); else if (kind === 'ol') await olCloneDlg(); else await newProjectDlg(); } catch(e) { toast(e.message); } hostCheck(); },
+  async showDialog(kind){ closeModal2(); try { if (kind === 'settings') await settingsDlg(); else if (kind === 'ol') await olCloneDlg(); else await newProjectDlg(); } catch(e) { toast.err(e.message); } hostCheck(); },
   resetDialogs(){ if (ov.querySelector('#sTheme') && ov.querySelector('#sC')) ov.querySelector('#sC').click(); closeModal2(); closeModal(); }
 };
 if (EMBED) document.body.classList.add('embed');
@@ -4864,14 +4875,14 @@ if (EMBED && !HOST) { document.addEventListener('pointerdown', () => SHELL.focus
 /* ============ context menus (replace the app window's default menu) ============ */
 const sep = {type:'separator'};
 const revealLabel = () => PLAT === 'win32' ? 'Show in Explorer' : PLAT === 'darwin' ? 'Show in Finder' : 'Show in file manager';
-const copyText = t => (D?.clipboard ? D.clipboard.writeText(t) : navigator.clipboard.writeText(t)).then(() => toast('Copied')).catch(() => toast('Copy not allowed here — select the text and press Ctrl+C'));
+const copyText = t => (D?.clipboard ? D.clipboard.writeText(t) : navigator.clipboard.writeText(t)).then(() => toast.ok('Copied')).catch(() => toast.warn('Copy not allowed here — select the text and press Ctrl+C'));
 async function duplicatePath(rel){
   const m = /^(.*?)(\.[^./]+)?$/.exec(rel); let n = 1, to;
   do { to = `${m[1]}-copy${n > 1 ? n : ''}${m[2] || ''}`; n++; } while (await D.fs.exists(join(st.dir, to)));
-  try { await D.fs.copyFile(join(st.dir, rel), join(st.dir, to)); await refreshTree(); toast('Created ' + to); } catch(e) { toast(e.message); }
+  try { await D.fs.copyFile(join(st.dir, rel), join(st.dir, to)); await refreshTree(); toast.ok('Created ' + to); } catch(e) { toast.err(e.message); }
 }
 function insertRef(rel){
-  if (!st.cur || st.bufs[st.cur]?.kind !== 'text') return toast('Open a .tex file first');
+  if (!st.cur || st.bufs[st.cur]?.kind !== 'text') return toast.warn('Open a .tex file first');
   const md = mainDir(); let r = md && rel.startsWith(md + '/') ? rel.slice(md.length + 1) : rel;
   if (/\.tex$/i.test(r)) insertAtCaret('\\input{' + r.replace(/\.tex$/i, '') + '}');
   else insertAtCaret('\\includegraphics[width=0.8\\linewidth]{' + gfxRef(rel) + '}');
@@ -4940,7 +4951,7 @@ function menuFor(t, e){
       {label:'Move to Trash', enabled:rel !== st.main, click:() => delPath(rel, false)},
       sep,
       {label:'Copy path', click:() => copyText(rel)},
-      {label:'Open with default app', click:() => D.shell.openPath(join(st.dir, rel)).catch(x => toast(x.message))},
+      {label:'Open with default app', click:() => D.shell.openPath(join(st.dir, rel)).catch(x => toast.err(x.message))},
       {label:revealLabel(), click:() => D.shell.showItemInFolder(join(st.dir, rel)).catch(() => {})}
     ];
   }
@@ -5002,7 +5013,7 @@ function menuFor(t, e){
       {label:'Open another PDF…', click:ptPick},
       {label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(ref.id)},
       sep,
-      {label:'Open PDF in default viewer', enabled:!!ref.path, click:() => D.shell.openPath(ref.path).catch(e => toast(e.message))},
+      {label:'Open PDF in default viewer', enabled:!!ref.path, click:() => D.shell.openPath(ref.path).catch(e => toast.err(e.message))},
       {label:revealLabel(), enabled:!!ref.path, click:() => D.shell.showItemInFolder(ref.path).catch(() => {})},
       ...(ref.path ? [{label:'Copy path', click:() => copyText(isWin() ? ref.path.replace(/\//g, '\\') : ref.path)}] : []),
       ...(t.closest('.ptb') ? [sep, colorMenu(ptKey(ref))] : [])
@@ -5017,7 +5028,7 @@ function menuFor(t, e){
       ...(PT.cur !== 'main' ? [{label:'Back to my PDF', click:() => ptSwitch('main')}, {label:'Close this PDF', click:() => ptClose(PT.cur)}] : []),
       sep,
       {label:'Download PDF…', enabled:!!st.pdf, click:downloadPdf},
-      {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast('No PDF yet'))},
+      {label:'Open PDF in default viewer', enabled:!!st.pdf, click:() => D.shell.openPath(pdfPath()).catch(() => toast.warn('No PDF yet'))},
       {label:'Show PDF in folder', enabled:!!st.pdf, click:() => D.shell.showItemInFolder(pdfPath()).catch(() => {})},
       sep,
       {label:'Recompile', click:() => compile()},
@@ -5065,7 +5076,7 @@ function cpTheme(){
 async function findClaude(force){ if (CP.claudePath === undefined || force) CP.claudePath = await D.claude.find().catch(() => null); return CP.claudePath; }
 const cpFocus = () => CP.termMode ? CP.term?.focus() : cpQ.focus();
 async function toggleClaude(force, keep){
-  if (!D?.pty && !D?.native) return toast('The Claude panel is available in the Cortex Windows app.');
+  if (!D?.pty && !D?.native) return toast.warn('The Claude panel is available in the Cortex Windows app.');
   CP.open = force ?? !(CP.open && paneShown('cl'));      // behind another tab or collapsed: the shortcut brings it to the front
   S.claudeOpen = CP.open; saveS();
   layout(true);
@@ -5121,7 +5132,7 @@ async function cpHistMenu(){
 // continue an earlier session: show its history, the next message resumes it in Claude Code
 async function cpOpenSession(id, title){
   if (!(await cpReady())) return;
-  if (CC.busy) return toast('Claude is still working — stop it first');
+  if (CC.busy) return toast.warn('Claude is still working — stop it first');
   cpReset(false); cpChat.innerHTML = ''; CC.resume = id; cpSetTitle(title || 'Earlier chat');
   const ents = await D.claude.transcript(st.dir, id).catch(() => []);
   CC.hist = true;
@@ -5327,7 +5338,7 @@ function askCard(rid, inp){
       const other = card.querySelector(`input[data-q="${i}"]`).value.trim(); if (other) sel.push(other);
       if (sel.length) answers[q.question] = sel.join(', ');
     });
-    if (!Object.keys(answers).length) return toast('Pick an answer first');
+    if (!Object.keys(answers).length) return toast.warn('Pick an answer first');
     ccReply(rid, {behavior:'allow', updatedInput:{...inp, answers}});
     permDone(card, Object.values(answers).join(' · '), true);
   };
@@ -5438,7 +5449,7 @@ function attachBytes(name, u8, mime){
   if (/^image\/(png|jpeg|gif|webp)$/.test(mime)) CC.atts.push({kind:'image', name, mime, data:b64(u8)});
   else if (mime === 'application/pdf') CC.atts.push({kind:'pdf', name, mime, data:b64(u8)});
   else if (TXT_EXT.test(name) || u8.length < 400000 && !u8.subarray(0, 4000).includes(0)) CC.atts.push({kind:'text', name, text:new TextDecoder().decode(u8)});
-  else return toast(name + ': this file type cannot be sent to Claude');
+  else return toast.warn(name + ': this file type cannot be sent to Claude');
   renderAtts();
 }
 async function attachFile(f){ attachBytes(f.name || 'pasted', new Uint8Array(await f.arrayBuffer()), f.type); }
@@ -5554,7 +5565,7 @@ cpEl.addEventListener('drop', async e => {
 function termPaths(paths){
   if (!CP.termMode) return false;
   const L = paths.filter(Boolean).map(p => { p = isWin() ? p.replace(/\//g, '\\') : p; return /\s/.test(p) ? `"${p}"` : p; });
-  if (!L.length || !termSend(L.join(' ') + ' ', false)) toast('Open a Claude Code tab first, then drop the files again');
+  if (!L.length || !termSend(L.join(' ') + ' ', false)) toast.warn('Open a Claude Code tab first, then drop the files again');
   return true;
 }
 // "Fix with Claude": error message, file, line, source context and log excerpt
@@ -5577,7 +5588,7 @@ async function fixWithClaude(it){
     if (fresh) await sleep(CP.claudePath ? 1200 : 0);
     termSendTo(t, msg, true); if (t.auto && !t.named) { t.named = true; termRename(t, 'Fix compile error', true); }
   }
-  else { if (CC.busy) return toast('Claude is still working — try again when it is done'); cpSubmit(msg); }
+  else { if (CC.busy) return toast.warn('Claude is still working — try again when it is done'); cpSubmit(msg); }
 }
 $('#cpFix').onclick = () => fixWithClaude();
 $('#claudeBtn').onclick = () => toggleClaude();
@@ -5634,6 +5645,7 @@ async function termNew(kind, o = {}){
   t.term.open(t.el);
   t.term.onData(d => { if (t.id) D.pty.write(t.id, d); termTrack(t, d); });
   t.term.attachCustomKeyEventHandler(e => {
+    if (e.key === 'Tab' && (e.ctrlKey || e.metaKey)) return false;                  // Ctrl+Tab / Ctrl+Shift+Tab switch tabs and projects (document handler, #47); plain Tab and Shift+Tab stay here
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && t.term.hasSelection()) { D.clipboard.writeText(t.term.getSelection()); return false; }
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { D.clipboard.readText().then(x => x ? termSendTo(t, x, false) : t.id && t.kind === 'claude' && D.pty.write(t.id, isWin() ? '\x1bv' : '\x16')).catch(() => {}); return false; }   // no text: Claude Code takes the picture itself (Alt+V on Windows)
     return true;
@@ -5740,7 +5752,7 @@ const cpStart = () => CP.termMode ? termStart() : cpReady();
    The work happens in electron/overleaf.js (main process). Cortex stays offline until the user clicks the Overleaf
    button: then all open files are saved, local changes are committed, colleagues' changes are merged and the result
    is uploaded. Conflicts are never resolved automatically — the dialog below lets the user choose per file. */
-const OLS = {status:null, busy:false};
+const OLS = {status:null, busy:false, wrote:false};      // wrote: a file of the project was written since the status was read (#48)
 const olOn = () => !!D?.overleaf;
 const olAgo = t => { if (!t) return 'never'; const s = (Date.now() - t) / 1000; return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
 function olState(s){
@@ -5753,7 +5765,7 @@ function olState(s){
 async function olRefresh(){
   const g = $('#olGrp'); if (!g) return;
   if (!olOn() || !st.proj) { g.style.display = 'none'; OLS.status = null; rvBadge(); return; }
-  const dir = st.dir, s = await D.overleaf.status(dir).catch(() => null);
+  const dir = st.dir; OLS.wrote = false; const s = await D.overleaf.status(dir).catch(() => null);
   if (dir !== st.dir) return;
   OLS.status = s; rvBadge();
   if (!s?.linked) { g.style.display = 'none'; return; }
@@ -5834,7 +5846,7 @@ async function olSync(cont, quiet){
     if (!quiet) { olTokenDlg(() => olSync(cont)); return null; }
     setStatus('', 'Overleaf: no token saved – click the Overleaf button to set one up'); return 'notoken';
   }
-  const notSent = () => { if (quiet) toast('Overleaf: not synced — your suggestions (Review) could not be sent yet: ' + rvlWhy().toLowerCase()); else setTimeout(rvlDlg, 0); setStatus('', 'Overleaf: suggestions not sent yet'); return 'review'; };
+  const notSent = () => { if (quiet) toast.warn('Overleaf: not synced — your suggestions (Review) could not be sent yet: ' + rvlWhy().toLowerCase()); else setTimeout(rvlDlg, 0); setStatus('', 'Overleaf: suggestions not sent yet'); return 'review'; };
   if (rvlWaiting() && !(await rvlFlush())) return notSent();
   if (OLS.busy || !st.proj) return null;
   const dir = st.dir, b = $('#olBtn'); OLS.busy = true; b.classList.add('busy'); b.disabled = true; $('#olSub').textContent = 'Syncing…';
@@ -5859,13 +5871,13 @@ async function olSync(cont, quiet){
       const parts = [];
       if (r.changed.length) parts.push(`${r.changed.length} file${r.changed.length > 1 ? 's' : ''} updated from Overleaf`);
       if (r.pushed) parts.push('your changes uploaded');
-      if (parts.length || !quiet) toast(parts.length ? 'Overleaf: ' + parts.join(', ') : 'Overleaf: everything is up to date');
+      if (parts.length || !quiet) toast.ok(parts.length ? 'Overleaf: ' + parts.join(', ') : 'Overleaf: everything is up to date');
       setStatus('ok', 'Synced with Overleaf');
       if (r.changed.length && !quiet) compile();                         // on open, openProject compiles after the sync
     }
   } catch(e) {
     if (dir !== st.dir) return null;
-    if (quiet && (e.code === 'offline' || e.code === 'timeout')) { res = 'offline'; setStatus('', 'Overleaf: offline – working locally'); toast('Overleaf not reachable – working locally. Sync later with the Overleaf button.'); }
+    if (quiet && (e.code === 'offline' || e.code === 'timeout')) { res = 'offline'; setStatus('', 'Overleaf: offline – working locally'); toast.warn('Overleaf not reachable – working locally. Sync later with the Overleaf button.'); }
     else { setStatus('err', 'Overleaf sync failed'); olError(e, () => olSync(cont)); }
   }
   finally { OLS.busy = false; b.classList.remove('busy'); b.disabled = false; olLock(false); olRefresh(); }
@@ -5887,8 +5899,8 @@ function olError(e, retry){
 async function olWebLogin(){
   setStatus('', 'Sign in to Overleaf in the window that opened…');
   const s = await D.overleaf.webLogin().catch(e => ({signedIn:false, error:e.message}));
-  if (s?.signedIn) { toast('Signed in to Overleaf' + (s.email ? ' as ' + s.email : '')); setStatus('ok', 'Signed in to Overleaf'); if (RVL.err?.state === 'notsignedin') { RVL.err = null; rvlSoon(); } }
-  else { toast(s?.error ? 'Overleaf sign-in failed: ' + s.error : 'Not signed in to Overleaf'); setStatus('', 'Ready'); }
+  if (s?.signedIn) { toast.ok('Signed in to Overleaf' + (s.email ? ' as ' + s.email : '')); setStatus('ok', 'Signed in to Overleaf'); if (RVL.err?.state === 'notsignedin') { RVL.err = null; rvlSoon(); } }
+  else { toast.err(s?.error ? 'Overleaf sign-in failed: ' + s.error : 'Not signed in to Overleaf'); setStatus('', 'Ready'); }
   return s;
 }
 function olTokenDlg(then){
@@ -5902,7 +5914,7 @@ function olTokenDlg(then){
   d.querySelector('#olOpen').onclick = () => D.shell.openExternal('https://www.overleaf.com/user/settings').catch(() => {});
   d.querySelector('#olC').onclick = closeModal2;
   const save = async () => {
-    try { await D.overleaf.setToken(inp.value); closeModal2(); toast('Overleaf token saved'); then?.(); }
+    try { await D.overleaf.setToken(inp.value); closeModal2(); toast.ok('Overleaf token saved'); then?.(); }
     catch(e) { d.querySelector('#olTe').textContent = e.message; }
   };
   d.querySelector('#olS').onclick = save;
@@ -5910,32 +5922,48 @@ function olTokenDlg(then){
 }
 // Import → "Overleaf (sync)": clone the project into a new folder
 async function olCloneDlg(){
-  if (!olOn()) return toast('Overleaf sync is available in the Cortex Windows app');
+  if (!olOn()) return toast.warn('Overleaf sync is available in the Cortex Windows app');
   if (!(await D.overleaf.hasGit().catch(() => false))) return olError({message:'Git is not installed. Overleaf sync needs Git for Windows (https://git-scm.com/download/win). Install it, restart Cortex and try again.'});
   let parent = abs(S.lastLoc || S.root);
   const d = modal(`<h2>Sync a project with Overleaf</h2><div class="sub">Cortex keeps a copy of the Overleaf project on this computer. Work offline as usual; the <b>Overleaf</b> button in the toolbar exchanges changes with your colleagues. Needs Overleaf’s Git integration (Premium / institutional plan).</div>
   <div class="bd">
     <div class="fld"><label for="olRef">Overleaf project link</label><input id="olRef" placeholder="https://www.overleaf.com/project/…" spellcheck="false"><span class="hint">Open the project in the browser and copy the address, or use Menu → Git in Overleaf.</span></div>
-    <div class="grid2">
-      <div class="fld"><label for="olName">Folder name</label><input id="olName" spellcheck="false"></div>
-      <div class="fld"><label>Location</label><div class="locrow"><input id="olLoc" value="${esc(tilde(parent))}" readonly><button class="btn" id="olPick">Choose…</button></div></div>
-    </div>
+    <div class="fld"><label class="ckl"><input type="checkbox" id="olAuto" checked> Use the Overleaf project name</label>
+      <input id="olName" spellcheck="false" aria-label="Own folder name" placeholder="Or type your own name"></div>
+    <div class="fld"><label for="olLoc">Location</label><div class="locrow"><input id="olLoc" value="${esc(tilde(parent))}" readonly><button class="btn" id="olPick">Choose…</button></div></div>
+    <div class="hint" id="olDir" style="min-height:18px;margin-bottom:4px"></div>
     <div class="hint" id="olMsg" style="min-height:18px"></div>
   </div>
   <div class="ft"><button class="btn" id="olB" style="margin-right:auto">Back</button><button class="btn pri" id="olGo">Download project</button></div>`, true);
-  const ref = d.querySelector('#olRef'), name = d.querySelector('#olName'), msg = d.querySelector('#olMsg');
+  const ref = d.querySelector('#olRef'), name = d.querySelector('#olName'), auto = d.querySelector('#olAuto'), msg = d.querySelector('#olMsg'), where = d.querySelector('#olDir');
   ref.focus();
-  ref.oninput = async () => { try { const id = await D.overleaf.parse(ref.value); msg.textContent = ''; if (!name.dataset.touched) name.value = 'Overleaf-' + id.slice(-6); } catch(e) { msg.textContent = ref.value.trim() ? e.message : ''; msg.style.color = 'var(--err)'; } };
-  name.oninput = () => { name.dataset.touched = 1; };
+  // the folder: a typed name always wins; otherwise the project's name on Overleaf (needs the web sign-in), else Overleaf-xxxxxx
+  const clean = t => { t = t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100).replace(/[. ]+$/, ''); return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(t) ? '_' + t : t; };
+  const look = {id:'', p:null, r:null};                                  // the name of project `id`: p = request, r = its answer
+  const lookup = id => { if (look.id !== id) { look.id = id; look.r = null; look.p = D.overleaf.projectName(id).catch(() => ({state:'failed'})).then(r => { if (look.id === id) { look.r = r; draw(); } return r; }); } return look.p; };
+  const free = async (nm, typed) => { if (typed) return nm; let k = nm; for (let i = 2; i < 100 && await D.fs.exists(join(parent, k)).catch(() => false); i++) k = `${nm} (${i})`; return k; };
+  const pick = id => { const own = clean(name.value), web = clean(look.r?.name || ''); return {nm:own || web || 'Overleaf-' + id.slice(-6), typed:!!own, web:!own && !!web}; };
+  let drawN = 0;
+  const draw = async () => {
+    const n = ++drawN; let id = ''; try { id = await D.overleaf.parse(ref.value); } catch(e) {} if (n !== drawN || !d.isConnected) return;
+    if (!id) { where.textContent = ''; return; }
+    const own = clean(name.value); if (!own && !look.r) { where.textContent = 'Asking Overleaf for the project name…'; return; }
+    const x = pick(id), dir = tilde(join(parent, await free(x.nm, x.typed))); if (n !== drawN) return;
+    where.textContent = (x.typed || x.web ? '' : look.r?.state === 'notsignedin' ? 'You are not signed in to Overleaf, so its project name is not known. ' : 'The project name could not be read from Overleaf. ') + 'Folder: ' + dir;
+    if (!x.typed && look.r?.state === 'notsignedin') { const b = document.createElement('button'); b.className = 'lnk'; b.textContent = 'Sign in…'; b.onclick = async () => { const s = await olWebLogin(); if (s?.signedIn) { look.id = ''; lookup(id); } draw(); }; where.append(' ', b); }
+  };
+  ref.oninput = async () => { let id; try { id = await D.overleaf.parse(ref.value); msg.textContent = ''; } catch(e) { msg.textContent = ref.value.trim() ? e.message : ''; msg.style.color = 'var(--err)'; } if (id) lookup(id); draw(); };
+  name.oninput = () => { auto.checked = !name.value.trim(); draw(); };
+  auto.onchange = () => { if (auto.checked) name.value = ''; else name.focus(); draw(); };
   d.querySelector('#olB').onclick = importDlg;
-  d.querySelector('#olPick').onclick = async () => { const p = await folderPicker({title:'Where should the project folder be created?', start:parent, mode:'pick'}); if (p) { parent = p.replace(/\\/g, '/'); d.querySelector('#olLoc').value = tilde(parent); } };
+  d.querySelector('#olPick').onclick = async () => { const p = await folderPicker({title:'Where should the project folder be created?', start:parent, mode:'pick'}); if (p) { parent = p.replace(/\\/g, '/'); d.querySelector('#olLoc').value = tilde(parent); draw(); } };
   const go = async () => {
     let id; try { id = await D.overleaf.parse(ref.value); } catch(e) { msg.textContent = e.message; msg.style.color = 'var(--err)'; return ref.focus(); }
-    const nm = name.value.replace(/[\\/:*?"<>|]/g, '').trim() || 'Overleaf-' + id.slice(-6);
-    const dir = join(parent, nm);
     if (!(await D.overleaf.tokenState().catch(() => ({}))).saved) return olTokenDlg(go);
     const btn = d.querySelector('#olGo'); btn.disabled = true; btn.textContent = 'Downloading…'; msg.style.color = ''; msg.textContent = 'Connecting to Overleaf…';
     try {
+      if (!clean(name.value)) await Promise.race([lookup(id), sleep(15000)]);        // the name is nice to have, the import never waits long for it
+      const x = pick(id), dir = join(parent, await free(x.nm, x.typed));
       const r = await D.overleaf.clone(ref.value, dir);
       S.lastLoc = parent; saveS();
       importReview(r.dir.replace(/\\/g, '/'), true, 'Overleaf');
@@ -5972,7 +6000,7 @@ async function olConflictDlg(list){
       c.done = {mine:'your version kept', theirs:'Overleaf’s version taken', both:'both kept (Overleaf’s as *.overleaf)', manual:'merged by you'}[ch];
       await olReload([f, ...(ch === 'both' ? [] : [])]);
       draw();
-    } catch(x) { toast(x.message); }
+    } catch(x) { toast.err(x.message); }
   };
   d.querySelector('#olLater').onclick = () => { closeModal(); olRefresh(); };
   d.querySelector('#olAb').onclick = async () => {
@@ -6022,13 +6050,13 @@ async function olSettings(d){
    electron/overleaf-web.js reads them from Overleaf, review.js finds their place in the local text. The last result is
    kept in .cortex-review.json (never uploaded), so it is there offline too. Positions follow the typing; only the
    visible lines are painted. */
-const RV = {tok:0, data:null, state:'none', detail:'', busy:false, rev:0, F:{}, file:null, text:'', items:[], slot:{}, sel:'', typed:false, stale:false};
+const RV = {tok:0, data:null, state:'none', detail:'', busy:false, rev:0, F:{}, file:null, text:'', items:[], slot:{}, sel:'', typed:false, stale:false, seen:null, newsAt:0, polled:0};
 const rvShow = () => S.olShow !== false;
 const rvLinked = () => !!(D?.overleaf?.review && st.proj && OLS.status?.linked);
 const rvLF = t => t.replace(/\r\n?/g, '\n');
 const rvCol = uid => `var(--rv${RV.slot[uid] ?? 0})`;
-function rvReset(){ Object.assign(RV, {compose:null, edit:null, draft:{}, pend:0, tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false}); rvlReset(); rvClear(); }
-function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli', 'olis']) CSS.highlights.delete(k); const w = $('#olw'); if (w) { w.textContent = ''; w._h = ''; } }
+function rvReset(){ Object.assign(RV, {compose:null, edit:null, draft:{}, pend:0, tok:RV.tok + 1, data:null, state:'none', detail:'', busy:false, F:{}, file:null, text:'', items:[], slot:{}, sel:'', stale:false, seen:null, newsAt:0, polled:0}); rvlReset(); rvClear(); }
+function rvClear(){ if (window.CSS?.highlights) for (const k of ['olc', 'olcs', 'oli', 'olis']) CSS.highlights.delete(k); }
 function rvSetShow(on){ S.olShow = !!on; saveS(); rvPaint(); if (on && !RV.data) rvRefresh(); }
 async function rvLoad(){                                             // the result of last time, until Overleaf has answered
   if (!rvLinked()) return; const dir = st.dir, tok = RV.tok;
@@ -6036,15 +6064,60 @@ async function rvLoad(){                                             // the resu
   await rvlLoad(dir, tok);
 }
 const rvSave = () => { const d = RV.data; if (d && st.dir) D.fs.writeFile(join(st.dir, '.cortex-review.json'), JSON.stringify(d), 'utf8').catch(() => {}); };
-async function rvRefresh(quiet){
-  if (!rvLinked() || (quiet && !rvShow() && !rvOpen())) return;
+async function rvRefresh(quiet, force){
+  if (!rvLinked() || (quiet && !force && !rvShow() && !rvOpen())) return;
   if (RV.busy) { RV.rev++; return; }                                 // the running request is repeated, so its answer is not older than this one
   const dir = st.dir, tok = RV.tok; RV.busy = true; rvDraw();
   let r; for (let i = 0; i < 3; i++) { const rev = RV.rev; r = await D.overleaf.review(dir).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return; if (rev === RV.rev) break; }   // something was changed from here meanwhile: ask again
   RV.busy = false;
-  if (r.state === 'ok') { delete r.state; RV.data = {v:1, ...r}; RV.state = 'ok'; RV.detail = ''; rvSave(); }
-  else { RV.state = r.state === 'notsignedin' ? 'notsignedin' : r.code || 'failed'; RV.detail = r.detail || ''; if (!quiet) toast(rvWhy(r)); }
-  rvChanged();
+  if (r.state === 'ok') { delete r.state; RV.data = {v:1, ...r}; RV.state = 'ok'; RV.detail = ''; RV.polled = Date.now(); rvSave(); }
+  else { RV.state = r.state === 'notsignedin' ? 'notsignedin' : r.code || 'failed'; RV.detail = r.detail || ''; if (!quiet) toast.warn(rvWhy(r)); }
+  rvChanged(); if (RV.state === 'ok') rvNews();
+}
+/* ---- looking for news from colleagues (#50): every 2 minutes, for 5 minutes after something new every minute. Asked is
+   only for the project you look at, while Cortex is in front and online; the check is two small requests (watch), and
+   everything is loaded again only when they say that something changed. It never touches the text or the Git sync. */
+const RVP = {slow:120000, fast:60000, hot:300000, busy:false};
+const rvEvery = () => Date.now() - RV.newsAt < RVP.hot ? RVP.fast : RVP.slow;
+const rvFront = () => document.visibilityState === 'visible' && navigator.onLine && (EMBED ? !!SHELL.inFront?.(TAB) : document.hasFocus());
+async function rvPoll(){
+  if (RVP.busy || !rvLinked() || !rvFront() || OLS.busy || RV.busy || RV.pend || RV.rej || RVL.sending || RV.compose?.busy || ta.readOnly) return;
+  const tok = RV.tok; RVP.busy = true; RV.polled = Date.now();
+  try {
+    const r = await D.overleaf.watch(st.dir).catch(() => null); if (tok !== RV.tok || r?.state !== 'ok') return;        // not signed in, offline: stay quiet
+    if (RV.state !== 'ok' || r.sig !== RV.data?.sig) await rvRefresh(true, true); else rvNews();
+  } finally { RVP.busy = false; }
+}
+setInterval(() => { if (rvLinked() && Date.now() - RV.polled >= rvEvery()) rvPoll(); }, 5000);
+const rvWake = () => { if (rvLinked() && RV.polled && Date.now() - RV.polled > 15000) setTimeout(rvPoll, 300); };
+window.addEventListener('focus', rvWake); window.addEventListener('online', rvWake);
+// what was not there the last time and is not from you → cards. The first answer of a project only counts as known.
+function rvNews(){
+  const d = RV.data; if (!d) return; const me = d.userId, first = !RV.seen, seen = first ? RV.seen = new Set() : RV.seen, com = [], chg = [];
+  const fileOf = {}; for (const [rel, f] of Object.entries(d.files)) for (const c of f.comments) fileOf[c.threadId] = rel;
+  for (const [tid, t] of Object.entries(d.threads)) t.messages.forEach((m, i) => {
+    if (!m.id || seen.has(m.id)) return; seen.add(m.id);
+    if (m.userId !== me && (!i || t.messages.some(x => x.userId === me))) com.push({tid, m, reply:i > 0, rel:fileOf[tid] || ''});      // new comments, and replies where you wrote too
+  });
+  for (const [rel, f] of Object.entries(d.files)) for (const c of f.changes) { if (seen.has(c.id)) continue; seen.add(c.id); if (c.userId !== me) chg.push({rel, c}); }
+  if (first || !(com.length || chg.length)) return;
+  if (com.length) RV.newsAt = Date.now();
+  const names = L => [...new Set(L)].join(', '), short = rel => rel.split('/').pop();
+  if (com.length) {
+    com.sort((a, b) => a.m.ts - b.m.ts); const x = com[com.length - 1], files = [...new Set(com.map(c => c.rel).filter(Boolean))];
+    const title = com.length === 1 ? `${x.m.author} ${x.reply ? 'replied' : 'commented'}${x.rel ? ' in ' + short(x.rel) : ''}` : `${com.length} new comments from ${names(com.map(c => c.m.author))}`;
+    toast(com.length === 1 ? rvCut(x.m.content, 180) : files.map(short).join(', '), {title, action:'Show comment', key:'rv-c:' + x.m.id, onClick:() => rvShowNew('c:' + x.tid)});
+  }
+  if (chg.length) {
+    const files = [...new Set(chg.map(x => x.rel))], who = names(chg.map(x => x.c.author));
+    toast(files.length > 3 ? '' : files.join(', '), {title:`${who} suggested changes in ${files.length === 1 ? short(files[0]) : files.length + ' files'}`, action:'Show in Review', key:'rv-t:' + st.dir, onClick:() => rvShowNew('t:' + chg[0].c.id)});
+  }
+}
+async function rvShowNew(id){                                              // a card was clicked: its project, the panel, the comment
+  if (EMBED) SHELL.activate(TAB); if (!rvLinked()) return;
+  if (!rvOpen() || !paneShown('rv')) rvToggle(true);
+  const it = rvFind(id); if (!it) { RV.tab = 'all'; return rvDraw(); }
+  await rvGo(id); RV.tab = 'file'; rvSelect(id, true);
 }
 const rvWhy = r => r.state === 'notsignedin' ? 'Sign in to Overleaf to see comments and changes (Settings → Overleaf)' : r.code === 'unreachable' ? 'Overleaf is not reachable right now' : r.detail || 'Overleaf did not answer as expected';
 // new data: place everything again
@@ -6075,8 +6148,9 @@ const rvFiles = () => [...new Set([...Object.keys(RV.data?.files || {}), ...Obje
 const rvFind = id => { for (const rel of rvFiles()) { const it = rvItems(rel).find(x => x.id === id); if (it) return it; } return null; };
 // called after every paint of the editor
 let rvLostT = 0;
-function rvTrack(){
-  const typed = RV.typed; RV.typed = false;
+function rvTrack(){ const typed = RV.typed; rvMove(typed); rvDels(true); }   // true: paint() places the blocks afterwards, nothing to measure yet
+function rvMove(typed){
+  RV.typed = false;
   const v = ta.value, cur = st.bufs[st.cur]?.kind === 'text' ? st.cur : null;
   if (!RV.data && !RV.compose) { if (RV.items.length) { RV.items = []; rvClear(); } RV.file = cur; RV.text = v; rvlCalc(cur, v); rvSoon(); return; }
   if (RV.compose && RV.compose.rel === cur && RV.compose.cur !== v) { if (typed) CortexReview.shift([RV.compose], RV.compose.cur, v, ta.selectionEnd); else Object.assign(RV.compose, CortexReview.anchor(RV.compose.cur, v, [{p:RV.compose.a ?? -1, text:RV.compose.cur.slice(RV.compose.a ?? 0, RV.compose.b ?? 0)}], lineHunks)[0]); RV.compose.cur = v; }
@@ -6101,38 +6175,62 @@ let rvT = 0; function rvSoon(){ if (!rvT) rvT = requestAnimationFrame(() => { rv
 const rvMarked = it => it.a != null && rvAlive(it) && !(it.kind === 'c' && RV.data.threads[it.ref.threadId].resolved);
 // what is marked in the editor: Overleaf's items (unless hidden in the Overleaf card) and always your own unsent edits
 const rvShown = () => RV.file !== st.cur ? [] : [...(RV.data && rvShow() ? RV.items : []), ...(RVL.items[RV.file] || [])];
+/* removed text (#46): which line shows what. Only lines whose removed text changed are touched; lines that are built
+   later take it from rvDL (lineNew). Nothing to do, and no cost while typing, in files without removed text. */
+function rvDels(typed){
+  const L = hlSt?.file === st.cur && hlSt.src === ta.value ? rvShown().filter(i => i.kind === 'del' && rvMarked(i)).sort((x, y) => x.a - y.a) : [];
+  if (!L.length && !rvDL.size) return false;
+  const old = [...rvDL.keys()], v = ta.value; rvDL.clear(); let li = 0, ls = 0, n = v.indexOf('\n');
+  for (const it of L) {
+    while (n >= 0 && n < it.a) { li++; ls = n + 1; n = v.indexOf('\n', ls); }
+    if (!rvDL.has(li)) rvDL.set(li, []); rvDL.get(li).push({col:it.a - ls, id:it.id, sel:it.id === RV.sel, t:rvCut(it.text.replace(/\r?\n/g, '↵'), 400)});
+  }
+  const todo = []; for (const i of new Set([...old, ...rvDL.keys()])) { const d = lineOn(i); if (d && (d._rv || '') !== rvDelKey(rvDL.get(i))) todo.push([d, rvDL.get(i)]); }
+  if (old.length) for (const s of hl.querySelectorAll('.rvd')) { const d = s.closest('.ln'), b = HB.find(x => x.el === d.parentElement), i = b ? b.from + [...b.el.children].indexOf(d) : -1; if (i >= 0 && !rvDL.has(i)) todo.push([d]); }   // lines that moved
+  if (!todo.length) return false;
+  // the text on screen stays where it is when lines above it get taller or lower. Measuring costs a layout, so only then
+  const top = typed ? null : visLines()?.[0], e0 = top == null ? null : lineOn(top), y0 = e0?.getBoundingClientRect().top; let any = false;
+  for (const [d, x] of todo) if (rvDelIn(d, x)) any = true;
+  if (any && e0?.isConnected) { const dy = e0.getBoundingClientRect().top - y0; if (Math.abs(dy) > .5) eds.scrollTop += dy; }
+  return any;
+}
+const rvDelKey = L => L ? L.map(x => x.col + ':' + x.id + (x.sel ? '*' : '') + ':' + x.t).join('\n') : '';
+function rvDelIn(d, L){
+  const key = rvDelKey(L); if ((d._rv || '') === key) return false;
+  if (d._rv) d.innerHTML = d._h; d._rv = key; if (!L) return true;
+  for (let k = L.length - 1; k >= 0; k--) {                                // from the end, so the columns in front stay right
+    const x = L[k], s = document.createElement('s'); s.className = 'rvd' + (x.sel ? ' sel' : ''); s.dataset.t = x.t; s.dataset.id = x.id;
+    const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let node, rem = x.col, done = false;
+    while ((node = w.nextNode())) {
+      const len = node.nodeValue === '\u200b' ? 0 : node.nodeValue.length;
+      if (rem < len || !len && !rem) { const at = rem ? node.splitText(rem) : node; at.parentNode.insertBefore(s, at); done = true; break; }
+      rem -= len;
+    }
+    if (!done) d.appendChild(s);
+  }
+  return true;
+}
 function rvPaint(){
+  if (rvDels()) { drawSel(true); hlMoved(); }
   if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
   const C = RV.compose?.rel === RV.file && RV.compose?.a != null ? RV.compose : null, L = rvShown();
   if (RV.file !== st.cur || !(L.length || C)) return rvClear();
   const vis = visLines(); if (!vis) return;
   const v0 = lineStartOf(vis[0]), v1 = vis[1] + 1 >= lineCount() ? ta.value.length : lineStartOf(vis[1] + 1), H = {};
-  let w = $('#olw'); if (!w) { w = document.createElement('div'); w.id = 'olw'; codeEl.appendChild(w); }
-  const box = codeEl.getBoundingClientRect(), W = [], rows = new Map();
   const add = (k, a, b) => { try { const [la, ca] = posToLC(Math.max(a, v0)), [lb, cb] = posToLC(Math.min(b, v1)), p = hlPoint(la, ca), q = hlPoint(lb, cb), r = document.createRange(); r.setStart(p.node, p.off); r.setEnd(q.node, q.off); (H[k] = H[k] || new Highlight()).add(r); } catch(e) {} };
   for (const it of L) {
     if (!rvMarked(it) || it.b < v0 || it.a > v1) continue;
-    // removed text is not in the file: a red mark at its place, the struck-through text after the end of the screen line
-    if (it.kind === 'del') {
-      const r = rectAt(it.a); if (!r || !r.height) continue;
-      W.push(`<i${it.id === RV.sel ? ' class="sel"' : ''} style="left:${(r.left - box.left - 1).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px"></i>`);
-      const li = posToLC(it.a)[0], key = li + ':' + Math.round(r.top);
-      if (!rows.has(key)) rows.set(key, {li, r, L:[]}); rows.get(key).L.push(it);
-    }
-    else if (it.b > it.a) add(it.kind === 'c' ? (it.id === RV.sel ? 'olcs' : 'olc') : it.id === RV.sel ? 'olis' : 'oli', it.a, it.b);
+    if (it.b > it.a) add(it.kind === 'c' ? (it.id === RV.sel ? 'olcs' : 'olc') : it.id === RV.sel ? 'olis' : 'oli', it.a, it.b);
   }
   if (C) add('olcs', C.a, C.b);
-  for (const {li, r, L: D0} of rows.values()) {
-    let right = r.left; try { const g = document.createRange(); g.selectNodeContents(lineEl(li)); for (const q of g.getClientRects()) if (Math.abs(q.top - r.top) < r.height / 2) right = Math.max(right, q.right); } catch(e) {}
-    W.push(`<span class="dl" style="left:${(right - box.left + 12).toFixed(1)}px;top:${(r.top - box.top).toFixed(1)}px;height:${r.height.toFixed(1)}px">${D0.map(it => `<b${it.id === RV.sel ? ' class="sel"' : ''}>${esc(rvCut(it.text.replace(/\r?\n/g, '↵'), 200))}</b>`).join('')}</span>`);
-  }
   for (const k of ['olc', 'olcs', 'oli', 'olis']) if (H[k]?.size) CSS.highlights.set(k, H[k]); else CSS.highlights.delete(k);
-  const html = W.join(''); if (w._h !== html || !html) { w._h = html; w.innerHTML = html; }
 }
 eds.addEventListener('scroll', rvSoon, {passive:true});
-// marked items at a text position; with mouse coordinates a deletion marker needs the mouse close to it
+// marked items at a text position; with mouse coordinates removed text needs the mouse on it
+const rvOnDel = (x, y) => document.elementsFromPoint(x, y).find(e => e.classList.contains('rvd'))?.dataset.id || [...hl.querySelectorAll('.rvd')].find(e => [...e.getClientRects()].some(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom))?.dataset.id;
 function rvAt(pos, x, y){
-  return rvShown().filter(it => rvMarked(it) && (it.kind !== 'del' ? pos >= it.a && pos <= it.b : x == null ? pos === it.a : Math.abs(pos - it.a) <= 1 && (r => r && Math.abs(r.left - x) < 8 && y >= r.top - 3 && y <= r.bottom + 3)(rectAt(it.a))));
+  const del = x == null ? null : rvOnDel(x, y);
+  return rvShown().filter(it => rvMarked(it) && (it.kind !== 'del' ? pos >= it.a && pos <= it.b && !del : x == null ? pos === it.a : it.id === del));
 }
 const rvCut = (t, n = 160) => t.length > n ? t.slice(0, n).trimEnd() + '…' : t;
 function rvHover(it){
@@ -6220,12 +6318,12 @@ async function rvlSend(){
     if (r.state !== 'ok' && r.code === 'gone') {
       // not on Overleaf yet (a new file): it is uploaded by the next sync as it is, like a new file in Overleaf's Review mode
       if (RVL.files[rel] === e) { delete RVL.files[rel]; rvlSave(); rvlCalc(rel, text); }
-      toast(`${rel} is not on Overleaf yet — it will be uploaded with the next sync`); continue;
+      toast.warn(`${rel} is not on Overleaf yet — it will be uploaded with the next sync`); continue;
     }
     if (r.state !== 'ok') { fail = r; break; }
     if (RVL.files[rel] === e) { e.base = text; if ((await rvlText(rel)) === text && RVL.files[rel] === e) delete RVL.files[rel]; rvlSave(); }
     rvlCalc(rel, await rvlText(rel));
-    if (r.conflicts) toast(`Some of your changes in ${rel.split('/').pop()} overlap a colleague's — they are in Overleaf as suggestions, please check`);
+    if (r.conflicts) toast.warn(`Some of your changes in ${rel.split('/').pop()} overlap a colleague's — they are in Overleaf as suggestions, please check`);
     rvlGot(rel, r);
   }
   RVL.err = fail; clearTimeout(RVL.rt);
@@ -6256,7 +6354,7 @@ async function rvlApply(rel, E){
 async function rvlRevert(L){
   const by = new Map(); for (const i of L) { if (!by.has(i.rel)) by.set(i.rel, []); by.get(i.rel).push(i); }
   for (const [rel, I] of by) { await rvlApply(rel, I.filter(i => i.a != null).map(i => i.kind === 'ins' ? {a:i.a, b:i.b, t:''} : {a:i.a, b:i.a, t:i.text})); rvlCalc(rel, await rvlText(rel)); }
-  rvlSoon(); toast(`${L.length} change${L.length > 1 ? 's' : ''} undone`);
+  rvlSoon(); toast.ok(`${L.length} change${L.length > 1 ? 's' : ''} undone`);
 }
 // accept your own unsent edit: it becomes part of base, i.e. a normal edit that goes up with the next Git sync
 async function rvlAccept(L){
@@ -6267,7 +6365,7 @@ async function rvlAccept(L){
     let base = e.base; for (const bp of [...at.keys()].sort((a, b) => b - a)) { const x = at.get(bp); if (base.slice(bp, bp + x.d.length) !== x.d) continue; base = base.slice(0, bp) + (x.ins ? x.i : '') + (x.del ? '' : x.d) + base.slice(bp + x.d.length); }
     e.base = base; const t = await rvlText(rel); if (t === base) delete RVL.files[rel]; rvlSave(); rvlCalc(rel, t);
   }
-  rvlBadge(); rvDraw(); rvSoon(); toast(`${L.length} change${L.length > 1 ? 's' : ''} accepted — uploaded as a normal edit with the next sync`);
+  rvlBadge(); rvDraw(); rvSoon(); toast.ok(`${L.length} change${L.length > 1 ? 's' : ''} accepted — uploaded as a normal edit with the next sync`);
 }
 // everything waiting becomes a normal edit (Git sync); used for "Upload as normal edits" and when leaving Review mode
 function rvlFold(){ RVL.files = {}; RVL.err = null; clearTimeout(RVL.rt); rvlSave(); for (const rel of Object.keys(RVL.items)) rvlCalc(rel, null); rvlBadge(); rvDraw(); rvSoon(); }
@@ -6316,7 +6414,7 @@ const rvLive = () => RV.state === 'ok';                                    // ac
 const rvCanC = () => rvLive() && RV.data.permission !== 'readOnly';
 const rvCanE = it => it.local || (rvLive() && RVEDIT.test(RV.data.permission) && !RV.data.files[it.rel]?.readonly);
 function rvToggle(on){
-  if (!rvLinked()) { toast('Review shows Overleaf comments and changes — this project is not connected to Overleaf'); return; }
+  if (!rvLinked()) { toast.warn('Review shows Overleaf comments and changes — this project is not connected to Overleaf'); return; }
   const L = LAY(); L.review = on ?? !(L.review && paneShown('rv')); layout(true); saveLay(); if (L.review) paneFront('rv');
   if (L.review) { rvDraw(); if (!rvLive()) rvRefresh(true); }
 }
@@ -6404,17 +6502,25 @@ function rvSelect(id, scroll){
 }
 async function rvGo(id){                                                   // panel → editor
   const it = rvFind(id); if (!it) return; rvSelect(id);
-  if (st.cur !== it.rel) { if (!(await D.fs.exists(join(st.dir, it.rel)).catch(() => false))) return toast(it.rel + ' does not exist in this folder — sync with Overleaf first'); await openFile(it.rel); }
+  if (st.cur !== it.rel) { if (!(await D.fs.exists(join(st.dir, it.rel)).catch(() => false))) return toast.warn(it.rel + ' does not exist in this folder — sync with Overleaf first'); await openFile(it.rel); }
   if (st.pdfTab) { st.pdfTab = false; layout(); }
   const now = rvFind(id); if (!now) return;
-  if (now.a == null) return toast('This text was changed or removed in your version');
+  if (now.a == null) return toast.warn('This text was changed or removed in your version');
   selectRange(now.a, now.b); rvSelect(id);
 }
 function rvReveal(id){ if (!rvOpen() || !paneShown('rv')) rvToggle(true); RV.tab = 'file'; rvSelect(id, true); }   // editor → panel
 // clicking or moving the caret into a marked text selects its card; the list follows the editor while it is not used itself
 let rvCt = 0, rvSt = 0;
-ta.addEventListener('mouseup', () => rvCaret()); ta.addEventListener('keyup', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) rvCaret(); });
-function rvCaret(){ clearTimeout(rvCt); rvCt = setTimeout(() => { if (!rvOpen() || RV.tab !== 'file' || ta.selectionStart !== ta.selectionEnd) return; const L = rvAt(ta.selectionStart); if (L.length && !L.some(i => i.id === RV.sel)) rvSelect(L[0].id, true); }, 120); }
+codeEl.addEventListener('mouseup', e => { if (e.button === 0) rvCaret(e.clientX, e.clientY); }); ta.addEventListener('keyup', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) rvCaret(); });
+function rvCaret(x, y){
+  clearTimeout(rvCt); rvCt = setTimeout(() => {
+    if (!rvOpen() || (x == null && RV.tab !== 'file') || ta.selectionStart !== ta.selectionEnd) return;
+    const L = rvAt(ta.selectionStart, x, y); if (!L.length) return;
+    // a click always brings the card into view, in both tabs of the panel (#45); moving the caret only when it is a new one
+    const it = L.find(i => i.id === RV.sel) || L.find(i => i.kind === 'c') || L[0]; if (x == null && it.id === RV.sel) return;
+    RV.col.delete(it.rel); rvSelect(it.id, true);
+  }, 120);
+}
 eds.addEventListener('scroll', () => { clearTimeout(rvSt); rvSt = setTimeout(() => {
   if (!rvOpen() || RV.tab !== 'file' || PANE.rv.matches(':hover') || PANE.rv.contains(document.activeElement)) return;
   const vis = visLines(); if (!vis) return; const p = lineStartOf(Math.min(vis[0] + 3, vis[1])), L = rvSort(rvItems(st.cur).filter(i => i.a != null && rvPass(i))), it = L.find(i => i.b >= p) || L[L.length - 1], e = it && rvEl(it.id);
@@ -6423,8 +6529,8 @@ eds.addEventListener('scroll', () => { clearTimeout(rvSt); rvSt = setTimeout(() 
 
 /* actions: shown at once, taken back with a message if Overleaf refuses */
 function rvFail(r, what){
-  if (r.state === 'notsignedin') { RV.state = 'notsignedin'; rvDraw(); return toast(`${what} — your Overleaf sign-in has expired`); }
-  toast(`${what}${r.code === 'unreachable' ? ' — Overleaf is not reachable' : r.detail ? ': ' + r.detail : ''}`);
+  if (r.state === 'notsignedin') { RV.state = 'notsignedin'; rvDraw(); return toast.err(`${what} — your Overleaf sign-in has expired`); }
+  toast.err(`${what}${r.code === 'unreachable' ? ' — Overleaf is not reachable' : r.detail ? ': ' + r.detail : ''}`);
 }
 async function rvThread(o, change, what){
   if (!rvCanC()) return false;
@@ -6467,7 +6573,7 @@ async function rvAccept(L){
     if (r.state !== 'ok') { rvFail(r, 'Not accepted'); break; }
     RV.rev++; n += ids.length; if (RV.data.files[rel]) rvDrop(rel, ids); rvDraw(); rvSoon();
   }
-  if (n) { rvSave(); toast(`${n} change${n > 1 ? 's' : ''} accepted`); } rvRefresh(true);
+  if (n) { rvSave(); toast.ok(`${n} change${n > 1 ? 's' : ''} accepted`); } rvRefresh(true);
 }
 // the folder and Overleaf must hold the same text before something changes the text there
 async function rvSynced(why){
@@ -6493,7 +6599,7 @@ async function rvReject(L){
     const has = async () => { const t = await D.fs.readFile(join(dir, rel), 'utf8').catch(() => null); return t != null && rvLF(t) === r.text; };
     let done = false;
     for (let i = 0; i < 3 && !done; i++) { if (i) await sleep(2500); if (tok !== RV.tok) return; const x = await olSync(false, true); if (tok !== RV.tok) return; done = await has(); if (x !== 'ok') break; }
-    toast(done ? `${ids.length} change${ids.length > 1 ? 's' : ''} rejected` : 'Rejected in Overleaf — sync once more in a moment to get the new text');
+    toast.ok(done ? `${ids.length} change${ids.length > 1 ? 's' : ''} rejected` : 'Rejected in Overleaf — sync once more in a moment to get the new text');
     setStatus('ok', 'Rejected in Overleaf'); if (done) compile();
   } finally { RV.rej = false; }
 }
@@ -6504,7 +6610,7 @@ async function rvRejectLive(L){
   const ids = L.map(i => i.ref.id), docId = RV.data.files[rel].docId, tok = RV.tok, dir = st.dir;
   RV.rej = true;
   try {
-    if (!(await rvlFlush()) && RVL.files[rel]) return toast('Not rejected — your own changes in this file could not be sent to Overleaf yet (' + rvlWhy().toLowerCase() + ')');
+    if (!(await rvlFlush()) && RVL.files[rel]) return toast.warn('Not rejected — your own changes in this file could not be sent to Overleaf yet (' + rvlWhy().toLowerCase() + ')');
     if (tok !== RV.tok) return;
     setStatus('run', 'Rejecting in Overleaf…');
     const r = await D.overleaf.reject(dir, docId, ids).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
@@ -6512,7 +6618,7 @@ async function rvRejectLive(L){
     const now = ids.map(id => rvFind('t:' + id)).filter(it => it && it.a != null);
     await rvlApply(rel, now.map(it => it.kind === 'ins' ? {a:it.a, b:it.b, t:''} : {a:it.a, b:it.a, t:it.text}));
     RV.rev++; if (RV.data.files[rel]) rvDrop(rel, ids); rvDraw(); rvSoon();
-    toast(`${ids.length} change${ids.length > 1 ? 's' : ''} rejected`); setStatus('ok', 'Rejected in Overleaf');
+    toast.ok(`${ids.length} change${ids.length > 1 ? 's' : ''} rejected`); setStatus('ok', 'Rejected in Overleaf');
     rvRefresh(true); if (S.auto) scheduleCompile();
   } finally { RV.rej = false; }
 }
@@ -6524,14 +6630,14 @@ async function rvBulk(rel, accept){
 }
 // new comment on the selected text
 function rvNew(){
-  if (!rvLinked()) return toast('Comments need a project that is connected to Overleaf');
-  const a = ta.selectionStart, b = ta.selectionEnd; if (st.bufs[st.cur]?.kind !== 'text' || a === b) return toast('Select the text you want to comment on first');
-  if (RV.data && rvLive() && RV.data.permission === 'readOnly') return toast('Your Overleaf account may only read this project');
+  if (!rvLinked()) return toast.warn('Comments need a project that is connected to Overleaf');
+  const a = ta.selectionStart, b = ta.selectionEnd; if (st.bufs[st.cur]?.kind !== 'text' || a === b) return toast.warn('Select the text you want to comment on first');
+  if (RV.data && rvLive() && RV.data.permission === 'readOnly') return toast.warn('Your Overleaf account may only read this project');
   RV.compose = {rel:st.cur, a, b, cur:ta.value, text:''}; RV.tab = 'file'; if (!rvOpen() || !paneShown('rv')) rvToggle(true); rvDraw(); rvSoon(); rvList.scrollTop = 0; rvList.querySelector('[data-k=new]')?.focus();
 }
 async function rvNewOk(){
   const C = RV.compose, tok = RV.tok, dir = st.dir; if (!C || C.busy) return; const content = C.text.trim(); if (!content) return;
-  const stop = m => { C.busy = false; if (RV.compose === C) rvDraw(); if (m) toast(m); };
+  const stop = m => { C.busy = false; if (RV.compose === C) rvDraw(); if (m) toast.warn(m); };
   C.busy = true; rvDraw();
   for (let i = 0; i < 2; i++) {
     if (st.cur !== C.rel) await openFile(C.rel); if (tok !== RV.tok || RV.compose !== C) return;
@@ -6540,7 +6646,7 @@ async function rvNewOk(){
     if (tok !== RV.tok || RV.compose !== C) return;
     const r = await D.overleaf.comment(dir, {file:C.rel, text:C.cur, p:C.a, quote:C.cur.slice(C.a, C.b), content}).catch(e => ({state:'failed', detail:e.message})); if (tok !== RV.tok) return;
     if (r.state === 'ok') {
-      RV.compose = null; RV.rev++; RV.sel = 'c:' + r.threadId; toast('Comment added in Overleaf');
+      RV.compose = null; RV.rev++; RV.sel = 'c:' + r.threadId; toast.ok('Comment added in Overleaf');
       // shown at once like every other comment; the refresh afterwards brings Overleaf's own copy
       if (r.file && RV.data) { RV.data.files[C.rel] = r.file; RV.data.threads[r.threadId] = {resolved:false, resolvedAt:null, resolvedBy:'', messages:[{id:'', content, ...rvMe()}]}; rvChanged(); }
       rvDraw(); rvSoon(); await rvRefresh(true); return;
@@ -6565,8 +6671,8 @@ function rvMenu(){
 }
 async function rvExport(){
   if (!RV.data) return; const b = buildDir(), f = join(b, 'overleaf-review.csv');           // build/ is never uploaded
-  try { await D.fs.mkdir(b, {recursive:true}).catch(() => {}); await D.fs.writeFile(f, CortexReview.csv(RV.data), 'utf8'); const p = await D.dialog.saveCopy(f, {title:'Export comments and changes', name:st.proj + ' review.csv', filters:[{name:'CSV table', extensions:['csv']}]}); if (p) toast('Saved: ' + tilde(p)); }
-  catch(e) { toast('Export failed: ' + e.message); }
+  try { await D.fs.mkdir(b, {recursive:true}).catch(() => {}); await D.fs.writeFile(f, CortexReview.csv(RV.data), 'utf8'); const p = await D.dialog.saveCopy(f, {title:'Export comments and changes', name:st.proj + ' review.csv', filters:[{name:'CSV table', extensions:['csv']}]}); if (p) toast.ok('Saved: ' + tilde(p)); }
+  catch(e) { toast.err('Export failed: ' + e.message); }
 }
 $('#rvAdd').addEventListener('mousedown', e => e.preventDefault());       // the editor keeps its selection
 $('#rvAdd').onclick = () => rvNew();
@@ -6601,6 +6707,7 @@ setInterval(() => { if (rvOpen() && RV.data && !RV.busy && document.hasFocus()) 
 $('#olBtn').onclick = () => olSync();
 $('#olMore').onclick = () => olInfo();
 setInterval(() => { if (document.hasFocus() && !OLS.busy) olRefresh(); }, 20000);
+let olFoc = 0; window.addEventListener('focus', () => { if (st.proj && OLS.status?.linked && !OLS.busy && Date.now() - olFoc > 5000) { olFoc = Date.now(); olRefresh(); } });
 
 /* ============ hover previews: formulas, \ref / \label, \cite, \includegraphics ============
    Mouse over math, a reference, a citation or a figure → a small card shows it: formulas rendered with KaTeX
@@ -6952,13 +7059,13 @@ async function boot(){
     gate(`<h1>Cortex — LaTeX, compiled live</h1><p>An Overleaf-style editor that runs on your computer: projects are local folders, compiling uses your own TeX installation and refreshes the PDF as you type.</p>
       <ul><li>File tree, editor with LaTeX highlighting, live PDF proof</li><li>Fast mode: precompiled preamble + smart passes</li><li>New projects with preamble, title page and bibliography</li><li>SyncTeX: double-click PDF ↔ source</li></ul>
       ${state === 'available' ? '<button class="btn pri" id="inst">Install as app</button>' : state === 'installed' ? '<p><b>Cortex is installed.</b> Open it from your Applications / Start menu.</p>' : '<p>This app runs only as an installed desktop app. Open this artifact in the Claude desktop app and choose <b>Install as app</b>.</p>'}`);
-    $('#inst')?.addEventListener('click', async () => { const r = await D.install.request().catch(() => 'failed'); if (r === 'cancelled') toast('Installation cancelled'); });
+    $('#inst')?.addEventListener('click', async () => { const r = await D.install.request().catch(() => 'failed'); if (r === 'cancelled') toast.warn('Installation cancelled'); });
     return;
   }
   try { PLAT = await D.os.platform(); } catch(e) {}
   if (window.pdfjsLib && D.native) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';   // real worker thread: PDF rendering never blocks typing
   if (D.native) document.body.classList.add('native');
-  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {closeTabs:k => closeTabs(k), paint, repaint:() => { if (hlSt) hlSt.file = null; FOLD.src = null; paint(); }, HB:() => HB, lineEl:i => lineEl(i), lineCount, blkOff:b => blkOff(b), hlSync, posAt, visLines, foldAll, RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
+  if (D.native && !(await D.app.isPackaged().catch(() => true))) window.__cortex = {toast, closePending, closeCheck, olCloneDlg, rvPoll, RVP, rvNews, rvDL, rvCaret, rectAt, inverseSearchAt, DICT, closeTabs:k => closeTabs(k), paint, repaint:() => { if (hlSt) hlSt.file = null; FOLD.src = null; paint(); }, HB:() => HB, lineEl:i => lineEl(i), lineCount, blkOff:b => blkOff(b), hlSync, posAt, visLines, foldAll, RVL, rvlFlush, rvlSetMode, rvlOn, rvlFold, rvToggle, rvSelect, rvReveal, rvGo, rvAccept, rvReject, rvBulk, rvNew, rvNewOk, rvMenu, rvDraw, rvFind, OLS, rvResolve, rvReply, RV, rvRefresh, rvAt, rvItems, rvPaint, olRefresh, olSync, gotoLine, selectRange, movePath, fixRefs, gfxRef, get GPATHS(){ return GPATHS; }, get IMGRELS(){ return IMGRELS; }, acAccept, termNew, termClose, termTrack, shortName, ptReload, reloadFocused, typeBadge, innerTabCycle, iswEnd, scanProject, refreshTree, st, S, compile, openProject, closeProject, newProjectDlg, projectsDlg, openFile, lineUnfinished, toggleLog, CP, CC, cpSubmit, toggleClaude, acContext, acUpdate, acItems, get AC(){ return AC; }, analyzeProject, importReview, ENG, figureDlg, settingsDlg, LAY, layout, openPdfWindow, setDock, labelPreview, citePreview, hoverTarget, mathHtml, ptOpen, ptSwitch, get PDFV(){ return PDFV; }, PT, FOLD, foldToggle, posAt, get D(){ return D; }};   // development hooks
   if (PLAT === 'darwin') document.body.classList.add('mac');
   drawIcon().then(u => D.app.dock.setIcon(u)).catch(() => {});
   D.window.setOptions({titleBarStyle:'hiddenInset', dragHeight:44, width:1440, height:900, minWidth:960, minHeight:600}).catch(() => {});
@@ -6970,8 +7077,8 @@ async function boot(){
   $('#grant').onclick = async () => {
     try {
       if (perm === 'denied') await D.permissions.manage(); else await D.permissions.request(['full-access']);
-      if ((await D.permissions.state('full-access')) === 'granted') { $('#gate').classList.remove('open'); start(); } else toast('Cortex can’t work without file access.');
-    } catch(e) { toast(e.message); }
+      if ((await D.permissions.state('full-access')) === 'granted') { $('#gate').classList.remove('open'); start(); } else toast.warn('Cortex can’t work without file access.');
+    } catch(e) { toast.err(e.message); }
   };
 }
 async function start(){

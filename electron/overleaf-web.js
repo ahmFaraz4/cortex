@@ -11,7 +11,7 @@
 // Message contents and cookies are never logged.
 'use strict';
 
-const path = require('path');
+const path = require('path'), {createHash} = require('crypto');
 // review.js lives next to index.html (one copy for the page and for this file); diff / merge of texts
 const RT = require(path.join(__dirname, '..', 'review.js'));
 const ID = /^[0-9a-f]{24}$/i;
@@ -197,6 +197,28 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
   };
   const isThreads = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
+  // a short fingerprint of all comments and tracked changes: equal = nothing new, changed or gone
+  function sigOf(threads, ranges){
+    const L = []; for (const [id, t] of Object.entries(threads)) { L.push('t' + id + (t?.resolved ? 'r' : '')); for (const m of t?.messages || []) L.push('m' + (m.id || m._id) + ':' + m.content); }
+    for (const d of ranges) for (const c of d?.ranges?.changes || []) L.push('c' + c.id);
+    return createHash('sha1').update(L.sort().join('\n')).digest('hex');
+  }
+  // the regular check for news: two plain requests, no real-time connection and no documents
+  async function watch(projectId){
+    if (!ID.test(String(projectId || ''))) return fail('Unknown Overleaf project id.');
+    const [th, rg] = await Promise.all([api(projectId, 'GET', '/threads'), api(projectId, 'GET', '/ranges')]);
+    if (th.state !== 'ok') return th; if (rg.state !== 'ok') return rg;
+    if (!isThreads(th.json) || !Array.isArray(rg.json)) return fail(UNSUPPORTED, 'unsupported');
+    return {state:'ok', sig:sigOf(th.json, rg.json)};
+  }
+  // the name of a project, for the folder when it is imported
+  async function projectName(projectId){
+    if (!ID.test(String(projectId || ''))) return fail('Unknown Overleaf project id.');
+    const j = await join(projectId); if (j.state !== 'ok') return j;
+    j.io.close(); const name = typeof j.proj.name === 'string' ? j.proj.name.trim() : '';
+    return name ? {state:'ok', name} : fail('Overleaf did not send a project name.');
+  }
+
   // every comment thread and tracked change of a project, with file path, position, author and time (read-only)
   async function review(projectId){
     if (!ID.test(String(projectId || ''))) return fail('Unknown Overleaf project id.');
@@ -221,7 +243,7 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
         nc += f.comments.length; nt += f.changes.length;
       }
       log(`review: ${Object.keys(threads).length} threads, ${nc} comments, ${nt} changes in ${Object.keys(files).length} files`);
-      return {state:'ok', projectId, userId:j.userId, permission:j.permission, files, threads, users, fetchedAt:Date.now()};
+      return {state:'ok', projectId, userId:j.userId, permission:j.permission, files, threads, users, sig:sigOf(th.json, rg.json), fetchedAt:Date.now()};
     } finally { j.io.close(); }
   }
 
@@ -354,7 +376,7 @@ function createOverleafWeb({fetch, site = 'https://www.overleaf.com', log = () =
     log(`review: new comment → ${r.state}`); return r;
   }
 
-  return {go, page, socket, meta, review, threadAction, accept, reject, comment, track, forget:() => csrf.clear()};
+  return {go, page, socket, meta, review, watch, projectName, threadAction, accept, reject, comment, track, forget:() => csrf.clear()};
 }
 
 module.exports = {createOverleafWeb, rejectOps, newId, docPaths};

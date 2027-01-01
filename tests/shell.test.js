@@ -5,7 +5,7 @@ const {JSDOM} = require('jsdom');
 const R = path.join(__dirname, '..'), sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function shell(cursor, focused = true){
-  const html = fs.readFileSync(path.join(R, 'shell.html'), 'utf8').replace('<script src="uitheme.js"></script>', () => '<script>' + fs.readFileSync(path.join(R, 'uitheme.js'), 'utf8') + '</script>');
+  const html = fs.readFileSync(path.join(R, 'shell.html'), 'utf8').replace(/<script src="(uitheme|cards|dictload)\.js"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(R, f + '.js'), 'utf8') + '</script>');
   const desktop = {fs:{readFile:async () => '{}', writeFile:async () => {}, mkdir:async () => {}}, os:{homedir:async () => 'C:/x'},
     window:{frameless:true, cursor:async () => cursor.at, minimize(){}, toggleMaximize(){}}};
   const dom = new JSDOM(html, {runScripts:'dangerously', pretendToBeVisual:true, url:'https://example.test/shell.html', beforeParse(w){

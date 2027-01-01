@@ -172,3 +172,14 @@ test('track: read-only refused, reviewers may suggest, not signed in, unknown fi
   x = await setup(t); assert.equal((await x.web.track(P, {file:'neu.tex', base:'', text:'x'})).code, 'gone');
   assert.equal((await x.web.track('nope', {file:'main.tex', base, text:base + 'x'})).state, 'failed'); assert.equal((await x.web.track(P, {file:'main.tex', base:1, text:''})).state, 'failed');
 });
+test('watch: same fingerprint while nothing changes, a new one for comments and tracked changes, no real-time connection', async t => {
+  const {web, S, rt} = await setup(t), r = await web.review(P); S.log.length = 0; const a = await web.watch(P);
+  assert.equal(a.state, 'ok'); assert.equal(a.sig, r.sig); assert.equal(rt('joinDoc').length, 0);
+  S.threads[T(1)].messages.push({id:M(40), content:'Neu', timestamp:1764600000000, user_id:ANNA}); const b = await web.watch(P); assert.notEqual(b.sig, a.sig);
+  S.docs[D1].changes.pop(); assert.notEqual((await web.watch(P)).sig, b.sig);
+  assert.equal((await web.watch('../x')).state, 'failed'); S.signedIn = false; assert.equal((await web.watch(P)).state, 'notsignedin');
+});
+test('projectName: the name of the project, or a state that says why not', async t => {
+  const {web, S} = await setup(t); assert.deepEqual(await web.projectName(P), {state:'ok', name:'Fake'});
+  assert.equal((await web.projectName('5f0000000000000000000009')).state, 'failed'); S.signedIn = false; web.forget(); assert.equal((await web.projectName(P)).state, 'notsignedin');
+});

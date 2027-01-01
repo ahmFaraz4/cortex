@@ -578,6 +578,8 @@ async function olPid(dir){
 }
 const olCall = fn => async (e, dir, ...a) => { const id = await olPid(dir); try { return await fn(id, ...a); } catch(err) { return {state:'failed', code:'unreachable', detail:String(err?.message || err)}; } };
 h('ol:review', olCall(id => OLWEB.web.review(id)));
+h('ol:watch', olCall(id => OLWEB.web.watch(id)));
+h('ol:projectName', (e, ref) => OLWEB.web.projectName(OL.api.parseProjectRef(ref)).catch(x => ({state:'failed', code:'unreachable', detail:String(x?.message || x)})));
 h('ol:thread', olCall((id, o) => OLWEB.web.threadAction(id, o)));
 h('ol:accept', olCall((id, docId, ids) => OLWEB.web.accept(id, docId, ids)));
 h('ol:reject', olCall((id, docId, ids) => OLWEB.web.reject(id, docId, ids)));
